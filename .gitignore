@@ -69,6 +69,9 @@ client_secret*.json
 application_default_credentials.json
 gemini-notebook-config.json
 gemini-notebook-tokens.json
+ga4-service-account.json
+service-account.json
+ga4-config.json
 tokens.json
 token.json
 token_cache.json

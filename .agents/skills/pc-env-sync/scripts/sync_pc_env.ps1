@@ -522,10 +522,11 @@ if ($IsOfficialBlenderMcp) {
     Write-Host "  [INFO] Will use uvx for official Blender Lab blender-mcp: $UvxPath"
 }
 
-Write-Host "`n=== [5/6] Updating Global MCP Configs (obsidian, blender, notebooklm-research, gemini-notebook, illustrator, photoshop, premiere, aftereffects, ptgui & moho) ==="
+Write-Host "`n=== [5/6] Updating Global MCP Configs (obsidian, blender, notebooklm-research, gemini-notebook, ga4, illustrator, photoshop, premiere, aftereffects, ptgui & moho) ==="
 $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
 $NodeExe = if ($NodeCmd) { $NodeCmd.Source } else { "node" }
 $GeminiNotebookMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\gemini-notebook-mcp\server.js"
+$Ga4McpScript = Join-Path $WorkspaceRoot ".agents\mcp\ga4-mcp\server.js"
 $IllustratorMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\illustrator-mcp\server.js"
 $PhotoshopMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\photoshop-mcp\server.js"
 $PremiereMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\premiere-mcp\server.js"
@@ -661,6 +662,12 @@ foreach ($cfgPath in $McpConfigPaths) {
         args    = @($MohoMcpScript)
     }
     $json.mcpServers | Add-Member -MemberType NoteProperty -Name "moho" -Value $mohoEntry -Force
+
+    $ga4Entry = [PSCustomObject]@{
+        command = $NodeExe
+        args    = @($Ga4McpScript)
+    }
+    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ga4" -Value $ga4Entry -Force
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($cfgPath, ($json | ConvertTo-Json -Depth 10), $utf8NoBom)
@@ -904,6 +911,43 @@ foreach ($authFileName in @("config.json", "tokens.json")) {
 $GeminiNotebookTokensFile = Join-Path $GeminiNotebookAuthDir "tokens.json"
 if (-not (Test-Path $GeminiNotebookTokensFile)) {
     Write-Host "  [INFO] Gemini Notebook Official API not authenticated on this PC yet (run: node .agents/mcp/gemini-notebook-mcp/cli.js auth-setup ... && login)"
+}
+
+$Ga4AuthDir = Join-Path $env:LOCALAPPDATA "ga4-mcp"
+if (-not (Test-Path $Ga4AuthDir)) {
+    New-Item -ItemType Directory -Path $Ga4AuthDir -Force | Out-Null
+}
+$Ga4DriveDir = Join-Path $DriveRoot "_private_backup\ga4-mcp"
+if (-not (Test-Path $Ga4DriveDir)) {
+    New-Item -ItemType Directory -Path $Ga4DriveDir -Force | Out-Null
+}
+foreach ($ga4File in @("service-account.json", "config.json")) {
+    $localGa4Path = Join-Path $Ga4AuthDir $ga4File
+    $driveGa4Path = Join-Path $Ga4DriveDir $ga4File
+    $hasLocal = Test-Path $localGa4Path
+    $hasDrive = Test-Path $driveGa4Path
+    if ($hasLocal -and -not $hasDrive) {
+        Copy-Item -Path $localGa4Path -Destination $driveGa4Path -Force
+        Write-Host "  [OK] Backed up GA4 $ga4File -> Google Drive (_private_backup)"
+    } elseif ($hasDrive -and -not $hasLocal) {
+        Copy-Item -Path $driveGa4Path -Destination $localGa4Path -Force
+        Write-Host "  [OK] Restored GA4 $ga4File <- Google Drive (_private_backup)"
+    } elseif ($hasLocal -and $hasDrive) {
+        $localMtime = (Get-Item $localGa4Path).LastWriteTimeUtc
+        $driveMtime = (Get-Item $driveGa4Path).LastWriteTimeUtc
+        if ($localMtime -gt $driveMtime.AddSeconds(2)) {
+            Copy-Item -Path $localGa4Path -Destination $driveGa4Path -Force
+            Write-Host "  [OK] Synced newer local GA4 $ga4File -> Google Drive"
+        } elseif ($driveMtime -gt $localMtime.AddSeconds(2)) {
+            Copy-Item -Path $driveGa4Path -Destination $localGa4Path -Force
+            Write-Host "  [OK] Synced newer Drive GA4 $ga4File -> local PC"
+        } else {
+            Write-Host "  [OK] GA4 $ga4File in sync ($localGa4Path)"
+        }
+    }
+}
+if (-not (Test-Path (Join-Path $Ga4AuthDir "service-account.json"))) {
+    Write-Host "  [INFO] GA4 service-account.json not configured yet (run: node .agents/mcp/ga4-mcp/cli.js auth-setup --key <path>)"
 }
 
 Write-Host "`n=== [6.5/6] Configuring SessionStart Hook & Auto-Sync Launch Shortcuts ==="

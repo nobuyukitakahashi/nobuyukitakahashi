@@ -417,9 +417,13 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
       command: nodeBin,
       args: [process.argv[17]]
     };
+    json.mcpServers["ga4"] = {
+      command: nodeBin,
+      args: [process.argv[18]]
+    };
 
     fs.writeFileSync(cfgPath, JSON.stringify(json, null, 2) + "\n", "utf8");
-  ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js"
+  ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ga4-mcp/server.js"
   echo "  [OK] Updated MCP config: $cfg_path"
 done
 
@@ -573,6 +577,39 @@ done
 
 if [ ! -f "$GEMINI_NB_DIR/tokens.json" ]; then
   echo "  [INFO] Gemini Notebook Official API not authenticated on this Mac yet (run: node .agents/mcp/gemini-notebook-mcp/cli.js auth-setup ... && login)"
+fi
+
+GA4_AUTH_DIR="$HOME/Library/Application Support/ga4-mcp"
+GA4_DRIVE_DIR="$DRIVE_ROOT/_private_backup/ga4-mcp"
+mkdir -p "$GA4_AUTH_DIR" "$GA4_DRIVE_DIR"
+chmod 700 "$GA4_AUTH_DIR" 2>/dev/null || true
+
+for ga4_file in service-account.json config.json; do
+  local_f="$GA4_AUTH_DIR/$ga4_file"
+  drive_f="$GA4_DRIVE_DIR/$ga4_file"
+  if [ -f "$local_f" ] && [ ! -f "$drive_f" ]; then
+    cp "$local_f" "$drive_f"
+    echo "  [OK] Backed up GA4 $ga4_file -> Google Drive (_private_backup)"
+  elif [ -f "$drive_f" ] && [ ! -f "$local_f" ]; then
+    cp "$drive_f" "$local_f"
+    chmod 600 "$local_f" 2>/dev/null || true
+    echo "  [OK] Restored GA4 $ga4_file <- Google Drive (_private_backup)"
+  elif [ -f "$local_f" ] && [ -f "$drive_f" ]; then
+    if [ "$local_f" -nt "$drive_f" ]; then
+      cp "$local_f" "$drive_f"
+      echo "  [OK] Synced newer local GA4 $ga4_file -> Google Drive"
+    elif [ "$drive_f" -nt "$local_f" ]; then
+      cp "$drive_f" "$local_f"
+      chmod 600 "$local_f" 2>/dev/null || true
+      echo "  [OK] Synced newer Drive GA4 $ga4_file -> local Mac"
+    else
+      echo "  [OK] GA4 $ga4_file in sync ($local_f)"
+    fi
+  fi
+done
+
+if [ ! -f "$GA4_AUTH_DIR/service-account.json" ]; then
+  echo "  [INFO] GA4 service-account.json not configured on this Mac yet (run: node .agents/mcp/ga4-mcp/cli.js auth-setup --key <path>)"
 fi
 
 echo ""

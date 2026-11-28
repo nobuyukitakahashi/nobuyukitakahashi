@@ -1,5 +1,22 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-11-29 (v39): Google Analytics 4 (GA4) 公式 API MCP サーバー ＆ CLI（`ga4`）のローカル PC・Remote Agents VM 両対応統合
+
+### 変更理由
+1. サードパーティ仲介を避け、Google 公式 Analytics Data API v1beta / Admin API v1beta へ読み取り専用（`analytics.readonly`）で直接接続できるゼロ外部依存の軽量 MCP サーバー（5ツール）および CLI を構築するため。
+2. ローカル PC（Windows/macOS）では MCP サーバー＋Drive `_private_backup` 双方向同期、Remote Agents（クラウド Linux VM）では CLI＋Upload Files（`ga4-service-account.json`）自動 `0600` シードでシームレスに稼働させるため。
+
+### Before / After
+- **新規構築**:
+  - [`.agents/mcp/ga4-mcp/server.js`](.agents/mcp/ga4-mcp/server.js) / [`cli.js`](.agents/mcp/ga4-mcp/cli.js) / [`README.md`](.agents/mcp/ga4-mcp/README.md): Node.js 組み込み `crypto` による RS256 サービスアカウント JWT 認証、5ツール（`get_ga4_status`, `list_ga4_properties`, `run_ga4_report`, `run_ga4_realtime_report`, `get_ga4_metadata`）を実装。
+  - [`.agents/skills/ga4/SKILL.md`](.agents/skills/ga4/SKILL.md): 超軽量 Frontmatter の GA4 分析スキル新設。
+- **同期・VM・秘密鍵保護統合**:
+  - [`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh): 全3 `mcp_config.json` への `ga4` 登録と `_private_backup/ga4-mcp/` 双方向同期を追加。
+  - [`.agents/scripts/bootstrap_remote_3kit.sh`](.agents/scripts/bootstrap_remote_3kit.sh) / [`.agents/skills/remote-agents/SKILL.md`](.agents/skills/remote-agents/SKILL.md): Remote Agents Upload Files からの `ga4-service-account.json` / `ga4-config.json` 自動 `0600` シードと診断行を追加。
+  - [`.gitignore`](.gitignore): `ga4-service-account.json` / `service-account.json` / `ga4-config.json` の誤コミット防止ルールを追加。
+
+---
+
 ## 2026-11-28 (v38): 3点セット（`clasp` GASデプロイ・`Google Colab API GPU`・`Gemini Notebook API`）の Antigravity ローカル＋Remote Agents 完全統合
 
 ### 変更理由
