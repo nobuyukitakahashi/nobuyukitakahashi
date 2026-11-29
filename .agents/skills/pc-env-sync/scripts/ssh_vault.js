@@ -43,6 +43,11 @@ function isAgyWorkspace(dirPath) {
   return fs.existsSync(path.join(dirPath, ".agents", "skills", "pc-env-sync", "SKILL.md"));
 }
 
+function isCloudSyncedPath(dirPath) {
+  if (!dirPath) return false;
+  return /(マイドライブ|My Drive|GoogleDrive|Google Drive|OneDrive|Dropbox|iCloudDrive|CloudStorage)/i.test(dirPath);
+}
+
 function resolveWorkspaceRoot(explicitPath) {
   if (explicitPath && isAgyWorkspace(explicitPath)) {
     return path.resolve(explicitPath);
@@ -51,17 +56,42 @@ function resolveWorkspaceRoot(explicitPath) {
     return path.resolve(process.env.AGY_WORKSPACE_ROOT);
   }
 
+  let cloudFallback = "";
   const scriptCandidate = path.resolve(__dirname, "..", "..", "..", "..");
   if (isAgyWorkspace(scriptCandidate) && fs.existsSync(path.join(scriptCandidate, ".git"))) {
-    return scriptCandidate;
+    if (!isCloudSyncedPath(scriptCandidate)) return scriptCandidate;
+    cloudFallback = scriptCandidate;
   }
 
   let cur = process.cwd();
   while (cur) {
-    if (isAgyWorkspace(cur)) return cur;
+    if (isAgyWorkspace(cur)) {
+      if (!isCloudSyncedPath(cur)) return cur;
+      if (!cloudFallback) cloudFallback = cur;
+      break;
+    }
     const parent = path.dirname(cur);
     if (!parent || parent === cur) break;
     cur = parent;
+  }
+
+  // Prefer standard non-cloud local repository paths over legacy cloud copies
+  const localPreferred = process.platform === "win32"
+    ? [
+        "C:\\dev\\nobuyukitakahashi",
+        "C:\\git\\nobuyukitakahashi",
+        path.join(os.homedir(), "dev", "nobuyukitakahashi"),
+        path.join(os.homedir(), "git", "nobuyukitakahashi")
+      ]
+    : [
+        path.join(os.homedir(), "dev", "nobuyukitakahashi"),
+        path.join(os.homedir(), "git", "nobuyukitakahashi"),
+        path.join(os.homedir(), "nobuyukitakahashi")
+      ];
+  for (const cand of localPreferred) {
+    if (isAgyWorkspace(cand) && fs.existsSync(path.join(cand, ".git"))) {
+      return path.resolve(cand);
+    }
   }
 
   const cfgFiles = [
@@ -77,7 +107,9 @@ function resolveWorkspaceRoot(explicitPath) {
           if (typeof arg !== "string") continue;
           const m = arg.match(/^(.+?)[\\/]\.agents[\\/]mcp[\\/]/);
           if (m && isAgyWorkspace(m[1])) {
-            return path.resolve(m[1]);
+            const resolved = path.resolve(m[1]);
+            if (!isCloudSyncedPath(resolved)) return resolved;
+            if (!cloudFallback) cloudFallback = resolved;
           }
         }
       }
@@ -114,32 +146,118 @@ function resolveWorkspaceRoot(explicitPath) {
     }
   }
 
+  const relCandidates = [path.join("dev", "nobuyukitakahashi"), path.join("git", "nobuyukitakahashi"), "nobuyukitakahashi"];
   for (const base of searchBases) {
-    for (const rel of [path.join("git", "nobuyukitakahashi"), "nobuyukitakahashi"]) {
+    for (const rel of relCandidates) {
       const cand = path.join(base, rel);
-      if (isAgyWorkspace(cand)) return path.resolve(cand);
+      if (isAgyWorkspace(cand)) {
+        const resolved = path.resolve(cand);
+        if (!isCloudSyncedPath(resolved)) return resolved;
+        if (!cloudFallback) cloudFallback = resolved;
+      }
     }
     try {
       for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
         if (!entry.isDirectory()) continue;
-        for (const rel of [path.join("git", "nobuyukitakahashi"), "nobuyukitakahashi"]) {
+        for (const rel of relCandidates) {
           const cand = path.join(base, entry.name, rel);
-          if (isAgyWorkspace(cand)) return path.resolve(cand);
+          if (isAgyWorkspace(cand)) {
+            const resolved = path.resolve(cand);
+            if (!isCloudSyncedPath(resolved)) return resolved;
+            if (!cloudFallback) cloudFallback = resolved;
+          }
         }
       }
     } catch (_) {
       // Ignore permission errors
     }
   }
+  return cloudFallback;
+}
+
+function resolveGoogleDriveRoot(explicitWorkspace) {
+  if (process.env.AGY_DRIVE_ROOT && fs.existsSync(process.env.AGY_DRIVE_ROOT)) {
+    return path.resolve(process.env.AGY_DRIVE_ROOT);
+  }
+
+  const candidateRoots = [];
+  if (process.platform === "win32") {
+    for (let code = 68; code <= 90; code++) {
+      const drv = `${String.fromCharCode(code)}:\\`;
+      if (!fs.existsSync(drv)) continue;
+      candidateRoots.push(drv);
+      try {
+        for (const entry of fs.readdirSync(drv, { withFileTypes: true })) {
+          if (entry.isDirectory() && /^(マイドライブ|My Drive|Google Drive|GoogleDrive)/i.test(entry.name)) {
+            candidateRoots.push(path.join(drv, entry.name));
+          }
+        }
+      } catch (_) {}
+    }
+  } else {
+    const cloudDir = path.join(os.homedir(), "Library", "CloudStorage");
+    if (fs.existsSync(cloudDir)) {
+      try {
+        for (const entry of fs.readdirSync(cloudDir, { withFileTypes: true })) {
+          if (entry.isDirectory() && entry.name.startsWith("GoogleDrive-")) {
+            const gdBase = path.join(cloudDir, entry.name);
+            candidateRoots.push(gdBase);
+            try {
+              for (const sub of fs.readdirSync(gdBase, { withFileTypes: true })) {
+                if (sub.isDirectory()) candidateRoots.push(path.join(gdBase, sub.name));
+              }
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    }
+    const gdLegacy = path.join(os.homedir(), "Google Drive");
+    if (fs.existsSync(gdLegacy)) {
+      candidateRoots.push(gdLegacy);
+      try {
+        for (const sub of fs.readdirSync(gdLegacy, { withFileTypes: true })) {
+          if (sub.isDirectory()) candidateRoots.push(path.join(gdLegacy, sub.name));
+        }
+      } catch (_) {}
+    }
+  }
+
+  let partial = "";
+  for (const cand of candidateRoots) {
+    const hasPriv = fs.existsSync(path.join(cand, "_private_backup"));
+    const hasObs = fs.existsSync(path.join(cand, "obsidian", ".obsidian"));
+    if (hasPriv && hasObs) return path.resolve(cand);
+    if ((hasPriv || hasObs) && !partial) partial = path.resolve(cand);
+  }
+  if (partial) return partial;
+
+  const cfgFiles = [
+    path.join(os.homedir(), ".gemini", "antigravity", "mcp_config.json"),
+    path.join(os.homedir(), ".gemini", "config", "mcp_config.json")
+  ];
+  for (const cfg of cfgFiles) {
+    if (!fs.existsSync(cfg)) continue;
+    try {
+      const json = JSON.parse(fs.readFileSync(cfg, "utf8"));
+      const vaultArg = json?.mcpServers?.obsidian?.args?.[1];
+      if (vaultArg && fs.existsSync(vaultArg)) {
+        return path.dirname(path.resolve(vaultArg));
+      }
+    } catch (_) {}
+  }
+
+  const ws = resolveWorkspaceRoot(explicitWorkspace);
+  if (ws && isCloudSyncedPath(ws)) {
+    return path.dirname(path.dirname(ws));
+  }
   return "";
 }
 
 function resolveDefaultVaultPath(explicitWorkspace) {
-  const ws = resolveWorkspaceRoot(explicitWorkspace);
-  if (!ws) {
-    throw new Error("Could not detect Google Drive / nobuyukitakahashi workspace. Pass --vault <path> or --workspace <path>.");
+  const driveRoot = resolveGoogleDriveRoot(explicitWorkspace);
+  if (!driveRoot) {
+    throw new Error("Could not detect Google Drive root. Set AGY_DRIVE_ROOT or pass --vault <path>.");
   }
-  const driveRoot = path.dirname(path.dirname(ws));
   return path.join(driveRoot, "_private_backup", "ssh", "ssh_keys_latest.agyvault");
 }
 

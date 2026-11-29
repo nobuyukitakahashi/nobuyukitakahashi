@@ -2,18 +2,67 @@
 set -euo pipefail
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
+# Prevent concurrent execution collisions across multiple Antigravity windows/hooks
+AGY_STATE_DIR="$HOME/Library/Application Support/agy"
+mkdir -p "$AGY_STATE_DIR"
+SYNC_LOCK_DIR="$AGY_STATE_DIR/pc_env_sync.lock"
+LOCK_ACQUIRED=0
+cleanup_sync_lock() {
+  if [ "$LOCK_ACQUIRED" -eq 1 ]; then
+    rm -rf "$SYNC_LOCK_DIR" 2>/dev/null || true
+  fi
+}
+trap cleanup_sync_lock EXIT
+
+if ! mkdir "$SYNC_LOCK_DIR" 2>/dev/null; then
+  LOCK_PID="$(cat "$SYNC_LOCK_DIR/pid" 2>/dev/null || true)"
+  if [ -n "$LOCK_PID" ] && kill -0 "$LOCK_PID" 2>/dev/null; then
+    echo "[INFO] Another pc-env-sync instance (PID $LOCK_PID) is currently running; skipping duplicate run."
+    exit 0
+  fi
+  rm -rf "$SYNC_LOCK_DIR" 2>/dev/null || true
+  mkdir "$SYNC_LOCK_DIR" 2>/dev/null || true
+fi
+echo "$$" > "$SYNC_LOCK_DIR/pid" 2>/dev/null || true
+LOCK_ACQUIRED=1
+
 EXPLICIT_WORKSPACE=""
+MIGRATE_LOCAL=0
+SYNC_MEDIA=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --workspace)
       EXPLICIT_WORKSPACE="${2:-}"
       shift 2
       ;;
+    --migrate-local)
+      MIGRATE_LOCAL=1
+      shift
+      ;;
+    --sync-media)
+      SYNC_MEDIA=1
+      shift
+      ;;
     *)
       shift
       ;;
   esac
 done
+
+if [ "$MIGRATE_LOCAL" -eq 1 ]; then
+  TARGET_LOCAL_WS="$HOME/dev/nobuyukitakahashi"
+  if [ ! -d "$TARGET_LOCAL_WS/.git" ]; then
+    echo "=== Migrating repository to local path: $TARGET_LOCAL_WS ==="
+    mkdir -p "$HOME/dev"
+    git clone git@github.com:nobuyukitakahashi/nobuyukitakahashi.git "$TARGET_LOCAL_WS"
+  fi
+  EXPLICIT_WORKSPACE="$TARGET_LOCAL_WS"
+fi
+
+is_cloud_synced_path() {
+  local dir="$1"
+  [[ "$dir" =~ (GoogleDrive|Google\ Drive|CloudStorage|マイドライブ|My\ Drive|OneDrive|Dropbox|Mobile\ Documents) ]]
+}
 
 is_agy_workspace() {
   local dir="$1"
@@ -30,21 +79,43 @@ resolve_workspace_root() {
     return 0
   fi
 
+  local cloud_fallback=""
   local script_dir script_candidate
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   script_candidate="$(cd "$script_dir/../../../.." 2>/dev/null && pwd || true)"
   if is_agy_workspace "$script_candidate" && [[ -d "$script_candidate/.git" ]]; then
-    echo "$script_candidate"
-    return 0
+    if ! is_cloud_synced_path "$script_candidate"; then
+      echo "$script_candidate"
+      return 0
+    fi
+    cloud_fallback="$script_candidate"
   fi
 
   local cur="$PWD"
   while [[ -n "$cur" && "$cur" != "/" ]]; do
     if is_agy_workspace "$cur"; then
-      echo "$cur"
-      return 0
+      if ! is_cloud_synced_path "$cur"; then
+        echo "$cur"
+        return 0
+      fi
+      [[ -z "$cloud_fallback" ]] && cloud_fallback="$cur"
+      break
     fi
     cur="$(dirname "$cur")"
+  done
+
+  # Prefer non-cloud local repository paths over legacy Google Drive copies
+  local local_preferred=(
+    "$HOME/dev/nobuyukitakahashi"
+    "$HOME/git/nobuyukitakahashi"
+    "$HOME/nobuyukitakahashi"
+  )
+  local cand
+  for cand in "${local_preferred[@]}"; do
+    if is_agy_workspace "$cand" && [[ -d "$cand/.git" ]]; then
+      (cd "$cand" && pwd)
+      return 0
+    fi
   done
 
   if command -v node >/dev/null 2>&1; then
@@ -76,8 +147,11 @@ resolve_workspace_root() {
       }
     ' 2>/dev/null || true)"
     if is_agy_workspace "$cfg_extracted"; then
-      echo "$cfg_extracted"
-      return 0
+      if ! is_cloud_synced_path "$cfg_extracted"; then
+        echo "$cfg_extracted"
+        return 0
+      fi
+      [[ -z "$cloud_fallback" ]] && cloud_fallback="$cfg_extracted"
     fi
   fi
 
@@ -85,36 +159,108 @@ resolve_workspace_root() {
     "$HOME/Library/CloudStorage"/GoogleDrive-*/*/git/nobuyukitakahashi
     "$HOME/Library/CloudStorage"/GoogleDrive-*/*/nobuyukitakahashi
     "$HOME/Google Drive"/*/git/nobuyukitakahashi
-    "$HOME/git/nobuyukitakahashi"
-    "$HOME/nobuyukitakahashi"
     /Volumes/*/git/nobuyukitakahashi
     /Volumes/*/*/git/nobuyukitakahashi
   )
-  local cand
   for cand in "${patterns[@]}"; do
     if is_agy_workspace "$cand"; then
-      (cd "$cand" && pwd)
-      return 0
+      if ! is_cloud_synced_path "$cand"; then
+        (cd "$cand" && pwd)
+        return 0
+      fi
+      [[ -z "$cloud_fallback" ]] && cloud_fallback="$(cd "$cand" && pwd)"
     fi
   done
+
+  if [[ -n "$cloud_fallback" ]]; then
+    echo "$cloud_fallback"
+    return 0
+  fi
 
   echo "[ERROR] Could not locate 'nobuyukitakahashi' workspace. Pass --workspace <path> or run inside the repository." >&2
   return 1
 }
 
-resolve_obsidian_vault() {
-  local drive_root="$1"
-  local candidates=(
-    "$drive_root/obsidian"
-    "$drive_root/obsidian/nobuyukitakahashi"
-  )
-  local c
-  for c in "${candidates[@]}"; do
-    if [[ -d "$c/.obsidian" ]]; then
-      echo "$c"
+resolve_google_drive_root() {
+  local ws_root="$1"
+  if [[ -n "${AGY_DRIVE_ROOT:-}" && -d "$AGY_DRIVE_ROOT" ]]; then
+    (cd "$AGY_DRIVE_ROOT" && pwd)
+    return 0
+  fi
+
+  local partial=""
+  local cand
+  for cand in \
+    "$HOME/Library/CloudStorage"/GoogleDrive-*/* \
+    "$HOME/Google Drive"/* \
+    /Volumes/*; do
+    [[ -d "$cand" ]] || continue
+    if [[ -d "$cand/_private_backup" && -d "$cand/obsidian/.obsidian" ]]; then
+      (cd "$cand" && pwd)
       return 0
     fi
+    if [[ ( -d "$cand/_private_backup" || -d "$cand/obsidian/.obsidian" ) && -z "$partial" ]]; then
+      partial="$(cd "$cand" && pwd)"
+    fi
   done
+  if [[ -n "$partial" ]]; then
+    echo "$partial"
+    return 0
+  fi
+
+  if command -v node >/dev/null 2>&1; then
+    local vault_parent
+    vault_parent="$(node -e '
+      const fs = require("fs");
+      const path = require("path");
+      const os = require("os");
+      const files = [
+        path.join(os.homedir(), ".gemini/antigravity/mcp_config.json"),
+        path.join(os.homedir(), ".gemini/config/mcp_config.json")
+      ];
+      for (const f of files) {
+        if (!fs.existsSync(f)) continue;
+        try {
+          const j = JSON.parse(fs.readFileSync(f, "utf8"));
+          const v = j?.mcpServers?.obsidian?.args?.[1];
+          if (v && fs.existsSync(v)) {
+            console.log(path.dirname(path.resolve(v)));
+            process.exit(0);
+          }
+        } catch (_) {}
+      }
+    ' 2>/dev/null || true)"
+    if [[ -n "$vault_parent" && -d "$vault_parent" ]]; then
+      echo "$vault_parent"
+      return 0
+    fi
+  fi
+
+  if is_cloud_synced_path "$ws_root"; then
+    (cd "$ws_root/../.." && pwd)
+    return 0
+  fi
+  echo ""
+}
+
+resolve_obsidian_vault() {
+  local drive_root="$1"
+  local candidates=()
+  if [[ -n "$drive_root" ]]; then
+    candidates=(
+      "$drive_root/obsidian"
+      "$drive_root/obsidian/nobuyukitakahashi"
+    )
+  fi
+  local c
+  if [[ ${#candidates[@]} -gt 0 ]]; then
+    for c in "${candidates[@]}"; do
+      if [[ -d "$c/.obsidian" ]]; then
+        echo "$c"
+        return 0
+      fi
+    done
+  fi
 
   if command -v node >/dev/null 2>&1; then
     local existing_vault
@@ -144,13 +290,17 @@ resolve_obsidian_vault() {
     fi
   fi
 
-  for c in "${candidates[@]}"; do
-    if [[ -d "$c" ]]; then
-      echo "$c"
-      return 0
-    fi
-  done
-  echo "${candidates[0]}"
+  if [[ ${#candidates[@]} -gt 0 ]]; then
+    for c in "${candidates[@]}"; do
+      if [[ -d "$c" ]]; then
+        echo "$c"
+        return 0
+      fi
+    done
+    echo "${candidates[0]}"
+  else
+    echo ""
+  fi
 }
 
 echo "=== [1/7] Detecting Workspace, Tools & Google Drive Paths (macOS) ==="
@@ -162,13 +312,20 @@ for cmd in git node npm; do
 done
 
 WORKSPACE_ROOT="$(resolve_workspace_root)"
-DRIVE_ROOT="$(cd "$WORKSPACE_ROOT/../.." && pwd)"
+DRIVE_ROOT="$(resolve_google_drive_root "$WORKSPACE_ROOT")"
 OBSIDIAN_VAULT_PATH="$(resolve_obsidian_vault "$DRIVE_ROOT")"
 
 echo "  Workspace : $WORKSPACE_ROOT"
-echo "  DriveRoot : $DRIVE_ROOT"
-echo "  VaultPath : $OBSIDIAN_VAULT_PATH"
-if [[ ! -d "$OBSIDIAN_VAULT_PATH/.obsidian" ]]; then
+echo "  DriveRoot : ${DRIVE_ROOT:-(not detected / unmounted)}"
+echo "  VaultPath : ${OBSIDIAN_VAULT_PATH:-(not detected)}"
+if is_cloud_synced_path "$WORKSPACE_ROOT"; then
+  echo "  [WARN] Workspace is inside a cloud-synced folder ($WORKSPACE_ROOT)."
+  echo "         Cloud sync can corrupt .git/index when multiple PCs run agy/git near the same time."
+  echo "         Recommended: git clone git@github.com:nobuyukitakahashi/nobuyukitakahashi.git \"$HOME/dev/nobuyukitakahashi\""
+fi
+if [[ -z "$DRIVE_ROOT" ]]; then
+  echo "  [WARN] Google Drive root not detected (unmounted?); skipping _private_backup sync & preserving existing Obsidian vault path."
+elif [[ -z "$OBSIDIAN_VAULT_PATH" || ! -d "$OBSIDIAN_VAULT_PATH/.obsidian" ]]; then
   echo "  [WARN] .obsidian directory not found at VaultPath yet (Google Drive sync may still be in progress)"
 fi
 
@@ -180,12 +337,16 @@ if [[ -z "$(git config --global user.email 2>/dev/null || true)" ]]; then
 fi
 git config --global core.quotepath false
 git config --global init.defaultBranch main
+git config --global pull.rebase true
+git config --global rebase.autoStash true
+git config --global fetch.prune true
 git config --global --replace-all safe.directory "*"
 
-SSH_VAULT_FILE="$DRIVE_ROOT/_private_backup/ssh/ssh_keys_latest.agyvault"
+SSH_VAULT_FILE=""
+[[ -n "$DRIVE_ROOT" ]] && SSH_VAULT_FILE="$DRIVE_ROOT/_private_backup/ssh/ssh_keys_latest.agyvault"
 SSH_VAULT_SCRIPT="$WORKSPACE_ROOT/.agents/skills/pc-env-sync/scripts/ssh_vault.js"
 if [[ ! -f "$HOME/.ssh/id_ed25519" ]]; then
-  if [[ -f "$SSH_VAULT_FILE" && -f "$SSH_VAULT_SCRIPT" ]]; then
+  if [[ -n "$SSH_VAULT_FILE" && -f "$SSH_VAULT_FILE" && -f "$SSH_VAULT_SCRIPT" ]]; then
     echo "  [INFO] ~/.ssh/id_ed25519 not found, but encrypted SSH backup exists:"
     echo "         $SSH_VAULT_FILE"
     echo "         To restore all SSH keys, run in your terminal:"
@@ -196,9 +357,20 @@ if [[ ! -f "$HOME/.ssh/id_ed25519" ]]; then
 fi
 
 echo ""
-echo "=== [2/7] Syncing Latest GitHub Repository (git pull) ==="
+echo "=== [2/7] Syncing Latest GitHub Repository (git pull --rebase --autostash) ==="
 pushd "$WORKSPACE_ROOT" > /dev/null
-git pull origin main --ff-only || echo "  [WARN] git pull skipped"
+if [[ -f "$WORKSPACE_ROOT/.git/index.lock" ]]; then
+  echo "  [WARN] Detected .git/index.lock at $WORKSPACE_ROOT/.git/index.lock; skipping git pull to avoid index corruption."
+else
+  if ! git pull --rebase --autostash origin main; then
+    if [[ -d "$WORKSPACE_ROOT/.git/rebase-merge" ]]; then
+      git rebase --abort >/dev/null 2>&1 || true
+      echo "  [WARN] git pull --rebase encountered conflicts and was safely aborted. Resolve manually before pushing."
+    else
+      echo "  [WARN] git pull skipped or failed"
+    fi
+  fi
+fi
 popd > /dev/null
 
 echo ""
@@ -353,10 +525,12 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
     }
     if (!json.mcpServers) json.mcpServers = {};
 
-    json.mcpServers["obsidian"] = {
-      command: nodeBin,
-      args: [vaultScript, vaultPath]
-    };
+    if (vaultPath) {
+      json.mcpServers["obsidian"] = {
+        command: nodeBin,
+        args: [vaultScript, vaultPath]
+      };
+    }
     json.mcpServers["notebooklm-research"] = {
       command: nodeBin,
       args: [nlmScript]
@@ -422,7 +596,9 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
       args: [process.argv[18]]
     };
 
-    fs.writeFileSync(cfgPath, JSON.stringify(json, null, 2) + "\n", "utf8");
+    const tmpPath = `${cfgPath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(json, null, 2) + "\n", "utf8");
+    fs.renameSync(tmpPath, cfgPath);
   ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ga4-mcp/server.js"
   echo "  [OK] Updated MCP config: $cfg_path"
 done
@@ -547,27 +723,87 @@ else
 fi
 
 GEMINI_NB_DIR="$HOME/Library/Application Support/gemini-notebook-mcp"
-GEMINI_NB_DRIVE_DIR="$DRIVE_ROOT/_private_backup/gemini-notebook-mcp"
-mkdir -p "$GEMINI_NB_DIR" "$GEMINI_NB_DRIVE_DIR"
+mkdir -p "$GEMINI_NB_DIR"
 chmod 700 "$GEMINI_NB_DIR" 2>/dev/null || true
+
+is_valid_json_file() {
+  local f="$1"
+  local req_keys="${2:-}"
+  [[ -f "$f" ]] || return 1
+  "$NODE_BIN" -e '
+    const fs = require("fs");
+    const f = process.argv[1];
+    const req = (process.argv[2] || "").split(",").filter(Boolean);
+    try {
+      const raw = fs.readFileSync(f, "utf8");
+      if (!raw.trim()) process.exit(1);
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object") process.exit(1);
+      if (req.length > 0 && !req.some((k) => Boolean(obj[k]))) process.exit(1);
+      process.exit(0);
+    } catch (_) {
+      process.exit(1);
+    }
+  ' "$f" "$req_keys"
+}
+
+copy_file_atomic() {
+  local src="$1"
+  local dst="$2"
+  local mode="${3:-}"
+  local tmp="${dst}.$$.tmp"
+  cp -p "$src" "$tmp"
+  if [[ -n "$mode" ]]; then
+    chmod "$mode" "$tmp" 2>/dev/null || true
+    touch -r "$src" "$tmp" 2>/dev/null || true
+  fi
+  mv -f "$tmp" "$dst"
+}
+
+compare_mtime_with_tolerance() {
+  local file_a="$1"
+  local file_b="$2"
+  "$NODE_BIN" -e '
+    const fs = require("fs");
+    try {
+      const a = fs.statSync(process.argv[1]).mtimeMs;
+      const b = fs.statSync(process.argv[2]).mtimeMs;
+      const diff = a - b;
+      if (diff > 2000) console.log("local_newer");
+      else if (diff < -2000) console.log("drive_newer");
+      else console.log("in_sync");
+    } catch (_) {
+      console.log("in_sync");
+    }
+  ' "$file_a" "$file_b"
+}
+
+if [[ -z "$DRIVE_ROOT" ]]; then
+  echo "  [WARN] Google Drive not detected; skipped _private_backup bidirectional auth sync (gemini-notebook, ga4, clasp, colab-api)"
+else
+GEMINI_NB_DRIVE_DIR="$DRIVE_ROOT/_private_backup/gemini-notebook-mcp"
+mkdir -p "$GEMINI_NB_DRIVE_DIR"
 
 for auth_file in config.json tokens.json; do
   local_f="$GEMINI_NB_DIR/$auth_file"
   drive_f="$GEMINI_NB_DRIVE_DIR/$auth_file"
-  if [ -f "$local_f" ] && [ ! -f "$drive_f" ]; then
-    cp "$local_f" "$drive_f"
+  req_k=""
+  [[ "$auth_file" = "tokens.json" ]] && req_k="refresh_token,access_token"
+  has_local=0; is_valid_json_file "$local_f" "$req_k" && has_local=1
+  has_drive=0; is_valid_json_file "$drive_f" "$req_k" && has_drive=1
+  if [ "$has_local" -eq 1 ] && [ "$has_drive" -eq 0 ]; then
+    copy_file_atomic "$local_f" "$drive_f"
     echo "  [OK] Backed up Gemini Notebook $auth_file -> Google Drive (_private_backup)"
-  elif [ -f "$drive_f" ] && [ ! -f "$local_f" ]; then
-    cp "$drive_f" "$local_f"
-    chmod 600 "$local_f" 2>/dev/null || true
+  elif [ "$has_drive" -eq 1 ] && [ "$has_local" -eq 0 ]; then
+    copy_file_atomic "$drive_f" "$local_f" "600"
     echo "  [OK] Restored Gemini Notebook $auth_file <- Google Drive (_private_backup)"
-  elif [ -f "$local_f" ] && [ -f "$drive_f" ]; then
-    if [ "$local_f" -nt "$drive_f" ]; then
-      cp "$local_f" "$drive_f"
+  elif [ "$has_local" -eq 1 ] && [ "$has_drive" -eq 1 ]; then
+    cmp_res="$(compare_mtime_with_tolerance "$local_f" "$drive_f")"
+    if [ "$cmp_res" = "local_newer" ]; then
+      copy_file_atomic "$local_f" "$drive_f"
       echo "  [OK] Synced newer local Gemini Notebook $auth_file -> Google Drive"
-    elif [ "$drive_f" -nt "$local_f" ]; then
-      cp "$drive_f" "$local_f"
-      chmod 600 "$local_f" 2>/dev/null || true
+    elif [ "$cmp_res" = "drive_newer" ]; then
+      copy_file_atomic "$drive_f" "$local_f" "600"
       echo "  [OK] Synced newer Drive Gemini Notebook $auth_file -> local Mac"
     else
       echo "  [OK] Gemini Notebook $auth_file in sync ($local_f)"
@@ -587,20 +823,23 @@ chmod 700 "$GA4_AUTH_DIR" 2>/dev/null || true
 for ga4_file in service-account.json config.json; do
   local_f="$GA4_AUTH_DIR/$ga4_file"
   drive_f="$GA4_DRIVE_DIR/$ga4_file"
-  if [ -f "$local_f" ] && [ ! -f "$drive_f" ]; then
-    cp "$local_f" "$drive_f"
+  req_k=""
+  [[ "$ga4_file" = "service-account.json" ]] && req_k="private_key,client_email"
+  has_local=0; is_valid_json_file "$local_f" "$req_k" && has_local=1
+  has_drive=0; is_valid_json_file "$drive_f" "$req_k" && has_drive=1
+  if [ "$has_local" -eq 1 ] && [ "$has_drive" -eq 0 ]; then
+    copy_file_atomic "$local_f" "$drive_f"
     echo "  [OK] Backed up GA4 $ga4_file -> Google Drive (_private_backup)"
-  elif [ -f "$drive_f" ] && [ ! -f "$local_f" ]; then
-    cp "$drive_f" "$local_f"
-    chmod 600 "$local_f" 2>/dev/null || true
+  elif [ "$has_drive" -eq 1 ] && [ "$has_local" -eq 0 ]; then
+    copy_file_atomic "$drive_f" "$local_f" "600"
     echo "  [OK] Restored GA4 $ga4_file <- Google Drive (_private_backup)"
-  elif [ -f "$local_f" ] && [ -f "$drive_f" ]; then
-    if [ "$local_f" -nt "$drive_f" ]; then
-      cp "$local_f" "$drive_f"
+  elif [ "$has_local" -eq 1 ] && [ "$has_drive" -eq 1 ]; then
+    cmp_res="$(compare_mtime_with_tolerance "$local_f" "$drive_f")"
+    if [ "$cmp_res" = "local_newer" ]; then
+      copy_file_atomic "$local_f" "$drive_f"
       echo "  [OK] Synced newer local GA4 $ga4_file -> Google Drive"
-    elif [ "$drive_f" -nt "$local_f" ]; then
-      cp "$drive_f" "$local_f"
-      chmod 600 "$local_f" 2>/dev/null || true
+    elif [ "$cmp_res" = "drive_newer" ]; then
+      copy_file_atomic "$drive_f" "$local_f" "600"
       echo "  [OK] Synced newer Drive GA4 $ga4_file -> local Mac"
     else
       echo "  [OK] GA4 $ga4_file in sync ($local_f)"
@@ -610,6 +849,60 @@ done
 
 if [ ! -f "$GA4_AUTH_DIR/service-account.json" ]; then
   echo "  [INFO] GA4 service-account.json not configured on this Mac yet (run: node .agents/mcp/ga4-mcp/cli.js auth-setup --key <path>)"
+fi
+
+# Bidirectional sync for clasp (~/.clasprc.json) & colab-api (~/.config/colab-api/config.json)
+CLASP_LOCAL="$HOME/.clasprc.json"
+CLASP_DRIVE_DIR="$DRIVE_ROOT/_private_backup/clasp"
+mkdir -p "$CLASP_DRIVE_DIR"
+CLASP_DRIVE="$CLASP_DRIVE_DIR/clasprc.json"
+has_clasp_local=0; is_valid_json_file "$CLASP_LOCAL" && has_clasp_local=1
+has_clasp_drive=0; is_valid_json_file "$CLASP_DRIVE" && has_clasp_drive=1
+if [ "$has_clasp_local" -eq 1 ] && [ "$has_clasp_drive" -eq 0 ]; then
+  copy_file_atomic "$CLASP_LOCAL" "$CLASP_DRIVE"
+  echo "  [OK] Backed up clasp .clasprc.json -> Google Drive (_private_backup)"
+elif [ "$has_clasp_drive" -eq 1 ] && [ "$has_clasp_local" -eq 0 ]; then
+  copy_file_atomic "$CLASP_DRIVE" "$CLASP_LOCAL" "600"
+  echo "  [OK] Restored clasp .clasprc.json <- Google Drive (_private_backup)"
+elif [ "$has_clasp_local" -eq 1 ] && [ "$has_clasp_drive" -eq 1 ]; then
+  cmp_res="$(compare_mtime_with_tolerance "$CLASP_LOCAL" "$CLASP_DRIVE")"
+  if [ "$cmp_res" = "local_newer" ]; then
+    copy_file_atomic "$CLASP_LOCAL" "$CLASP_DRIVE"
+    echo "  [OK] Synced newer local clasp .clasprc.json -> Google Drive"
+  elif [ "$cmp_res" = "drive_newer" ]; then
+    copy_file_atomic "$CLASP_DRIVE" "$CLASP_LOCAL" "600"
+    echo "  [OK] Synced newer Drive clasp .clasprc.json -> local Mac"
+  else
+    echo "  [OK] clasp .clasprc.json in sync ($CLASP_LOCAL)"
+  fi
+fi
+
+COLAB_LOCAL_DIR="$HOME/.config/colab-api"
+mkdir -p "$COLAB_LOCAL_DIR"
+COLAB_LOCAL="$COLAB_LOCAL_DIR/config.json"
+COLAB_DRIVE_DIR="$DRIVE_ROOT/_private_backup/colab-api"
+mkdir -p "$COLAB_DRIVE_DIR"
+COLAB_DRIVE="$COLAB_DRIVE_DIR/config.json"
+has_colab_local=0; is_valid_json_file "$COLAB_LOCAL" && has_colab_local=1
+has_colab_drive=0; is_valid_json_file "$COLAB_DRIVE" && has_colab_drive=1
+if [ "$has_colab_local" -eq 1 ] && [ "$has_colab_drive" -eq 0 ]; then
+  copy_file_atomic "$COLAB_LOCAL" "$COLAB_DRIVE"
+  echo "  [OK] Backed up colab-api config.json -> Google Drive (_private_backup)"
+elif [ "$has_colab_drive" -eq 1 ] && [ "$has_colab_local" -eq 0 ]; then
+  copy_file_atomic "$COLAB_DRIVE" "$COLAB_LOCAL" "600"
+  echo "  [OK] Restored colab-api config.json <- Google Drive (_private_backup)"
+elif [ "$has_colab_local" -eq 1 ] && [ "$has_colab_drive" -eq 1 ]; then
+  cmp_res="$(compare_mtime_with_tolerance "$COLAB_LOCAL" "$COLAB_DRIVE")"
+  if [ "$cmp_res" = "local_newer" ]; then
+    copy_file_atomic "$COLAB_LOCAL" "$COLAB_DRIVE"
+    echo "  [OK] Synced newer local colab-api config.json -> Google Drive"
+  elif [ "$cmp_res" = "drive_newer" ]; then
+    copy_file_atomic "$COLAB_DRIVE" "$COLAB_LOCAL" "600"
+    echo "  [OK] Synced newer Drive colab-api config.json -> local Mac"
+  else
+    echo "  [OK] colab-api config.json in sync ($COLAB_LOCAL)"
+  fi
+fi
 fi
 
 echo ""
@@ -747,6 +1040,13 @@ if [ ! -f "$COLAB_CFG_PATH" ] && [ -f "$HOME/.local/bin/colab_api.py" ] && comma
   [ -f "$COLAB_CFG_PATH" ] && echo "  [OK] Configured Colab quota project ($DEFAULT_COLAB_PROJ) -> $COLAB_CFG_PATH"
 elif [ -f "$COLAB_CFG_PATH" ]; then
   echo "  [OK] Colab quota project config exists: $COLAB_CFG_PATH"
+fi
+
+SYNC_MEDIA_SCRIPT="$WORKSPACE_ROOT/.agents/skills/pc-env-sync/scripts/sync_media.js"
+if [ "$SYNC_MEDIA" -eq 1 ] && [ -n "$DRIVE_ROOT" ] && [ -f "$SYNC_MEDIA_SCRIPT" ]; then
+  echo ""
+  echo "=== [7.95/7] Syncing Git-Ignored Creative Media (<DriveRoot>/_media_sync) ==="
+  "$NODE_BIN" "$SYNC_MEDIA_SCRIPT" sync --workspace "$WORKSPACE_ROOT" --drive-root "$DRIVE_ROOT" || true
 fi
 
 echo ""

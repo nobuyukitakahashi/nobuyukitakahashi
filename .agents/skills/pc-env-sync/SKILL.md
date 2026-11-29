@@ -8,7 +8,9 @@ description: >-
 # マルチPC環境同期スキル (`/pc-env-sync`)
 
 ## 概要
-PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/` グローバルスキル・単一ソースマスタールール、全MCPサーバー設定、Blender公式アドオン、Moho Lua 5.4 Bridge、Gemini Notebook / GA4 認証のGoogle Drive双方向同期、SessionStart自動同期フック＆起動ショートカット）を一括同期する。ワークスペース実パス・Google Drive・Obsidian Vault は自動探索される。
+PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/` グローバルスキル・単一ソースマスタールール、全MCPサーバー設定、Blender公式アドオン、Moho Lua 5.4 Bridge、Gemini Notebook / GA4 認証のGoogle Drive双方向同期、SessionStart自動同期フック＆起動ショートカット）を一括同期する。
+- **ローカル標準配置（`.git/index` 破損防止）**: リポジトリ本体はクラウド同期外のローカル（Windows: `C:\dev\nobuyukitakahashi` / macOS: `~/dev/nobuyukitakahashi`）を最優先で自動検出し、Google Drive ルート（`obsidian/`・`_private_backup/`）とは**独立解決**する。
+- **近接稼働安全化**: 排他ロック（`pc_env_sync.lock`）・設定/トークンのJSON検証＆アトミック置換・`git config --global pull.rebase true` / `rebase.autoStash true` / `fetch.prune true` を自動適用する。
 
 ## 実行手順
 1. **OS別同期スクリプト実行**:
@@ -34,6 +36,18 @@ PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/
 - バックアップ：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/ssh_vault.js" backup`
 - 復元（既存退避＋権限自動設定）：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/ssh_vault.js" restore`
 - 検証（読取専用）：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/ssh_vault.js" verify`
+
+## 大容量クリエイティブ資産の双方向同期（`sync_media.js`）
+`.git` を含まない専用 Google Drive 領域（`<DriveRoot>/_media_sync/nobuyukitakahashi/`）を仲介し、`.gitignore` 対象の大容量バイナリ（`.mp4`, `.blend`, `.psd`, `.aep`, `.prproj`, `.moho`, `.pts` 等）のみを Win ⇄ Mac 間で安全に双方向同期する：
+- 差分確認：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/sync_media.js" status -v`
+- 双方向同期：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/sync_media.js" sync`（または `sync_pc_env.ps1 -SyncMedia` / `sync_mac_env.sh --sync-media`）
+- ※ 競合時は上書きせず `.sync-conflict-<host>-<timestamp>` として保全する。
+
+## MacBook Pro ⇄ Windows Notebook PC 近接稼働の自動同期仕様
+- **2段階 SessionStart フック**（`session_start_sync.ps1` / `.sh`）：
+  1. **毎回即時（クールダウン60秒）**：ローカルリポジトリで `git pull --rebase --autostash origin main` を実行。
+  2. **フル環境同期**：`.agents/` に更新を検知した場合は**クールダウンを無視して即座に**スキル・ルール・MCP・認証情報をフル同期（通常時も2時間クールダウンで自動実行）。
+- **Mac 側ワンコマンド完全移行**：`bash "<DriveRoot>/_private_backup/ssh/mac_setup.sh"` で SSH 確認 → `~/dev/nobuyukitakahashi` クローン → `sync_mac_env.sh` 実行まで自動完結。
 
 ## Remote Agents（クラウドVM）・Remote Control 連携
 - PC非保有・電源OFF状態でのサブ機運用は [remote-agents](../remote-agents/SKILL.md)（`agy --remote-agent` / `antigravity.google`）を使用する。
