@@ -43,10 +43,14 @@ description: >-
    git add <対象ファイル>
    git commit -m "<タスク内容に応じたプレフィックス付きメッセージ (feat/fix/chore/docs): 変更内容>"
    ```
-4. **プッシュ直前の再同期＆GitHubプッシュ**:
+4. **プッシュ直前の再同期＆GitHubプッシュ（＋大容量メディア自動同期）**:
    ```bash
    git pull --rebase --autostash origin main && git push origin main
    ```
    - 複数端末が同時並行で `main` に書き込んで競合した場合は、強制上書き（`--force`）を絶対にせず、退避ブランチ `wip/<hostname>-<YYYYMMDD-HHMM>` へ push して安全に保全・報告する。
+   - 今回 `.gitignore` 対象の大容量バイナリ（`.mp4`, `.blend`, `.psd`, `.aep`, `.prproj`, `.moho`, `.pts` 等）を新規作成・更新した場合は、あわせて以下を実行して Google Drive `_media_sync` へ即時反映する：
+     ```bash
+     node .agents/skills/pc-env-sync/scripts/sync_media.js sync
+     ```
 5. **完了報告**:
    最終応答にてコミットメッセージとGitHub同期が完了したことをユーザーに明記する。

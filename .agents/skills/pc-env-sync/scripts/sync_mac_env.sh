@@ -28,7 +28,7 @@ LOCK_ACQUIRED=1
 
 EXPLICIT_WORKSPACE=""
 MIGRATE_LOCAL=0
-SYNC_MEDIA=0
+SKIP_MEDIA=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --workspace)
@@ -40,7 +40,11 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --sync-media)
-      SYNC_MEDIA=1
+      SKIP_MEDIA=0
+      shift
+      ;;
+    --skip-media)
+      SKIP_MEDIA=1
       shift
       ;;
     *)
@@ -1043,10 +1047,13 @@ elif [ -f "$COLAB_CFG_PATH" ]; then
 fi
 
 SYNC_MEDIA_SCRIPT="$WORKSPACE_ROOT/.agents/skills/pc-env-sync/scripts/sync_media.js"
-if [ "$SYNC_MEDIA" -eq 1 ] && [ -n "$DRIVE_ROOT" ] && [ -f "$SYNC_MEDIA_SCRIPT" ]; then
+if [ "$SKIP_MEDIA" -eq 0 ] && [ -n "$DRIVE_ROOT" ] && [ -f "$SYNC_MEDIA_SCRIPT" ]; then
   echo ""
   echo "=== [7.95/7] Syncing Git-Ignored Creative Media (<DriveRoot>/_media_sync) ==="
   "$NODE_BIN" "$SYNC_MEDIA_SCRIPT" sync --workspace "$WORKSPACE_ROOT" --drive-root "$DRIVE_ROOT" || true
+elif [ "$SKIP_MEDIA" -eq 1 ]; then
+  echo ""
+  echo "  [INFO] Skipped creative media sync (--skip-media)"
 fi
 
 echo ""

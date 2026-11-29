@@ -37,17 +37,18 @@ PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/
 - 復元（既存退避＋権限自動設定）：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/ssh_vault.js" restore`
 - 検証（読取専用）：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/ssh_vault.js" verify`
 
-## 大容量クリエイティブ資産の双方向同期（`sync_media.js`）
-`.git` を含まない専用 Google Drive 領域（`<DriveRoot>/_media_sync/nobuyukitakahashi/`）を仲介し、`.gitignore` 対象の大容量バイナリ（`.mp4`, `.blend`, `.psd`, `.aep`, `.prproj`, `.moho`, `.pts` 等）のみを Win ⇄ Mac 間で安全に双方向同期する：
+## 大容量クリエイティブ資産の自動双方向同期（`sync_media.js`）
+`.git` を含まない専用 Google Drive 領域（`<DriveRoot>/_media_sync/nobuyukitakahashi/`）を仲介し、`.gitignore` 対象の大容量バイナリ（`.mp4`, `.blend`, `.psd`, `.aep`, `.prproj`, `.moho`, `.pts` 等）のみを Win ⇄ Mac 間で自動双方向同期する（`/pc-env-sync` 実行時および `SessionStart` バックグラウンド 10分周期で標準稼働。スキップ時は `-SkipMedia` / `--skip-media`）：
 - 差分確認：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/sync_media.js" status -v`
-- 双方向同期：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/sync_media.js" sync`（または `sync_pc_env.ps1 -SyncMedia` / `sync_mac_env.sh --sync-media`）
-- ※ 競合時は上書きせず `.sync-conflict-<host>-<timestamp>` として保全する。
+- 手動即時同期：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/sync_media.js" sync`
+- ※ 排他ロック（`sync_media.lock`）・アトミック置換・競合時保全（`.sync-conflict-<host>-<timestamp>`）対応。
 
 ## MacBook Pro ⇄ Windows Notebook PC 近接稼働の自動同期仕様
-- **2段階 SessionStart フック**（`session_start_sync.ps1` / `.sh`）：
+- **3段階 SessionStart フック**（`session_start_sync.ps1` / `.sh`）：
   1. **毎回即時（クールダウン60秒）**：ローカルリポジトリで `git pull --rebase --autostash origin main` を実行。
   2. **フル環境同期**：`.agents/` に更新を検知した場合は**クールダウンを無視して即座に**スキル・ルール・MCP・認証情報をフル同期（通常時も2時間クールダウンで自動実行）。
-- **Mac 側ワンコマンド完全移行**：`bash "<DriveRoot>/_private_backup/ssh/mac_setup.sh"` で SSH 確認 → `~/dev/nobuyukitakahashi` クローン → `sync_mac_env.sh` 実行まで自動完結。
+  3. **大容量メディア自動同期（クールダウン10分）**：バックグラウンドで `sync_media.js sync` を実行し、Google Drive `_media_sync` 経由で Win ⇄ Mac のクリエイティブバイナリを自動同期。
+- **Mac 側ワンコマンド完全移行**：`bash "<DriveRoot>/_private_backup/ssh/mac_setup.sh"` で SSH 確認 → `~/dev/nobuyukitakahashi` クローン → `sync_mac_env.sh`（コード＋メディア＋認証一括同期）まで自動完結。
 
 ## Remote Agents（クラウドVM）・Remote Control 連携
 - PC非保有・電源OFF状態でのサブ機運用は [remote-agents](../remote-agents/SKILL.md)（`agy --remote-agent` / `antigravity.google`）を使用する。

@@ -229,6 +229,57 @@ function formatMB(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function getLockFilePath() {
+  if (process.platform === "win32") {
+    const base = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
+    return path.join(base, "agy", "sync_media.lock");
+  }
+  return path.join(os.homedir(), "Library", "Application Support", "agy", "sync_media.lock");
+}
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err && err.code === "EPERM";
+  }
+}
+
+function acquireMediaLock() {
+  const lockFile = getLockFilePath();
+  fs.mkdirSync(path.dirname(lockFile), { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      fs.writeFileSync(lockFile, String(process.pid), { encoding: "utf8", flag: "wx" });
+      return lockFile;
+    } catch (err) {
+      if (!err || err.code !== "EEXIST") throw err;
+      try {
+        const st = fs.statSync(lockFile);
+        const ageSec = (Date.now() - st.mtimeMs) / 1000;
+        const raw = fs.readFileSync(lockFile, "utf8").trim();
+        const pid = /^\d+$/.test(raw) ? parseInt(raw, 10) : 0;
+        if ((isPidAlive(pid) || !raw) && ageSec < 1800) {
+          return "";
+        }
+        fs.unlinkSync(lockFile);
+      } catch (_) {
+        try { fs.unlinkSync(lockFile); } catch (_) {}
+      }
+    }
+  }
+  return "";
+}
+
+function releaseMediaLock(lockFile) {
+  if (!lockFile) return;
+  try {
+    if (fs.existsSync(lockFile)) fs.unlinkSync(lockFile);
+  } catch (_) {}
+}
+
 function main() {
   const { cmd, opts } = parseArgs(process.argv);
   if (opts.help || !["status", "push", "pull", "sync"].includes(cmd)) {
@@ -248,15 +299,24 @@ function main() {
     process.exit(opts.help ? 0 : 1);
   }
 
+  let lockFile = "";
+  if (cmd !== "status" && !opts.dryRun) {
+    lockFile = acquireMediaLock();
+    if (!lockFile) {
+      console.log("[INFO] Another sync_media instance is currently running; skipping duplicate run.");
+      return;
+    }
+  }
+
+  try {
   const wsRoot = resolveWorkspaceRoot(opts.workspace);
   if (!wsRoot) {
-    console.error("[ERROR] Could not detect local non-cloud nobuyukitakahashi workspace. Pass --workspace <dir>.");
-    process.exit(1);
+    throw new Error("Could not detect local non-cloud nobuyukitakahashi workspace. Pass --workspace <dir>.");
   }
   const driveRoot = resolveGoogleDriveRoot(opts.driveRoot);
   if (!driveRoot && !opts.mediaRoot) {
-    console.error("[ERROR] Could not detect Google Drive root. Set AGY_DRIVE_ROOT or pass --drive-root <dir>.");
-    process.exit(1);
+    console.log("[WARN] Google Drive root not detected (unmounted?); skipping media sync safely.");
+    return;
   }
   const mediaRoot = opts.mediaRoot
     ? path.resolve(opts.mediaRoot)
@@ -341,6 +401,9 @@ function main() {
   }
 
   console.log(`[OK] sync_media (${cmd}) completed. Files transferred: ${copied}`);
+  } finally {
+    releaseMediaLock(lockFile);
+  }
 }
 
 try {

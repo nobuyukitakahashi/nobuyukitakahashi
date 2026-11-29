@@ -1,6 +1,7 @@
 param(
     [int]$CooldownHours = 2,
-    [int]$FastPullCooldownSeconds = 60
+    [int]$FastPullCooldownSeconds = 60,
+    [int]$MediaSyncCooldownSeconds = 600
 )
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -17,6 +18,7 @@ if (-not (Test-Path $StateDir)) {
 }
 $StampFile = Join-Path $StateDir "last_auto_sync.txt"
 $FastPullStampFile = Join-Path $StateDir "last_fast_pull.txt"
+$MediaStampFile = Join-Path $StateDir "last_media_sync.txt"
 $LogFile = Join-Path $StateDir "auto_sync.log"
 
 $NeedFullSync = $true
@@ -45,7 +47,20 @@ if (Test-Path $FastPullStampFile) {
     }
 }
 
-if ($NeedFullSync -or $NeedFastPull) {
+$NeedMediaSync = $true
+if (Test-Path $MediaStampFile) {
+    try {
+        $rawMedia = (Get-Content -Path $MediaStampFile -Raw -Encoding UTF8).Trim()
+        $lastMedia = [DateTimeOffset]::Parse($rawMedia)
+        if (((Get-Date) - $lastMedia.LocalDateTime).TotalSeconds -lt $MediaSyncCooldownSeconds) {
+            $NeedMediaSync = $false
+        }
+    } catch {
+        $NeedMediaSync = $true
+    }
+}
+
+if ($NeedFullSync -or $NeedFastPull -or $NeedMediaSync) {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     $nowIso = (Get-Date).ToString("o")
     if ($NeedFastPull) {
@@ -54,14 +69,31 @@ if ($NeedFullSync -or $NeedFastPull) {
     if ($NeedFullSync) {
         [System.IO.File]::WriteAllText($StampFile, $nowIso, $utf8NoBom)
     }
+    if ($NeedMediaSync) {
+        [System.IO.File]::WriteAllText($MediaStampFile, $nowIso, $utf8NoBom)
+    }
 
     $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
     $SyncScript = Join-Path $ScriptDir "sync_pc_env.ps1"
     $NeedFullFlag = if ($NeedFullSync) { '$true' } else { '$false' }
+    $NeedMediaFlag = if ($NeedMediaSync) { '$true' } else { '$false' }
 
     $workerCmd = @"
 `$ErrorActionPreference = 'Continue'
+`$candPaths = @(
+    "`$env:LOCALAPPDATA\Programs\nodejs",
+    "`$env:ProgramFiles\nodejs",
+    "`$env:APPDATA\npm",
+    "`$env:LOCALAPPDATA\Programs\Git\cmd",
+    "`$env:ProgramFiles\Git\cmd",
+    "`$env:USERPROFILE\.local\bin",
+    "`$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+) | Where-Object { `$_ -and (Test-Path `$_) }
+if (`$candPaths.Count -gt 0) {
+    `$env:PATH = (`$candPaths -join ';') + ';' + `$env:PATH
+}
 `$runFull = $NeedFullFlag
+`$runMedia = $NeedMediaFlag
 `$localRepo = @(
     'C:\dev\nobuyukitakahashi',
     'C:\git\nobuyukitakahashi',
@@ -98,10 +130,18 @@ if (`$runFull) {
             if (Test-Path `$bin) { & `$bin update 2>&1 | Out-Host }
         }
         if (Test-Path '$SyncScript') {
-            & '$SyncScript' | Out-Host
+            & '$SyncScript' -SkipMedia | Out-Host
         }
     } finally {
         Stop-Transcript | Out-Null
+    }
+}
+
+if (`$runMedia -and `$localRepo) {
+    `$mediaScript = Join-Path `$localRepo '.agents\skills\pc-env-sync\scripts\sync_media.js'
+    `$nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+    if (`$nodeCmd -and (Test-Path `$mediaScript)) {
+        & `$nodeCmd.Source `$mediaScript sync --workspace `$localRepo 2>&1 | Out-Null
     }
 }
 "@

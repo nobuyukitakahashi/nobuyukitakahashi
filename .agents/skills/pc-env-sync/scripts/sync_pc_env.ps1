@@ -1,5 +1,6 @@
 param(
     [string]$WorkspaceRoot = "",
+    [switch]$SkipMedia,
     [switch]$SyncMedia
 )
 
@@ -28,416 +29,425 @@ if (Test-Path $SyncLockFile) {
             exit 0
         }
         Remove-Item -Path $SyncLockFile -Force -ErrorAction SilentlyContinue
-    } catch {
+    }
+    catch {
         Remove-Item -Path $SyncLockFile -Force -ErrorAction SilentlyContinue
     }
 }
 try {
     [System.IO.File]::WriteAllText($SyncLockFile, "$PID", [System.Text.UTF8Encoding]::new($false))
     $SyncLockAcquired = $true
-} catch {
+}
+catch {
     Write-Warning "Could not create lock file $SyncLockFile : $_"
 }
 
 try {
-$CandidatePaths = @(
-    "$env:LOCALAPPDATA\Programs\nodejs",
-    "$env:ProgramFiles\nodejs",
-    "$env:APPDATA\npm",
-    "$env:LOCALAPPDATA\Programs\Git\cmd",
-    "$env:ProgramFiles\Git\cmd",
-    "$env:USERPROFILE\.local\bin",
-    "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
-) | Where-Object { $_ -and (Test-Path $_) }
-if ($CandidatePaths.Count -gt 0) {
-    $env:PATH = ($CandidatePaths -join ";") + ";" + $env:PATH
-}
-
-function Write-Utf8NoBomAtomic {
-    param(
-        [string]$Path,
-        [string]$Content
-    )
-    $dir = Split-Path -Parent $Path
-    if ($dir -and -not (Test-Path $dir)) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    $CandidatePaths = @(
+        "$env:LOCALAPPDATA\Programs\nodejs",
+        "$env:ProgramFiles\nodejs",
+        "$env:APPDATA\npm",
+        "$env:LOCALAPPDATA\Programs\Git\cmd",
+        "$env:ProgramFiles\Git\cmd",
+        "$env:USERPROFILE\.local\bin",
+        "$env:LOCALAPPDATA\Microsoft\WinGet\Links"
+    ) | Where-Object { $_ -and (Test-Path $_) }
+    if ($CandidatePaths.Count -gt 0) {
+        $env:PATH = ($CandidatePaths -join ";") + ";" + $env:PATH
     }
-    $tmp = "$Path.$PID.tmp"
-    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-    [System.IO.File]::WriteAllText($tmp, $Content, $utf8NoBom)
-    Move-Item -Path $tmp -Destination $Path -Force
-}
 
-function Test-ValidJsonFile {
-    param(
-        [string]$Path,
-        [string[]]$AnyRequiredKeys = @()
-    )
-    if (-not (Test-Path $Path)) { return $false }
-    try {
-        $raw = Get-Content -Path $Path -Raw -Encoding UTF8
-        if ([string]::IsNullOrWhiteSpace($raw)) { return $false }
-        $obj = $raw | ConvertFrom-Json
-        if (-not $obj) { return $false }
-        if ($AnyRequiredKeys.Count -gt 0) {
-            $props = @($obj.PSObject.Properties.Name)
-            $matched = $false
-            foreach ($k in $AnyRequiredKeys) {
-                if ($props -contains $k -and $obj.$k) { $matched = $true; break }
+    function Write-Utf8NoBomAtomic {
+        param(
+            [string]$Path,
+            [string]$Content
+        )
+        $dir = Split-Path -Parent $Path
+        if ($dir -and -not (Test-Path $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        }
+        $tmp = "$Path.$PID.tmp"
+        $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+        [System.IO.File]::WriteAllText($tmp, $Content, $utf8NoBom)
+        Move-Item -Path $tmp -Destination $Path -Force
+    }
+
+    function Test-ValidJsonFile {
+        param(
+            [string]$Path,
+            [string[]]$AnyRequiredKeys = @()
+        )
+        if (-not (Test-Path $Path)) { return $false }
+        try {
+            $raw = Get-Content -Path $Path -Raw -Encoding UTF8
+            if ([string]::IsNullOrWhiteSpace($raw)) { return $false }
+            $obj = $raw | ConvertFrom-Json
+            if (-not $obj) { return $false }
+            if ($AnyRequiredKeys.Count -gt 0) {
+                $props = @($obj.PSObject.Properties.Name)
+                $matched = $false
+                foreach ($k in $AnyRequiredKeys) {
+                    if ($props -contains $k -and $obj.$k) { $matched = $true; break }
+                }
+                return $matched
             }
-            return $matched
+            return $true
         }
-        return $true
-    } catch {
-        return $false
-    }
-}
-
-function Copy-FileAtomic {
-    param(
-        [string]$Source,
-        [string]$Destination
-    )
-    $dir = Split-Path -Parent $Destination
-    if ($dir -and -not (Test-Path $dir)) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
-    }
-    $tmp = "$Destination.$PID.tmp"
-    Copy-Item -Path $Source -Destination $tmp -Force
-    Move-Item -Path $tmp -Destination $Destination -Force
-}
-
-function Test-IsCloudSyncedPath {
-    param([string]$PathToCheck)
-    if ([string]::IsNullOrWhiteSpace($PathToCheck)) { return $false }
-    return ($PathToCheck -match '(?i)(マイドライブ|My Drive|GoogleDrive|Google Drive|OneDrive|Dropbox|iCloudDrive)')
-}
-
-function Test-AgyWorkspace {
-    param([string]$PathToCheck)
-    if ([string]::IsNullOrWhiteSpace($PathToCheck)) { return $false }
-    if (-not (Test-Path $PathToCheck)) { return $false }
-    $skillFile = Join-Path $PathToCheck ".agents\skills\pc-env-sync\SKILL.md"
-    return (Test-Path $skillFile)
-}
-
-function Resolve-AgyWorkspaceRoot {
-    param([string]$ExplicitPath, [string]$ScriptDirectory)
-
-    if ($ExplicitPath -and (Test-AgyWorkspace $ExplicitPath)) {
-        return (Resolve-Path $ExplicitPath).Path
-    }
-    if ($env:AGY_WORKSPACE_ROOT -and (Test-AgyWorkspace $env:AGY_WORKSPACE_ROOT)) {
-        return (Resolve-Path $env:AGY_WORKSPACE_ROOT).Path
+        catch {
+            return $false
+        }
     }
 
-    # 1) Relative to script location if it is a non-cloud local git repo
-    $scriptCandidate = Join-Path $ScriptDirectory "..\..\..\.."
-    $cloudFallback = $null
-    if (Test-Path $scriptCandidate) {
-        $resolvedScriptCandidate = (Resolve-Path $scriptCandidate).Path
-        if ((Test-AgyWorkspace $resolvedScriptCandidate) -and (Test-Path (Join-Path $resolvedScriptCandidate ".git"))) {
-            if (-not (Test-IsCloudSyncedPath $resolvedScriptCandidate)) {
-                return $resolvedScriptCandidate
+    function Copy-FileAtomic {
+        param(
+            [string]$Source,
+            [string]$Destination
+        )
+        $dir = Split-Path -Parent $Destination
+        if ($dir -and -not (Test-Path $dir)) {
+            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        }
+        $tmp = "$Destination.$PID.tmp"
+        Copy-Item -Path $Source -Destination $tmp -Force
+        Move-Item -Path $tmp -Destination $Destination -Force
+    }
+
+    function Test-IsCloudSyncedPath {
+        param([string]$PathToCheck)
+        if ([string]::IsNullOrWhiteSpace($PathToCheck)) { return $false }
+        return ($PathToCheck -match '(?i)(マイドライブ|My Drive|GoogleDrive|Google Drive|OneDrive|Dropbox|iCloudDrive)')
+    }
+
+    function Test-AgyWorkspace {
+        param([string]$PathToCheck)
+        if ([string]::IsNullOrWhiteSpace($PathToCheck)) { return $false }
+        if (-not (Test-Path $PathToCheck)) { return $false }
+        $skillFile = Join-Path $PathToCheck ".agents\skills\pc-env-sync\SKILL.md"
+        return (Test-Path $skillFile)
+    }
+
+    function Resolve-AgyWorkspaceRoot {
+        param([string]$ExplicitPath, [string]$ScriptDirectory)
+
+        if ($ExplicitPath -and (Test-AgyWorkspace $ExplicitPath)) {
+            return (Resolve-Path $ExplicitPath).Path
+        }
+        if ($env:AGY_WORKSPACE_ROOT -and (Test-AgyWorkspace $env:AGY_WORKSPACE_ROOT)) {
+            return (Resolve-Path $env:AGY_WORKSPACE_ROOT).Path
+        }
+
+        # 1) Relative to script location if it is a non-cloud local git repo
+        $scriptCandidate = Join-Path $ScriptDirectory "..\..\..\.."
+        $cloudFallback = $null
+        if (Test-Path $scriptCandidate) {
+            $resolvedScriptCandidate = (Resolve-Path $scriptCandidate).Path
+            if ((Test-AgyWorkspace $resolvedScriptCandidate) -and (Test-Path (Join-Path $resolvedScriptCandidate ".git"))) {
+                if (-not (Test-IsCloudSyncedPath $resolvedScriptCandidate)) {
+                    return $resolvedScriptCandidate
+                }
+                $cloudFallback = $resolvedScriptCandidate
             }
-            $cloudFallback = $resolvedScriptCandidate
         }
-    }
 
-    # 2) Walk up from current working directory (prefer non-cloud local repo)
-    $cur = (Get-Location).Path
-    while ($cur) {
-        if (Test-AgyWorkspace $cur) {
-            $resolvedCur = (Resolve-Path $cur).Path
-            if (-not (Test-IsCloudSyncedPath $resolvedCur)) {
-                return $resolvedCur
+        # 2) Walk up from current working directory (prefer non-cloud local repo)
+        $cur = (Get-Location).Path
+        while ($cur) {
+            if (Test-AgyWorkspace $cur) {
+                $resolvedCur = (Resolve-Path $cur).Path
+                if (-not (Test-IsCloudSyncedPath $resolvedCur)) {
+                    return $resolvedCur
+                }
+                if (-not $cloudFallback) { $cloudFallback = $resolvedCur }
+                break
             }
-            if (-not $cloudFallback) { $cloudFallback = $resolvedCur }
-            break
+            $parent = Split-Path -Parent $cur
+            if (-not $parent -or $parent -eq $cur) { break }
+            $cur = $parent
         }
-        $parent = Split-Path -Parent $cur
-        if (-not $parent -or $parent -eq $cur) { break }
-        $cur = $parent
-    }
 
-    # 3) Standard non-cloud local repository paths (highest priority over legacy Google Drive copies)
-    $localPreferred = @(
-        "C:\dev\nobuyukitakahashi",
-        "C:\git\nobuyukitakahashi",
-        (Join-Path $env:USERPROFILE "dev\nobuyukitakahashi"),
-        (Join-Path $env:USERPROFILE "git\nobuyukitakahashi")
-    )
-    foreach ($cand in $localPreferred) {
-        if ((Test-AgyWorkspace $cand) -and (Test-Path (Join-Path $cand ".git"))) {
-            return (Resolve-Path $cand).Path
+        # 3) Standard non-cloud local repository paths (highest priority over legacy Google Drive copies)
+        $localPreferred = @(
+            "C:\dev\nobuyukitakahashi",
+            "C:\git\nobuyukitakahashi",
+            (Join-Path $env:USERPROFILE "dev\nobuyukitakahashi"),
+            (Join-Path $env:USERPROFILE "git\nobuyukitakahashi")
+        )
+        foreach ($cand in $localPreferred) {
+            if ((Test-AgyWorkspace $cand) -and (Test-Path (Join-Path $cand ".git"))) {
+                return (Resolve-Path $cand).Path
+            }
         }
-    }
 
-    # 4) Extract from existing mcp_config.json entries (prefer non-cloud)
-    $existingConfigs = @(
-        (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
-        (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
-    )
-    foreach ($cfg in $existingConfigs) {
-        if (Test-Path $cfg) {
-            try {
-                $cfgJson = Get-Content -Path $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
-                if ($cfgJson -and $cfgJson.mcpServers) {
-                    foreach ($prop in $cfgJson.mcpServers.PSObject.Properties) {
-                        $argsList = $prop.Value.args
-                        if ($argsList) {
-                            foreach ($a in $argsList) {
-                                if ($a -is [string] -and $a -match '^(.+?)[\\/]\.agents[\\/]mcp[\\/]') {
-                                    $extracted = $Matches[1]
-                                    if (Test-AgyWorkspace $extracted) {
-                                        $resolvedExt = (Resolve-Path $extracted).Path
-                                        if (-not (Test-IsCloudSyncedPath $resolvedExt)) {
-                                            return $resolvedExt
+        # 4) Extract from existing mcp_config.json entries (prefer non-cloud)
+        $existingConfigs = @(
+            (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
+            (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
+        )
+        foreach ($cfg in $existingConfigs) {
+            if (Test-Path $cfg) {
+                try {
+                    $cfgJson = Get-Content -Path $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
+                    if ($cfgJson -and $cfgJson.mcpServers) {
+                        foreach ($prop in $cfgJson.mcpServers.PSObject.Properties) {
+                            $argsList = $prop.Value.args
+                            if ($argsList) {
+                                foreach ($a in $argsList) {
+                                    if ($a -is [string] -and $a -match '^(.+?)[\\/]\.agents[\\/]mcp[\\/]') {
+                                        $extracted = $Matches[1]
+                                        if (Test-AgyWorkspace $extracted) {
+                                            $resolvedExt = (Resolve-Path $extracted).Path
+                                            if (-not (Test-IsCloudSyncedPath $resolvedExt)) {
+                                                return $resolvedExt
+                                            }
+                                            if (-not $cloudFallback) { $cloudFallback = $resolvedExt }
                                         }
-                                        if (-not $cloudFallback) { $cloudFallback = $resolvedExt }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            } catch {
-                # Ignore malformed JSON during discovery
-            }
-        }
-    }
-
-    # 5) Scan ready drives (prefer Fixed non-cloud paths first, then cloud fallback)
-    $searchBases = New-Object System.Collections.Generic.List[string]
-    if ($env:USERPROFILE -and (Test-Path $env:USERPROFILE)) {
-        $searchBases.Add($env:USERPROFILE)
-    }
-    $readyDrives = [System.IO.DriveInfo]::GetDrives() | Where-Object {
-        $_.IsReady -and $_.DriveType -in @("Fixed", "Network", "Removable")
-    } | Sort-Object { if ($_.DriveType -eq "Fixed") { 0 } else { 1 } }, Name
-    foreach ($drv in $readyDrives) {
-        $searchBases.Add($drv.RootDirectory.FullName)
-    }
-
-    foreach ($base in $searchBases) {
-        $directCandidates = @(
-            (Join-Path $base "dev\nobuyukitakahashi"),
-            (Join-Path $base "git\nobuyukitakahashi"),
-            (Join-Path $base "nobuyukitakahashi")
-        )
-        foreach ($cand in $directCandidates) {
-            if (Test-AgyWorkspace $cand) {
-                $resolvedCand = (Resolve-Path $cand).Path
-                if (-not (Test-IsCloudSyncedPath $resolvedCand)) { return $resolvedCand }
-                if (-not $cloudFallback) { $cloudFallback = $resolvedCand }
-            }
-        }
-        try {
-            $firstLevelDirs = Get-ChildItem -Path $base -Directory -ErrorAction SilentlyContinue
-            foreach ($dir in $firstLevelDirs) {
-                $subCandidates = @(
-                    (Join-Path $dir.FullName "dev\nobuyukitakahashi"),
-                    (Join-Path $dir.FullName "git\nobuyukitakahashi"),
-                    (Join-Path $dir.FullName "nobuyukitakahashi")
-                )
-                foreach ($cand in $subCandidates) {
-                    if (Test-AgyWorkspace $cand) {
-                        $resolvedCand = (Resolve-Path $cand).Path
-                        if (-not (Test-IsCloudSyncedPath $resolvedCand)) { return $resolvedCand }
-                        if (-not $cloudFallback) { $cloudFallback = $resolvedCand }
-                    }
+                catch {
+                    # Ignore malformed JSON during discovery
                 }
             }
-        } catch {
-            # Ignore permission errors on system directories
         }
-    }
 
-    if ($cloudFallback) {
-        return $cloudFallback
-    }
-
-    throw "Could not locate 'nobuyukitakahashi' workspace. Pass -WorkspaceRoot <path> or run inside the repository."
-}
-
-function Resolve-GoogleDriveRoot {
-    param([string]$WorkspaceRootPath)
-
-    if ($env:AGY_DRIVE_ROOT -and (Test-Path $env:AGY_DRIVE_ROOT)) {
-        return (Resolve-Path $env:AGY_DRIVE_ROOT).Path
-    }
-
-    # 1) Scan ready drives for Google Drive root containing _private_backup and/or obsidian/.obsidian
-    $bestMatch = $null
-    $partialMatch = $null
-    $readyDrives = [System.IO.DriveInfo]::GetDrives() | Where-Object {
-        $_.IsReady -and $_.DriveType -in @("Fixed", "Network", "Removable")
-    } | Sort-Object { if ($_.Name -eq "C:\") { 1 } else { 0 } }, Name
-
-    foreach ($drv in $readyDrives) {
-        $rootDir = $drv.RootDirectory.FullName
-        $candidates = New-Object System.Collections.Generic.List[string]
-        $candidates.Add($rootDir)
-        try {
-            $subDirs = Get-ChildItem -Path $rootDir -Directory -ErrorAction SilentlyContinue | Where-Object {
-                $_.Name -match '^(マイドライブ|My Drive|Google Drive|GoogleDrive)'
-            }
-            foreach ($sd in $subDirs) { $candidates.Add($sd.FullName) }
-        } catch {}
-
-        foreach ($cand in $candidates) {
-            $hasPrivate = Test-Path (Join-Path $cand "_private_backup")
-            $hasObsidian = Test-Path (Join-Path $cand "obsidian\.obsidian")
-            if ($hasPrivate -and $hasObsidian) {
-                $bestMatch = (Resolve-Path $cand).Path
-                break
-            }
-            if (($hasPrivate -or $hasObsidian) -and -not $partialMatch) {
-                $partialMatch = (Resolve-Path $cand).Path
-            }
+        # 5) Scan ready drives (prefer Fixed non-cloud paths first, then cloud fallback)
+        $searchBases = New-Object System.Collections.Generic.List[string]
+        if ($env:USERPROFILE -and (Test-Path $env:USERPROFILE)) {
+            $searchBases.Add($env:USERPROFILE)
         }
-        if ($bestMatch) { break }
-    }
-    if ($bestMatch) { return $bestMatch }
-    if ($partialMatch) { return $partialMatch }
+        $readyDrives = [System.IO.DriveInfo]::GetDrives() | Where-Object {
+            $_.IsReady -and $_.DriveType -in @("Fixed", "Network", "Removable")
+        } | Sort-Object { if ($_.DriveType -eq "Fixed") { 0 } else { 1 } }, Name
+        foreach ($drv in $readyDrives) {
+            $searchBases.Add($drv.RootDirectory.FullName)
+        }
 
-    # 2) Infer from existing mcp_config.json obsidian vault entry
-    $existingConfigs = @(
-        (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
-        (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
-    )
-    foreach ($cfg in $existingConfigs) {
-        if (Test-Path $cfg) {
+        foreach ($base in $searchBases) {
+            $directCandidates = @(
+                (Join-Path $base "dev\nobuyukitakahashi"),
+                (Join-Path $base "git\nobuyukitakahashi"),
+                (Join-Path $base "nobuyukitakahashi")
+            )
+            foreach ($cand in $directCandidates) {
+                if (Test-AgyWorkspace $cand) {
+                    $resolvedCand = (Resolve-Path $cand).Path
+                    if (-not (Test-IsCloudSyncedPath $resolvedCand)) { return $resolvedCand }
+                    if (-not $cloudFallback) { $cloudFallback = $resolvedCand }
+                }
+            }
             try {
-                $cfgJson = Get-Content -Path $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
-                if ($cfgJson -and $cfgJson.mcpServers -and $cfgJson.mcpServers.obsidian -and $cfgJson.mcpServers.obsidian.args.Count -ge 2) {
-                    $existingVault = $cfgJson.mcpServers.obsidian.args[1]
-                    if ($existingVault -and (Test-Path $existingVault)) {
-                        $parentDir = Split-Path -Parent (Resolve-Path $existingVault).Path
-                        if ($parentDir -and (Test-Path $parentDir)) {
-                            return $parentDir
+                $firstLevelDirs = Get-ChildItem -Path $base -Directory -ErrorAction SilentlyContinue
+                foreach ($dir in $firstLevelDirs) {
+                    $subCandidates = @(
+                        (Join-Path $dir.FullName "dev\nobuyukitakahashi"),
+                        (Join-Path $dir.FullName "git\nobuyukitakahashi"),
+                        (Join-Path $dir.FullName "nobuyukitakahashi")
+                    )
+                    foreach ($cand in $subCandidates) {
+                        if (Test-AgyWorkspace $cand) {
+                            $resolvedCand = (Resolve-Path $cand).Path
+                            if (-not (Test-IsCloudSyncedPath $resolvedCand)) { return $resolvedCand }
+                            if (-not $cloudFallback) { $cloudFallback = $resolvedCand }
                         }
                     }
                 }
-            } catch {}
-        }
-    }
-
-    # 3) Legacy fallback ONLY if WorkspaceRoot itself is inside a cloud-synced folder
-    if (Test-IsCloudSyncedPath $WorkspaceRootPath) {
-        $parent1 = Split-Path -Parent $WorkspaceRootPath
-        $parent2 = if ($parent1) { Split-Path -Parent $parent1 } else { "" }
-        if ($parent2 -and (Test-Path $parent2)) {
-            return $parent2
-        }
-    }
-    return ""
-}
-
-function Resolve-ObsidianVaultPath {
-    param([string]$DriveRootPath)
-
-    $candidates = @()
-    if (-not [string]::IsNullOrWhiteSpace($DriveRootPath)) {
-        $candidates = @(
-            (Join-Path $DriveRootPath "obsidian"),
-            (Join-Path $DriveRootPath "obsidian\nobuyukitakahashi")
-        )
-    }
-    foreach ($cand in $candidates) {
-        if (Test-Path (Join-Path $cand ".obsidian")) {
-            return (Resolve-Path $cand).Path
-        }
-    }
-
-    # Check existing mcp_config.json for a valid vault path
-    $existingConfigs = @(
-        (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
-        (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
-    )
-    foreach ($cfg in $existingConfigs) {
-        if (Test-Path $cfg) {
-            try {
-                $cfgJson = Get-Content -Path $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
-                if ($cfgJson -and $cfgJson.mcpServers -and $cfgJson.mcpServers.obsidian -and $cfgJson.mcpServers.obsidian.args.Count -ge 2) {
-                    $existingVault = $cfgJson.mcpServers.obsidian.args[1]
-                    if ($existingVault -and (Test-Path (Join-Path $existingVault ".obsidian"))) {
-                        return (Resolve-Path $existingVault).Path
-                    }
-                }
-            } catch {
-                # Ignore malformed JSON
+            }
+            catch {
+                # Ignore permission errors on system directories
             }
         }
+
+        if ($cloudFallback) {
+            return $cloudFallback
+        }
+
+        throw "Could not locate 'nobuyukitakahashi' workspace. Pass -WorkspaceRoot <path> or run inside the repository."
     }
 
-    foreach ($cand in $candidates) {
-        if (Test-Path $cand) {
-            return (Resolve-Path $cand).Path
+    function Resolve-GoogleDriveRoot {
+        param([string]$WorkspaceRootPath)
+
+        if ($env:AGY_DRIVE_ROOT -and (Test-Path $env:AGY_DRIVE_ROOT)) {
+            return (Resolve-Path $env:AGY_DRIVE_ROOT).Path
+        }
+
+        # 1) Scan ready drives for Google Drive root containing _private_backup and/or obsidian/.obsidian
+        $bestMatch = $null
+        $partialMatch = $null
+        $readyDrives = [System.IO.DriveInfo]::GetDrives() | Where-Object {
+            $_.IsReady -and $_.DriveType -in @("Fixed", "Network", "Removable")
+        } | Sort-Object { if ($_.Name -eq "C:\") { 1 } else { 0 } }, Name
+
+        foreach ($drv in $readyDrives) {
+            $rootDir = $drv.RootDirectory.FullName
+            $candidates = New-Object System.Collections.Generic.List[string]
+            $candidates.Add($rootDir)
+            try {
+                $subDirs = Get-ChildItem -Path $rootDir -Directory -ErrorAction SilentlyContinue | Where-Object {
+                    $_.Name -match '^(マイドライブ|My Drive|Google Drive|GoogleDrive)'
+                }
+                foreach ($sd in $subDirs) { $candidates.Add($sd.FullName) }
+            }
+            catch {}
+
+            foreach ($cand in $candidates) {
+                $hasPrivate = Test-Path (Join-Path $cand "_private_backup")
+                $hasObsidian = Test-Path (Join-Path $cand "obsidian\.obsidian")
+                if ($hasPrivate -and $hasObsidian) {
+                    $bestMatch = (Resolve-Path $cand).Path
+                    break
+                }
+                if (($hasPrivate -or $hasObsidian) -and -not $partialMatch) {
+                    $partialMatch = (Resolve-Path $cand).Path
+                }
+            }
+            if ($bestMatch) { break }
+        }
+        if ($bestMatch) { return $bestMatch }
+        if ($partialMatch) { return $partialMatch }
+
+        # 2) Infer from existing mcp_config.json obsidian vault entry
+        $existingConfigs = @(
+            (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
+            (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
+        )
+        foreach ($cfg in $existingConfigs) {
+            if (Test-Path $cfg) {
+                try {
+                    $cfgJson = Get-Content -Path $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
+                    if ($cfgJson -and $cfgJson.mcpServers -and $cfgJson.mcpServers.obsidian -and $cfgJson.mcpServers.obsidian.args.Count -ge 2) {
+                        $existingVault = $cfgJson.mcpServers.obsidian.args[1]
+                        if ($existingVault -and (Test-Path $existingVault)) {
+                            $parentDir = Split-Path -Parent (Resolve-Path $existingVault).Path
+                            if ($parentDir -and (Test-Path $parentDir)) {
+                                return $parentDir
+                            }
+                        }
+                    }
+                }
+                catch {}
+            }
+        }
+
+        # 3) Legacy fallback ONLY if WorkspaceRoot itself is inside a cloud-synced folder
+        if (Test-IsCloudSyncedPath $WorkspaceRootPath) {
+            $parent1 = Split-Path -Parent $WorkspaceRootPath
+            $parent2 = if ($parent1) { Split-Path -Parent $parent1 } else { "" }
+            if ($parent2 -and (Test-Path $parent2)) {
+                return $parent2
+            }
+        }
+        return ""
+    }
+
+    function Resolve-ObsidianVaultPath {
+        param([string]$DriveRootPath)
+
+        $candidates = @()
+        if (-not [string]::IsNullOrWhiteSpace($DriveRootPath)) {
+            $candidates = @(
+                (Join-Path $DriveRootPath "obsidian"),
+                (Join-Path $DriveRootPath "obsidian\nobuyukitakahashi")
+            )
+        }
+        foreach ($cand in $candidates) {
+            if (Test-Path (Join-Path $cand ".obsidian")) {
+                return (Resolve-Path $cand).Path
+            }
+        }
+
+        # Check existing mcp_config.json for a valid vault path
+        $existingConfigs = @(
+            (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
+            (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
+        )
+        foreach ($cfg in $existingConfigs) {
+            if (Test-Path $cfg) {
+                try {
+                    $cfgJson = Get-Content -Path $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
+                    if ($cfgJson -and $cfgJson.mcpServers -and $cfgJson.mcpServers.obsidian -and $cfgJson.mcpServers.obsidian.args.Count -ge 2) {
+                        $existingVault = $cfgJson.mcpServers.obsidian.args[1]
+                        if ($existingVault -and (Test-Path (Join-Path $existingVault ".obsidian"))) {
+                            return (Resolve-Path $existingVault).Path
+                        }
+                    }
+                }
+                catch {
+                    # Ignore malformed JSON
+                }
+            }
+        }
+
+        foreach ($cand in $candidates) {
+            if (Test-Path $cand) {
+                return (Resolve-Path $cand).Path
+            }
+        }
+        if ($candidates.Count -gt 0) { return $candidates[0] }
+        return ""
+    }
+
+    Write-Host "=== [1/6] Detecting Workspace, Tools & Google Drive Paths ==="
+    foreach ($requiredCmd in @("git", "node", "npm")) {
+        if (-not (Get-Command $requiredCmd -ErrorAction SilentlyContinue)) {
+            throw "Required command '$requiredCmd' was not found in PATH. Please install it first."
         }
     }
-    if ($candidates.Count -gt 0) { return $candidates[0] }
-    return ""
-}
 
-Write-Host "=== [1/6] Detecting Workspace, Tools & Google Drive Paths ==="
-foreach ($requiredCmd in @("git", "node", "npm")) {
-    if (-not (Get-Command $requiredCmd -ErrorAction SilentlyContinue)) {
-        throw "Required command '$requiredCmd' was not found in PATH. Please install it first."
+    $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+    $WorkspaceRoot = Resolve-AgyWorkspaceRoot -ExplicitPath $WorkspaceRoot -ScriptDirectory $ScriptDir
+    $DriveRoot = Resolve-GoogleDriveRoot -WorkspaceRootPath $WorkspaceRoot
+    $ObsidianVaultPath = Resolve-ObsidianVaultPath -DriveRootPath $DriveRoot
+
+    Write-Host "  Workspace : $WorkspaceRoot"
+    Write-Host "  DriveRoot : $(if ($DriveRoot) { $DriveRoot } else { '(not detected / unmounted)' })"
+    Write-Host "  VaultPath : $(if ($ObsidianVaultPath) { $ObsidianVaultPath } else { '(not detected)' })"
+    if (Test-IsCloudSyncedPath $WorkspaceRoot) {
+        Write-Host "  [WARN] Workspace is inside a cloud-synced folder ($WorkspaceRoot)."
+        Write-Host "         Cloud sync can corrupt .git/index when multiple PCs run agy/git near the same time."
+        Write-Host "         Recommended: git clone git@github.com:nobuyukitakahashi/nobuyukitakahashi.git C:\dev\nobuyukitakahashi"
     }
-}
+    if (-not $DriveRoot) {
+        Write-Host "  [WARN] Google Drive root not detected (unmounted?); skipping _private_backup sync & preserving existing Obsidian vault path."
+    }
+    elseif (-not $ObsidianVaultPath -or -not (Test-Path (Join-Path $ObsidianVaultPath ".obsidian"))) {
+        Write-Host "  [WARN] .obsidian directory not found at VaultPath yet (Google Drive sync may still be in progress)"
+    }
 
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$WorkspaceRoot = Resolve-AgyWorkspaceRoot -ExplicitPath $WorkspaceRoot -ScriptDirectory $ScriptDir
-$DriveRoot = Resolve-GoogleDriveRoot -WorkspaceRootPath $WorkspaceRoot
-$ObsidianVaultPath = Resolve-ObsidianVaultPath -DriveRootPath $DriveRoot
+    Write-Host "`n=== [1.5/6] Ensuring Git Global Config, ~/.ssh/config & Local Bin PATH ==="
+    $NpmRoamingDir = Join-Path $env:APPDATA "npm"
+    if (-not (Test-Path $NpmRoamingDir)) {
+        New-Item -ItemType Directory -Path $NpmRoamingDir -Force | Out-Null
+    }
+    $LocalBinDir = Join-Path $env:USERPROFILE ".local\bin"
+    if (-not (Test-Path $LocalBinDir)) {
+        New-Item -ItemType Directory -Path $LocalBinDir -Force | Out-Null
+    }
+    $CurrentUserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    if ($CurrentUserPath -notlike "*$LocalBinDir*") {
+        [Environment]::SetEnvironmentVariable("Path", "$LocalBinDir;$CurrentUserPath", "User")
+    }
 
-Write-Host "  Workspace : $WorkspaceRoot"
-Write-Host "  DriveRoot : $(if ($DriveRoot) { $DriveRoot } else { '(not detected / unmounted)' })"
-Write-Host "  VaultPath : $(if ($ObsidianVaultPath) { $ObsidianVaultPath } else { '(not detected)' })"
-if (Test-IsCloudSyncedPath $WorkspaceRoot) {
-    Write-Host "  [WARN] Workspace is inside a cloud-synced folder ($WorkspaceRoot)."
-    Write-Host "         Cloud sync can corrupt .git/index when multiple PCs run agy/git near the same time."
-    Write-Host "         Recommended: git clone git@github.com:nobuyukitakahashi/nobuyukitakahashi.git C:\dev\nobuyukitakahashi"
-}
-if (-not $DriveRoot) {
-    Write-Host "  [WARN] Google Drive root not detected (unmounted?); skipping _private_backup sync & preserving existing Obsidian vault path."
-} elseif (-not $ObsidianVaultPath -or -not (Test-Path (Join-Path $ObsidianVaultPath ".obsidian"))) {
-    Write-Host "  [WARN] .obsidian directory not found at VaultPath yet (Google Drive sync may still be in progress)"
-}
+    git config --global user.name "nobuyukitakahashi"
+    git config --global user.email "nobuyukitakahashi@outlook.com"
+    git config --global core.quotepath false
+    git config --global core.autocrlf false
+    git config --global init.defaultBranch main
+    git config --global pull.rebase true
+    git config --global rebase.autoStash true
+    git config --global fetch.prune true
+    git config --global --replace-all safe.directory "*"
+    Write-Host "  [OK] Configured ~/.gitconfig (user.name, user.email, pull.rebase, autoStash, safe.directory)"
 
-Write-Host "`n=== [1.5/6] Ensuring Git Global Config, ~/.ssh/config & Local Bin PATH ==="
-$NpmRoamingDir = Join-Path $env:APPDATA "npm"
-if (-not (Test-Path $NpmRoamingDir)) {
-    New-Item -ItemType Directory -Path $NpmRoamingDir -Force | Out-Null
-}
-$LocalBinDir = Join-Path $env:USERPROFILE ".local\bin"
-if (-not (Test-Path $LocalBinDir)) {
-    New-Item -ItemType Directory -Path $LocalBinDir -Force | Out-Null
-}
-$CurrentUserPath = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($CurrentUserPath -notlike "*$LocalBinDir*") {
-    [Environment]::SetEnvironmentVariable("Path", "$LocalBinDir;$CurrentUserPath", "User")
-}
-
-git config --global user.name "nobuyukitakahashi"
-git config --global user.email "nobuyukitakahashi@outlook.com"
-git config --global core.quotepath false
-git config --global core.autocrlf false
-git config --global init.defaultBranch main
-git config --global pull.rebase true
-git config --global rebase.autoStash true
-git config --global fetch.prune true
-git config --global --replace-all safe.directory "*"
-Write-Host "  [OK] Configured ~/.gitconfig (user.name, user.email, pull.rebase, autoStash, safe.directory)"
-
-$SshDir = Join-Path $env:USERPROFILE ".ssh"
-if (-not (Test-Path $SshDir)) {
-    New-Item -ItemType Directory -Path $SshDir -Force | Out-Null
-}
-$SshConfigPath = Join-Path $SshDir "config"
-if (-not (Test-Path $SshConfigPath)) {
-    $DefaultSshConfig = @"
+    $SshDir = Join-Path $env:USERPROFILE ".ssh"
+    if (-not (Test-Path $SshDir)) {
+        New-Item -ItemType Directory -Path $SshDir -Force | Out-Null
+    }
+    $SshConfigPath = Join-Path $SshDir "config"
+    if (-not (Test-Path $SshConfigPath)) {
+        $DefaultSshConfig = @"
 Host *
     ServerAliveInterval 60
     TCPKeepAlive yes
@@ -535,917 +545,972 @@ Host lolipop-maezawa ssh.lolipop.jp
     User main.jp-92260324ac787746
     IdentityFile ~/.ssh/id_ed25519
 "@
-    $utf8NoBomInit = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($SshConfigPath, $DefaultSshConfig, $utf8NoBomInit)
-    Write-Host "  [OK] Created unified ~/.ssh/config ($SshConfigPath)"
-} else {
-    Write-Host "  [OK] ~/.ssh/config already present ($SshConfigPath)"
-}
-$DefaultSshKey = Join-Path $SshDir "id_ed25519"
-$SshVaultFile = if ($DriveRoot) { Join-Path $DriveRoot "_private_backup\ssh\ssh_keys_latest.agyvault" } else { "" }
-$SshVaultScript = Join-Path $WorkspaceRoot ".agents\skills\pc-env-sync\scripts\ssh_vault.js"
-if (-not (Test-Path $DefaultSshKey)) {
-    if ($SshVaultFile -and (Test-Path $SshVaultFile) -and (Test-Path $SshVaultScript)) {
-        Write-Host "  [INFO] ~/.ssh/id_ed25519 not found, but encrypted SSH backup exists:"
-        Write-Host "         $SshVaultFile"
-        Write-Host "         To restore all SSH keys, run in your terminal:"
-        Write-Host "         node `"$SshVaultScript`" restore"
-    } else {
-        Write-Host "  [INFO] ~/.ssh/id_ed25519 not found on this PC (run 'node `"$SshVaultScript`" backup' on your main PC first)"
+        $utf8NoBomInit = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($SshConfigPath, $DefaultSshConfig, $utf8NoBomInit)
+        Write-Host "  [OK] Created unified ~/.ssh/config ($SshConfigPath)"
     }
-}
-
-Write-Host "`n=== [2/6] Syncing Latest GitHub Repository (git pull --rebase --autostash) ==="
-Push-Location $WorkspaceRoot
-try {
-    $gitIndexLock = Join-Path $WorkspaceRoot ".git\index.lock"
-    if (Test-Path $gitIndexLock) {
-        Write-Warning "Detected stale or active .git/index.lock at $gitIndexLock; skipping git pull to avoid index corruption."
-    } else {
-        $ErrorActionPreference = "Continue"
-        $pullOut = (git pull --rebase --autostash origin main 2>&1)
-        $pullExit = $LASTEXITCODE
-        $pullOut | ForEach-Object { Write-Host "  $_" }
-        if ($pullExit -ne 0) {
-            if (Test-Path (Join-Path $WorkspaceRoot ".git\rebase-merge")) {
-                git rebase --abort 2>&1 | Out-Null
-                Write-Warning "git pull --rebase encountered conflicts and was safely aborted. Resolve manually before pushing."
-            } else {
-                Write-Warning "git pull exited with code $pullExit"
-            }
+    else {
+        Write-Host "  [OK] ~/.ssh/config already present ($SshConfigPath)"
+    }
+    $DefaultSshKey = Join-Path $SshDir "id_ed25519"
+    $SshVaultFile = if ($DriveRoot) { Join-Path $DriveRoot "_private_backup\ssh\ssh_keys_latest.agyvault" } else { "" }
+    $SshVaultScript = Join-Path $WorkspaceRoot ".agents\skills\pc-env-sync\scripts\ssh_vault.js"
+    if (-not (Test-Path $DefaultSshKey)) {
+        if ($SshVaultFile -and (Test-Path $SshVaultFile) -and (Test-Path $SshVaultScript)) {
+            Write-Host "  [INFO] ~/.ssh/id_ed25519 not found, but encrypted SSH backup exists:"
+            Write-Host "         $SshVaultFile"
+            Write-Host "         To restore all SSH keys, run in your terminal:"
+            Write-Host "         node `"$SshVaultScript`" restore"
         }
-        $ErrorActionPreference = "Stop"
+        else {
+            Write-Host "  [INFO] ~/.ssh/id_ed25519 not found on this PC (run 'node `"$SshVaultScript`" backup' on your main PC first)"
+        }
     }
-} catch {
-    Write-Warning "git pull skipped: $_"
-}
-Pop-Location
 
-Write-Host "`n=== [3/6] Syncing Global Skills (.gemini/config/skills) ==="
-$GlobalSkillsDir = Join-Path $env:USERPROFILE ".gemini\config\skills"
-if (-not (Test-Path $GlobalSkillsDir)) {
-    New-Item -ItemType Directory -Path $GlobalSkillsDir -Force | Out-Null
-}
-
-foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept")) {
-    $legacyPath = Join-Path $GlobalSkillsDir $legacySkill
-    if (Test-Path $legacyPath) {
-        Remove-Item -Path $legacyPath -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host "`n=== [2/6] Syncing Latest GitHub Repository (git pull --rebase --autostash) ==="
+    Push-Location $WorkspaceRoot
+    try {
+        $gitIndexLock = Join-Path $WorkspaceRoot ".git\index.lock"
+        if (Test-Path $gitIndexLock) {
+            Write-Warning "Detected stale or active .git/index.lock at $gitIndexLock; skipping git pull to avoid index corruption."
+        }
+        else {
+            $ErrorActionPreference = "Continue"
+            $pullOut = (git pull --rebase --autostash origin main 2>&1)
+            $pullExit = $LASTEXITCODE
+            $pullOut | ForEach-Object { Write-Host "  $_" }
+            if ($pullExit -ne 0) {
+                if (Test-Path (Join-Path $WorkspaceRoot ".git\rebase-merge")) {
+                    git rebase --abort 2>&1 | Out-Null
+                    Write-Warning "git pull --rebase encountered conflicts and was safely aborted. Resolve manually before pushing."
+                }
+                else {
+                    Write-Warning "git pull exited with code $pullExit"
+                }
+            }
+            $ErrorActionPreference = "Stop"
+        }
     }
-}
+    catch {
+        Write-Warning "git pull skipped: $_"
+    }
+    Pop-Location
 
-$WorkspaceSkillsRoot = Join-Path $WorkspaceRoot ".agents\skills"
-$SkillsToSync = Get-ChildItem -Path $WorkspaceSkillsRoot -Directory -ErrorAction SilentlyContinue |
+    Write-Host "`n=== [3/6] Syncing Global Skills (.gemini/config/skills) ==="
+    $GlobalSkillsDir = Join-Path $env:USERPROFILE ".gemini\config\skills"
+    if (-not (Test-Path $GlobalSkillsDir)) {
+        New-Item -ItemType Directory -Path $GlobalSkillsDir -Force | Out-Null
+    }
+
+    foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept")) {
+        $legacyPath = Join-Path $GlobalSkillsDir $legacySkill
+        if (Test-Path $legacyPath) {
+            Remove-Item -Path $legacyPath -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    $WorkspaceSkillsRoot = Join-Path $WorkspaceRoot ".agents\skills"
+    $SkillsToSync = Get-ChildItem -Path $WorkspaceSkillsRoot -Directory -ErrorAction SilentlyContinue |
     Where-Object { Test-Path (Join-Path $_.FullName "SKILL.md") } |
     Select-Object -ExpandProperty Name |
     Sort-Object
 
-foreach ($skill in $SkillsToSync) {
-    $src = Join-Path $WorkspaceSkillsRoot $skill
-    $dst = Join-Path $GlobalSkillsDir $skill
-    if (Test-Path $dst) {
-        Remove-Item -Path $dst -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($skill in $SkillsToSync) {
+        $src = Join-Path $WorkspaceSkillsRoot $skill
+        $dst = Join-Path $GlobalSkillsDir $skill
+        if (Test-Path $dst) {
+            Remove-Item -Path $dst -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        Copy-Item -Path $src -Destination $GlobalSkillsDir -Recurse -Force
+        Write-Host "  [OK] Synced skill: $skill"
     }
-    Copy-Item -Path $src -Destination $GlobalSkillsDir -Recurse -Force
-    Write-Host "  [OK] Synced skill: $skill"
-}
 
-$GlobalPluginsDir = Join-Path $env:USERPROFILE ".gemini\config\plugins"
-if (-not (Test-Path $GlobalPluginsDir)) {
-    New-Item -ItemType Directory -Path $GlobalPluginsDir -Force | Out-Null
-}
-# Remove legacy MCP wrapper plugins and stale schema caches (MCP registration is unified in global mcp_config.json)
-foreach ($legacyPlugin in @("notebooklm-plugin", "blender-plugin")) {
-    $legacyPluginPath = Join-Path $GlobalPluginsDir $legacyPlugin
-    if (Test-Path $legacyPluginPath) {
-        Remove-Item -Path $legacyPluginPath -Recurse -Force -ErrorAction SilentlyContinue
+    $GlobalPluginsDir = Join-Path $env:USERPROFILE ".gemini\config\plugins"
+    if (-not (Test-Path $GlobalPluginsDir)) {
+        New-Item -ItemType Directory -Path $GlobalPluginsDir -Force | Out-Null
     }
-}
-$AntigravityMcpCacheDir = Join-Path $env:USERPROFILE ".gemini\antigravity\mcp"
-foreach ($legacyMcpCache in @("blender-plugin_blender", "notebooklm-plugin_notebooklm-research")) {
-    $legacyMcpCachePath = Join-Path $AntigravityMcpCacheDir $legacyMcpCache
-    if (Test-Path $legacyMcpCachePath) {
-        Remove-Item -Path $legacyMcpCachePath -Recurse -Force -ErrorAction SilentlyContinue
-    }
-}
-$GlobalMasterPluginSrc = Join-Path $WorkspaceRoot ".agents\plugins\global-master-rules"
-if (Test-Path $GlobalMasterPluginSrc) {
-    $GlobalMasterPluginDst = Join-Path $GlobalPluginsDir "global-master-rules"
-    if (Test-Path $GlobalMasterPluginDst) {
-        Remove-Item -Path $GlobalMasterPluginDst -Recurse -Force -ErrorAction SilentlyContinue
-    }
-    Copy-Item -Path $GlobalMasterPluginSrc -Destination $GlobalPluginsDir -Recurse -Force
-    # Remove legacy duplicate rule copies so global-master-rules is injected only once within the 20k-token rules budget
-    $GlobalConfigDir = Join-Path $env:USERPROFILE ".gemini\config"
-    foreach ($dupPath in @(
-        (Join-Path $GlobalConfigDir "AGENTS.md"),
-        (Join-Path $GlobalConfigDir "rules\AGENTS.md")
-    )) {
-        if (Test-Path $dupPath) {
-            Remove-Item -Path $dupPath -Force -ErrorAction SilentlyContinue
+    # Remove legacy MCP wrapper plugins and stale schema caches (MCP registration is unified in global mcp_config.json)
+    foreach ($legacyPlugin in @("notebooklm-plugin", "blender-plugin")) {
+        $legacyPluginPath = Join-Path $GlobalPluginsDir $legacyPlugin
+        if (Test-Path $legacyPluginPath) {
+            Remove-Item -Path $legacyPluginPath -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
-    Write-Host "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
-}
-
-Write-Host "`n=== [4/6] Verifying Obsidian MCP, NotebookLM MCP & Official Blender Lab MCP ==="
-$NpmGlobalModules = (npm root -g).Trim()
-$McpVaultScript = Join-Path $NpmGlobalModules "@bitbonsai\mcpvault\dist\server.js"
-$NotebookLmMcpScript = Join-Path $NpmGlobalModules "notebooklm-mcp\dist\index.js"
-
-if (-not (Test-Path $McpVaultScript)) {
-    Write-Host "  Installing @bitbonsai/mcpvault globally..."
-    npm install -g "@bitbonsai/mcpvault" | Out-Host
-} else {
-    Write-Host "  [OK] @bitbonsai/mcpvault already installed: $McpVaultScript"
-}
-
-if (-not (Test-Path $NotebookLmMcpScript)) {
-    Write-Host "  Installing notebooklm-mcp globally..."
-    npm install -g "notebooklm-mcp" | Out-Host
-} else {
-    Write-Host "  [OK] notebooklm-mcp already installed: $NotebookLmMcpScript"
-}
-
-function Find-UvTool {
-    param([string]$ToolName)
-    $cmd = Get-Command $ToolName -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
-    $localCand = Join-Path $env:USERPROFILE ".local\bin\$ToolName.exe"
-    if (Test-Path $localCand) { return $localCand }
-    $wingetPkgDir = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages"
-    if (Test-Path $wingetPkgDir) {
-        $found = Get-ChildItem -Path $wingetPkgDir -Filter "$ToolName.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($found) { return $found.FullName }
+    $AntigravityMcpCacheDir = Join-Path $env:USERPROFILE ".gemini\antigravity\mcp"
+    foreach ($legacyMcpCache in @("blender-plugin_blender", "notebooklm-plugin_notebooklm-research")) {
+        $legacyMcpCachePath = Join-Path $AntigravityMcpCacheDir $legacyMcpCache
+        if (Test-Path $legacyMcpCachePath) {
+            Remove-Item -Path $legacyMcpCachePath -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
-    return $null
-}
-
-$UvExe = Find-UvTool -ToolName "uv"
-$UvxExe = Find-UvTool -ToolName "uvx"
-if (-not $UvExe -or -not $UvxExe) {
-    Write-Host "  [INFO] uv/uvx not found; attempting automatic installation..."
-    $ErrorActionPreference = "Continue"
-    $WingetCmd = Get-Command winget -ErrorAction SilentlyContinue
-    if ($WingetCmd) {
-        & $WingetCmd.Source install -e --id Astral-sh.uv --accept-package-agreements --accept-source-agreements --silent 2>&1 | Out-Host
+    $GlobalMasterPluginSrc = Join-Path $WorkspaceRoot ".agents\plugins\global-master-rules"
+    if (Test-Path $GlobalMasterPluginSrc) {
+        $GlobalMasterPluginDst = Join-Path $GlobalPluginsDir "global-master-rules"
+        if (Test-Path $GlobalMasterPluginDst) {
+            Remove-Item -Path $GlobalMasterPluginDst -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        Copy-Item -Path $GlobalMasterPluginSrc -Destination $GlobalPluginsDir -Recurse -Force
+        # Remove legacy duplicate rule copies so global-master-rules is injected only once within the 20k-token rules budget
+        $GlobalConfigDir = Join-Path $env:USERPROFILE ".gemini\config"
+        foreach ($dupPath in @(
+                (Join-Path $GlobalConfigDir "AGENTS.md"),
+                (Join-Path $GlobalConfigDir "rules\AGENTS.md")
+            )) {
+            if (Test-Path $dupPath) {
+                Remove-Item -Path $dupPath -Force -ErrorAction SilentlyContinue
+            }
+        }
+        Write-Host "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
     }
+
+    Write-Host "`n=== [4/6] Verifying Obsidian MCP, NotebookLM MCP & Official Blender Lab MCP ==="
+    $NpmGlobalModules = (npm root -g).Trim()
+    $McpVaultScript = Join-Path $NpmGlobalModules "@bitbonsai\mcpvault\dist\server.js"
+    $NotebookLmMcpScript = Join-Path $NpmGlobalModules "notebooklm-mcp\dist\index.js"
+
+    if (-not (Test-Path $McpVaultScript)) {
+        Write-Host "  Installing @bitbonsai/mcpvault globally..."
+        npm install -g "@bitbonsai/mcpvault" | Out-Host
+    }
+    else {
+        Write-Host "  [OK] @bitbonsai/mcpvault already installed: $McpVaultScript"
+    }
+
+    if (-not (Test-Path $NotebookLmMcpScript)) {
+        Write-Host "  Installing notebooklm-mcp globally..."
+        npm install -g "notebooklm-mcp" | Out-Host
+    }
+    else {
+        Write-Host "  [OK] notebooklm-mcp already installed: $NotebookLmMcpScript"
+    }
+
+    function Find-UvTool {
+        param([string]$ToolName)
+        $cmd = Get-Command $ToolName -ErrorAction SilentlyContinue
+        if ($cmd) { return $cmd.Source }
+        $localCand = Join-Path $env:USERPROFILE ".local\bin\$ToolName.exe"
+        if (Test-Path $localCand) { return $localCand }
+        $wingetPkgDir = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages"
+        if (Test-Path $wingetPkgDir) {
+            $found = Get-ChildItem -Path $wingetPkgDir -Filter "$ToolName.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { return $found.FullName }
+        }
+        return $null
+    }
+
     $UvExe = Find-UvTool -ToolName "uv"
     $UvxExe = Find-UvTool -ToolName "uvx"
-    if (-not $UvExe) {
-        try {
-            Invoke-RestMethod "https://astral.sh/uv/install.ps1" | Invoke-Expression
-        } catch {
-            Write-Warning "uv installer failed: $_"
+    if (-not $UvExe -or -not $UvxExe) {
+        Write-Host "  [INFO] uv/uvx not found; attempting automatic installation..."
+        $ErrorActionPreference = "Continue"
+        $WingetCmd = Get-Command winget -ErrorAction SilentlyContinue
+        if ($WingetCmd) {
+            & $WingetCmd.Source install -e --id Astral-sh.uv --accept-package-agreements --accept-source-agreements --silent 2>&1 | Out-Host
         }
         $UvExe = Find-UvTool -ToolName "uv"
         $UvxExe = Find-UvTool -ToolName "uvx"
+        if (-not $UvExe) {
+            try {
+                Invoke-RestMethod "https://astral.sh/uv/install.ps1" | Invoke-Expression
+            }
+            catch {
+                Write-Warning "uv installer failed: $_"
+            }
+            $UvExe = Find-UvTool -ToolName "uv"
+            $UvxExe = Find-UvTool -ToolName "uvx"
+        }
+        $ErrorActionPreference = "Stop"
     }
-    $ErrorActionPreference = "Stop"
-}
 
-$UvxPath = if ($UvxExe) { $UvxExe } else { "uvx" }
-if ($UvExe) {
-    Write-Host "  [OK] uv detected: $UvExe"
-} else {
-    Write-Host "  [WARN] uv not found; Blender MCP will fall back to 'uvx'"
-}
+    $UvxPath = if ($UvxExe) { $UvxExe } else { "uvx" }
+    if ($UvExe) {
+        Write-Host "  [OK] uv detected: $UvExe"
+    }
+    else {
+        Write-Host "  [WARN] uv not found; Blender MCP will fall back to 'uvx'"
+    }
 
-$BlenderMcpExe = Join-Path $env:USERPROFILE ".local\bin\blender-mcp.exe"
-$UvToolDir = if ($UvExe) { (& $UvExe tool dir 2>$null | Out-String).Trim() } else { Join-Path $env:APPDATA "uv\tools" }
-$BlenderMcpPython = if ($UvToolDir) { Join-Path $UvToolDir "blender-mcp\Scripts\python.exe" } else { $null }
+    $BlenderMcpExe = Join-Path $env:USERPROFILE ".local\bin\blender-mcp.exe"
+    $UvToolDir = if ($UvExe) { (& $UvExe tool dir 2>$null | Out-String).Trim() } else { Join-Path $env:APPDATA "uv\tools" }
+    $BlenderMcpPython = if ($UvToolDir) { Join-Path $UvToolDir "blender-mcp\Scripts\python.exe" } else { $null }
 
-function Test-OfficialBlenderMcpExe {
-    param([string]$ExePath)
-    if (-not (Test-Path $ExePath)) { return $false }
-    $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    $helpText = (& $ExePath --help 2>&1 | Out-String)
-    $ErrorActionPreference = $prevEap
-    return ($helpText -match "MCP server for Blender" -and $helpText -notmatch "mcp-for-blender")
-}
+    function Test-OfficialBlenderMcpExe {
+        param([string]$ExePath)
+        if (-not (Test-Path $ExePath)) { return $false }
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $helpText = (& $ExePath --help 2>&1 | Out-String)
+        $ErrorActionPreference = $prevEap
+        return ($helpText -match "MCP server for Blender" -and $helpText -notmatch "mcp-for-blender")
+    }
 
-function Test-OfficialBlenderMcpPython {
-    param([string]$PythonPath)
-    if (-not $PythonPath -or -not (Test-Path $PythonPath)) { return $false }
-    $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    $helpText = (& $PythonPath -m blmcp --help 2>&1 | Out-String)
-    $ErrorActionPreference = $prevEap
-    return ($helpText -match "MCP server for Blender" -and $helpText -notmatch "mcp-for-blender")
-}
+    function Test-OfficialBlenderMcpPython {
+        param([string]$PythonPath)
+        if (-not $PythonPath -or -not (Test-Path $PythonPath)) { return $false }
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $helpText = (& $PythonPath -m blmcp --help 2>&1 | Out-String)
+        $ErrorActionPreference = $prevEap
+        return ($helpText -match "MCP server for Blender" -and $helpText -notmatch "mcp-for-blender")
+    }
 
-$IsOfficialBlenderMcp = Test-OfficialBlenderMcpExe -ExePath $BlenderMcpExe
-$IsOfficialBlenderMcpPython = if (-not $IsOfficialBlenderMcp) { Test-OfficialBlenderMcpPython -PythonPath $BlenderMcpPython } else { $false }
-
-if (-not $IsOfficialBlenderMcp -and -not $IsOfficialBlenderMcpPython -and $UvExe) {
-    Write-Host "  Installing official Blender Lab blender-mcp via uv tool (--force)..."
-    $ErrorActionPreference = "Continue"
-    & $UvExe tool install --force --python 3.12 --from "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp" blender-mcp 2>&1 | Out-Host
-    $ErrorActionPreference = "Stop"
     $IsOfficialBlenderMcp = Test-OfficialBlenderMcpExe -ExePath $BlenderMcpExe
-    if (-not $IsOfficialBlenderMcp) {
-        $IsOfficialBlenderMcpPython = Test-OfficialBlenderMcpPython -PythonPath $BlenderMcpPython
+    $IsOfficialBlenderMcpPython = if (-not $IsOfficialBlenderMcp) { Test-OfficialBlenderMcpPython -PythonPath $BlenderMcpPython } else { $false }
+
+    if (-not $IsOfficialBlenderMcp -and -not $IsOfficialBlenderMcpPython -and $UvExe) {
+        Write-Host "  Installing official Blender Lab blender-mcp via uv tool (--force)..."
+        $ErrorActionPreference = "Continue"
+        & $UvExe tool install --force --python 3.12 --from "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp" blender-mcp 2>&1 | Out-Host
+        $ErrorActionPreference = "Stop"
+        $IsOfficialBlenderMcp = Test-OfficialBlenderMcpExe -ExePath $BlenderMcpExe
+        if (-not $IsOfficialBlenderMcp) {
+            $IsOfficialBlenderMcpPython = Test-OfficialBlenderMcpPython -PythonPath $BlenderMcpPython
+        }
     }
-}
-if ($IsOfficialBlenderMcp) {
-    Write-Host "  [OK] Official Blender Lab blender-mcp ready: $BlenderMcpExe"
-} elseif ($IsOfficialBlenderMcpPython) {
-    Write-Host "  [OK] Official Blender Lab blender-mcp ready via Python (-m blmcp): $BlenderMcpPython"
-} else {
-    Write-Host "  [INFO] Will use uvx for official Blender Lab blender-mcp: $UvxPath"
-}
+    if ($IsOfficialBlenderMcp) {
+        Write-Host "  [OK] Official Blender Lab blender-mcp ready: $BlenderMcpExe"
+    }
+    elseif ($IsOfficialBlenderMcpPython) {
+        Write-Host "  [OK] Official Blender Lab blender-mcp ready via Python (-m blmcp): $BlenderMcpPython"
+    }
+    else {
+        Write-Host "  [INFO] Will use uvx for official Blender Lab blender-mcp: $UvxPath"
+    }
 
-Write-Host "`n=== [5/6] Updating Global MCP Configs (obsidian, blender, notebooklm-research, gemini-notebook, ga4, illustrator, photoshop, premiere, aftereffects, ptgui & moho) ==="
-$NodeCmd = Get-Command node -ErrorAction SilentlyContinue
-$NodeExe = if ($NodeCmd) { $NodeCmd.Source } else { "node" }
-$GeminiNotebookMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\gemini-notebook-mcp\server.js"
-$Ga4McpScript = Join-Path $WorkspaceRoot ".agents\mcp\ga4-mcp\server.js"
-$IllustratorMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\illustrator-mcp\server.js"
-$PhotoshopMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\photoshop-mcp\server.js"
-$PremiereMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\premiere-mcp\server.js"
-$AfterEffectsMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\aftereffects-mcp\server.js"
-$PtguiMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\ptgui-mcp\server.js"
-$MohoMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\moho-mcp\server.js"
-$MohoInstallBridgeScript = Join-Path $WorkspaceRoot ".agents\mcp\moho-mcp\install-bridge.js"
+    Write-Host "`n=== [5/6] Updating Global MCP Configs (obsidian, blender, notebooklm-research, gemini-notebook, ga4, illustrator, photoshop, premiere, aftereffects, ptgui & moho) ==="
+    $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
+    $NodeExe = if ($NodeCmd) { $NodeCmd.Source } else { "node" }
+    $GeminiNotebookMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\gemini-notebook-mcp\server.js"
+    $Ga4McpScript = Join-Path $WorkspaceRoot ".agents\mcp\ga4-mcp\server.js"
+    $IllustratorMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\illustrator-mcp\server.js"
+    $PhotoshopMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\photoshop-mcp\server.js"
+    $PremiereMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\premiere-mcp\server.js"
+    $AfterEffectsMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\aftereffects-mcp\server.js"
+    $PtguiMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\ptgui-mcp\server.js"
+    $MohoMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\moho-mcp\server.js"
+    $MohoInstallBridgeScript = Join-Path $WorkspaceRoot ".agents\mcp\moho-mcp\install-bridge.js"
 
-$DetectedBlenderExe = @("C:\Program Files\Blender Foundation", "$env:LOCALAPPDATA\Programs\Blender Foundation") |
+    $DetectedBlenderExe = @("C:\Program Files\Blender Foundation", "$env:LOCALAPPDATA\Programs\Blender Foundation") |
     Where-Object { Test-Path $_ } |
     ForEach-Object { Get-ChildItem $_ -Recurse -Filter "blender.exe" -ErrorAction SilentlyContinue } |
     Sort-Object FullName -Descending |
     Select-Object -First 1 -ExpandProperty FullName
-if (-not $DetectedBlenderExe) {
-    $BlenderInPath = Get-Command blender -ErrorAction SilentlyContinue
-    if ($BlenderInPath) { $DetectedBlenderExe = $BlenderInPath.Source }
-}
-if (-not $DetectedBlenderExe) {
-    $DetectedBlenderExe = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
-}
-
-$McpConfigPaths = @(
-    (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json"),
-    (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
-    (Join-Path $env:USERPROFILE ".gemini\antigravity-obsidian\mcp_config.json")
-)
-
-foreach ($cfgPath in $McpConfigPaths) {
-    $cfgDir = Split-Path -Parent $cfgPath
-    if (-not (Test-Path $cfgDir)) {
-        New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
+    if (-not $DetectedBlenderExe) {
+        $BlenderInPath = Get-Command blender -ErrorAction SilentlyContinue
+        if ($BlenderInPath) { $DetectedBlenderExe = $BlenderInPath.Source }
     }
-    $json = $null
-    if (Test-Path $cfgPath) {
-        try {
-            $rawCfg = Get-Content -Path $cfgPath -Raw -Encoding UTF8
-            if ($rawCfg -and $rawCfg.Trim()) {
-                $json = $rawCfg | ConvertFrom-Json
+    if (-not $DetectedBlenderExe) {
+        $DetectedBlenderExe = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
+    }
+
+    $McpConfigPaths = @(
+        (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json"),
+        (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
+        (Join-Path $env:USERPROFILE ".gemini\antigravity-obsidian\mcp_config.json")
+    )
+
+    foreach ($cfgPath in $McpConfigPaths) {
+        $cfgDir = Split-Path -Parent $cfgPath
+        if (-not (Test-Path $cfgDir)) {
+            New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
+        }
+        $json = $null
+        if (Test-Path $cfgPath) {
+            try {
+                $rawCfg = Get-Content -Path $cfgPath -Raw -Encoding UTF8
+                if ($rawCfg -and $rawCfg.Trim()) {
+                    $json = $rawCfg | ConvertFrom-Json
+                }
             }
-        } catch {
-            Write-Warning "Malformed JSON in $cfgPath; rebuilding cleanly: $_"
-            $json = $null
-        }
-    }
-    if (-not $json) {
-        $json = [PSCustomObject]@{ mcpServers = [PSCustomObject]@{} }
-    }
-    if (-not $json.mcpServers) {
-        $json | Add-Member -MemberType NoteProperty -Name "mcpServers" -Value ([PSCustomObject]@{}) -Force
-    }
-
-    if ($ObsidianVaultPath) {
-        $obsidianEntry = [PSCustomObject]@{
-            command = $NodeExe
-            args    = @($McpVaultScript, $ObsidianVaultPath)
-        }
-        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "obsidian" -Value $obsidianEntry -Force
-    }
-
-    if ($IsOfficialBlenderMcp) {
-        $blenderEntry = [PSCustomObject]@{
-            command = $BlenderMcpExe
-            args    = @()
-            env     = [PSCustomObject]@{
-                BLENDER_PATH     = $DetectedBlenderExe
-                BLENDER_MCP_HOST = "localhost"
-                BLENDER_MCP_PORT = "9876"
+            catch {
+                Write-Warning "Malformed JSON in $cfgPath; rebuilding cleanly: $_"
+                $json = $null
             }
         }
-    } elseif ($IsOfficialBlenderMcpPython) {
-        $blenderEntry = [PSCustomObject]@{
-            command = $BlenderMcpPython
-            args    = @("-m", "blmcp")
-            env     = [PSCustomObject]@{
-                BLENDER_PATH     = $DetectedBlenderExe
-                BLENDER_MCP_HOST = "localhost"
-                BLENDER_MCP_PORT = "9876"
+        if (-not $json) {
+            $json = [PSCustomObject]@{ mcpServers = [PSCustomObject]@{} }
+        }
+        if (-not $json.mcpServers) {
+            $json | Add-Member -MemberType NoteProperty -Name "mcpServers" -Value ([PSCustomObject]@{}) -Force
+        }
+
+        if ($ObsidianVaultPath) {
+            $obsidianEntry = [PSCustomObject]@{
+                command = $NodeExe
+                args    = @($McpVaultScript, $ObsidianVaultPath)
             }
+            $json.mcpServers | Add-Member -MemberType NoteProperty -Name "obsidian" -Value $obsidianEntry -Force
         }
-    } else {
-        $blenderEntry = [PSCustomObject]@{
-            command = $UvxPath
-            args    = @("--python", "3.12", "--from", "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp", "blender-mcp")
-            env     = [PSCustomObject]@{
-                BLENDER_PATH     = $DetectedBlenderExe
-                BLENDER_MCP_HOST = "localhost"
-                BLENDER_MCP_PORT = "9876"
-            }
-        }
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "blender" -Value $blenderEntry -Force
 
-    $notebookLmEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($NotebookLmMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "notebooklm-research" -Value $notebookLmEntry -Force
-
-    $geminiNotebookEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($GeminiNotebookMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "gemini-notebook" -Value $geminiNotebookEntry -Force
-
-    $illustratorEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($IllustratorMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "illustrator" -Value $illustratorEntry -Force
-
-    $photoshopEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($PhotoshopMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "photoshop" -Value $photoshopEntry -Force
-
-    $premiereEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($PremiereMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "premiere" -Value $premiereEntry -Force
-
-    $afterEffectsEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($AfterEffectsMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "aftereffects" -Value $afterEffectsEntry -Force
-
-    $ptguiEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($PtguiMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ptgui" -Value $ptguiEntry -Force
-
-    $mohoEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($MohoMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "moho" -Value $mohoEntry -Force
-
-    $ga4Entry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($Ga4McpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ga4" -Value $ga4Entry -Force
-
-    Write-Utf8NoBomAtomic -Path $cfgPath -Content ($json | ConvertTo-Json -Depth 10)
-    Write-Host "  [OK] Updated MCP config: $cfgPath"
-}
-
-if (Test-Path $MohoInstallBridgeScript) {
-    $ErrorActionPreference = "Continue"
-    $mohoBridgeOut = (& $NodeExe $MohoInstallBridgeScript --no-mcp --if-installed 2>&1 | Out-String)
-    $mohoBridgeExit = $LASTEXITCODE
-    $ErrorActionPreference = "Stop"
-    if ($mohoBridgeExit -eq 0) {
-        if ($mohoBridgeOut -match '"skipped":\s*true') {
-            Write-Host "  [INFO] Moho Pro not detected on this PC; skipped Lua 5.4 Bridge deployment"
-        } else {
-            Write-Host "  [OK] Synced Moho Pro Live Lua 5.4 Bridge scripts into EditableFilesDir/Scripts"
-        }
-    } else {
-        Write-Warning "Moho Lua Bridge sync warning: $mohoBridgeOut"
-    }
-}
-
-# Ensure antigravity-obsidian profile has trustedWorkspaces and OAuth marker for Obsidian plugin v1.0.15+ compatibility on Windows
-$ObsidianProfileDir = Join-Path $env:USERPROFILE ".gemini\antigravity-obsidian"
-if (-not (Test-Path $ObsidianProfileDir)) {
-    New-Item -ItemType Directory -Path $ObsidianProfileDir -Force | Out-Null
-}
-$ObsidianOAuthMarker = Join-Path $ObsidianProfileDir "antigravity-oauth-token"
-if (-not (Test-Path $ObsidianOAuthMarker)) {
-    $utf8NoBomEmpty = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($ObsidianOAuthMarker, "", $utf8NoBomEmpty)
-    Write-Host "  [OK] Created Windows OAuth marker for Obsidian plugin: $ObsidianOAuthMarker"
-}
-$ObsidianProfileSettings = Join-Path $ObsidianProfileDir "settings.json"
-$profileSettingsJson = $null
-if (Test-Path $ObsidianProfileSettings) {
-    try {
-        $rawProf = Get-Content -Path $ObsidianProfileSettings -Raw -Encoding UTF8
-        if ($rawProf -and $rawProf.Trim()) {
-            $profileSettingsJson = $rawProf | ConvertFrom-Json
-        }
-    } catch {
-        $profileSettingsJson = $null
-    }
-}
-if (-not $profileSettingsJson) {
-    $profileSettingsJson = [PSCustomObject]@{}
-}
-$existingTrusted = @()
-if ($profileSettingsJson.PSObject.Properties.Name -contains "trustedWorkspaces" -and $profileSettingsJson.trustedWorkspaces) {
-    $existingTrusted = @($profileSettingsJson.trustedWorkspaces)
-}
-$cleanedTrusted = @()
-foreach ($tw in $existingTrusted) {
-    if ($tw -and ($tw -notmatch '[\\/]obsidian[\\/]nobuyukitakahashi([\\/]|$)' -or (Test-Path -LiteralPath $tw))) {
-        if ($cleanedTrusted -notcontains $tw) { $cleanedTrusted += $tw }
-    }
-}
-if ($ObsidianVaultPath -and ($cleanedTrusted -notcontains $ObsidianVaultPath)) {
-    $cleanedTrusted += $ObsidianVaultPath
-}
-$profileSettingsJson | Add-Member -MemberType NoteProperty -Name "trustedWorkspaces" -Value @($cleanedTrusted) -Force
-Write-Utf8NoBomAtomic -Path $ObsidianProfileSettings -Content ($profileSettingsJson | ConvertTo-Json -Depth 10)
-Write-Host "  [OK] Updated Obsidian plugin trustedWorkspaces: $ObsidianProfileSettings"
-
-# Ensure Obsidian Antigravity plugin passes --csrf_token so agy v1.5.13+ does not render white screen
-$ObsidianPluginMainJs = if ($ObsidianVaultPath) { Join-Path $ObsidianVaultPath ".obsidian\plugins\antigravity\main.js" } else { "" }
-if ($ObsidianPluginMainJs -and (Test-Path $ObsidianPluginMainJs)) {
-    $pluginJsRaw = [System.IO.File]::ReadAllText($ObsidianPluginMainJs, [System.Text.UTF8Encoding]::new($false))
-    $unpatchedTarget = 'let P=["--hub",`--hub-port=${y}`,`--app_data_dir=${u}`,`--project=${C}`,`--add-dir=${t}`];o&&P.push("--dangerously-skip-permissions"),r&&P.push(`--agent=${r}`);let k={AGY_ENABLE_HUB:"1",...x.formatProxyEnv(c)},D=x.getEnrichedEnv(k),m=(0,Bt.spawn)(e,P,{cwd:t,env:D,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});m.pid&&Mt(u,{pid:m.pid,port:y,profile:u,vaultPath:t,dangerouslySkipPermissions:o,startedAt:Date.now()}),this.recentOutput=[];let M=null,'
-    if ($pluginJsRaw.Contains('--csrf_token=')) {
-        Write-Host "  [OK] Obsidian Antigravity plugin already patched (--csrf_token)"
-    } elseif ($pluginJsRaw.Contains($unpatchedTarget)) {
-        $patchedRepl = 'let B=(St.randomUUID?St.randomUUID():St.randomBytes(16).toString("hex")),P=["--hub",`--hub-port=${y}`,`--app_data_dir=${u}`,`--csrf_token=${B}`,`--project=${C}`,`--add-dir=${t}`];o&&P.push("--dangerously-skip-permissions"),r&&P.push(`--agent=${r}`);let k={AGY_ENABLE_HUB:"1",...x.formatProxyEnv(c)},D=x.getEnrichedEnv(k),m=(0,Bt.spawn)(e,P,{cwd:t,env:D,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});m.pid&&Mt(u,{pid:m.pid,port:y,profile:u,vaultPath:t,dangerouslySkipPermissions:o,startedAt:Date.now()}),this.recentOutput=[];let M=B,'
-        $patchedJs = $pluginJsRaw.Replace($unpatchedTarget, $patchedRepl)
-        [System.IO.File]::WriteAllText($ObsidianPluginMainJs, $patchedJs, [System.Text.UTF8Encoding]::new($false))
-        $ErrorActionPreference = "Continue"
-        & node --check $ObsidianPluginMainJs 2>&1 | Out-Null
-        $chkExit = $LASTEXITCODE
-        $ErrorActionPreference = "Stop"
-        if ($chkExit -eq 0) {
-            Write-Host "  [OK] Patched Obsidian Antigravity plugin (--csrf_token) to prevent white screen"
-        } else {
-            [System.IO.File]::WriteAllText($ObsidianPluginMainJs, $pluginJsRaw, [System.Text.UTF8Encoding]::new($false))
-            Write-Warning "Reverted Obsidian Antigravity plugin patch because node --check failed"
-        }
-    }
-}
-
-# Migrate Obsidian desktop obsidian.json if pointing to removed nested obsidian\nobuyukitakahashi path
-$ObsidianAppJson = Join-Path $env:APPDATA "obsidian\obsidian.json"
-if ((Test-Path $ObsidianAppJson) -and $ObsidianVaultPath -and (Test-Path (Join-Path $ObsidianVaultPath ".obsidian"))) {
-    try {
-        $obsRaw = Get-Content -Path $ObsidianAppJson -Raw -Encoding UTF8
-        $obsObj = $obsRaw | ConvertFrom-Json
-        $obsChanged = $false
-        if ($obsObj -and $obsObj.vaults) {
-            foreach ($prop in $obsObj.vaults.PSObject.Properties) {
-                $vp = $prop.Value.path
-                if ($vp -and ($vp -match '[\\/]obsidian[\\/]nobuyukitakahashi([\\/]|$)') -and (-not (Test-Path -LiteralPath $vp))) {
-                    $prop.Value.path = $ObsidianVaultPath
-                    $obsChanged = $true
+        if ($IsOfficialBlenderMcp) {
+            $blenderEntry = [PSCustomObject]@{
+                command = $BlenderMcpExe
+                args    = @()
+                env     = [PSCustomObject]@{
+                    BLENDER_PATH     = $DetectedBlenderExe
+                    BLENDER_MCP_HOST = "localhost"
+                    BLENDER_MCP_PORT = "9876"
                 }
             }
         }
-        if ($obsChanged) {
-            $utf8NoBomObs = New-Object System.Text.UTF8Encoding($false)
-            [System.IO.File]::WriteAllText($ObsidianAppJson, ($obsObj | ConvertTo-Json -Depth 10 -Compress), $utf8NoBomObs)
-            Write-Host "  [OK] Migrated Obsidian desktop vault path in $ObsidianAppJson -> $ObsidianVaultPath"
+        elseif ($IsOfficialBlenderMcpPython) {
+            $blenderEntry = [PSCustomObject]@{
+                command = $BlenderMcpPython
+                args    = @("-m", "blmcp")
+                env     = [PSCustomObject]@{
+                    BLENDER_PATH     = $DetectedBlenderExe
+                    BLENDER_MCP_HOST = "localhost"
+                    BLENDER_MCP_PORT = "9876"
+                }
+            }
         }
-    } catch {
-        Write-Warning "Could not parse $ObsidianAppJson : $_"
+        else {
+            $blenderEntry = [PSCustomObject]@{
+                command = $UvxPath
+                args    = @("--python", "3.12", "--from", "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp", "blender-mcp")
+                env     = [PSCustomObject]@{
+                    BLENDER_PATH     = $DetectedBlenderExe
+                    BLENDER_MCP_HOST = "localhost"
+                    BLENDER_MCP_PORT = "9876"
+                }
+            }
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "blender" -Value $blenderEntry -Force
+
+        $notebookLmEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($NotebookLmMcpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "notebooklm-research" -Value $notebookLmEntry -Force
+
+        $geminiNotebookEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($GeminiNotebookMcpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "gemini-notebook" -Value $geminiNotebookEntry -Force
+
+        $illustratorEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($IllustratorMcpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "illustrator" -Value $illustratorEntry -Force
+
+        $photoshopEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($PhotoshopMcpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "photoshop" -Value $photoshopEntry -Force
+
+        $premiereEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($PremiereMcpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "premiere" -Value $premiereEntry -Force
+
+        $afterEffectsEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($AfterEffectsMcpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "aftereffects" -Value $afterEffectsEntry -Force
+
+        $ptguiEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($PtguiMcpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ptgui" -Value $ptguiEntry -Force
+
+        $mohoEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($MohoMcpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "moho" -Value $mohoEntry -Force
+
+        $ga4Entry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($Ga4McpScript)
+        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ga4" -Value $ga4Entry -Force
+
+        Write-Utf8NoBomAtomic -Path $cfgPath -Content ($json | ConvertTo-Json -Depth 10)
+        Write-Host "  [OK] Updated MCP config: $cfgPath"
     }
-}
 
-Write-Host "`n=== [5.5/6] Verifying Official Blender Lab Add-on (bl_ext.user_default.mcp) ==="
-if ($DetectedBlenderExe -and (Test-Path $DetectedBlenderExe)) {
-    $ErrorActionPreference = "Continue"
-    $checkPy = "import bpy, addon_utils; d, s = addon_utils.check('bl_ext.user_default.mcp'); ext_dir = bpy.utils.user_resource('EXTENSIONS'); print('BLENDER_MCP_EXT_STATUS:' + str(d) + '|' + str(s) + '|' + str(bpy.context.preferences.system.use_online_access) + '|' + ext_dir)"
-    $checkOut = (& $DetectedBlenderExe --background --online-mode --python-expr $checkPy 2>&1 | Out-String)
-    $ErrorActionPreference = "Stop"
+    if (Test-Path $MohoInstallBridgeScript) {
+        $ErrorActionPreference = "Continue"
+        $mohoBridgeOut = (& $NodeExe $MohoInstallBridgeScript --no-mcp --if-installed 2>&1 | Out-String)
+        $mohoBridgeExit = $LASTEXITCODE
+        $ErrorActionPreference = "Stop"
+        if ($mohoBridgeExit -eq 0) {
+            if ($mohoBridgeOut -match '"skipped":\s*true') {
+                Write-Host "  [INFO] Moho Pro not detected on this PC; skipped Lua 5.4 Bridge deployment"
+            }
+            else {
+                Write-Host "  [OK] Synced Moho Pro Live Lua 5.4 Bridge scripts into EditableFilesDir/Scripts"
+            }
+        }
+        else {
+            Write-Warning "Moho Lua Bridge sync warning: $mohoBridgeOut"
+        }
+    }
 
-    $extInstalled = $false
-    $extEnabled = $false
-    $onlineEnabled = $false
-    $extBaseDir = ""
-    if ($checkOut -match 'BLENDER_MCP_EXT_STATUS:(True|False)\|(True|False)\|(True|False)\|([^\r\n]+)') {
-        $extEnabled = ($Matches[1] -eq "True")
-        $onlineEnabled = ($Matches[3] -eq "True")
-        $extBaseDir = $Matches[4].Trim()
-        $manifestPath = Join-Path $extBaseDir "user_default\mcp\blender_manifest.toml"
-        if (Test-Path $manifestPath) {
-            $manifestRaw = Get-Content -Path $manifestPath -Raw -Encoding UTF8
-            if ($manifestRaw -match 'maintainer\s*=\s*"Blender Lab"') {
-                $extInstalled = $true
+    # Ensure antigravity-obsidian profile has trustedWorkspaces and OAuth marker for Obsidian plugin v1.0.15+ compatibility on Windows
+    $ObsidianProfileDir = Join-Path $env:USERPROFILE ".gemini\antigravity-obsidian"
+    if (-not (Test-Path $ObsidianProfileDir)) {
+        New-Item -ItemType Directory -Path $ObsidianProfileDir -Force | Out-Null
+    }
+    $ObsidianOAuthMarker = Join-Path $ObsidianProfileDir "antigravity-oauth-token"
+    if (-not (Test-Path $ObsidianOAuthMarker)) {
+        $utf8NoBomEmpty = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($ObsidianOAuthMarker, "", $utf8NoBomEmpty)
+        Write-Host "  [OK] Created Windows OAuth marker for Obsidian plugin: $ObsidianOAuthMarker"
+    }
+    $ObsidianProfileSettings = Join-Path $ObsidianProfileDir "settings.json"
+    $profileSettingsJson = $null
+    if (Test-Path $ObsidianProfileSettings) {
+        try {
+            $rawProf = Get-Content -Path $ObsidianProfileSettings -Raw -Encoding UTF8
+            if ($rawProf -and $rawProf.Trim()) {
+                $profileSettingsJson = $rawProf | ConvertFrom-Json
+            }
+        }
+        catch {
+            $profileSettingsJson = $null
+        }
+    }
+    if (-not $profileSettingsJson) {
+        $profileSettingsJson = [PSCustomObject]@{}
+    }
+    $existingTrusted = @()
+    if ($profileSettingsJson.PSObject.Properties.Name -contains "trustedWorkspaces" -and $profileSettingsJson.trustedWorkspaces) {
+        $existingTrusted = @($profileSettingsJson.trustedWorkspaces)
+    }
+    $cleanedTrusted = @()
+    foreach ($tw in $existingTrusted) {
+        if ($tw -and ($tw -notmatch '[\\/]obsidian[\\/]nobuyukitakahashi([\\/]|$)' -or (Test-Path -LiteralPath $tw))) {
+            if ($cleanedTrusted -notcontains $tw) { $cleanedTrusted += $tw }
+        }
+    }
+    if ($ObsidianVaultPath -and ($cleanedTrusted -notcontains $ObsidianVaultPath)) {
+        $cleanedTrusted += $ObsidianVaultPath
+    }
+    $profileSettingsJson | Add-Member -MemberType NoteProperty -Name "trustedWorkspaces" -Value @($cleanedTrusted) -Force
+    Write-Utf8NoBomAtomic -Path $ObsidianProfileSettings -Content ($profileSettingsJson | ConvertTo-Json -Depth 10)
+    Write-Host "  [OK] Updated Obsidian plugin trustedWorkspaces: $ObsidianProfileSettings"
+
+    # Ensure Obsidian Antigravity plugin passes --csrf_token so agy v1.5.13+ does not render white screen
+    $ObsidianPluginMainJs = if ($ObsidianVaultPath) { Join-Path $ObsidianVaultPath ".obsidian\plugins\antigravity\main.js" } else { "" }
+    if ($ObsidianPluginMainJs -and (Test-Path $ObsidianPluginMainJs)) {
+        $pluginJsRaw = [System.IO.File]::ReadAllText($ObsidianPluginMainJs, [System.Text.UTF8Encoding]::new($false))
+        $unpatchedTarget = 'let P=["--hub",`--hub-port=${y}`,`--app_data_dir=${u}`,`--project=${C}`,`--add-dir=${t}`];o&&P.push("--dangerously-skip-permissions"),r&&P.push(`--agent=${r}`);let k={AGY_ENABLE_HUB:"1",...x.formatProxyEnv(c)},D=x.getEnrichedEnv(k),m=(0,Bt.spawn)(e,P,{cwd:t,env:D,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});m.pid&&Mt(u,{pid:m.pid,port:y,profile:u,vaultPath:t,dangerouslySkipPermissions:o,startedAt:Date.now()}),this.recentOutput=[];let M=null,'
+        if ($pluginJsRaw.Contains('--csrf_token=')) {
+            Write-Host "  [OK] Obsidian Antigravity plugin already patched (--csrf_token)"
+        }
+        elseif ($pluginJsRaw.Contains($unpatchedTarget)) {
+            $patchedRepl = 'let B=(St.randomUUID?St.randomUUID():St.randomBytes(16).toString("hex")),P=["--hub",`--hub-port=${y}`,`--app_data_dir=${u}`,`--csrf_token=${B}`,`--project=${C}`,`--add-dir=${t}`];o&&P.push("--dangerously-skip-permissions"),r&&P.push(`--agent=${r}`);let k={AGY_ENABLE_HUB:"1",...x.formatProxyEnv(c)},D=x.getEnrichedEnv(k),m=(0,Bt.spawn)(e,P,{cwd:t,env:D,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});m.pid&&Mt(u,{pid:m.pid,port:y,profile:u,vaultPath:t,dangerouslySkipPermissions:o,startedAt:Date.now()}),this.recentOutput=[];let M=B,'
+            $patchedJs = $pluginJsRaw.Replace($unpatchedTarget, $patchedRepl)
+            [System.IO.File]::WriteAllText($ObsidianPluginMainJs, $patchedJs, [System.Text.UTF8Encoding]::new($false))
+            $ErrorActionPreference = "Continue"
+            & node --check $ObsidianPluginMainJs 2>&1 | Out-Null
+            $chkExit = $LASTEXITCODE
+            $ErrorActionPreference = "Stop"
+            if ($chkExit -eq 0) {
+                Write-Host "  [OK] Patched Obsidian Antigravity plugin (--csrf_token) to prevent white screen"
+            }
+            else {
+                [System.IO.File]::WriteAllText($ObsidianPluginMainJs, $pluginJsRaw, [System.Text.UTF8Encoding]::new($false))
+                Write-Warning "Reverted Obsidian Antigravity plugin patch because node --check failed"
             }
         }
     }
 
-    if (-not $extInstalled) {
-        Write-Host "  Installing official Blender Lab MCP add-on into Blender..."
-        $AddonSrc = $null
-        $uvCacheCheckouts = Join-Path $env:LOCALAPPDATA "uv\cache\git-v1\checkouts"
-        if (Test-Path $uvCacheCheckouts) {
-            $AddonSrc = Get-ChildItem -Path $uvCacheCheckouts -Directory -ErrorAction SilentlyContinue |
+    # Migrate Obsidian desktop obsidian.json if pointing to removed nested obsidian\nobuyukitakahashi path
+    $ObsidianAppJson = Join-Path $env:APPDATA "obsidian\obsidian.json"
+    if ((Test-Path $ObsidianAppJson) -and $ObsidianVaultPath -and (Test-Path (Join-Path $ObsidianVaultPath ".obsidian"))) {
+        try {
+            $obsRaw = Get-Content -Path $ObsidianAppJson -Raw -Encoding UTF8
+            $obsObj = $obsRaw | ConvertFrom-Json
+            $obsChanged = $false
+            if ($obsObj -and $obsObj.vaults) {
+                foreach ($prop in $obsObj.vaults.PSObject.Properties) {
+                    $vp = $prop.Value.path
+                    if ($vp -and ($vp -match '[\\/]obsidian[\\/]nobuyukitakahashi([\\/]|$)') -and (-not (Test-Path -LiteralPath $vp))) {
+                        $prop.Value.path = $ObsidianVaultPath
+                        $obsChanged = $true
+                    }
+                }
+            }
+            if ($obsChanged) {
+                $utf8NoBomObs = New-Object System.Text.UTF8Encoding($false)
+                [System.IO.File]::WriteAllText($ObsidianAppJson, ($obsObj | ConvertTo-Json -Depth 10 -Compress), $utf8NoBomObs)
+                Write-Host "  [OK] Migrated Obsidian desktop vault path in $ObsidianAppJson -> $ObsidianVaultPath"
+            }
+        }
+        catch {
+            Write-Warning "Could not parse $ObsidianAppJson : $_"
+        }
+    }
+
+    Write-Host "`n=== [5.5/6] Verifying Official Blender Lab Add-on (bl_ext.user_default.mcp) ==="
+    if ($DetectedBlenderExe -and (Test-Path $DetectedBlenderExe)) {
+        $ErrorActionPreference = "Continue"
+        $checkPy = "import bpy, addon_utils; d, s = addon_utils.check('bl_ext.user_default.mcp'); ext_dir = bpy.utils.user_resource('EXTENSIONS'); print('BLENDER_MCP_EXT_STATUS:' + str(d) + '|' + str(s) + '|' + str(bpy.context.preferences.system.use_online_access) + '|' + ext_dir)"
+        $checkOut = (& $DetectedBlenderExe --background --online-mode --python-expr $checkPy 2>&1 | Out-String)
+        $ErrorActionPreference = "Stop"
+
+        $extInstalled = $false
+        $extEnabled = $false
+        $onlineEnabled = $false
+        $extBaseDir = ""
+        if ($checkOut -match 'BLENDER_MCP_EXT_STATUS:(True|False)\|(True|False)\|(True|False)\|([^\r\n]+)') {
+            $extEnabled = ($Matches[1] -eq "True")
+            $onlineEnabled = ($Matches[3] -eq "True")
+            $extBaseDir = $Matches[4].Trim()
+            $manifestPath = Join-Path $extBaseDir "user_default\mcp\blender_manifest.toml"
+            if (Test-Path $manifestPath) {
+                $manifestRaw = Get-Content -Path $manifestPath -Raw -Encoding UTF8
+                if ($manifestRaw -match 'maintainer\s*=\s*"Blender Lab"') {
+                    $extInstalled = $true
+                }
+            }
+        }
+
+        if (-not $extInstalled) {
+            Write-Host "  Installing official Blender Lab MCP add-on into Blender..."
+            $AddonSrc = $null
+            $uvCacheCheckouts = Join-Path $env:LOCALAPPDATA "uv\cache\git-v1\checkouts"
+            if (Test-Path $uvCacheCheckouts) {
+                $AddonSrc = Get-ChildItem -Path $uvCacheCheckouts -Directory -ErrorAction SilentlyContinue |
                 ForEach-Object { Get-ChildItem -Path $_.FullName -Directory -ErrorAction SilentlyContinue } |
                 ForEach-Object { Join-Path $_.FullName "addon\blender_mcp_addon" } |
                 Where-Object { Test-Path (Join-Path $_ "blender_manifest.toml") } |
                 Sort-Object { (Get-Item $_).LastWriteTime } -Descending |
                 Select-Object -First 1
+            }
+            $TempRepoDir = Join-Path $env:TEMP ("blender_mcp_src_" + [System.Guid]::NewGuid().ToString("N"))
+            $TempZipPath = Join-Path $env:TEMP ("blender_mcp_ext_" + [System.Guid]::NewGuid().ToString("N") + ".zip")
+            try {
+                if (-not $AddonSrc) {
+                    $ErrorActionPreference = "Continue"
+                    git clone --depth 1 https://projects.blender.org/lab/blender_mcp.git $TempRepoDir 2>&1 | Out-Host
+                    $ErrorActionPreference = "Stop"
+                    $candAddon = Join-Path $TempRepoDir "addon\blender_mcp_addon"
+                    if (Test-Path (Join-Path $candAddon "blender_manifest.toml")) {
+                        $AddonSrc = $candAddon
+                    }
+                }
+                if ($AddonSrc) {
+                    $ErrorActionPreference = "Continue"
+                    & $DetectedBlenderExe --command extension build --source-dir $AddonSrc --output-filepath $TempZipPath 2>&1 | Out-Host
+                    if (Test-Path $TempZipPath) {
+                        & $DetectedBlenderExe --command extension install-file -r user_default -e $TempZipPath 2>&1 | Out-Host
+                        $extInstalled = $true
+                    }
+                    $ErrorActionPreference = "Stop"
+                }
+                else {
+                    Write-Warning "Could not locate blender_mcp_addon source for extension install."
+                }
+            }
+            finally {
+                if (Test-Path $TempRepoDir) { Remove-Item -Path $TempRepoDir -Recurse -Force -ErrorAction SilentlyContinue }
+                if (Test-Path $TempZipPath) { Remove-Item -Path $TempZipPath -Force -ErrorAction SilentlyContinue }
+            }
         }
-        $TempRepoDir = Join-Path $env:TEMP ("blender_mcp_src_" + [System.Guid]::NewGuid().ToString("N"))
-        $TempZipPath = Join-Path $env:TEMP ("blender_mcp_ext_" + [System.Guid]::NewGuid().ToString("N") + ".zip")
+
+        if ($extInstalled -and (-not $extEnabled -or -not $onlineEnabled)) {
+            Write-Host "  Enabling Blender Online Access and bl_ext.user_default.mcp auto-start..."
+            $enablePy = "import bpy; bpy.context.preferences.system.use_online_access = True; bpy.ops.preferences.addon_enable(module='bl_ext.user_default.mcp'); p = bpy.context.preferences.addons['bl_ext.user_default.mcp'].preferences; p.host = 'localhost'; p.port = 9876; p.use_autostart = True; bpy.ops.wm.save_userpref(); print('BLENDER_MCP_ENABLED_OK')"
+            $ErrorActionPreference = "Continue"
+            & $DetectedBlenderExe --background --online-mode --python-expr $enablePy 2>&1 | Out-Host
+            $ErrorActionPreference = "Stop"
+        }
+        elseif ($extInstalled -and $extEnabled -and $onlineEnabled) {
+            Write-Host "  [OK] Official Blender Lab MCP add-on enabled with Online Access ($DetectedBlenderExe)"
+        }
+    }
+    else {
+        Write-Host "  [INFO] Blender executable not found on this PC yet; install Blender 5.1+ then re-run sync."
+    }
+
+    Write-Host "`n=== [6/6] Checking NotebookLM & Gemini Notebook Official API Auth Directories ==="
+    $NotebookLmStateDir = Join-Path $env:LOCALAPPDATA "notebooklm-mcp\Data\browser_state"
+    if (-not (Test-Path $NotebookLmStateDir)) {
+        New-Item -ItemType Directory -Path $NotebookLmStateDir -Force | Out-Null
+    }
+    $NotebookLmStateFile = Join-Path $NotebookLmStateDir "state.json"
+    if (Test-Path $NotebookLmStateFile) {
+        Write-Host "  [OK] NotebookLM state.json exists ($NotebookLmStateFile)"
+    }
+    else {
+        Write-Host "  [INFO] NotebookLM state.json not found on this PC yet (run setup_auth when needed)"
+    }
+
+    $GeminiNotebookAuthDir = Join-Path $env:LOCALAPPDATA "gemini-notebook-mcp"
+    if (-not (Test-Path $GeminiNotebookAuthDir)) {
+        New-Item -ItemType Directory -Path $GeminiNotebookAuthDir -Force | Out-Null
+    }
+    $Ga4AuthDir = Join-Path $env:LOCALAPPDATA "ga4-mcp"
+    if (-not (Test-Path $Ga4AuthDir)) {
+        New-Item -ItemType Directory -Path $Ga4AuthDir -Force | Out-Null
+    }
+    if ([string]::IsNullOrWhiteSpace($DriveRoot)) {
+        Write-Host "  [WARN] Google Drive not detected; skipped _private_backup bidirectional auth sync (gemini-notebook, ga4, clasp, colab-api)"
+    }
+    else {
+        $GeminiNotebookDriveDir = Join-Path $DriveRoot "_private_backup\gemini-notebook-mcp"
+        if (-not (Test-Path $GeminiNotebookDriveDir)) {
+            New-Item -ItemType Directory -Path $GeminiNotebookDriveDir -Force | Out-Null
+        }
+        foreach ($authFileName in @("config.json", "tokens.json")) {
+            $localAuthPath = Join-Path $GeminiNotebookAuthDir $authFileName
+            $driveAuthPath = Join-Path $GeminiNotebookDriveDir $authFileName
+            $reqKeys = if ($authFileName -eq "tokens.json") { @("refresh_token", "access_token") } else { @() }
+            $hasLocal = Test-ValidJsonFile -Path $localAuthPath -AnyRequiredKeys $reqKeys
+            $hasDrive = Test-ValidJsonFile -Path $driveAuthPath -AnyRequiredKeys $reqKeys
+
+            if ($hasLocal -and -not $hasDrive) {
+                Copy-FileAtomic -Source $localAuthPath -Destination $driveAuthPath
+                Write-Host "  [OK] Backed up Gemini Notebook $authFileName -> Google Drive (_private_backup)"
+            }
+            elseif ($hasDrive -and -not $hasLocal) {
+                Copy-FileAtomic -Source $driveAuthPath -Destination $localAuthPath
+                Write-Host "  [OK] Restored Gemini Notebook $authFileName <- Google Drive (_private_backup)"
+            }
+            elseif ($hasLocal -and $hasDrive) {
+                $localMtime = (Get-Item $localAuthPath).LastWriteTimeUtc
+                $driveMtime = (Get-Item $driveAuthPath).LastWriteTimeUtc
+                if ($localMtime -gt $driveMtime.AddSeconds(2)) {
+                    Copy-FileAtomic -Source $localAuthPath -Destination $driveAuthPath
+                    Write-Host "  [OK] Synced newer local Gemini Notebook $authFileName -> Google Drive"
+                }
+                elseif ($driveMtime -gt $localMtime.AddSeconds(2)) {
+                    Copy-FileAtomic -Source $driveAuthPath -Destination $localAuthPath
+                    Write-Host "  [OK] Synced newer Drive Gemini Notebook $authFileName -> local PC"
+                }
+                else {
+                    Write-Host "  [OK] Gemini Notebook $authFileName in sync ($localAuthPath)"
+                }
+            }
+        }
+        $GeminiNotebookTokensFile = Join-Path $GeminiNotebookAuthDir "tokens.json"
+        if (-not (Test-Path $GeminiNotebookTokensFile)) {
+            Write-Host "  [INFO] Gemini Notebook Official API not authenticated on this PC yet (run: node .agents/mcp/gemini-notebook-mcp/cli.js auth-setup ... && login)"
+        }
+
+        $Ga4DriveDir = Join-Path $DriveRoot "_private_backup\ga4-mcp"
+        if (-not (Test-Path $Ga4DriveDir)) {
+            New-Item -ItemType Directory -Path $Ga4DriveDir -Force | Out-Null
+        }
+        foreach ($ga4File in @("service-account.json", "config.json")) {
+            $localGa4Path = Join-Path $Ga4AuthDir $ga4File
+            $driveGa4Path = Join-Path $Ga4DriveDir $ga4File
+            $reqKeysGa4 = if ($ga4File -eq "service-account.json") { @("private_key", "client_email") } else { @() }
+            $hasLocal = Test-ValidJsonFile -Path $localGa4Path -AnyRequiredKeys $reqKeysGa4
+            $hasDrive = Test-ValidJsonFile -Path $driveGa4Path -AnyRequiredKeys $reqKeysGa4
+            if ($hasLocal -and -not $hasDrive) {
+                Copy-FileAtomic -Source $localGa4Path -Destination $driveGa4Path
+                Write-Host "  [OK] Backed up GA4 $ga4File -> Google Drive (_private_backup)"
+            }
+            elseif ($hasDrive -and -not $hasLocal) {
+                Copy-FileAtomic -Source $driveGa4Path -Destination $localGa4Path
+                Write-Host "  [OK] Restored GA4 $ga4File <- Google Drive (_private_backup)"
+            }
+            elseif ($hasLocal -and $hasDrive) {
+                $localMtime = (Get-Item $localGa4Path).LastWriteTimeUtc
+                $driveMtime = (Get-Item $driveGa4Path).LastWriteTimeUtc
+                if ($localMtime -gt $driveMtime.AddSeconds(2)) {
+                    Copy-FileAtomic -Source $localGa4Path -Destination $driveGa4Path
+                    Write-Host "  [OK] Synced newer local GA4 $ga4File -> Google Drive"
+                }
+                elseif ($driveMtime -gt $localMtime.AddSeconds(2)) {
+                    Copy-FileAtomic -Source $driveGa4Path -Destination $localGa4Path
+                    Write-Host "  [OK] Synced newer Drive GA4 $ga4File -> local PC"
+                }
+                else {
+                    Write-Host "  [OK] GA4 $ga4File in sync ($localGa4Path)"
+                }
+            }
+        }
+        if (-not (Test-Path (Join-Path $Ga4AuthDir "service-account.json"))) {
+            Write-Host "  [INFO] GA4 service-account.json not configured yet (run: node .agents/mcp/ga4-mcp/cli.js auth-setup --key <path>)"
+        }
+
+        # Bidirectional sync for clasp (~/.clasprc.json) & colab-api (~/.config/colab-api/config.json)
+        $ClaspLocalPath = Join-Path $env:USERPROFILE ".clasprc.json"
+        $ClaspDriveDir = Join-Path $DriveRoot "_private_backup\clasp"
+        if (-not (Test-Path $ClaspDriveDir)) { New-Item -ItemType Directory -Path $ClaspDriveDir -Force | Out-Null }
+        $ClaspDrivePath = Join-Path $ClaspDriveDir "clasprc.json"
+        $hasClaspLocal = Test-ValidJsonFile -Path $ClaspLocalPath
+        $hasClaspDrive = Test-ValidJsonFile -Path $ClaspDrivePath
+        if ($hasClaspLocal -and -not $hasClaspDrive) {
+            Copy-FileAtomic -Source $ClaspLocalPath -Destination $ClaspDrivePath
+            Write-Host "  [OK] Backed up clasp .clasprc.json -> Google Drive (_private_backup)"
+        }
+        elseif ($hasClaspDrive -and -not $hasClaspLocal) {
+            Copy-FileAtomic -Source $ClaspDrivePath -Destination $ClaspLocalPath
+            Write-Host "  [OK] Restored clasp .clasprc.json <- Google Drive (_private_backup)"
+        }
+        elseif ($hasClaspLocal -and $hasClaspDrive) {
+            $lm = (Get-Item $ClaspLocalPath).LastWriteTimeUtc
+            $dm = (Get-Item $ClaspDrivePath).LastWriteTimeUtc
+            if ($lm -gt $dm.AddSeconds(2)) {
+                Copy-FileAtomic -Source $ClaspLocalPath -Destination $ClaspDrivePath
+                Write-Host "  [OK] Synced newer local clasp .clasprc.json -> Google Drive"
+            }
+            elseif ($dm -gt $lm.AddSeconds(2)) {
+                Copy-FileAtomic -Source $ClaspDrivePath -Destination $ClaspLocalPath
+                Write-Host "  [OK] Synced newer Drive clasp .clasprc.json -> local PC"
+            }
+            else {
+                Write-Host "  [OK] clasp .clasprc.json in sync ($ClaspLocalPath)"
+            }
+        }
+
+        $ColabCfgLocalPath = Join-Path $env:USERPROFILE ".config\colab-api\config.json"
+        $ColabDriveDir = Join-Path $DriveRoot "_private_backup\colab-api"
+        if (-not (Test-Path $ColabDriveDir)) { New-Item -ItemType Directory -Path $ColabDriveDir -Force | Out-Null }
+        $ColabCfgDrivePath = Join-Path $ColabDriveDir "config.json"
+        $hasColabLocal = Test-ValidJsonFile -Path $ColabCfgLocalPath
+        $hasColabDrive = Test-ValidJsonFile -Path $ColabCfgDrivePath
+        if ($hasColabLocal -and -not $hasColabDrive) {
+            Copy-FileAtomic -Source $ColabCfgLocalPath -Destination $ColabCfgDrivePath
+            Write-Host "  [OK] Backed up colab-api config.json -> Google Drive (_private_backup)"
+        }
+        elseif ($hasColabDrive -and -not $hasColabLocal) {
+            Copy-FileAtomic -Source $ColabCfgDrivePath -Destination $ColabCfgLocalPath
+            Write-Host "  [OK] Restored colab-api config.json <- Google Drive (_private_backup)"
+        }
+        elseif ($hasColabLocal -and $hasColabDrive) {
+            $lm = (Get-Item $ColabCfgLocalPath).LastWriteTimeUtc
+            $dm = (Get-Item $ColabCfgDrivePath).LastWriteTimeUtc
+            if ($lm -gt $dm.AddSeconds(2)) {
+                Copy-FileAtomic -Source $ColabCfgLocalPath -Destination $ColabCfgDrivePath
+                Write-Host "  [OK] Synced newer local colab-api config.json -> Google Drive"
+            }
+            elseif ($dm -gt $lm.AddSeconds(2)) {
+                Copy-FileAtomic -Source $ColabCfgDrivePath -Destination $ColabCfgLocalPath
+                Write-Host "  [OK] Synced newer Drive colab-api config.json -> local PC"
+            }
+            else {
+                Write-Host "  [OK] colab-api config.json in sync ($ColabCfgLocalPath)"
+            }
+        }
+    }
+
+    Write-Host "`n=== [6.5/6] Configuring SessionStart Hook & Auto-Sync Launch Shortcuts ==="
+    $HooksJsonPath = Join-Path $env:USERPROFILE ".gemini\config\hooks.json"
+    $SessionHookScript = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\session_start_sync.ps1"
+    $HooksObj = $null
+    if (Test-Path $HooksJsonPath) {
         try {
-            if (-not $AddonSrc) {
-                $ErrorActionPreference = "Continue"
-                git clone --depth 1 https://projects.blender.org/lab/blender_mcp.git $TempRepoDir 2>&1 | Out-Host
-                $ErrorActionPreference = "Stop"
-                $candAddon = Join-Path $TempRepoDir "addon\blender_mcp_addon"
-                if (Test-Path (Join-Path $candAddon "blender_manifest.toml")) {
-                    $AddonSrc = $candAddon
-                }
-            }
-            if ($AddonSrc) {
-                $ErrorActionPreference = "Continue"
-                & $DetectedBlenderExe --command extension build --source-dir $AddonSrc --output-filepath $TempZipPath 2>&1 | Out-Host
-                if (Test-Path $TempZipPath) {
-                    & $DetectedBlenderExe --command extension install-file -r user_default -e $TempZipPath 2>&1 | Out-Host
-                    $extInstalled = $true
-                }
-                $ErrorActionPreference = "Stop"
-            } else {
-                Write-Warning "Could not locate blender_mcp_addon source for extension install."
-            }
-        } finally {
-            if (Test-Path $TempRepoDir) { Remove-Item -Path $TempRepoDir -Recurse -Force -ErrorAction SilentlyContinue }
-            if (Test-Path $TempZipPath) { Remove-Item -Path $TempZipPath -Force -ErrorAction SilentlyContinue }
-        }
-    }
-
-    if ($extInstalled -and (-not $extEnabled -or -not $onlineEnabled)) {
-        Write-Host "  Enabling Blender Online Access and bl_ext.user_default.mcp auto-start..."
-        $enablePy = "import bpy; bpy.context.preferences.system.use_online_access = True; bpy.ops.preferences.addon_enable(module='bl_ext.user_default.mcp'); p = bpy.context.preferences.addons['bl_ext.user_default.mcp'].preferences; p.host = 'localhost'; p.port = 9876; p.use_autostart = True; bpy.ops.wm.save_userpref(); print('BLENDER_MCP_ENABLED_OK')"
-        $ErrorActionPreference = "Continue"
-        & $DetectedBlenderExe --background --online-mode --python-expr $enablePy 2>&1 | Out-Host
-        $ErrorActionPreference = "Stop"
-    } elseif ($extInstalled -and $extEnabled -and $onlineEnabled) {
-        Write-Host "  [OK] Official Blender Lab MCP add-on enabled with Online Access ($DetectedBlenderExe)"
-    }
-} else {
-    Write-Host "  [INFO] Blender executable not found on this PC yet; install Blender 5.1+ then re-run sync."
-}
-
-Write-Host "`n=== [6/6] Checking NotebookLM & Gemini Notebook Official API Auth Directories ==="
-$NotebookLmStateDir = Join-Path $env:LOCALAPPDATA "notebooklm-mcp\Data\browser_state"
-if (-not (Test-Path $NotebookLmStateDir)) {
-    New-Item -ItemType Directory -Path $NotebookLmStateDir -Force | Out-Null
-}
-$NotebookLmStateFile = Join-Path $NotebookLmStateDir "state.json"
-if (Test-Path $NotebookLmStateFile) {
-    Write-Host "  [OK] NotebookLM state.json exists ($NotebookLmStateFile)"
-} else {
-    Write-Host "  [INFO] NotebookLM state.json not found on this PC yet (run setup_auth when needed)"
-}
-
-$GeminiNotebookAuthDir = Join-Path $env:LOCALAPPDATA "gemini-notebook-mcp"
-if (-not (Test-Path $GeminiNotebookAuthDir)) {
-    New-Item -ItemType Directory -Path $GeminiNotebookAuthDir -Force | Out-Null
-}
-$Ga4AuthDir = Join-Path $env:LOCALAPPDATA "ga4-mcp"
-if (-not (Test-Path $Ga4AuthDir)) {
-    New-Item -ItemType Directory -Path $Ga4AuthDir -Force | Out-Null
-}
-if ([string]::IsNullOrWhiteSpace($DriveRoot)) {
-    Write-Host "  [WARN] Google Drive not detected; skipped _private_backup bidirectional auth sync (gemini-notebook, ga4, clasp, colab-api)"
-} else {
-$GeminiNotebookDriveDir = Join-Path $DriveRoot "_private_backup\gemini-notebook-mcp"
-if (-not (Test-Path $GeminiNotebookDriveDir)) {
-    New-Item -ItemType Directory -Path $GeminiNotebookDriveDir -Force | Out-Null
-}
-foreach ($authFileName in @("config.json", "tokens.json")) {
-    $localAuthPath = Join-Path $GeminiNotebookAuthDir $authFileName
-    $driveAuthPath = Join-Path $GeminiNotebookDriveDir $authFileName
-    $reqKeys = if ($authFileName -eq "tokens.json") { @("refresh_token", "access_token") } else { @() }
-    $hasLocal = Test-ValidJsonFile -Path $localAuthPath -AnyRequiredKeys $reqKeys
-    $hasDrive = Test-ValidJsonFile -Path $driveAuthPath -AnyRequiredKeys $reqKeys
-
-    if ($hasLocal -and -not $hasDrive) {
-        Copy-FileAtomic -Source $localAuthPath -Destination $driveAuthPath
-        Write-Host "  [OK] Backed up Gemini Notebook $authFileName -> Google Drive (_private_backup)"
-    } elseif ($hasDrive -and -not $hasLocal) {
-        Copy-FileAtomic -Source $driveAuthPath -Destination $localAuthPath
-        Write-Host "  [OK] Restored Gemini Notebook $authFileName <- Google Drive (_private_backup)"
-    } elseif ($hasLocal -and $hasDrive) {
-        $localMtime = (Get-Item $localAuthPath).LastWriteTimeUtc
-        $driveMtime = (Get-Item $driveAuthPath).LastWriteTimeUtc
-        if ($localMtime -gt $driveMtime.AddSeconds(2)) {
-            Copy-FileAtomic -Source $localAuthPath -Destination $driveAuthPath
-            Write-Host "  [OK] Synced newer local Gemini Notebook $authFileName -> Google Drive"
-        } elseif ($driveMtime -gt $localMtime.AddSeconds(2)) {
-            Copy-FileAtomic -Source $driveAuthPath -Destination $localAuthPath
-            Write-Host "  [OK] Synced newer Drive Gemini Notebook $authFileName -> local PC"
-        } else {
-            Write-Host "  [OK] Gemini Notebook $authFileName in sync ($localAuthPath)"
-        }
-    }
-}
-$GeminiNotebookTokensFile = Join-Path $GeminiNotebookAuthDir "tokens.json"
-if (-not (Test-Path $GeminiNotebookTokensFile)) {
-    Write-Host "  [INFO] Gemini Notebook Official API not authenticated on this PC yet (run: node .agents/mcp/gemini-notebook-mcp/cli.js auth-setup ... && login)"
-}
-
-$Ga4DriveDir = Join-Path $DriveRoot "_private_backup\ga4-mcp"
-if (-not (Test-Path $Ga4DriveDir)) {
-    New-Item -ItemType Directory -Path $Ga4DriveDir -Force | Out-Null
-}
-foreach ($ga4File in @("service-account.json", "config.json")) {
-    $localGa4Path = Join-Path $Ga4AuthDir $ga4File
-    $driveGa4Path = Join-Path $Ga4DriveDir $ga4File
-    $reqKeysGa4 = if ($ga4File -eq "service-account.json") { @("private_key", "client_email") } else { @() }
-    $hasLocal = Test-ValidJsonFile -Path $localGa4Path -AnyRequiredKeys $reqKeysGa4
-    $hasDrive = Test-ValidJsonFile -Path $driveGa4Path -AnyRequiredKeys $reqKeysGa4
-    if ($hasLocal -and -not $hasDrive) {
-        Copy-FileAtomic -Source $localGa4Path -Destination $driveGa4Path
-        Write-Host "  [OK] Backed up GA4 $ga4File -> Google Drive (_private_backup)"
-    } elseif ($hasDrive -and -not $hasLocal) {
-        Copy-FileAtomic -Source $driveGa4Path -Destination $localGa4Path
-        Write-Host "  [OK] Restored GA4 $ga4File <- Google Drive (_private_backup)"
-    } elseif ($hasLocal -and $hasDrive) {
-        $localMtime = (Get-Item $localGa4Path).LastWriteTimeUtc
-        $driveMtime = (Get-Item $driveGa4Path).LastWriteTimeUtc
-        if ($localMtime -gt $driveMtime.AddSeconds(2)) {
-            Copy-FileAtomic -Source $localGa4Path -Destination $driveGa4Path
-            Write-Host "  [OK] Synced newer local GA4 $ga4File -> Google Drive"
-        } elseif ($driveMtime -gt $localMtime.AddSeconds(2)) {
-            Copy-FileAtomic -Source $driveGa4Path -Destination $localGa4Path
-            Write-Host "  [OK] Synced newer Drive GA4 $ga4File -> local PC"
-        } else {
-            Write-Host "  [OK] GA4 $ga4File in sync ($localGa4Path)"
-        }
-    }
-}
-if (-not (Test-Path (Join-Path $Ga4AuthDir "service-account.json"))) {
-    Write-Host "  [INFO] GA4 service-account.json not configured yet (run: node .agents/mcp/ga4-mcp/cli.js auth-setup --key <path>)"
-}
-
-# Bidirectional sync for clasp (~/.clasprc.json) & colab-api (~/.config/colab-api/config.json)
-$ClaspLocalPath = Join-Path $env:USERPROFILE ".clasprc.json"
-$ClaspDriveDir = Join-Path $DriveRoot "_private_backup\clasp"
-if (-not (Test-Path $ClaspDriveDir)) { New-Item -ItemType Directory -Path $ClaspDriveDir -Force | Out-Null }
-$ClaspDrivePath = Join-Path $ClaspDriveDir "clasprc.json"
-$hasClaspLocal = Test-ValidJsonFile -Path $ClaspLocalPath
-$hasClaspDrive = Test-ValidJsonFile -Path $ClaspDrivePath
-if ($hasClaspLocal -and -not $hasClaspDrive) {
-    Copy-FileAtomic -Source $ClaspLocalPath -Destination $ClaspDrivePath
-    Write-Host "  [OK] Backed up clasp .clasprc.json -> Google Drive (_private_backup)"
-} elseif ($hasClaspDrive -and -not $hasClaspLocal) {
-    Copy-FileAtomic -Source $ClaspDrivePath -Destination $ClaspLocalPath
-    Write-Host "  [OK] Restored clasp .clasprc.json <- Google Drive (_private_backup)"
-} elseif ($hasClaspLocal -and $hasClaspDrive) {
-    $lm = (Get-Item $ClaspLocalPath).LastWriteTimeUtc
-    $dm = (Get-Item $ClaspDrivePath).LastWriteTimeUtc
-    if ($lm -gt $dm.AddSeconds(2)) {
-        Copy-FileAtomic -Source $ClaspLocalPath -Destination $ClaspDrivePath
-        Write-Host "  [OK] Synced newer local clasp .clasprc.json -> Google Drive"
-    } elseif ($dm -gt $lm.AddSeconds(2)) {
-        Copy-FileAtomic -Source $ClaspDrivePath -Destination $ClaspLocalPath
-        Write-Host "  [OK] Synced newer Drive clasp .clasprc.json -> local PC"
-    } else {
-        Write-Host "  [OK] clasp .clasprc.json in sync ($ClaspLocalPath)"
-    }
-}
-
-$ColabCfgLocalPath = Join-Path $env:USERPROFILE ".config\colab-api\config.json"
-$ColabDriveDir = Join-Path $DriveRoot "_private_backup\colab-api"
-if (-not (Test-Path $ColabDriveDir)) { New-Item -ItemType Directory -Path $ColabDriveDir -Force | Out-Null }
-$ColabCfgDrivePath = Join-Path $ColabDriveDir "config.json"
-$hasColabLocal = Test-ValidJsonFile -Path $ColabCfgLocalPath
-$hasColabDrive = Test-ValidJsonFile -Path $ColabCfgDrivePath
-if ($hasColabLocal -and -not $hasColabDrive) {
-    Copy-FileAtomic -Source $ColabCfgLocalPath -Destination $ColabCfgDrivePath
-    Write-Host "  [OK] Backed up colab-api config.json -> Google Drive (_private_backup)"
-} elseif ($hasColabDrive -and -not $hasColabLocal) {
-    Copy-FileAtomic -Source $ColabCfgDrivePath -Destination $ColabCfgLocalPath
-    Write-Host "  [OK] Restored colab-api config.json <- Google Drive (_private_backup)"
-} elseif ($hasColabLocal -and $hasColabDrive) {
-    $lm = (Get-Item $ColabCfgLocalPath).LastWriteTimeUtc
-    $dm = (Get-Item $ColabCfgDrivePath).LastWriteTimeUtc
-    if ($lm -gt $dm.AddSeconds(2)) {
-        Copy-FileAtomic -Source $ColabCfgLocalPath -Destination $ColabCfgDrivePath
-        Write-Host "  [OK] Synced newer local colab-api config.json -> Google Drive"
-    } elseif ($dm -gt $lm.AddSeconds(2)) {
-        Copy-FileAtomic -Source $ColabCfgDrivePath -Destination $ColabCfgLocalPath
-        Write-Host "  [OK] Synced newer Drive colab-api config.json -> local PC"
-    } else {
-        Write-Host "  [OK] colab-api config.json in sync ($ColabCfgLocalPath)"
-    }
-}
-}
-
-Write-Host "`n=== [6.5/6] Configuring SessionStart Hook & Auto-Sync Launch Shortcuts ==="
-$HooksJsonPath = Join-Path $env:USERPROFILE ".gemini\config\hooks.json"
-$SessionHookScript = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\session_start_sync.ps1"
-$HooksObj = $null
-if (Test-Path $HooksJsonPath) {
-    try {
-        $rawHooks = Get-Content -Path $HooksJsonPath -Raw -Encoding UTF8
-        if ($rawHooks -and $rawHooks.Trim()) {
-            $HooksObj = $rawHooks | ConvertFrom-Json
-        }
-    } catch {
-        $HooksObj = $null
-    }
-}
-if (-not $HooksObj) {
-    $HooksObj = [PSCustomObject]@{}
-}
-$SessionHookEntry = [PSCustomObject]@{
-    SessionStart = @(
-        [PSCustomObject]@{
-            type    = "command"
-            command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$SessionHookScript`""
-            timeout = 15
-        }
-    )
-}
-$HooksObj | Add-Member -MemberType NoteProperty -Name "pc-env-sync" -Value $SessionHookEntry -Force
-Write-Utf8NoBomAtomic -Path $HooksJsonPath -Content ($HooksObj | ConvertTo-Json -Depth 10)
-Write-Host "  [OK] Registered SessionStart hook in: $HooksJsonPath"
-
-$LaunchScriptGlobal = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\launch_antigravity.ps1"
-$DesktopDir = [Environment]::GetFolderPath("Desktop")
-$WshShell = New-Object -ComObject WScript.Shell
-$IdeExePath = Join-Path $env:LOCALAPPDATA "Programs\Antigravity IDE\Antigravity IDE.exe"
-$AppExePath = Join-Path $env:LOCALAPPDATA "Programs\antigravity\Antigravity.exe"
-if (Test-Path $IdeExePath) {
-    $lnkPath = Join-Path $DesktopDir "Antigravity IDE (Auto Sync).lnk"
-    $sc = $WshShell.CreateShortcut($lnkPath)
-    $sc.TargetPath = "powershell.exe"
-    $sc.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$LaunchScriptGlobal`" -Target ide"
-    $sc.IconLocation = "$IdeExePath,0"
-    $sc.Description = "Update agy CLI, run pc-env-sync, and launch Antigravity IDE"
-    $sc.Save()
-    Write-Host "  [OK] Created launcher shortcut: $lnkPath"
-}
-if (Test-Path $AppExePath) {
-    $lnkPathApp = Join-Path $DesktopDir "Antigravity (Auto Sync).lnk"
-    $scApp = $WshShell.CreateShortcut($lnkPathApp)
-    $scApp.TargetPath = "powershell.exe"
-    $scApp.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$LaunchScriptGlobal`" -Target app"
-    $scApp.IconLocation = "$AppExePath,0"
-    $scApp.Description = "Update agy CLI, run pc-env-sync, and launch Antigravity"
-    $scApp.Save()
-    Write-Host "  [OK] Created launcher shortcut: $lnkPathApp"
-}
-
-Write-Host "`n=== [6.8/6] Checking agy CLI, settings.json & Remote Agents / Remote Control Status ==="
-$AgyCliSettingsDir = Join-Path $env:USERPROFILE ".gemini\antigravity-cli"
-if (-not (Test-Path $AgyCliSettingsDir)) {
-    New-Item -ItemType Directory -Path $AgyCliSettingsDir -Force | Out-Null
-}
-$AgyCliSettingsPath = Join-Path $AgyCliSettingsDir "settings.json"
-$cliSettingsObj = [ordered]@{}
-$hasSchema = $false
-if (Test-Path $AgyCliSettingsPath) {
-    try {
-        $rawCli = Get-Content -Path $AgyCliSettingsPath -Raw -Encoding UTF8
-        if ($rawCli -and $rawCli.Trim()) {
-            $parsedCli = $rawCli | ConvertFrom-Json
-            if ($parsedCli) {
-                foreach ($prop in $parsedCli.PSObject.Properties) {
-                    if ($prop.Name -eq '$schema') { $hasSchema = $true }
-                    $cliSettingsObj[$prop.Name] = $prop.Value
-                }
+            $rawHooks = Get-Content -Path $HooksJsonPath -Raw -Encoding UTF8
+            if ($rawHooks -and $rawHooks.Trim()) {
+                $HooksObj = $rawHooks | ConvertFrom-Json
             }
         }
-    } catch {
-        $cliSettingsObj = [ordered]@{}
-    }
-}
-if (-not $hasSchema) {
-    $orderedCli = [ordered]@{ '$schema' = "https://antigravity.google/schemas/v1/settings.json" }
-    foreach ($k in $cliSettingsObj.Keys) {
-        $orderedCli[$k] = $cliSettingsObj[$k]
-    }
-    $utf8NoBomCli = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText($AgyCliSettingsPath, ($orderedCli | ConvertTo-Json -Depth 10), $utf8NoBomCli)
-    Write-Host "  [OK] Added `$schema to $AgyCliSettingsPath"
-} else {
-    Write-Host "  [OK] agy CLI settings.json schema configured: $AgyCliSettingsPath"
-}
-
-$AgyCandidates = @(
-    (Join-Path $env:LOCALAPPDATA "agy\bin\agy.exe"),
-    (Join-Path $env:USERPROFILE ".gemini\bin\agy.exe")
-) | Where-Object { Test-Path $_ }
-$AgyExe = $AgyCandidates | Select-Object -First 1
-if (-not $AgyExe) {
-    $agyCmd = Get-Command agy -ErrorAction SilentlyContinue
-    if ($agyCmd) { $AgyExe = $agyCmd.Source }
-}
-if ($AgyExe) {
-    $ErrorActionPreference = "Continue"
-    $agyVerRaw = (& $AgyExe --version 2>&1 | Out-String).Trim()
-    $rcStatusRaw = (& $AgyExe remote-control status 2>&1 | Out-String).Trim()
-    $ErrorActionPreference = "Stop"
-    if ($agyVerRaw -match '(\d+\.\d+\.\d+)') {
-        $verObj = [Version]$Matches[1]
-        if ($verObj -ge [Version]"1.4.12") {
-            Write-Host "  [OK] agy CLI v$($Matches[1]) (--remote-agent ready): $AgyExe"
-        } else {
-            Write-Host "  [WARN] agy CLI v$($Matches[1]) < 1.4.12; run 'agy update' for --remote-agent support"
+        catch {
+            $HooksObj = $null
         }
-    } else {
-        Write-Host "  [INFO] agy CLI detected ($AgyExe): $agyVerRaw"
     }
-    $rcFirstLine = ($rcStatusRaw -split "`r?`n" | Select-Object -First 2) -join " | "
-    if ($rcFirstLine) {
-        Write-Host "  [INFO] Remote Control daemon: $rcFirstLine"
+    if (-not $HooksObj) {
+        $HooksObj = [PSCustomObject]@{}
     }
-} else {
-    Write-Host "  [INFO] agy CLI not installed on this PC yet (see https://antigravity.google/docs/getting-started)"
-}
+    $SessionHookEntry = [PSCustomObject]@{
+        SessionStart = @(
+            [PSCustomObject]@{
+                type    = "command"
+                command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$SessionHookScript`""
+                timeout = 15
+            }
+        )
+    }
+    $HooksObj | Add-Member -MemberType NoteProperty -Name "pc-env-sync" -Value $SessionHookEntry -Force
+    Write-Utf8NoBomAtomic -Path $HooksJsonPath -Content ($HooksObj | ConvertTo-Json -Depth 10)
+    Write-Host "  [OK] Registered SessionStart hook in: $HooksJsonPath"
 
-Write-Host "`n=== [6.9/6] Syncing 3-Kit Helper Scripts (colab_api.py / nb.py), Auto-Installing clasp/colab & Setting Colab Project ==="
-$LocalBinDir3Kit = Join-Path $env:USERPROFILE ".local\bin"
-if (-not (Test-Path $LocalBinDir3Kit)) {
-    New-Item -ItemType Directory -Path $LocalBinDir3Kit -Force | Out-Null
-}
-foreach ($helperName in @("colab_api.py", "nb.py")) {
-    $helperSrc = Join-Path $WorkspaceRoot ".agents\scripts\$helperName"
-    if (Test-Path $helperSrc) {
-        Copy-Item -Path $helperSrc -Destination (Join-Path $LocalBinDir3Kit $helperName) -Force
-        Write-Host "  [OK] Synced helper script -> $LocalBinDir3Kit\$helperName"
+    $LaunchScriptGlobal = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\launch_antigravity.ps1"
+    $DesktopDir = [Environment]::GetFolderPath("Desktop")
+    $WshShell = New-Object -ComObject WScript.Shell
+    $IdeExePath = Join-Path $env:LOCALAPPDATA "Programs\Antigravity IDE\Antigravity IDE.exe"
+    $AppExePath = Join-Path $env:LOCALAPPDATA "Programs\antigravity\Antigravity.exe"
+    if (Test-Path $IdeExePath) {
+        $lnkPath = Join-Path $DesktopDir "Antigravity IDE (Auto Sync).lnk"
+        $sc = $WshShell.CreateShortcut($lnkPath)
+        $sc.TargetPath = "powershell.exe"
+        $sc.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$LaunchScriptGlobal`" -Target ide"
+        $sc.IconLocation = "$IdeExePath,0"
+        $sc.Description = "Update agy CLI, run pc-env-sync, and launch Antigravity IDE"
+        $sc.Save()
+        Write-Host "  [OK] Created launcher shortcut: $lnkPath"
     }
-}
-$claspCmdObj = Get-Command clasp.cmd -ErrorAction SilentlyContinue
-if (-not $claspCmdObj) {
-    $npmCmdObj = Get-Command npm.cmd -ErrorAction SilentlyContinue
-    if ($npmCmdObj) {
-        Write-Host "  Installing @google/clasp@3..."
-        $ErrorActionPreference = "Continue"
-        & $npmCmdObj.Source install -g @google/clasp@3 2>&1 | Out-Null
-        $ErrorActionPreference = "Stop"
-        $claspCmdObj = Get-Command clasp.cmd -ErrorAction SilentlyContinue
+    if (Test-Path $AppExePath) {
+        $lnkPathApp = Join-Path $DesktopDir "Antigravity (Auto Sync).lnk"
+        $scApp = $WshShell.CreateShortcut($lnkPathApp)
+        $scApp.TargetPath = "powershell.exe"
+        $scApp.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$LaunchScriptGlobal`" -Target app"
+        $scApp.IconLocation = "$AppExePath,0"
+        $scApp.Description = "Update agy CLI, run pc-env-sync, and launch Antigravity"
+        $scApp.Save()
+        Write-Host "  [OK] Created launcher shortcut: $lnkPathApp"
     }
-}
-if ($claspCmdObj) {
-    Write-Host "  [OK] clasp CLI ready: $($claspCmdObj.Source)"
-} else {
-    Write-Host "  [INFO] clasp CLI not installed (run: npm.cmd install -g @google/clasp@3)"
-}
-$colabExePath = Join-Path $LocalBinDir3Kit "colab.exe"
-if (-not (Test-Path $colabExePath)) {
-    $uvCmdObj = Get-Command uv -ErrorAction SilentlyContinue
-    if ($uvCmdObj) {
-        Write-Host "  Installing google-colab-cli (with keyrings.alt)..."
-        $ErrorActionPreference = "Continue"
-        & $uvCmdObj.Source tool install --with keyrings.alt google-colab-cli 2>&1 | Out-Null
-        $ErrorActionPreference = "Stop"
+
+    Write-Host "`n=== [6.8/6] Checking agy CLI, settings.json & Remote Agents / Remote Control Status ==="
+    $AgyCliSettingsDir = Join-Path $env:USERPROFILE ".gemini\antigravity-cli"
+    if (-not (Test-Path $AgyCliSettingsDir)) {
+        New-Item -ItemType Directory -Path $AgyCliSettingsDir -Force | Out-Null
     }
-}
-if (Test-Path $colabExePath) {
-    Write-Host "  [OK] Google Colab CLI ready: $colabExePath"
-} else {
-    Write-Host "  [INFO] Google Colab CLI not installed (run: uv tool install --with keyrings.alt google-colab-cli)"
-}
-$colabCfgPath = Join-Path $env:USERPROFILE ".config\colab-api\config.json"
-$colabApiPyPath = Join-Path $LocalBinDir3Kit "colab_api.py"
-if ((-not (Test-Path $colabCfgPath)) -and (Test-Path $colabApiPyPath)) {
-    $defaultColabProj = "gemini-notebook-mcp-515611"
-    $nbCfgLocal = Join-Path $env:LOCALAPPDATA "gemini-notebook-mcp\config.json"
-    if (Test-Path $nbCfgLocal) {
+    $AgyCliSettingsPath = Join-Path $AgyCliSettingsDir "settings.json"
+    $cliSettingsObj = [ordered]@{}
+    $hasSchema = $false
+    if (Test-Path $AgyCliSettingsPath) {
         try {
-            $nbCfgObj = Get-Content -Path $nbCfgLocal -Raw -Encoding UTF8 | ConvertFrom-Json
-            if ($nbCfgObj.project_id) { $defaultColabProj = [string]$nbCfgObj.project_id }
-        } catch {}
-    }
-    $pyCmdObj = Get-Command python -ErrorAction SilentlyContinue
-    if ($pyCmdObj) {
-        $ErrorActionPreference = "Continue"
-        & $pyCmdObj.Source $colabApiPyPath config --project $defaultColabProj 2>&1 | Out-Null
-        $ErrorActionPreference = "Stop"
-        if (Test-Path $colabCfgPath) {
-            Write-Host "  [OK] Configured Colab quota project ($defaultColabProj) -> $colabCfgPath"
+            $rawCli = Get-Content -Path $AgyCliSettingsPath -Raw -Encoding UTF8
+            if ($rawCli -and $rawCli.Trim()) {
+                $parsedCli = $rawCli | ConvertFrom-Json
+                if ($parsedCli) {
+                    foreach ($prop in $parsedCli.PSObject.Properties) {
+                        if ($prop.Name -eq '$schema') { $hasSchema = $true }
+                        $cliSettingsObj[$prop.Name] = $prop.Value
+                    }
+                }
+            }
+        }
+        catch {
+            $cliSettingsObj = [ordered]@{}
         }
     }
-} elseif (Test-Path $colabCfgPath) {
-    Write-Host "  [OK] Colab quota project config exists: $colabCfgPath"
-}
+    if (-not $hasSchema) {
+        $orderedCli = [ordered]@{ '$schema' = "https://antigravity.google/schemas/v1/settings.json" }
+        foreach ($k in $cliSettingsObj.Keys) {
+            $orderedCli[$k] = $cliSettingsObj[$k]
+        }
+        $utf8NoBomCli = New-Object System.Text.UTF8Encoding($false)
+        [System.IO.File]::WriteAllText($AgyCliSettingsPath, ($orderedCli | ConvertTo-Json -Depth 10), $utf8NoBomCli)
+        Write-Host "  [OK] Added `$schema to $AgyCliSettingsPath"
+    }
+    else {
+        Write-Host "  [OK] agy CLI settings.json schema configured: $AgyCliSettingsPath"
+    }
 
-$SyncMediaScript = Join-Path $WorkspaceRoot ".agents\skills\pc-env-sync\scripts\sync_media.js"
-if ($SyncMedia -and $DriveRoot -and (Test-Path $SyncMediaScript)) {
-    Write-Host "`n=== [6.95/6] Syncing Git-Ignored Creative Media (<DriveRoot>/_media_sync) ==="
-    $ErrorActionPreference = "Continue"
-    & $NodeExe $SyncMediaScript sync --workspace $WorkspaceRoot --drive-root $DriveRoot 2>&1 | ForEach-Object { Write-Host "  $_" }
-    $ErrorActionPreference = "Stop"
-}
+    $AgyCandidates = @(
+        (Join-Path $env:LOCALAPPDATA "agy\bin\agy.exe"),
+        (Join-Path $env:USERPROFILE ".gemini\bin\agy.exe")
+    ) | Where-Object { Test-Path $_ }
+    $AgyExe = $AgyCandidates | Select-Object -First 1
+    if (-not $AgyExe) {
+        $agyCmd = Get-Command agy -ErrorAction SilentlyContinue
+        if ($agyCmd) { $AgyExe = $agyCmd.Source }
+    }
+    if ($AgyExe) {
+        $ErrorActionPreference = "Continue"
+        $agyVerRaw = (& $AgyExe --version 2>&1 | Out-String).Trim()
+        $rcStatusRaw = (& $AgyExe remote-control status 2>&1 | Out-String).Trim()
+        $ErrorActionPreference = "Stop"
+        if ($agyVerRaw -match '(\d+\.\d+\.\d+)') {
+            $verObj = [Version]$Matches[1]
+            if ($verObj -ge [Version]"1.4.12") {
+                Write-Host "  [OK] agy CLI v$($Matches[1]) (--remote-agent ready): $AgyExe"
+            }
+            else {
+                Write-Host "  [WARN] agy CLI v$($Matches[1]) < 1.4.12; run 'agy update' for --remote-agent support"
+            }
+        }
+        else {
+            Write-Host "  [INFO] agy CLI detected ($AgyExe): $agyVerRaw"
+        }
+        $rcFirstLine = ($rcStatusRaw -split "`r?`n" | Select-Object -First 2) -join " | "
+        if ($rcFirstLine) {
+            Write-Host "  [INFO] Remote Control daemon: $rcFirstLine"
+        }
+    }
+    else {
+        Write-Host "  [INFO] agy CLI not installed on this PC yet (see https://antigravity.google/docs/getting-started)"
+    }
 
-Write-Host "`n=== PC Environment Sync Complete (Reload Antigravity if MCP config was updated) ==="
-} finally {
+    Write-Host "`n=== [6.9/6] Syncing 3-Kit Helper Scripts (colab_api.py / nb.py), Auto-Installing clasp/colab & Setting Colab Project ==="
+    $LocalBinDir3Kit = Join-Path $env:USERPROFILE ".local\bin"
+    if (-not (Test-Path $LocalBinDir3Kit)) {
+        New-Item -ItemType Directory -Path $LocalBinDir3Kit -Force | Out-Null
+    }
+    foreach ($helperName in @("colab_api.py", "nb.py")) {
+        $helperSrc = Join-Path $WorkspaceRoot ".agents\scripts\$helperName"
+        if (Test-Path $helperSrc) {
+            Copy-Item -Path $helperSrc -Destination (Join-Path $LocalBinDir3Kit $helperName) -Force
+            Write-Host "  [OK] Synced helper script -> $LocalBinDir3Kit\$helperName"
+        }
+    }
+    $claspCmdObj = Get-Command clasp.cmd -ErrorAction SilentlyContinue
+    if (-not $claspCmdObj) {
+        $npmCmdObj = Get-Command npm.cmd -ErrorAction SilentlyContinue
+        if ($npmCmdObj) {
+            Write-Host "  Installing @google/clasp@3..."
+            $ErrorActionPreference = "Continue"
+            & $npmCmdObj.Source install -g @google/clasp@3 2>&1 | Out-Null
+            $ErrorActionPreference = "Stop"
+            $claspCmdObj = Get-Command clasp.cmd -ErrorAction SilentlyContinue
+        }
+    }
+    if ($claspCmdObj) {
+        Write-Host "  [OK] clasp CLI ready: $($claspCmdObj.Source)"
+    }
+    else {
+        Write-Host "  [INFO] clasp CLI not installed (run: npm.cmd install -g @google/clasp@3)"
+    }
+    $colabExePath = Join-Path $LocalBinDir3Kit "colab.exe"
+    if (-not (Test-Path $colabExePath)) {
+        $uvCmdObj = Get-Command uv -ErrorAction SilentlyContinue
+        if ($uvCmdObj) {
+            Write-Host "  Installing google-colab-cli (with keyrings.alt)..."
+            $ErrorActionPreference = "Continue"
+            & $uvCmdObj.Source tool install --with keyrings.alt google-colab-cli 2>&1 | Out-Null
+            $ErrorActionPreference = "Stop"
+        }
+    }
+    if (Test-Path $colabExePath) {
+        Write-Host "  [OK] Google Colab CLI ready: $colabExePath"
+    }
+    else {
+        Write-Host "  [INFO] Google Colab CLI not installed (run: uv tool install --with keyrings.alt google-colab-cli)"
+    }
+    $colabCfgPath = Join-Path $env:USERPROFILE ".config\colab-api\config.json"
+    $colabApiPyPath = Join-Path $LocalBinDir3Kit "colab_api.py"
+    if ((-not (Test-Path $colabCfgPath)) -and (Test-Path $colabApiPyPath)) {
+        $defaultColabProj = "gemini-notebook-mcp-515611"
+        $nbCfgLocal = Join-Path $env:LOCALAPPDATA "gemini-notebook-mcp\config.json"
+        if (Test-Path $nbCfgLocal) {
+            try {
+                $nbCfgObj = Get-Content -Path $nbCfgLocal -Raw -Encoding UTF8 | ConvertFrom-Json
+                if ($nbCfgObj.project_id) { $defaultColabProj = [string]$nbCfgObj.project_id }
+            }
+            catch {}
+        }
+        $pyCmdObj = Get-Command python -ErrorAction SilentlyContinue
+        if ($pyCmdObj) {
+            $ErrorActionPreference = "Continue"
+            & $pyCmdObj.Source $colabApiPyPath config --project $defaultColabProj 2>&1 | Out-Null
+            $ErrorActionPreference = "Stop"
+            if (Test-Path $colabCfgPath) {
+                Write-Host "  [OK] Configured Colab quota project ($defaultColabProj) -> $colabCfgPath"
+            }
+        }
+    }
+    elseif (Test-Path $colabCfgPath) {
+        Write-Host "  [OK] Colab quota project config exists: $colabCfgPath"
+    }
+
+    $SyncMediaScript = Join-Path $WorkspaceRoot ".agents\skills\pc-env-sync\scripts\sync_media.js"
+    if ((-not $SkipMedia) -and $DriveRoot -and (Test-Path $SyncMediaScript)) {
+        Write-Host "`n=== [6.95/6] Syncing Git-Ignored Creative Media (<DriveRoot>/_media_sync) ==="
+        $ErrorActionPreference = "Continue"
+        & $NodeExe $SyncMediaScript sync --workspace $WorkspaceRoot --drive-root $DriveRoot 2>&1 | ForEach-Object { Write-Host "  $_" }
+        $ErrorActionPreference = "Stop"
+    } elseif ($SkipMedia) {
+        Write-Host "`n  [INFO] Skipped creative media sync (-SkipMedia)"
+    }
+
+    Write-Host "`n=== PC Environment Sync Complete (Reload Antigravity if MCP config was updated) ==="
+}
+finally {
     if ($SyncLockAcquired -and (Test-Path $SyncLockFile)) {
         Remove-Item -Path $SyncLockFile -Force -ErrorAction SilentlyContinue
     }
