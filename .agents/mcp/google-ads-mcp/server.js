@@ -731,10 +731,10 @@ async function listGoogleAdsAccounts({ include_details = true } = {}) {
   return { ok: true, request_id: requestId, accounts };
 }
 
-async function queryGoogleAdsGaql({ customer_id, query, page_size = 100, page_token, login_customer_id } = {}) {
+async function queryGoogleAdsGaql({ customer_id, query, page_token, login_customer_id } = {}) {
   if (!query || !String(query).trim()) throw new Error("query (GAQL) is required.");
   const cid = await resolveTargetCustomerId(customer_id);
-  const body = { query: String(query).trim(), pageSize: Number(page_size) || 100 };
+  const body = { query: String(query).trim() };
   if (page_token) body.pageToken = page_token;
 
   const { data, requestId } = await googleAdsRequest(`customers/${cid}/googleAds:search`, {
@@ -767,7 +767,7 @@ async function listGoogleAdsCampaigns({ customer_id, include_removed = false, da
       campaign_budget.amount_micros,
       metrics.impressions,
       metrics.clicks,
-      metrics.video_views,
+      metrics.video_trueview_views,
       metrics.cost_micros,
       metrics.conversions
     FROM campaign
@@ -795,7 +795,7 @@ async function listGoogleAdsCampaigns({ customer_id, include_removed = false, da
 
   const { data: listData, requestId } = await googleAdsRequest(`customers/${cid}/googleAds:search`, {
     method: "POST",
-    body: { query: listQuery, pageSize: 100 },
+    body: { query: listQuery },
     loginCustomerId: login_customer_id
   });
 
@@ -804,7 +804,7 @@ async function listGoogleAdsCampaigns({ customer_id, include_removed = false, da
     try {
       const { data: mData } = await googleAdsRequest(`customers/${cid}/googleAds:search`, {
         method: "POST",
-        body: { query, pageSize: 100 },
+        body: { query },
         loginCustomerId: login_customer_id
       });
       for (const r of (mData.results || [])) {
@@ -830,7 +830,7 @@ async function listGoogleAdsCampaigns({ customer_id, include_removed = false, da
       dailyBudget: fromMicros(b.amountMicros),
       metrics_period: safeRange || null,
       impressions: Number(m.impressions || 0),
-      videoViews: Number(m.videoViews || 0),
+      videoViews: Number(m.videoTrueviewViews || 0),
       clicks: Number(m.clicks || 0),
       cost: fromMicros(m.costMicros),
       conversions: Number(m.conversions || 0)
@@ -883,9 +883,9 @@ async function getYoutubeAdsReport({
 
   const metricCols = [
     "metrics.impressions",
-    "metrics.video_views",
-    "metrics.video_view_rate",
-    "metrics.average_cpv",
+    "metrics.video_trueview_views",
+    "metrics.video_trueview_view_rate",
+    "metrics.trueview_average_cpv",
     "metrics.clicks",
     "metrics.ctr",
     "metrics.cost_micros",
@@ -903,7 +903,7 @@ async function getYoutubeAdsReport({
 
   const { data, requestId } = await googleAdsRequest(`customers/${cid}/googleAds:search`, {
     method: "POST",
-    body: { query, pageSize: 1000 },
+    body: { query },
     loginCustomerId: login_customer_id
   });
 
@@ -923,9 +923,9 @@ async function getYoutubeAdsReport({
       out.adGroupStatus = r.adGroup.status;
     }
     out.impressions = Number(m.impressions || 0);
-    out.videoViews = Number(m.videoViews || 0);
-    out.videoViewRate = m.videoViewRate !== undefined ? Number(m.videoViewRate) : 0;
-    out.averageCpv = fromMicros(m.averageCpv);
+    out.videoViews = Number(m.videoTrueviewViews || 0);
+    out.videoViewRate = m.videoTrueviewViewRate !== undefined ? Number(m.videoTrueviewViewRate) : 0;
+    out.averageCpv = fromMicros(m.trueviewAverageCpv);
     out.clicks = Number(m.clicks || 0);
     out.ctr = m.ctr !== undefined ? Number(m.ctr) : 0;
     out.cost = fromMicros(m.costMicros);
@@ -969,7 +969,7 @@ async function listGoogleAdsAdGroups({ customer_id, campaign_id, include_removed
 
   const { data, requestId } = await googleAdsRequest(`customers/${cid}/googleAds:search`, {
     method: "POST",
-    body: { query, pageSize: 100 },
+    body: { query },
     loginCustomerId: login_customer_id
   });
   return {
@@ -1016,7 +1016,7 @@ async function listGoogleAdsAds({ customer_id, campaign_id, login_customer_id } 
 
   const { data, requestId } = await googleAdsRequest(`customers/${cid}/googleAds:search`, {
     method: "POST",
-    body: { query, pageSize: 100 },
+    body: { query },
     loginCustomerId: login_customer_id
   });
   return {
@@ -1278,9 +1278,8 @@ const TOOLS_DEFINITION = [
     inputSchema: {
       type: "object",
       properties: {
-        customer_id: { type: "string", description: "10-digit customer ID (e.g. 4228013006). Omit to use default." },
+        customer_id: { type: "string", description: "10-digit customer ID (e.g. 6528582480). Omit to use default." },
         query: { type: "string", description: "GAQL SELECT query." },
-        page_size: { type: "integer" },
         page_token: { type: "string" },
         login_customer_id: { type: "string", description: "Optional MCC manager customer ID." }
       },
