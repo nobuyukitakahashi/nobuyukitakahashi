@@ -15,11 +15,16 @@ description: >-
 ユーザーから「git pushして」「git pullして」と言われなくても、**自律的に常時実行**します。
 
 ### フェーズ 1: 着手前チェック（Pre-Execution Check & Pull）
-1. **ステータス確認**:
+1. **Google Drive 上リポジトリの安全確認（1台限定・4防御ルール）**:
+   - **同時間帯は 1 台のみ稼働**とし、開始前に Google Drive の同期完了を確認する（別端末起動中は `agy remote-control` を優先併用）。
+   - `.git/index.lock` 残留や `fatal: index file corrupt`、あるいは全ファイルが `D `（削除）と `??`（未追跡）になる異常を検知した場合は**絶対にコミットせず**、以下の 5 秒安全復旧（ワークツリー実ファイル無影響）を実行する：
+     - Windows：`Remove-Item .git\index.lock, .git\index -Force -ErrorAction SilentlyContinue; git reset`
+     - macOS：`rm -f .git/index.lock .git/index && git reset`
+2. **ステータス確認**:
    ```bash
    git status
    ```
-2. **最新変更の自動取り込み**:
+3. **最新変更の自動取り込み**:
    ```bash
    git pull origin main
    ```

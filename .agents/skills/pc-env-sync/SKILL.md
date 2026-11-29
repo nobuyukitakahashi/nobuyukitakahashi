@@ -35,6 +35,11 @@ PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/
 - 復元（既存退避＋権限自動設定）：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/ssh_vault.js" restore`
 - 検証（読取専用）：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/ssh_vault.js" verify`
 
-## Remote Agents（クラウドVM）・Remote Control 連携
-- PC非保有・電源OFF状態でのサブ機運用は [remote-agents](../remote-agents/SKILL.md)（`agy --remote-agent` / `antigravity.google`）を使用する。
-- クラウドVMへ `gemini-notebook-mcp` 認証（`config.json` / `tokens.json`）を渡す場合は Git へ入れず、Remote Project の **Upload Files**（`/home/antigravity/upload/`）経由で引き渡す（[gemini-notebook](../gemini-notebook/SKILL.md)）。
+## Remote Agents（クラウドVM）・Remote Control 連携 ＆ Google Drive 4防御運用
+- **1台限定＋4防御ルール（Google Drive 上 Git 運用）**:
+  1. Google Drive で `nobuyukitakahashi` を**オフライン利用可（ミラーリング）**に設定。
+  2. `hooks.json` の高頻度 GitKraken フックを退避無効化し、単体 PC 内の `.git/index` ロック衝突を抑止（`sync_pc_env.ps1` / `sync_mac_env.sh` で自動適用・`hooks.json.bak_gitkraken` 保全）。
+  3. Win ⇄ Mac OS 差異対策（`core.filemode=false`, `core.autocrlf=false`, `core.precomposeunicode=true`）をグローバル＋リポジトリ `.git/config` へ自動適用。
+  4. 作業終了時は必ず `git push` → アプリ終了 → Google Drive 同期完了を確認。異常時はコミットせず `.git/index.lock`/`.git/index` 削除 → `git reset` で 5 秒復旧。
+- **Remote Control 併用**: メイン PC 起動中に別端末から操作する場合は `agy remote-control` を併用し、同期衝突をゼロ化する（詳細：[remote-agents](../remote-agents/SKILL.md)）。
+- **Remote Agents**: PC非保有・電源OFF状態でのサブ機運用は `agy --remote-agent` / `antigravity.google` を使用し、クラウドVMへ `gemini-notebook-mcp` 認証を渡す場合は Git へ入れず Remote Project の **Upload Files**（`/home/antigravity/upload/`）経由で引き渡す（[gemini-notebook](../gemini-notebook/SKILL.md)）。

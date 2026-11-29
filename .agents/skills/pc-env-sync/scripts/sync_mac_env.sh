@@ -179,8 +179,17 @@ if [[ -z "$(git config --global user.email 2>/dev/null || true)" ]]; then
   git config --global user.email "nobuyukitakahashi@outlook.com"
 fi
 git config --global core.quotepath false
+git config --global core.autocrlf false
+git config --global core.filemode false
+git config --global core.precomposeunicode true
 git config --global init.defaultBranch main
 git config --global --replace-all safe.directory "*"
+if [[ -d "$WORKSPACE_ROOT/.git" ]]; then
+  git -C "$WORKSPACE_ROOT" config core.filemode false
+  git -C "$WORKSPACE_ROOT" config core.autocrlf false
+  git -C "$WORKSPACE_ROOT" config core.precomposeunicode true
+  git -C "$WORKSPACE_ROOT" config core.quotepath false
+fi
 
 SSH_VAULT_FILE="$DRIVE_ROOT/_private_backup/ssh/ssh_keys_latest.agyvault"
 SSH_VAULT_SCRIPT="$WORKSPACE_ROOT/.agents/skills/pc-env-sync/scripts/ssh_vault.js"
@@ -198,7 +207,13 @@ fi
 echo ""
 echo "=== [2/7] Syncing Latest GitHub Repository (git pull) ==="
 pushd "$WORKSPACE_ROOT" > /dev/null
-git pull origin main --ff-only || echo "  [WARN] git pull skipped"
+if [[ -f "$WORKSPACE_ROOT/.git/index.lock" ]]; then
+  echo "  [WARN] Detected .git/index.lock; skipped git pull. Do NOT commit. Run: rm -f .git/index.lock && git reset"
+elif ! git status --porcelain >/dev/null 2>&1; then
+  echo "  [WARN] Git index health check failed; skipped git pull. Do NOT commit. Run: rm -f .git/index .git/index.lock && git reset"
+else
+  git pull origin main --ff-only || echo "  [WARN] git pull skipped"
+fi
 popd > /dev/null
 
 echo ""
@@ -629,6 +644,14 @@ if command -v node >/dev/null 2>&1; then
     let obj = {};
     if (fs.existsSync(hooksPath)) {
       try { obj = JSON.parse(fs.readFileSync(hooksPath, "utf8")) || {}; } catch (_) { obj = {}; }
+    }
+    if (Object.prototype.hasOwnProperty.call(obj, "gitkraken")) {
+      const bakPath = `${hooksPath}.bak_gitkraken`;
+      if (!fs.existsSync(bakPath) && fs.existsSync(hooksPath)) {
+        fs.copyFileSync(hooksPath, bakPath);
+      }
+      delete obj.gitkraken;
+      console.log(`  [OK] Disabled high-frequency gitkraken hooks to prevent Google Drive .git/index lock contention (backup: ${bakPath})`);
     }
     obj["pc-env-sync"] = {
       SessionStart: [

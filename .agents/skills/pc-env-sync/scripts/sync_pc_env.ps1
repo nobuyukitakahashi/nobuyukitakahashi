@@ -208,9 +208,17 @@ git config --global user.name "nobuyukitakahashi"
 git config --global user.email "nobuyukitakahashi@outlook.com"
 git config --global core.quotepath false
 git config --global core.autocrlf false
+git config --global core.filemode false
+git config --global core.precomposeunicode true
 git config --global init.defaultBranch main
 git config --global --replace-all safe.directory "*"
-Write-Host "  [OK] Configured ~/.gitconfig (user.name, user.email, safe.directory)"
+if (Test-Path (Join-Path $WorkspaceRoot ".git")) {
+    git -C $WorkspaceRoot config core.filemode false
+    git -C $WorkspaceRoot config core.autocrlf false
+    git -C $WorkspaceRoot config core.precomposeunicode true
+    git -C $WorkspaceRoot config core.quotepath false
+}
+Write-Host "  [OK] Configured ~/.gitconfig & repo .git/config (filemode=false, autocrlf=false, precomposeunicode=true, safe.directory)"
 
 $SshDir = Join-Path $env:USERPROFILE ".ssh"
 if (-not (Test-Path $SshDir)) {
@@ -339,9 +347,19 @@ if (-not (Test-Path $DefaultSshKey)) {
 Write-Host "`n=== [2/6] Syncing Latest GitHub Repository (git pull) ==="
 Push-Location $WorkspaceRoot
 try {
-    $ErrorActionPreference = "Continue"
-    git pull origin main --ff-only 2>&1 | ForEach-Object { Write-Host "  $_" }
-    $ErrorActionPreference = "Stop"
+    $gitIndexLock = Join-Path $WorkspaceRoot ".git\index.lock"
+    if (Test-Path $gitIndexLock) {
+        Write-Warning "Detected .git/index.lock at $gitIndexLock; skipped git pull. Do NOT commit. After closing other Git apps, run: Remove-Item .git\index.lock -Force; git reset"
+    } else {
+        $ErrorActionPreference = "Continue"
+        $statusErr = (git status --porcelain 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Git index health check failed ($($statusErr.Trim())); skipped git pull. Do NOT commit. Run: Remove-Item .git\index -Force -ErrorAction SilentlyContinue; git reset"
+        } else {
+            git pull origin main --ff-only 2>&1 | ForEach-Object { Write-Host "  $_" }
+        }
+        $ErrorActionPreference = "Stop"
+    }
 } catch {
     Write-Warning "git pull skipped: $_"
 }
@@ -966,6 +984,15 @@ if (Test-Path $HooksJsonPath) {
 }
 if (-not $HooksObj) {
     $HooksObj = [PSCustomObject]@{}
+}
+# Defense #2: Back up and remove high-frequency GitKraken hooks that contend with Google Drive .git/index sync
+if ($HooksObj.PSObject.Properties.Name -contains "gitkraken") {
+    $HooksBakPath = "$HooksJsonPath.bak_gitkraken"
+    if (-not (Test-Path $HooksBakPath) -and (Test-Path $HooksJsonPath)) {
+        Copy-Item -Path $HooksJsonPath -Destination $HooksBakPath -Force
+    }
+    $HooksObj.PSObject.Properties.Remove("gitkraken")
+    Write-Host "  [OK] Disabled high-frequency gitkraken hooks to prevent Google Drive .git/index lock contention (backup: $HooksBakPath)"
 }
 $SessionHookEntry = [PSCustomObject]@{
     SessionStart = @(
