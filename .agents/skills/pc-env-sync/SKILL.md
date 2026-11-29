@@ -41,5 +41,8 @@ PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/
   2. `hooks.json` の高頻度 GitKraken フックを退避無効化し、単体 PC 内の `.git/index` ロック衝突を抑止（`sync_pc_env.ps1` / `sync_mac_env.sh` で自動適用・`hooks.json.bak_gitkraken` 保全）。
   3. Win ⇄ Mac OS 差異対策（`core.filemode=false`, `core.autocrlf=false`, `core.precomposeunicode=true`）をグローバル＋リポジトリ `.git/config` へ自動適用。
   4. 作業終了時は必ず `git push` → アプリ終了 → Google Drive 同期完了を確認。異常時はコミットせず `.git/index.lock`/`.git/index` 削除 → `git reset` で 5 秒復旧。
+- **作業終了同期（Win / Mac 共通）**:
+  - チャットで「**作業終了**」と伝えるか、デスクトップの **「Antigravity (Finish Sync)」** ショートカット（`finish_sync.ps1` / `finish_sync.sh`）を実行すると、Git 健全性確認 → コミット → GitHub push → 認証トークン押し上げを行い、同期完了メッセージを表示する（アプリは自動終了しない）。
+  - さらに `Stop` フック（`stop_auth_backup.ps1` / `.sh`）により、`.git/` に一切触れず認証トークン更新分のみ自動で Google Drive `_private_backup` へバックアップする。
 - **Remote Control 併用**: メイン PC 起動中に別端末から操作する場合は `agy remote-control` を併用し、同期衝突をゼロ化する（詳細：[remote-agents](../remote-agents/SKILL.md)）。
 - **Remote Agents**: PC非保有・電源OFF状態でのサブ機運用は `agy --remote-agent` / `antigravity.google` を使用し、クラウドVMへ `gemini-notebook-mcp` 認証を渡す場合は Git へ入れず Remote Project の **Upload Files**（`/home/antigravity/upload/`）経由で引き渡す（[gemini-notebook](../gemini-notebook/SKILL.md)）。

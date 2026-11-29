@@ -994,6 +994,7 @@ if ($HooksObj.PSObject.Properties.Name -contains "gitkraken") {
     $HooksObj.PSObject.Properties.Remove("gitkraken")
     Write-Host "  [OK] Disabled high-frequency gitkraken hooks to prevent Google Drive .git/index lock contention (backup: $HooksBakPath)"
 }
+$StopHookScript = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\stop_auth_backup.ps1"
 $SessionHookEntry = [PSCustomObject]@{
     SessionStart = @(
         [PSCustomObject]@{
@@ -1002,13 +1003,21 @@ $SessionHookEntry = [PSCustomObject]@{
             timeout = 15
         }
     )
+    Stop = @(
+        [PSCustomObject]@{
+            type    = "command"
+            command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$StopHookScript`""
+            timeout = 15
+        }
+    )
 }
 $HooksObj | Add-Member -MemberType NoteProperty -Name "pc-env-sync" -Value $SessionHookEntry -Force
 $utf8NoBomHooks = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($HooksJsonPath, ($HooksObj | ConvertTo-Json -Depth 10), $utf8NoBomHooks)
-Write-Host "  [OK] Registered SessionStart hook in: $HooksJsonPath"
+Write-Host "  [OK] Registered SessionStart & Stop hooks in: $HooksJsonPath"
 
 $LaunchScriptGlobal = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\launch_antigravity.ps1"
+$FinishScriptGlobal = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\finish_sync.ps1"
 $DesktopDir = [Environment]::GetFolderPath("Desktop")
 $WshShell = New-Object -ComObject WScript.Shell
 $IdeExePath = Join-Path $env:LOCALAPPDATA "Programs\Antigravity IDE\Antigravity IDE.exe"
@@ -1032,6 +1041,16 @@ if (Test-Path $AppExePath) {
     $scApp.Description = "Update agy CLI, run pc-env-sync, and launch Antigravity"
     $scApp.Save()
     Write-Host "  [OK] Created launcher shortcut: $lnkPathApp"
+}
+if (Test-Path $FinishScriptGlobal) {
+    $lnkFinish = Join-Path $DesktopDir "Antigravity (Finish Sync).lnk"
+    $scFin = $WshShell.CreateShortcut($lnkFinish)
+    $scFin.TargetPath = "powershell.exe"
+    $scFin.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$FinishScriptGlobal`" -PauseOnExit"
+    if (Test-Path $IdeExePath) { $scFin.IconLocation = "$IdeExePath,0" } elseif (Test-Path $AppExePath) { $scFin.IconLocation = "$AppExePath,0" }
+    $scFin.Description = "Run Git safety check, auto-commit/push, and auth token backup"
+    $scFin.Save()
+    Write-Host "  [OK] Created finish-sync shortcut: $lnkFinish"
 }
 
 Write-Host "`n=== [6.8/6] Checking agy CLI, settings.json & Remote Agents / Remote Control Status ==="

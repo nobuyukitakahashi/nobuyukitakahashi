@@ -636,11 +636,13 @@ fi
 
 HOOKS_JSON="$HOME/.gemini/config/hooks.json"
 SESSION_HOOK_SH="$GLOBAL_SCRIPTS_DIR/session_start_sync.sh"
+STOP_HOOK_SH="$GLOBAL_SCRIPTS_DIR/stop_auth_backup.sh"
 if command -v node >/dev/null 2>&1; then
   node -e '
     const fs = require("fs");
     const hooksPath = process.argv[1];
     const hookScript = process.argv[2];
+    const stopScript = process.argv[3];
     let obj = {};
     if (fs.existsSync(hooksPath)) {
       try { obj = JSON.parse(fs.readFileSync(hooksPath, "utf8")) || {}; } catch (_) { obj = {}; }
@@ -660,14 +662,22 @@ if command -v node >/dev/null 2>&1; then
           command: `bash "${hookScript}"`,
           timeout: 15
         }
+      ],
+      Stop: [
+        {
+          type: "command",
+          command: `bash "${stopScript}"`,
+          timeout: 15
+        }
       ]
     };
     fs.writeFileSync(hooksPath, JSON.stringify(obj, null, 2) + "\n", "utf8");
-  ' "$HOOKS_JSON" "$SESSION_HOOK_SH"
-  echo "  [OK] Registered SessionStart hook in: $HOOKS_JSON"
+  ' "$HOOKS_JSON" "$SESSION_HOOK_SH" "$STOP_HOOK_SH"
+  echo "  [OK] Registered SessionStart & Stop hooks in: $HOOKS_JSON"
 fi
 
 LAUNCH_SH="$GLOBAL_SCRIPTS_DIR/launch_antigravity.sh"
+FINISH_SH="$GLOBAL_SCRIPTS_DIR/finish_sync.sh"
 DESKTOP_DIR="$HOME/Desktop"
 if [ -d "$DESKTOP_DIR" ]; then
   if [ -d "/Applications/Antigravity IDE.app" ] || [ -d "$HOME/Applications/Antigravity IDE.app" ]; then
@@ -681,6 +691,12 @@ if [ -d "$DESKTOP_DIR" ]; then
     printf '#!/usr/bin/env bash\nbash "%s" app\n' "$LAUNCH_SH" > "$CMD_APP"
     chmod +x "$CMD_APP"
     echo "  [OK] Created launcher: $CMD_APP"
+  fi
+  if [ -f "$FINISH_SH" ]; then
+    CMD_FIN="$DESKTOP_DIR/Antigravity (Finish Sync).command"
+    printf '#!/usr/bin/env bash\nbash "%s" --pause\n' "$FINISH_SH" > "$CMD_FIN"
+    chmod +x "$CMD_FIN"
+    echo "  [OK] Created finish-sync launcher: $CMD_FIN"
   fi
 fi
 
