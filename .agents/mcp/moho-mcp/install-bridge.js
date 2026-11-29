@@ -121,11 +121,14 @@ function main() {
   const luaSrcRoot = path.join(__dirname, "lua");
   const scriptsDestRoot = path.join(env.editableFilesDir, "Scripts");
 
-  // 1. Write 24x24 icon PNG in source lua/Tool/ and deploy to Moho Pro/Scripts/Tool/
-  const iconPng = buildToolIconPng();
+  // 1. Write 24x24 icon PNG in source lua/Tool/ only if missing (avoid zlib binary diff across OSes),
+  //    and deploy to Moho Pro/Scripts/Tool/
   const srcIconPath = path.join(luaSrcRoot, "Tool", "agy_moho_bridge.png");
-  fs.mkdirSync(path.dirname(srcIconPath), { recursive: true });
-  fs.writeFileSync(srcIconPath, iconPng);
+  if (!fs.existsSync(srcIconPath) || process.argv.includes("--regen-icon")) {
+    const iconPng = buildToolIconPng();
+    fs.mkdirSync(path.dirname(srcIconPath), { recursive: true });
+    fs.writeFileSync(srcIconPath, iconPng);
+  }
 
   // 2. Deploy all Lua bridge files
   const copies = [
