@@ -149,7 +149,7 @@ try {
     Write-Host "  [OK] Git index healthy (HEAD=$headCount, changed=$($statusLines.Count))"
 
     # Secret file guard (handles -uall untracked files inside new dirs and rename/copy targets)
-    $secretPattern = '(^|[\\/])(\.env($|\.(?!example$|sample$|template$))|id_(ed25519|rsa|ecdsa)[^\\/]*|tokens?\.json$|service-account\.json$|ga4-service-account\.json$|client_secret[^\\/]*\.json$|\.clasprc\.json$|[^\\/]+\.(key|pem|ppk|agyvault|pfx))$'
+    $secretPattern = '(^|[\\/])(\.env($|\.(?!example$|sample$|template$))|id_(ed25519|rsa|ecdsa)[^\\/]*|tokens?\.json$|service-account\.json$|ga4-service-account\.json$|adsense-config\.json$|adsense-tokens\.json$|gemini-notebook-config\.json$|gemini-notebook-tokens\.json$|client_secret[^\\/]*\.json$|\.clasprc\.json$|[^\\/]+\.(key|pem|ppk|agyvault|pfx))$'
     $secretHits = @()
     foreach ($line in $statusLines) {
         if ($line.Length -ge 4) {
@@ -234,7 +234,9 @@ try {
         @{ Local = (Join-Path $env:LOCALAPPDATA "gemini-notebook-mcp\config.json"); Drive = (Join-Path $DriveRoot "_private_backup\gemini-notebook-mcp\config.json"); Keys = @(); Label = "Gemini Notebook config.json" },
         @{ Local = (Join-Path $env:LOCALAPPDATA "gemini-notebook-mcp\tokens.json"); Drive = (Join-Path $DriveRoot "_private_backup\gemini-notebook-mcp\tokens.json"); Keys = @("refresh_token", "access_token"); Label = "Gemini Notebook tokens.json" },
         @{ Local = (Join-Path $env:LOCALAPPDATA "ga4-mcp\service-account.json"); Drive = (Join-Path $DriveRoot "_private_backup\ga4-mcp\service-account.json"); Keys = @("private_key", "client_email"); Label = "GA4 service-account.json" },
-        @{ Local = (Join-Path $env:LOCALAPPDATA "ga4-mcp\config.json"); Drive = (Join-Path $DriveRoot "_private_backup\ga4-mcp\config.json"); Keys = @(); Label = "GA4 config.json" }
+        @{ Local = (Join-Path $env:LOCALAPPDATA "ga4-mcp\config.json"); Drive = (Join-Path $DriveRoot "_private_backup\ga4-mcp\config.json"); Keys = @(); Label = "GA4 config.json" },
+        @{ Local = (Join-Path $env:LOCALAPPDATA "adsense-mcp\config.json"); Drive = (Join-Path $DriveRoot "_private_backup\adsense-mcp\config.json"); Keys = @(); Label = "AdSense config.json" },
+        @{ Local = (Join-Path $env:LOCALAPPDATA "adsense-mcp\tokens.json"); Drive = (Join-Path $DriveRoot "_private_backup\adsense-mcp\tokens.json"); Keys = @("refresh_token", "access_token"); Label = "AdSense tokens.json" }
     )
     if (Test-Path (Join-Path $DriveRoot "_private_backup")) {
         foreach ($t in $authTargets) {

@@ -436,9 +436,13 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
       command: nodeBin,
       args: [process.argv[18]]
     };
+    json.mcpServers["adsense"] = {
+      command: nodeBin,
+      args: [process.argv[19]]
+    };
 
     fs.writeFileSync(cfgPath, JSON.stringify(json, null, 2) + "\n", "utf8");
-  ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ga4-mcp/server.js"
+  ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ga4-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/adsense-mcp/server.js"
   echo "  [OK] Updated MCP config: $cfg_path"
 done
 
@@ -625,6 +629,41 @@ done
 
 if [ ! -f "$GA4_AUTH_DIR/service-account.json" ]; then
   echo "  [INFO] GA4 service-account.json not configured on this Mac yet (run: node .agents/mcp/ga4-mcp/cli.js auth-setup --key <path>)"
+fi
+
+ADSENSE_AUTH_DIR="$HOME/Library/Application Support/adsense-mcp"
+ADSENSE_DRIVE_DIR="$DRIVE_ROOT/_private_backup/adsense-mcp"
+mkdir -p "$ADSENSE_AUTH_DIR" "$ADSENSE_DRIVE_DIR"
+chmod 700 "$ADSENSE_AUTH_DIR" 2>/dev/null || true
+
+for ads_file in config.json tokens.json; do
+  local_f="$ADSENSE_AUTH_DIR/$ads_file"
+  drive_f="$ADSENSE_DRIVE_DIR/$ads_file"
+  if [ -f "$local_f" ] && [ ! -f "$drive_f" ]; then
+    cp -p "$local_f" "$drive_f"
+    echo "  [OK] Backed up AdSense $ads_file -> Google Drive (_private_backup)"
+  elif [ -f "$drive_f" ] && [ ! -f "$local_f" ]; then
+    cp -p "$drive_f" "$local_f"
+    chmod 600 "$local_f" 2>/dev/null || true
+    touch -r "$drive_f" "$local_f" 2>/dev/null || true
+    echo "  [OK] Restored AdSense $ads_file <- Google Drive (_private_backup)"
+  elif [ -f "$local_f" ] && [ -f "$drive_f" ]; then
+    if [ "$local_f" -nt "$drive_f" ]; then
+      cp -p "$local_f" "$drive_f"
+      echo "  [OK] Synced newer local AdSense $ads_file -> Google Drive"
+    elif [ "$drive_f" -nt "$local_f" ]; then
+      cp -p "$drive_f" "$local_f"
+      chmod 600 "$local_f" 2>/dev/null || true
+      touch -r "$drive_f" "$local_f" 2>/dev/null || true
+      echo "  [OK] Synced newer Drive AdSense $ads_file -> local Mac"
+    else
+      echo "  [OK] AdSense $ads_file in sync ($local_f)"
+    fi
+  fi
+done
+
+if [ ! -f "$ADSENSE_AUTH_DIR/tokens.json" ]; then
+  echo "  [INFO] AdSense API not authenticated on this Mac yet (run: node .agents/mcp/adsense-mcp/cli.js auth-setup --reuse-gemini-notebook && login)"
 fi
 
 echo ""

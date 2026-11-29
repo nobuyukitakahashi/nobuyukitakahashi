@@ -26,8 +26,8 @@ seed_secret_file() {
 }
 
 if [ "$CHECK_ONLY" -eq 0 ]; then
-  mkdir -p "$HOME/.local/bin" "$HOME/.config/colab-api" "$HOME/.config/gemini-notebook-api" "$HOME/.config/gemini-notebook-mcp" "$HOME/.config/ga4-mcp" "$HOME/.local/share/python_keyring"
-  chmod 700 "$HOME/.config/colab-api" "$HOME/.config/gemini-notebook-api" "$HOME/.config/gemini-notebook-mcp" "$HOME/.config/ga4-mcp" "$HOME/.local/share/python_keyring" 2>/dev/null || true
+  mkdir -p "$HOME/.local/bin" "$HOME/.config/colab-api" "$HOME/.config/gemini-notebook-api" "$HOME/.config/gemini-notebook-mcp" "$HOME/.config/ga4-mcp" "$HOME/.config/adsense-mcp" "$HOME/.local/share/python_keyring"
+  chmod 700 "$HOME/.config/colab-api" "$HOME/.config/gemini-notebook-api" "$HOME/.config/gemini-notebook-mcp" "$HOME/.config/ga4-mcp" "$HOME/.config/adsense-mcp" "$HOME/.local/share/python_keyring" 2>/dev/null || true
 
   # 1. Helper scripts -> ~/.local/bin
   for f in colab_api.py nb.py; do
@@ -77,6 +77,8 @@ if [ "$CHECK_ONLY" -eq 0 ]; then
     seed_secret_file "gemini-notebook-tokens.json" "$HOME/.config/gemini-notebook-mcp/tokens.json"
     seed_secret_file "ga4-service-account.json" "$HOME/.config/ga4-mcp/service-account.json"
     seed_secret_file "ga4-config.json" "$HOME/.config/ga4-mcp/config.json"
+    seed_secret_file "adsense-config.json" "$HOME/.config/adsense-mcp/config.json"
+    seed_secret_file "adsense-tokens.json" "$HOME/.config/adsense-mcp/tokens.json"
   fi
 fi
 
@@ -97,6 +99,7 @@ ok_colab_auth=0; [ -s "$HOME/.local/share/python_keyring/keyring_pass.cfg" ] && 
 ok_colab_proj=0; { [ -n "${COLAB_QUOTA_PROJECT:-}" ] || [ -s "$HOME/.config/colab-api/config.json" ]; } && ok_colab_proj=1
 ok_nb_auth=0; { [ -s "$HOME/.config/gemini-notebook-mcp/tokens.json" ] || [ -s "$HOME/.config/gemini-notebook-api/token.json" ]; } && ok_nb_auth=1
 ok_ga4_auth=0; [ -s "$HOME/.config/ga4-mcp/service-account.json" ] && ok_ga4_auth=1
+ok_adsense_auth=0; [ -s "$HOME/.config/adsense-mcp/tokens.json" ] && ok_adsense_auth=1
 
 show_row "$ok_node"       "Node.js ($(node -v 2>/dev/null || echo missing))"
 show_row "$ok_clasp"      "clasp ($(clasp --version 2>/dev/null | head -n 1 || echo missing))"
@@ -109,4 +112,5 @@ show_row "$ok_colab_auth" "Colab keyring (~/.local/share/python_keyring/keyring_
 show_row "$ok_colab_proj" "Colab quota project (~/.config/colab-api/config.json or COLAB_QUOTA_PROJECT)"
 show_row "$ok_nb_auth"    "Gemini Notebook auth (gemini-notebook-mcp or gemini-notebook-api)"
 show_row "$ok_ga4_auth"   "GA4 auth (~/.config/ga4-mcp/service-account.json)"
+show_row "$ok_adsense_auth" "AdSense auth (~/.config/adsense-mcp/tokens.json)"
 exit 0

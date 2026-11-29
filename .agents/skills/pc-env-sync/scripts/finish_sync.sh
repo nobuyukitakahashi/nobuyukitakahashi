@@ -171,7 +171,7 @@ echo "  [OK] Git インデックス正常 (HEAD=$HEAD_COUNT, changed=$CHANGED_CO
 
 if [[ -n "$STATUS_OUT" && -n "$NODE_BIN" ]]; then
   SECRET_HITS="$("$NODE_BIN" -e '
-    const re = /(^|\/)(\.env($|\.(?!example$|sample$|template$))|id_(ed25519|rsa|ecdsa)[^\/]*|tokens?\.json$|service-account\.json$|ga4-service-account\.json$|client_secret[^\/]*\.json$|\.clasprc\.json$|[^\/]+\.(key|pem|ppk|agyvault|pfx))$/i;
+    const re = /(^|\/)(\.env($|\.(?!example$|sample$|template$))|id_(ed25519|rsa|ecdsa)[^\/]*|tokens?\.json$|service-account\.json$|ga4-service-account\.json$|adsense-config\.json$|adsense-tokens\.json$|gemini-notebook-config\.json$|gemini-notebook-tokens\.json$|client_secret[^\/]*\.json$|\.clasprc\.json$|[^\/]+\.(key|pem|ppk|agyvault|pfx))$/i;
     const hits = new Set();
     for (const line of (process.argv[1] || "").split(/\r?\n/)) {
       if (line.length < 4) continue;
@@ -252,6 +252,8 @@ if [[ -d "$DRIVE_ROOT/_private_backup" ]]; then
   sync_auth_out "$HOME/Library/Application Support/gemini-notebook-mcp/tokens.json" "$DRIVE_ROOT/_private_backup/gemini-notebook-mcp/tokens.json" "refresh_token,access_token" "Gemini Notebook tokens.json"
   sync_auth_out "$HOME/Library/Application Support/ga4-mcp/service-account.json" "$DRIVE_ROOT/_private_backup/ga4-mcp/service-account.json" "private_key,client_email" "GA4 service-account.json"
   sync_auth_out "$HOME/Library/Application Support/ga4-mcp/config.json" "$DRIVE_ROOT/_private_backup/ga4-mcp/config.json" "" "GA4 config.json"
+  sync_auth_out "$HOME/Library/Application Support/adsense-mcp/config.json" "$DRIVE_ROOT/_private_backup/adsense-mcp/config.json" "" "AdSense config.json"
+  sync_auth_out "$HOME/Library/Application Support/adsense-mcp/tokens.json" "$DRIVE_ROOT/_private_backup/adsense-mcp/tokens.json" "refresh_token,access_token" "AdSense tokens.json"
   if [[ "$AUTH_BACKED_UP" -eq 0 ]]; then
     echo "  [OK] 全認証ファイルはすでに最新状態です。"
   fi

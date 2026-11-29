@@ -8,7 +8,8 @@ $ErrorActionPreference = "SilentlyContinue"
 # Drain stdin JSON required by Antigravity hook contract
 try {
     $null = [Console]::In.ReadToEnd()
-} catch {}
+}
+catch {}
 
 # Non-git Stop hook: silently backs up newer auth JSONs to Google Drive _private_backup
 $StateDir = Join-Path $env:LOCALAPPDATA "agy"
@@ -25,7 +26,8 @@ if (Test-Path $StampFile) {
         if (((Get-Date) - $last.LocalDateTime).TotalSeconds -lt $CooldownSeconds) {
             $ShouldRun = $false
         }
-    } catch {
+    }
+    catch {
         $ShouldRun = $true
     }
 }
@@ -37,9 +39,9 @@ if ($ShouldRun) {
 
         $driveRoot = ""
         foreach ($cfg in @(
-            (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
-            (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
-        )) {
+                (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
+                (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json")
+            )) {
             if (-not (Test-Path $cfg)) { continue }
             try {
                 $j = Get-Content -Path $cfg -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -51,7 +53,8 @@ if ($ShouldRun) {
                         break
                     }
                 }
-            } catch {}
+            }
+            catch {}
         }
 
         if ($driveRoot) {
@@ -59,7 +62,9 @@ if ($ShouldRun) {
                 @{ Src = (Join-Path $env:LOCALAPPDATA "gemini-notebook-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\gemini-notebook-mcp\config.json"); Keys = @() },
                 @{ Src = (Join-Path $env:LOCALAPPDATA "gemini-notebook-mcp\tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\gemini-notebook-mcp\tokens.json"); Keys = @("refresh_token", "access_token") },
                 @{ Src = (Join-Path $env:LOCALAPPDATA "ga4-mcp\service-account.json"); Dst = (Join-Path $driveRoot "_private_backup\ga4-mcp\service-account.json"); Keys = @("private_key", "client_email") },
-                @{ Src = (Join-Path $env:LOCALAPPDATA "ga4-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\ga4-mcp\config.json"); Keys = @() }
+                @{ Src = (Join-Path $env:LOCALAPPDATA "ga4-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\ga4-mcp\config.json"); Keys = @() },
+                @{ Src = (Join-Path $env:LOCALAPPDATA "adsense-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\adsense-mcp\config.json"); Keys = @() },
+                @{ Src = (Join-Path $env:LOCALAPPDATA "adsense-mcp\tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\adsense-mcp\tokens.json"); Keys = @("refresh_token", "access_token") }
             )
             foreach ($p in $pairs) {
                 if (-not (Test-Path $p.Src)) { continue }
@@ -78,7 +83,8 @@ if ($ShouldRun) {
                 $needCopy = $false
                 if (-not (Test-Path $p.Dst)) {
                     $needCopy = $true
-                } else {
+                }
+                else {
                     $sm = (Get-Item $p.Src).LastWriteTimeUtc
                     $dm = (Get-Item $p.Dst).LastWriteTimeUtc
                     if ($sm -gt $dm.AddSeconds(2)) { $needCopy = $true }
@@ -92,7 +98,8 @@ if ($ShouldRun) {
                 }
             }
         }
-    } catch {}
+    }
+    catch {}
 }
 
 # Return valid empty hook JSON immediately

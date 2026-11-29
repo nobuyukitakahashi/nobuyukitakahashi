@@ -540,11 +540,12 @@ if ($IsOfficialBlenderMcp) {
     Write-Host "  [INFO] Will use uvx for official Blender Lab blender-mcp: $UvxPath"
 }
 
-Write-Host "`n=== [5/6] Updating Global MCP Configs (obsidian, blender, notebooklm-research, gemini-notebook, ga4, illustrator, photoshop, premiere, aftereffects, ptgui & moho) ==="
+Write-Host "`n=== [5/6] Updating Global MCP Configs (obsidian, blender, notebooklm-research, gemini-notebook, ga4, adsense, illustrator, photoshop, premiere, aftereffects, ptgui & moho) ==="
 $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
 $NodeExe = if ($NodeCmd) { $NodeCmd.Source } else { "node" }
 $GeminiNotebookMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\gemini-notebook-mcp\server.js"
 $Ga4McpScript = Join-Path $WorkspaceRoot ".agents\mcp\ga4-mcp\server.js"
+$AdsenseMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\adsense-mcp\server.js"
 $IllustratorMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\illustrator-mcp\server.js"
 $PhotoshopMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\photoshop-mcp\server.js"
 $PremiereMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\premiere-mcp\server.js"
@@ -686,6 +687,12 @@ foreach ($cfgPath in $McpConfigPaths) {
         args    = @($Ga4McpScript)
     }
     $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ga4" -Value $ga4Entry -Force
+
+    $adsenseEntry = [PSCustomObject]@{
+        command = $NodeExe
+        args    = @($AdsenseMcpScript)
+    }
+    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "adsense" -Value $adsenseEntry -Force
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($cfgPath, ($json | ConvertTo-Json -Depth 10), $utf8NoBom)
@@ -966,6 +973,43 @@ foreach ($ga4File in @("service-account.json", "config.json")) {
 }
 if (-not (Test-Path (Join-Path $Ga4AuthDir "service-account.json"))) {
     Write-Host "  [INFO] GA4 service-account.json not configured yet (run: node .agents/mcp/ga4-mcp/cli.js auth-setup --key <path>)"
+}
+
+$AdsenseAuthDir = Join-Path $env:LOCALAPPDATA "adsense-mcp"
+if (-not (Test-Path $AdsenseAuthDir)) {
+    New-Item -ItemType Directory -Path $AdsenseAuthDir -Force | Out-Null
+}
+$AdsenseDriveDir = Join-Path $DriveRoot "_private_backup\adsense-mcp"
+if (-not (Test-Path $AdsenseDriveDir)) {
+    New-Item -ItemType Directory -Path $AdsenseDriveDir -Force | Out-Null
+}
+foreach ($adsFile in @("config.json", "tokens.json")) {
+    $localAdsPath = Join-Path $AdsenseAuthDir $adsFile
+    $driveAdsPath = Join-Path $AdsenseDriveDir $adsFile
+    $hasLocal = Test-Path $localAdsPath
+    $hasDrive = Test-Path $driveAdsPath
+    if ($hasLocal -and -not $hasDrive) {
+        Copy-Item -Path $localAdsPath -Destination $driveAdsPath -Force
+        Write-Host "  [OK] Backed up AdSense $adsFile -> Google Drive (_private_backup)"
+    } elseif ($hasDrive -and -not $hasLocal) {
+        Copy-Item -Path $driveAdsPath -Destination $localAdsPath -Force
+        Write-Host "  [OK] Restored AdSense $adsFile <- Google Drive (_private_backup)"
+    } elseif ($hasLocal -and $hasDrive) {
+        $localMtime = (Get-Item $localAdsPath).LastWriteTimeUtc
+        $driveMtime = (Get-Item $driveAdsPath).LastWriteTimeUtc
+        if ($localMtime -gt $driveMtime.AddSeconds(2)) {
+            Copy-Item -Path $localAdsPath -Destination $driveAdsPath -Force
+            Write-Host "  [OK] Synced newer local AdSense $adsFile -> Google Drive"
+        } elseif ($driveMtime -gt $localMtime.AddSeconds(2)) {
+            Copy-Item -Path $driveAdsPath -Destination $localAdsPath -Force
+            Write-Host "  [OK] Synced newer Drive AdSense $adsFile -> local PC"
+        } else {
+            Write-Host "  [OK] AdSense $adsFile in sync ($localAdsPath)"
+        }
+    }
+}
+if (-not (Test-Path (Join-Path $AdsenseAuthDir "tokens.json"))) {
+    Write-Host "  [INFO] AdSense API not authenticated yet (run: node .agents/mcp/adsense-mcp/cli.js auth-setup --reuse-gemini-notebook && login)"
 }
 
 Write-Host "`n=== [6.5/6] Configuring SessionStart Hook & Auto-Sync Launch Shortcuts ==="
