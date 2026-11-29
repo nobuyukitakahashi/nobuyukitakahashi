@@ -64,7 +64,9 @@ if ($ShouldRun) {
                 @{ Src = (Join-Path $env:LOCALAPPDATA "ga4-mcp\service-account.json"); Dst = (Join-Path $driveRoot "_private_backup\ga4-mcp\service-account.json"); Keys = @("private_key", "client_email") },
                 @{ Src = (Join-Path $env:LOCALAPPDATA "ga4-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\ga4-mcp\config.json"); Keys = @() },
                 @{ Src = (Join-Path $env:LOCALAPPDATA "adsense-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\adsense-mcp\config.json"); Keys = @() },
-                @{ Src = (Join-Path $env:LOCALAPPDATA "adsense-mcp\tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\adsense-mcp\tokens.json"); Keys = @("refresh_token", "access_token") }
+                @{ Src = (Join-Path $env:LOCALAPPDATA "adsense-mcp\tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\adsense-mcp\tokens.json"); Keys = @("refresh_token", "access_token") },
+                @{ Src = (Join-Path $env:LOCALAPPDATA "google-ads-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\google-ads-mcp\config.json"); Keys = @() },
+                @{ Src = (Join-Path $env:LOCALAPPDATA "google-ads-mcp\tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\google-ads-mcp\tokens.json"); Keys = @("refresh_token", "access_token") }
             )
             foreach ($p in $pairs) {
                 if (-not (Test-Path $p.Src)) { continue }

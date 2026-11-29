@@ -69,7 +69,9 @@ if [[ "$SHOULD_RUN" -eq 1 ]] && command -v node >/dev/null 2>&1; then
       [path.join(appSupport, "ga4-mcp", "service-account.json"), path.join(driveRoot, "_private_backup", "ga4-mcp", "service-account.json"), ["private_key", "client_email"]],
       [path.join(appSupport, "ga4-mcp", "config.json"), path.join(driveRoot, "_private_backup", "ga4-mcp", "config.json"), []],
       [path.join(appSupport, "adsense-mcp", "config.json"), path.join(driveRoot, "_private_backup", "adsense-mcp", "config.json"), []],
-      [path.join(appSupport, "adsense-mcp", "tokens.json"), path.join(driveRoot, "_private_backup", "adsense-mcp", "tokens.json"), ["refresh_token", "access_token"]]
+      [path.join(appSupport, "adsense-mcp", "tokens.json"), path.join(driveRoot, "_private_backup", "adsense-mcp", "tokens.json"), ["refresh_token", "access_token"]],
+      [path.join(appSupport, "google-ads-mcp", "config.json"), path.join(driveRoot, "_private_backup", "google-ads-mcp", "config.json"), []],
+      [path.join(appSupport, "google-ads-mcp", "tokens.json"), path.join(driveRoot, "_private_backup", "google-ads-mcp", "tokens.json"), ["refresh_token", "access_token"]]
     ];
 
     for (const [src, dst, keys] of pairs) {

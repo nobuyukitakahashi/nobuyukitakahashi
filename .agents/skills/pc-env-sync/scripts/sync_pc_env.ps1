@@ -540,12 +540,13 @@ if ($IsOfficialBlenderMcp) {
     Write-Host "  [INFO] Will use uvx for official Blender Lab blender-mcp: $UvxPath"
 }
 
-Write-Host "`n=== [5/6] Updating Global MCP Configs (obsidian, blender, notebooklm-research, gemini-notebook, ga4, adsense, illustrator, photoshop, premiere, aftereffects, ptgui & moho) ==="
+Write-Host "`n=== [5/6] Updating Global MCP Configs (obsidian, blender, notebooklm-research, gemini-notebook, ga4, adsense, google-ads, illustrator, photoshop, premiere, aftereffects, ptgui & moho) ==="
 $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
 $NodeExe = if ($NodeCmd) { $NodeCmd.Source } else { "node" }
 $GeminiNotebookMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\gemini-notebook-mcp\server.js"
 $Ga4McpScript = Join-Path $WorkspaceRoot ".agents\mcp\ga4-mcp\server.js"
 $AdsenseMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\adsense-mcp\server.js"
+$GoogleAdsMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\google-ads-mcp\server.js"
 $IllustratorMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\illustrator-mcp\server.js"
 $PhotoshopMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\photoshop-mcp\server.js"
 $PremiereMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\premiere-mcp\server.js"
@@ -693,6 +694,12 @@ foreach ($cfgPath in $McpConfigPaths) {
         args    = @($AdsenseMcpScript)
     }
     $json.mcpServers | Add-Member -MemberType NoteProperty -Name "adsense" -Value $adsenseEntry -Force
+
+    $googleAdsEntry = [PSCustomObject]@{
+        command = $NodeExe
+        args    = @($GoogleAdsMcpScript)
+    }
+    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "google-ads" -Value $googleAdsEntry -Force
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($cfgPath, ($json | ConvertTo-Json -Depth 10), $utf8NoBom)
@@ -1010,6 +1017,43 @@ foreach ($adsFile in @("config.json", "tokens.json")) {
 }
 if (-not (Test-Path (Join-Path $AdsenseAuthDir "tokens.json"))) {
     Write-Host "  [INFO] AdSense API not authenticated yet (run: node .agents/mcp/adsense-mcp/cli.js auth-setup --reuse-gemini-notebook && login)"
+}
+
+$GoogleAdsAuthDir = Join-Path $env:LOCALAPPDATA "google-ads-mcp"
+if (-not (Test-Path $GoogleAdsAuthDir)) {
+    New-Item -ItemType Directory -Path $GoogleAdsAuthDir -Force | Out-Null
+}
+$GoogleAdsDriveDir = Join-Path $DriveRoot "_private_backup\google-ads-mcp"
+if (-not (Test-Path $GoogleAdsDriveDir)) {
+    New-Item -ItemType Directory -Path $GoogleAdsDriveDir -Force | Out-Null
+}
+foreach ($gadsFile in @("config.json", "tokens.json")) {
+    $localGadsPath = Join-Path $GoogleAdsAuthDir $gadsFile
+    $driveGadsPath = Join-Path $GoogleAdsDriveDir $gadsFile
+    $hasLocal = Test-Path $localGadsPath
+    $hasDrive = Test-Path $driveGadsPath
+    if ($hasLocal -and -not $hasDrive) {
+        Copy-Item -Path $localGadsPath -Destination $driveGadsPath -Force
+        Write-Host "  [OK] Backed up Google Ads $gadsFile -> Google Drive (_private_backup)"
+    } elseif ($hasDrive -and -not $hasLocal) {
+        Copy-Item -Path $driveGadsPath -Destination $localGadsPath -Force
+        Write-Host "  [OK] Restored Google Ads $gadsFile <- Google Drive (_private_backup)"
+    } elseif ($hasLocal -and $hasDrive) {
+        $localMtime = (Get-Item $localGadsPath).LastWriteTimeUtc
+        $driveMtime = (Get-Item $driveGadsPath).LastWriteTimeUtc
+        if ($localMtime -gt $driveMtime.AddSeconds(2)) {
+            Copy-Item -Path $localGadsPath -Destination $driveGadsPath -Force
+            Write-Host "  [OK] Synced newer local Google Ads $gadsFile -> Google Drive"
+        } elseif ($driveMtime -gt $localMtime.AddSeconds(2)) {
+            Copy-Item -Path $driveGadsPath -Destination $localGadsPath -Force
+            Write-Host "  [OK] Synced newer Drive Google Ads $gadsFile -> local PC"
+        } else {
+            Write-Host "  [OK] Google Ads $gadsFile in sync ($localGadsPath)"
+        }
+    }
+}
+if (-not (Test-Path (Join-Path $GoogleAdsAuthDir "tokens.json"))) {
+    Write-Host "  [INFO] Google Ads API not authenticated yet (run: node .agents/mcp/google-ads-mcp/cli.js auth-setup --reuse-gemini-notebook --customer-id <ID> && login)"
 }
 
 Write-Host "`n=== [6.5/6] Configuring SessionStart Hook & Auto-Sync Launch Shortcuts ==="

@@ -71,6 +71,8 @@ gemini-notebook-config.json
 gemini-notebook-tokens.json
 adsense-config.json
 adsense-tokens.json
+google-ads-config.json
+google-ads-tokens.json
 ga4-service-account.json
 service-account.json
 ga4-config.json
