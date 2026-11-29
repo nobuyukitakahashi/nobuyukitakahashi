@@ -6,6 +6,7 @@ nobuyukitakahashi 組織整合性・品質機械監査スクリプト (07_QA_Dep
 - INDEX.md 全12ジャンル見出し整合 ＆ 相対リンク実在性検証
 - 04_Delivery_Dept/outputs/<genre>/ 直置きファイル違反検出
 - プラグイン hooks.json / JS 構文検証
+- .agents/ 配下 .ps1 (純粋ASCII/BOMなし)・.sh (LF/BOMなし)・ローカルMCP JS構文検証
 """
 from __future__ import annotations
 
@@ -200,6 +201,47 @@ def run_audit(root: Path) -> dict:
         proc = subprocess.run(["node", "--check", str(guard_js)], capture_output=True, text=True)
         if proc.returncode != 0:
             errors.append(f"org_guard.js syntax error: {proc.stderr.strip()}")
+
+    # 6. .agents/ shell scripts (PS1 ASCII/no-BOM, SH LF/no-BOM) & local MCP JS syntax
+    agents_dir = root / ".agents"
+    ps1_count = 0
+    sh_count = 0
+    mcp_js_count = 0
+    if agents_dir.exists():
+        for ps1 in sorted(agents_dir.rglob("*.ps1")):
+            ps1_count += 1
+            rel = ps1.relative_to(root).as_posix()
+            raw = ps1.read_bytes()
+            if raw.startswith(b"\xef\xbb\xbf"):
+                errors.append(f"UTF-8 BOM detected in PS1 script: {rel}")
+            if any(b >= 128 for b in raw):
+                errors.append(f"Non-ASCII byte in PS1 script (breaks PowerShell 5.1 without BOM): {rel}")
+
+        for sh in sorted(agents_dir.rglob("*.sh")):
+            sh_count += 1
+            rel = sh.relative_to(root).as_posix()
+            raw = sh.read_bytes()
+            if raw.startswith(b"\xef\xbb\xbf"):
+                errors.append(f"UTF-8 BOM detected in shell script: {rel}")
+            if b"\r\n" in raw:
+                errors.append(f"CRLF line ending detected in shell script: {rel}")
+
+        mcp_root = agents_dir / "mcp"
+        if mcp_root.exists():
+            for js_file in sorted(mcp_root.glob("*/*.js")):
+                if js_file.name not in ("server.js", "cli.js"):
+                    continue
+                mcp_js_count += 1
+                rel = js_file.relative_to(root).as_posix()
+                if has_utf8_bom(js_file):
+                    errors.append(f"UTF-8 BOM detected in MCP script: {rel}")
+                proc = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
+                if proc.returncode != 0:
+                    errors.append(f"MCP JS syntax error ({rel}): {proc.stderr.strip()}")
+
+    metrics["ps1_scripts_checked"] = ps1_count
+    metrics["sh_scripts_checked"] = sh_count
+    metrics["mcp_js_checked"] = mcp_js_count
 
     return {
         "status": "PASS" if not errors else "FAIL",

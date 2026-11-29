@@ -30,10 +30,11 @@ YouTube 広告配信は実費課金が発生するため、以下の 4 原則を
 | `set_safety_limits` | `set-limits --max-daily-budget <JPY>` | 日予算ハード上限・顧客 ID・API バージョン更新 |
 
 ## 3. 認証セットアップ ＆ マルチ PC 同期
-- **2026年9月以降の新認証仕様**：旧 Developer Token は廃止済み。既存 GCP プロジェクト（`gemini-notebook-mcp-515611`）で **Google Ads API** を有効化し、API 概要ページでアクセス階層（Explorer 以上）を確認＋OAuth スコープに `https://www.googleapis.com/auth/adwords` を追加。
+- **2026年9月以降の新認証仕様**：旧 Developer Token は廃止済み。既存 GCP プロジェクト（`gemini-notebook-mcp-515611`）で **Google Ads API** を有効化し、専用管理画面（`https://console.cloud.google.com/google/ads-apis/overview?project=gemini-notebook-mcp-515611`）で **Explorer アクセス** 以上を申請＋OAuth スコープに `https://www.googleapis.com/auth/adwords` を追加。
+- **v26 API 注意点**：`googleAds:search` は `pageSize` 指定不可（10,000行固定）、YouTube 視聴指標は `metrics.video_trueview_views` / `video_trueview_view_rate` / `trueview_average_cpv` を使用。
 - **初回登録**：
   ```powershell
-  node .agents/mcp/google-ads-mcp/cli.js auth-setup --reuse-gemini-notebook --customer-id 4228013006 --max-daily-budget 10000
+  node .agents/mcp/google-ads-mcp/cli.js auth-setup --reuse-gemini-notebook --customer-id 6528582480 --max-daily-budget 10000
   node .agents/mcp/google-ads-mcp/cli.js login
   node .agents/mcp/google-ads-mcp/cli.js status --live
   ```

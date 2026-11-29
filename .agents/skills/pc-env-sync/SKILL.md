@@ -8,7 +8,7 @@ description: >-
 # マルチPC環境同期スキル (`/pc-env-sync`)
 
 ## 概要
-PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/` グローバルスキル・単一ソースマスタールール、全MCPサーバー設定、Blender公式アドオン、Moho Lua 5.4 Bridge、Gemini Notebook / GA4 認証のGoogle Drive双方向同期、SessionStart自動同期フック＆起動ショートカット）を一括同期する。ワークスペース実パス・Google Drive・Obsidian Vault は自動探索される。
+PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/` グローバルスキル・単一ソースマスタールール、全MCPサーバー設定、Blender公式アドオン、Moho Lua 5.4 Bridge、Gemini Notebook / GA4 / AdSense / Google Ads 認証のGoogle Drive双方向同期、SessionStart/Stop自動同期フック＆起動・終了ショートカット）を一括同期する。ワークスペース実パス・Google Drive・Obsidian Vault は自動探索される。
 
 ## 実行手順
 1. **OS別同期スクリプト実行**:

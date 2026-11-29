@@ -1,5 +1,20 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-11-29 (v41): `/system-evolution` 夜間監査 ＆ 基盤統合（Google Drive 4防御・終了同期・AdSense/Google Ads v26 MCP 開通・`verify_org.py` スクリプト/MCP構文自動監査化）
+
+### 変更理由
+1. Google Drive 4防御（`finish_sync` / `stop_auth_backup`）および新設ローカル MCP（`adsense-mcp`, `google-ads-mcp` v26 本番開通）の導入に伴い、`pc-env-sync` / `remote-agents` / `google-ads` スキルドキュメントの記載漏れ・例示顧客 ID ズレを単一ソースで整合させるため。
+2. PowerShell 5.1 非ASCII 破綻・シェルスクリプト CRLF 混入・ローカル MCP JS 構文エラーを人手依存せず毎回機械検出できるよう、`07_QA_Dept/scripts/verify_org.py` へ恒久ガードレールを組み込むため。
+
+### Before / After
+- **[`07_QA_Dept/scripts/verify_org.py`](07_QA_Dept/scripts/verify_org.py)**: 検査 #6 を追加（`.agents/**/*.ps1` 純粋ASCII/BOMなし、`.agents/**/*.sh` LF/BOMなし、`.agents/mcp/*/{server,cli}.js` `node --check` 構文・BOM 検証）。
+- **[`.agents/skills/google-ads/SKILL.md`](.agents/skills/google-ads/SKILL.md)** / **[`.agents/mcp/google-ads-mcp/README.md`](.agents/mcp/google-ads-mcp/README.md)**: 顧客 ID を本番開通済み `6528582480` へ修正し、Explorer 申請直リンクおよび v26 実測仕様（`pageSize` 非対応・`video_trueview_*` 指標名）を明記。
+- **[`.agents/skills/pc-env-sync/SKILL.md`](.agents/skills/pc-env-sync/SKILL.md)** / **[`.agents/skills/remote-agents/SKILL.md`](.agents/skills/remote-agents/SKILL.md)**: 同期・VM シード対象に `AdSense`・`Google Ads` を追記。
+- **同日先行実装（コミット `20a2a8a`〜`886b850`）**: Google Drive 4防御＋`finish_sync.{ps1,sh}`＋`stop_auth_backup.{ps1,sh}`、Google AdSense API v2 MCP/CLI（11ツール）＆ `/adsense`、Google Ads API v26 MCP/CLI（12ツール・課金安全ガード付き）＆ `/google-ads` を構築・本番疎通済み。
+- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261129_v41.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261129_v41.md)（Antigravity v2.36.0 / `agy` v1.5.20 / 全27モデル整合 / `verify_org.py`: PASS / `verify_all_projects.py`: PASS）。
+
+---
+
 ## 2026-11-29 (v40): `/system-evolution` 定期監査 ＆ `wordpress-avada-maintenance` 実戦知見反映（Avada 7.16+ 非staticキャッシュ修正・SSHタイムアウト・全件機械スキャン標準化）
 
 ### 変更理由
