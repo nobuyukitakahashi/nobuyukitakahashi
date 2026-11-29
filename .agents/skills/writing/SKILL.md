@@ -7,10 +7,11 @@ description: >-
 
 # 📝 Writing & Documents 専任スキル (`/writing`)
 
-## 1. ディレクトリ規約
-- 初稿：`02_Creative_Dept/writing/drafts/<案件サブフォルダ>/draft_[テーマ名].md`
-- 完成中間成果物：`02_Creative_Dept/writing/final_outputs/<案件サブフォルダ>/content_[テーマ名].md`（＋必要に応じ `.html` / 図表）
-- 最終納品先：`04_Delivery_Dept/outputs/writing/<案件サブフォルダ>/`（[`INDEX.md`](../../../04_Delivery_Dept/outputs/INDEX.md) の `5. Writing & Documents` を更新）
+## 1. ディレクトリ・命名規約
+- **最終納品フォルダ名**: `YYYY-MM-DD_<対象名>_<テーマ>/`（日本語で中身がひと目で分かる表記を基本とする。例：`2026-11-29_イイダカイシャナビ_GA4分析/`）
+- **最終納品ファイル名**: `YYYY-MM-DD_<対象名>_<内容要約>.md`（`output_` 接頭辞や英語羅列を避け、エクスプローラー／Googleドライブ上で即判別できる日本語名にする。例：`2026-11-29_イイダカイシャナビ_2026年4月-11月アクセス分析と今後の対策.md`）
+- 最終納品先：`04_Delivery_Dept/outputs/writing/<案件サブフォルダ>/`（単一正本・[`INDEX.md`](../../../04_Delivery_Dept/outputs/INDEX.md) の `5. Writing & Documents` を更新）
+- 中間下書きが必要な場合のみ：`02_Creative_Dept/writing/drafts/<案件サブフォルダ>/` を使用（最終成果物の重複コピーは禁止）
 
 ## 2. 実行手順
 1. **インプット把握**: `01_Research_Dept/reports/report_[テーマ名].md`（または直接要件）のファクト・数値・出典を確認。
