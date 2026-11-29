@@ -1,5 +1,22 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-11-29 (v40): `/system-evolution` 定期監査 ＆ `wordpress-avada-maintenance` 実戦知見反映（Avada 7.16+ 非staticキャッシュ修正・SSHタイムアウト・全件機械スキャン標準化）
+
+### 変更理由
+1. `iidajob.com` 本番改修（フェーズ1・2・追加3施策）で実測された **Avada 7.16.2 / PHP 8.3 の `Fusion_Cache::reset_all_caches()` 非static化エラー**、**SSH タイムアウト未指定によるハング**、**`custom_html` ウィジェットのショートコード展開フック未登録**、および **中間幅・最悪スクロール整列交差・全298社JSON-LD全件スキャン** の知見を全 WordPress 保守サイトの単一ソースへ恒久定着させるため。
+2. Antigravity v2.36.0 / `agy` v1.5.19 / 全27モデルクォータ・`verify_org.py`・`verify_all_projects.py`（32PJ横断）の健全性を確認・記録するため。
+
+### Before / After
+- **[`.agents/skills/wordpress-avada-maintenance/SKILL.md`](.agents/skills/wordpress-avada-maintenance/SKILL.md)**:
+  - §4.2: `Fusion_Cache::reset_all_caches()` → `( new Fusion_Cache() )->reset_all_caches()` へ修正。
+  - §4.1: 全 `ssh`/`scp` コマンドへ `-o ConnectTimeout=15 -o BatchMode=yes` 必須化とラッパー LF 確認を追記。
+  - §5: `custom_html` ウィジェットでの `widget_custom_html_content` `do_shortcode` 登録規約を追加。
+  - §6: 主ブランチ（`main`/`master`）確認と選択的ステージングへ改訂。
+  - §7: 最悪スクロール整列時のフローティング要素交差面積 `= 0`・中間ブレイクポイント監査・大量レコード JSON-LD の全件機械スキャンを標準化。
+- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261129.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261129.md)（`verify_org.py`: PASS / `verify_all_projects.py`: PASS [32PJ, critical=0, warnings=1]）。
+
+---
+
 ## 2026-11-29 (v39): Google Analytics 4 (GA4) 公式 API MCP サーバー ＆ CLI（`ga4`）のローカル PC・Remote Agents VM 両対応統合
 
 ### 変更理由

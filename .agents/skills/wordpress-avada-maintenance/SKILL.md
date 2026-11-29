@@ -106,17 +106,18 @@ On Windows, piping commands like `Get-Content file.html | wp post update ...` co
 ## 4. WP-CLI Remote Operations & Server Commands
 
 ### 4.1 Heteml / Non-Standard SSH Environments
-On shared hosting (such as Heteml), non-interactive SSH sessions often have restricted `$PATH`.
-- Always specify the explicit PHP binary or add `/usr/local/bin:/usr/bin:/bin` to `PATH`.
+On shared hosting (such as Heteml), non-interactive SSH sessions often have restricted `$PATH` and can hang indefinitely on network hiccups if no timeout is set.
+- **Mandatory SSH/SCP Timeouts**: Always pass `-o ConnectTimeout=15 -o BatchMode=yes` to every `ssh` and `scp` command so stalled connections fail fast instead of blocking subagents.
+- Always specify the explicit PHP binary (e.g. `/usr/local/bin/php8.3`) or add `/usr/local/bin:/usr/bin:/bin` to `PATH`.
 - Quote aliases in PowerShell to prevent parameter splatting: `wp '@alias'` instead of `wp @alias`.
-- Execute WP-CLI using full path if needed: `~/bin/wp --path=/path/to/wordpress`.
+- Execute WP-CLI using full path if needed: `/usr/local/bin/php8.3 ~/bin/wp-cli.phar --path=/path/to/wordpress` (verify wrapper scripts use pure LF, not CRLF).
 
 ### 4.2 Cache Invalidation
-Whenever post content, shortcodes, or child theme assets are updated:
+Whenever post content, shortcodes, widgets, or child theme assets are updated:
 1. `wp cache flush` (Flushes WordPress object cache).
-2. Clear Avada Fusion Cache if dynamic CSS/JS changes:
+2. Clear Avada Fusion Cache if dynamic CSS/JS changes — **Avada 7.16+ on PHP 8.3 defines `reset_all_caches()` as a non-static instance method** (calling `Fusion_Cache::reset_all_caches()` statically causes a Fatal Error):
    ```bash
-   wp eval 'if ( class_exists( "Fusion_Cache" ) ) { Fusion_Cache::reset_all_caches(); }'
+   wp eval 'if ( class_exists( "Fusion_Cache" ) ) { ( new Fusion_Cache() )->reset_all_caches(); }'
    ```
 
 ---
@@ -124,9 +125,10 @@ Whenever post content, shortcodes, or child theme assets are updated:
 ## 5. Child Theme & Custom Shortcode Guidelines
 
 - Child theme folder: `themes/Avada-Child-Theme/`
-- Always enqueue child styles with parent theme dependency.
+- Always enqueue child styles with parent/dynamic CSS dependency (`fusion-dynamic-css` or `avada-stylesheet`) and `filemtime()` cache busting.
+- **Shortcodes in `custom_html` Widgets**: WordPress does not enable shortcode expansion inside Custom HTML widgets by default. When moving raw widget HTML/embeds to a child-theme shortcode, register `if ( ! has_filter( 'widget_custom_html_content', 'do_shortcode' ) ) { add_filter( 'widget_custom_html_content', 'do_shortcode' ); }` and verify zero unexpanded `[shortcode]` literals in live HTML.
 - For date-dependent content, use `current_time( 'timestamp' )` or `wp_date()` to respect WordPress's configured timezone (`Asia/Tokyo`).
-- Keep all custom post-types, shortcodes, and cron actions documented in `functions.php` with clear docblocks.
+- Keep all custom post-types, shortcodes, and cron actions documented in `functions.php` (or `inc/*.php`) with clear docblocks.
 
 ---
 
@@ -134,19 +136,19 @@ Whenever post content, shortcodes, or child theme assets are updated:
 
 When working across multiple machines or handoffs:
 1. **Pre-Task Check & Pull**:
-   - Always run `git pull origin master` before making modifications to ensure updates from other machines are loaded.
+   - Check the repository's default branch (`main` or `master`) and run `git pull --rebase origin <branch>` before making modifications to ensure updates from other machines are loaded.
 2. **Post-Task Commit & Push**:
-   - Without waiting for explicit user prompts, always stage, commit, and `git push origin master` all project files, scripts, and theme changes at the end of each task.
+   - Without waiting for explicit user prompts, selectively stage only intended project files, scripts, and theme changes (never blindly `git add -A` when legacy untracked artifacts exist), commit, and `git push origin <branch>` at the end of each task.
 
 ---
 
 ## 7. Web・フロントエンド・CMS 4大検証義務（表層チェック・手抜き禁止）
 
-UI・レイアウト・CSS・HTML・Avadaショートコード改修時は、以下の4対策をすべて満たしてから完了報告する：
-1. **要素単位の深層ジオメトリ検証**: `document.documentElement.scrollWidth` だけで合格判定せず、内部カラムラッパー（`.fusion-column-wrapper` 等）の行単位の左右余白対称性（`getBoundingClientRect()` による `left` と `viewportWidth - right` の一致）、および `overflow-x: auto` コンテナ・テーブル要素（`el.scrollWidth <= el.clientWidth`）・セル見切れ・極小幅1文字折り返しまで要素単位で検査する。
-2. **親テーマ・フレームワーク実装ソースの事前確認**: CSS上書きやショートコード実装前に、親テーマ（PHP/CSS/JS）の実ソースコード・登録定義を直接検索読解し、インライン `!important` や `@media` 強制指定（`white-space: nowrap`、`width: calc(...) !important` 等）を特定してから実装する。
-3. **実ブラウザ DOM / CSSOM・`getComputedStyle` 実機検証**: 静的文字列一致で推測せず、ヘッドレスブラウザ上の実DOMおよび `window.getComputedStyle(el)`（インライン `style` 再シリアライズや詳細度競合含む）でスタイル適用結果を検証する。
-4. **3デバイス実画面スクリーンショットの `read_file` 目視監査**: テストの `Exit Code 0` だけで完了報告せず、PC（`1920px`）・タブレット（`768px`）・スマホ（`375px`）の3画面を撮影し、`read_file` で視覚的に「余白対称性」「テーブル枠内横スクロール・文字潰れ」「要素重なり・崩れ」を確認する。
+UI・レイアウト・CSS・HTML・Avadaショートコード・構造化データ改修時は、以下の4対策をすべて満たしてから完了報告する：
+1. **要素単位の深層ジオメトリ ＆ 最悪スクロール整列検証**: `document.documentElement.scrollWidth` だけで合格判定せず、内部カラムラッパー（`.fusion-column-wrapper` 等）の行単位の左右余白対称性（`getBoundingClientRect()` による `left` と `viewportWidth - right` の一致）、`overflow-x: auto` コンテナ・テーブル要素（`el.scrollWidth <= el.clientWidth`）、単語途中切断・末尾1文字落ち、さらに **フローティング要素（チャットボタン等）と CTA/チップを同 Y 座標へスクロール整列した最悪位置での交差面積 `= 0`** まで要素単位で検査する。
+2. **親テーマ・フレームワーク実装ソースの事前確認**: CSS上書き・ショートコード・イベントフック実装前に、親テーマ/プラグイン（PHP/CSS/JS）および外部 Shadow DOM の実ソースコード・登録定義を直接検索読解し、インライン `!important` や `@media` 強制指定・実イベント引数構造を特定してから実装する。
+3. **実ブラウザ DOM / CSSOM・`getComputedStyle` ＆ 全件データ品質検証**: 静的文字列一致で推測せず、ヘッドレスブラウザ上の実DOMおよび `window.getComputedStyle(el)`（Shadow DOM 含む）でスタイル適用結果を検証する。また大量投稿の一括テンプレート・JSON-LD 構造化データ（`Organization` / `JobPosting` 等）出力時は、少数サンプリングだけで合格とせず **全公開対象レコードの機械スキャン** で誤抽出（PR文の住所誤認等）・旧メタ残骸混入・必須項目欠損が `0件` であることを確認する。
+4. **マルチデバイス実画面スクリーンショットの `read_file` 目視監査**: テストの `Exit Code 0` だけで完了報告せず、PC（`1920px` / `1440px`）・タブレット（`768px`）・スマホ（`375px` / `390px`）に加え、必要に応じ中間ブレイクポイント帯（`430px` / `480px` / `680px` / `1280px` 等）を撮影し、`read_file` で視覚的に「余白対称性」「単語途中改行・文字潰れ」「フローティング要素との重なり・崩れ」を確認する。
 
 ---
 
