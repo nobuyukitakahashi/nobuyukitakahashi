@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-01",
+  "description": "オーナーにより不採用（却下）とされた自己改善提案の記録。revisit_when 条件が満たされない限り再提案しない。",
+  "rejected": []
+}

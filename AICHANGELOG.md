@@ -1,5 +1,27 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-01 (v42): JIN 自己改善システム v2.0（Meta-Harness）構築 — 4軸センサー・軌跡マイニング・Zero-Net-Bloat監査・並列調査ワークフロー・定期Automation統合
+
+### 変更理由
+1. AGY公式最新仕様（`llms.txt`・`changelog.md`・内蔵スキル）の取り込みと、競合エージェント（Claude Code / Cursor / OpenAI Codex）の優良ハーネス設計のAGYネイティブ翻訳、および自身の実行ログ（`transcript.jsonl`）からの失敗パターン抽出を人手頼みでなく決定論的に継続実行するため。
+2. 常時有効ルールの合算トークン予算（`defaultRulesBudget = 20,000 tokens`）超過によるサイレント降格を防ぐ **Zero-Net-Bloat（純増ゼロ・減算優先）ガバナンス** と、無人定期実行（読取・提案専用）／有人承認適用の安全分離を確立するため。
+
+### Before / After
+- **4軸センサー ＆ 状態管理新設**:
+  - [`05_System_Evolution_Dept/scripts/check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py) ＋ [`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json): 公式 `llms.txt`（145 URL）・5製品 Changelog・内蔵16スキル・27モデルの差分および自前コード代替候補を自動検出。
+  - [`05_System_Evolution_Dept/scripts/mine_trajectories.py`](05_System_Evolution_Dept/scripts/mine_trajectories.py): 直近 `transcript.jsonl`（95会話/10,544ステップ）から失敗ホットスポット（PS1非ASCII 40件等）・`qa-verifier` 実績・死蔵スキル・モデル別キャッシュ率を定量集計（秘密情報マスク付き）。
+  - [`05_System_Evolution_Dept/state/rejected_proposals.json`](05_System_Evolution_Dept/state/rejected_proposals.json): 不採用案の再提案ループ防止ストア。
+- **ガードレール事前遮断 ＆ 回帰テスト自動化**:
+  - [`.agents/plugins/global-master-rules/scripts/org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js): `.agents/` 配下 `.ps1` への非ASCII書き込みを `PreToolUse` で事前 `deny` し、`edit_file` 時の 24KB 超過検知も追加。
+  - [`05_System_Evolution_Dept/scripts/eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py)（9ケース単体テスト PASS）を [`07_QA_Dept/scripts/verify_org.py`](07_QA_Dept/scripts/verify_org.py) v2（合算トークン・Frontmatter容量監視追加）へ統合。
+  - [`.agents/skills/pc-env-sync/references/windows-noninteractive-install.md`](.agents/skills/pc-env-sync/references/windows-noninteractive-install.md): Windows UAC ハング回避定石をオンデマンド参照化。
+- **並列調査ワークフロー ＆ 定期 Automation**:
+  - [`05_System_Evolution_Dept/workflows/deep_evolution_audit.py`](05_System_Evolution_Dept/workflows/deep_evolution_audit.py)、[`.agents/skills/system-evolution/SKILL.md`](.agents/skills/system-evolution/SKILL.md)、[`05_System_Evolution_Dept/AGENTS.md`](05_System_Evolution_Dept/AGENTS.md) を v2 へ刷新（常時ルール合算 `38,364 B` → `38,310 B`、`-54 B` 純減達成）。
+  - 定期バックグラウンド Automation **`JIN Self-Evolution Radar`**（毎月1日・15日 09:00 `Asia/Tokyo`、読取・レポート生成専用）を構成。
+- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261201_v42.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261201_v42.md)
+
+---
+
 ## 2026-11-29 (v41): `/system-evolution` 夜間監査 ＆ 基盤統合（Google Drive 4防御・終了同期・AdSense/Google Ads v26 MCP 開通・`verify_org.py` スクリプト/MCP構文自動監査化）
 
 ### 変更理由

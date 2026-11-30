@@ -35,7 +35,17 @@ GENRES = [
 ]
 
 RULE_LIMIT_BYTES = 24_000
+RULE_TOTAL_WARN_BYTES = 38_500
+RULE_BUDGET_WARN_TOKENS = 12_000  # Leaves ~8,000 tokens headroom under AGY defaultRulesBudget (20,000)
+SKILL_FM_SINGLE_WARN_BYTES = 650
+SKILL_FM_TOTAL_WARN_BYTES = 16_000
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
+
+
+def estimate_tokens(text: str) -> int:
+    ascii_chars = sum(1 for ch in text if ord(ch) < 128)
+    non_ascii_chars = len(text) - ascii_chars
+    return int(round(ascii_chars / 4.0 + non_ascii_chars * 0.85))
 
 
 def has_utf8_bom(path: Path) -> bool:
@@ -115,9 +125,11 @@ def run_audit(root: Path) -> dict:
                 errors.append(f"Missing department AGENTS.md: {d.name}/AGENTS.md")
 
     total_rule_bytes = 0
+    total_rule_tokens = 0
     for rf in rule_files:
         sz = rf.stat().st_size
         total_rule_bytes += sz
+        total_rule_tokens += estimate_tokens(rf.read_text(encoding="utf-8"))
         rel = rf.relative_to(root).as_posix()
         if sz > RULE_LIMIT_BYTES:
             errors.append(f"Rule exceeds 24,000B limit ({sz}B): {rel}")
@@ -125,12 +137,22 @@ def run_audit(root: Path) -> dict:
             errors.append(f"UTF-8 BOM detected: {rel}")
         for brk in check_relative_links(rf, root):
             errors.append(f"Broken rule link: {brk}")
+    if total_rule_bytes > RULE_TOTAL_WARN_BYTES:
+        warnings.append(
+            f"Zero-Net-Bloat warning: total rule bytes ({total_rule_bytes}B) exceeds {RULE_TOTAL_WARN_BYTES}B target."
+        )
+    if total_rule_tokens > RULE_BUDGET_WARN_TOKENS:
+        warnings.append(
+            f"Context budget warning: estimated always-on rule tokens ({total_rule_tokens}) exceeds {RULE_BUDGET_WARN_TOKENS} (AGY cap=20,000)."
+        )
     metrics["rule_files_count"] = len(rule_files)
     metrics["rule_files_total_bytes"] = total_rule_bytes
+    metrics["rule_estimated_tokens"] = total_rule_tokens
 
-    # 2. Skills frontmatter, BOM, and links
+    # 2. Skills frontmatter, BOM, frontmatter token economy, and links
     skills_dir = root / ".agents" / "skills"
     skill_count = 0
+    fm_total_bytes = 0
     if skills_dir.exists():
         for sd in sorted(skills_dir.iterdir()):
             if not sd.is_dir():
@@ -145,9 +167,19 @@ def run_audit(root: Path) -> dict:
             ok, msg = parse_frontmatter(sk)
             if not ok:
                 errors.append(f"Invalid frontmatter in {sd.name}/SKILL.md: {msg}")
+            else:
+                sk_lines = sk.read_text(encoding="utf-8").splitlines()
+                end_i = next((i for i in range(1, min(len(sk_lines), 40)) if sk_lines[i].strip() == "---"), 0)
+                fm_bytes = len("\n".join(sk_lines[1:end_i]).encode("utf-8"))
+                fm_total_bytes += fm_bytes
+                if fm_bytes > SKILL_FM_SINGLE_WARN_BYTES:
+                    warnings.append(f"Skill frontmatter is verbose ({fm_bytes}B > {SKILL_FM_SINGLE_WARN_BYTES}B): {sd.name}/SKILL.md")
             for brk in check_relative_links(sk, root):
                 errors.append(f"Broken skill link: {brk}")
+    if fm_total_bytes > SKILL_FM_TOTAL_WARN_BYTES:
+        warnings.append(f"Total skill frontmatter bytes ({fm_total_bytes}B) exceeds {SKILL_FM_TOTAL_WARN_BYTES}B.")
     metrics["skills_count"] = skill_count
+    metrics["skills_frontmatter_bytes"] = fm_total_bytes
 
     # 3. Delivery INDEX.md & 12-genre integrity
     idx_path = root / "04_Delivery_Dept" / "outputs" / "INDEX.md"
@@ -242,6 +274,20 @@ def run_audit(root: Path) -> dict:
     metrics["ps1_scripts_checked"] = ps1_count
     metrics["sh_scripts_checked"] = sh_count
     metrics["mcp_js_checked"] = mcp_js_count
+
+    # 7. Governance Guardrail Regression Suite (eval_harness.py)
+    eval_script = root / "05_System_Evolution_Dept" / "scripts" / "eval_harness.py"
+    if eval_script.exists():
+        proc = subprocess.run(
+            [sys.executable, str(eval_script), "--root", str(root)],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            errors.append(f"eval_harness.py failed: {(proc.stdout or proc.stderr).strip()[:300]}")
+            metrics["eval_harness_passed"] = False
+        else:
+            metrics["eval_harness_passed"] = True
 
     return {
         "status": "PASS" if not errors else "FAIL",

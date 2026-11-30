@@ -4,10 +4,12 @@
  * Enforces:
  * 1. Single-source editing: blocks direct writes to ~/.gemini/config/(skills|rules|plugins/global-master-rules)/
  * 2. Delivery subfolder discipline: blocks direct file placement under 04_Delivery_Dept/outputs/<genre>/<file>
- * 3. Rule size guardrail: prompts before writing >24,000 bytes to AGENTS.md or SKILL.md
+ * 3. PowerShell 5.1 safety: blocks non-ASCII characters in .agents/ <subdirs> /*.ps1 (UTF-8 no-BOM compatibility)
+ * 4. Rule/Skill size guardrail: prompts before writing or expanding >24,000 bytes on AGENTS.md or SKILL.md
  */
 "use strict";
 
+const fs = require("fs");
 const path = require("path");
 
 function normalizePath(p) {
@@ -16,6 +18,10 @@ function normalizePath(p) {
 
 function respond(obj) {
   process.stdout.write(JSON.stringify(obj) + "\n");
+}
+
+function hasNonAscii(str) {
+  return /[^\x00-\x7F]/.test(String(str || ""));
 }
 
 let raw = "";
@@ -38,7 +44,8 @@ process.stdin.on("end", () => {
       return respond({ decision: "allow" });
     }
 
-    const targetPath = normalizePath(args.Path || args.path || "");
+    const rawPath = String(args.Path || args.path || "");
+    const targetPath = normalizePath(rawPath);
     if (!targetPath) {
       return respond({ decision: "allow" });
     }
@@ -69,19 +76,39 @@ process.stdin.on("end", () => {
       }
     }
 
-    // 3. Warn if writing > 24,000 bytes into AGENTS.md or SKILL.md
+    // 3. Block non-ASCII characters in .agents/ <subdirs> /*.ps1 (breaks Windows PowerShell 5.1 without UTF-8 BOM)
+    if (/\/\.agents\/.*\.ps1$/i.test(targetPath) || /^\.agents\/.*\.ps1$/i.test(targetPath)) {
+      const textToCheck = toolName === "write_file" ? (args.Content || "") : (args.Replacement || "");
+      if (hasNonAscii(textToCheck)) {
+        return respond({
+          decision: "deny",
+          reason:
+            "PS1非ASCII禁止違反: .agents/ 配下の .ps1 は UTF-8(BOMなし) で保存されるため、日本語等の非ASCII文字を含めると Windows PowerShell 5.1 で構文エラーになります。純粋ASCIIのみで記述してください。",
+        });
+      }
+    }
+
+    // 4. Warn if writing or expanding > 24,000 bytes into AGENTS.md or SKILL.md
     const baseName = path.posix.basename(targetPath);
-    if (toolName === "write_file" && (baseName === "AGENTS.md" || baseName === "SKILL.md")) {
-      const content = typeof args.Content === "string" ? args.Content : "";
-      const byteLen = Buffer.byteLength(content, "utf8");
-      if (byteLen > 24000) {
+    if (baseName === "AGENTS.md" || baseName === "SKILL.md") {
+      let projectedBytes = 0;
+      if (toolName === "write_file") {
+        const content = typeof args.Content === "string" ? args.Content : "";
+        projectedBytes = Buffer.byteLength(content, "utf8");
+      } else if (toolName === "edit_file" && rawPath && fs.existsSync(rawPath)) {
+        const existingBytes = fs.statSync(rawPath).size;
+        const targetBytes = Buffer.byteLength(String(args.Target || ""), "utf8");
+        const replBytes = Buffer.byteLength(String(args.Replacement || ""), "utf8");
+        projectedBytes = Math.max(0, existingBytes - targetBytes + replBytes);
+      }
+      if (projectedBytes > 24000) {
         return respond({
           decision: "ask",
           reason:
             baseName +
-            " が 24,000 バイト上限を超過しています (" +
-            byteLen +
-            " B)。切り捨て防止のため references/ への分離を検討してください。",
+            " が 24,000 バイト上限を超過します (" +
+            projectedBytes +
+            " B)。切り捨て・予算圧迫防止のため references/ への分離を検討してください。",
         });
       }
     }

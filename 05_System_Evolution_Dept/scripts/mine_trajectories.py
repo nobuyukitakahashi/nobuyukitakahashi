@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""
+05_System_Evolution_Dept: Local Trajectory Miner (Privacy-Safe / Read-Only)
+- Scans recent Antigravity conversation logs (transcript.jsonl) across App / CLI / IDE
+- Quantifies:
+  1. Skill activation frequency vs dormant skills in .agents/skills/
+  2. Tool & command failure hotspots, timeouts/cancels, and PreToolUse hook blocks
+  3. Independent QA (qa-verifier) PASS / FAIL rates
+  4. Model usage & prompt cache hit ratios
+- Redacts tokens, query strings, emails, and long literals so output is safe for audit logs.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import datetime as dt
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+SECRET_PATTERNS = [
+    (re.compile(r"([?&](?:code|state|token|key|secret|password|access_token|refresh_token)=)[^&\s\"']+", re.I), r"\1REDACTED"),
+    (re.compile(r"\b(AIza[0-9A-Za-z\-_]{20,}|ya29\.[0-9A-Za-z\-_]+|1//[0-9A-Za-z\-_]+|sk-[0-9A-Za-z\-_]{16,})\b"), "REDACTED_TOKEN"),
+    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "REDACTED_EMAIL"),
+]
+
+SKILL_PATH_RE = re.compile(r"[\\/](?:skills)[\\/]([a-z0-9_-]+)[\\/]SKILL\.md", re.I)
+SLASH_CMD_RE = re.compile(r"(?:^|\s)/([a-z][a-z0-9_-]{1,32})\b")
+EXIT_CODE_RE = re.compile(r"Command exited with code (\d+)")
+
+
+def redact(text: str, max_len: int = 180) -> str:
+    s = " ".join(str(text or "").split())
+    for pat, repl in SECRET_PATTERNS:
+        s = pat.sub(repl, s)
+    return s[:max_len] + ("..." if len(s) > max_len else "")
+
+
+def find_transcripts(max_age_days: int) -> list[Path]:
+    home = Path.home()
+    cutoff = time.time() - (max_age_days * 86400)
+    found: list[Path] = []
+    for variant in ("antigravity", "antigravity-cli", "antigravity-ide"):
+        brain = home / ".gemini" / variant / "brain"
+        if not brain.exists():
+            continue
+        for p in brain.glob("*/.system_generated/logs/transcript.jsonl"):
+            try:
+                if p.stat().st_mtime >= cutoff:
+                    found.append(p)
+            except OSError:
+                continue
+    return sorted(found, key=lambda x: x.stat().st_mtime, reverse=True)
+
+
+def list_org_skills(repo_root: Path) -> list[str]:
+    skills_dir = repo_root / ".agents" / "skills"
+    if not skills_dir.exists():
+        return []
+    return sorted(d.name for d in skills_dir.iterdir() if d.is_dir() and (d / "SKILL.md").exists())
+
+
+def classify_failure(content: str) -> str:
+    low = content.lower()
+    if "단一ソース原則違反" in content or "単一ソース原則違反" in content or "納品サブフォルダ規約違反" in content or "ps1非ascii禁止" in low:
+        return "hook_governance_deny"
+    if "safety block" in low:
+        return "billing_safety_cap_block"
+    if "was canceled" in low or "still running after" in low or "timed out" in low:
+        return "timeout_or_canceled_hang"
+    if "parsererror" in low or "文字列に終端記号がありません" in content:
+        return "powershell_encoding_or_syntax"
+    if "service_disabled" in low or "cloud_project_not_approved" in low or "403" in low or "401" in low:
+        return "external_api_auth_or_permission"
+    if "unrecognized_field" in low or "page_size_not_supported" in low or "invalid argument" in low:
+        return "external_api_schema_drift"
+    if "already exists" in low or "not found" in low or "enoent" in low:
+        return "resource_or_path_mismatch"
+    m = EXIT_CODE_RE.search(content)
+    if m and m.group(1) != "0":
+        return f"nonzero_exit_{m.group(1)}"
+    return "other_tool_error"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Mine local Antigravity trajectories for self-evolution insights")
+    parser.add_argument("--root", default="", help="Repository root")
+    parser.add_argument("--days", type=int, default=14, help="Lookback window in days for error/model mining (default 14)")
+    parser.add_argument("--dormant-days", type=int, default=30, help="Lookback window in days for dormant skill detection (default 30)")
+    args = parser.parse_args()
+
+    repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
+    org_skills = list_org_skills(repo_root)
+    org_skill_set = set(org_skills)
+
+    scan_days = max(args.days, args.dormant_days)
+    all_files = find_transcripts(scan_days)
+    recent_cutoff = time.time() - (args.days * 86400)
+
+    skill_hits_recent: collections.Counter[str] = collections.Counter()
+    skill_hits_dormant_window: collections.Counter[str] = collections.Counter()
+    model_stats: dict[str, dict[str, int]] = collections.defaultdict(
+        lambda: {"turns": 0, "input_tokens": 0, "cache_read_tokens": 0, "output_tokens": 0}
+    )
+    failure_buckets: collections.Counter[str] = collections.Counter()
+    failure_samples: dict[str, list[str]] = collections.defaultdict(list)
+    qa_pass = 0
+    qa_fail = 0
+    qa_fail_samples: list[str] = []
+
+    recent_convos = 0
+    total_steps = 0
+
+    for tf in all_files:
+        is_recent = tf.stat().st_mtime >= recent_cutoff
+        if is_recent:
+            recent_convos += 1
+
+        # Deduplicate skill activations per conversation so repeated reads in 1 chat count once per chat
+        convo_skills: set[str] = set()
+
+        try:
+            lines = tf.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+
+        for ln in lines:
+            if not ln.strip():
+                continue
+            try:
+                obj = json.loads(ln)
+            except Exception:
+                continue
+
+            if is_recent:
+                total_steps += 1
+
+            stype = obj.get("type", "")
+            content = str(obj.get("content") or "")
+
+            if stype == "USER_INPUT":
+                user_req_m = re.search(r"<USER_REQUEST>([\s\S]*?)</USER_REQUEST>", content)
+                req_body = user_req_m.group(1) if user_req_m else content[:500]
+                for sm in SLASH_CMD_RE.finditer(req_body):
+                    cand = sm.group(1).lower()
+                    if cand in org_skill_set:
+                        convo_skills.add(cand)
+                for pm in SKILL_PATH_RE.finditer(content):
+                    cand = pm.group(1).lower()
+                    if cand in org_skill_set:
+                        convo_skills.add(cand)
+
+            elif stype == "PLANNER_RESPONSE":
+                if is_recent:
+                    model_name = str(obj.get("model") or "unknown")
+                    ms = model_stats[model_name]
+                    ms["turns"] += 1
+                    ms["input_tokens"] += int(obj.get("input_tokens") or 0)
+                    ms["cache_read_tokens"] += int(obj.get("cache_read_tokens") or 0)
+                    ms["output_tokens"] += int(obj.get("output_tokens") or 0)
+
+                for tc in obj.get("tool_calls") or []:
+                    if not isinstance(tc, dict):
+                        continue
+                    raw_args = json.dumps(tc.get("args") or {}, ensure_ascii=False)
+                    # Unescape JSON-encoded paths inside args
+                    norm_args = raw_args.replace("\\\\", "/")
+                    for pm in SKILL_PATH_RE.finditer(norm_args):
+                        cand = pm.group(1).lower()
+                        if cand in org_skill_set:
+                            convo_skills.add(cand)
+
+            elif stype == "GENERIC" and is_recent:
+                status = str(obj.get("status") or "")
+                exit_m = EXIT_CODE_RE.search(content)
+                has_err = (
+                    status in ("ERROR", "CANCELED")
+                    or (exit_m and exit_m.group(1) != "0")
+                    or "Encountered error in tool execution" in content
+                )
+                if has_err:
+                    bucket = classify_failure(content)
+                    failure_buckets[bucket] += 1
+                    if len(failure_samples[bucket]) < 3:
+                        first_err_line = ""
+                        for cl in content.splitlines():
+                            cl_s = cl.strip()
+                            if cl_s and not cl_s.startswith(("Created At:", "Completed At:", "Showing lines")):
+                                first_err_line = cl_s
+                                if any(k in cl_s.lower() for k in ("error", "fail", "exception", "denied", "block", "exited with code")):
+                                    break
+                        sample_str = redact(first_err_line or content[:160])
+                        if sample_str and sample_str not in failure_samples[bucket]:
+                            failure_samples[bucket].append(sample_str)
+
+            elif stype == "SYSTEM_MESSAGE" and is_recent:
+                if "still running after" in content or "was canceled with result" in content:
+                    failure_buckets["timeout_or_canceled_hang"] += 1
+                if re.search(r"(QA検証結果：\s*PASS|content=\*\*PASS\*\*)", content):
+                    qa_pass += 1
+                elif re.search(r"(QA検証結果：\s*FAIL|content=\*\*FAIL\*\*)", content):
+                    qa_fail += 1
+                    if len(qa_fail_samples) < 5:
+                        qa_fail_samples.append(redact(content))
+
+        for sk in convo_skills:
+            skill_hits_dormant_window[sk] += 1
+            if is_recent:
+                skill_hits_recent[sk] += 1
+
+    model_summary = {}
+    for m_name, st in sorted(model_stats.items(), key=lambda kv: kv[1]["turns"], reverse=True):
+        inp = st["input_tokens"]
+        cache = st["cache_read_tokens"]
+        denom = inp + cache
+        model_summary[m_name] = {
+            "turns": st["turns"],
+            "uncached_input_tokens": inp,
+            "cache_read_tokens": cache,
+            "cache_hit_ratio": round(cache / denom, 3) if denom > 0 else 0.0,
+            "output_tokens": st["output_tokens"],
+        }
+
+    dormant_skills = [sk for sk in org_skills if skill_hits_dormant_window[sk] == 0]
+
+    report = {
+        "ok": True,
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "window_days": args.days,
+        "dormant_window_days": args.dormant_days,
+        "conversations_scanned_recent": recent_convos,
+        "conversations_scanned_dormant_window": len(all_files),
+        "steps_scanned_recent": total_steps,
+        "qa_verifier": {
+            "pass_count": qa_pass,
+            "fail_count": qa_fail,
+            "pass_rate": round(qa_pass / (qa_pass + qa_fail), 3) if (qa_pass + qa_fail) > 0 else None,
+            "recent_fail_samples": qa_fail_samples,
+        },
+        "failure_hotspots": [
+            {
+                "category": cat,
+                "count": cnt,
+                "samples": failure_samples[cat],
+            }
+            for cat, cnt in failure_buckets.most_common(10)
+        ],
+        "skill_usage": {
+            "total_org_skills": len(org_skills),
+            "active_in_recent_window": dict(skill_hits_recent.most_common()),
+            "active_in_dormant_window_count": len(org_skills) - len(dormant_skills),
+            "dormant_skills": dormant_skills,
+        },
+        "model_usage": model_summary,
+    }
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

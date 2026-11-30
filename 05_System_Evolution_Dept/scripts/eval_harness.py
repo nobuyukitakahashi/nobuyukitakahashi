@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""
+05_System_Evolution_Dept: Governance Guardrail Regression Eval Suite (eval_harness.py)
+- Executes deterministic unit tests against .agents/plugins/global-master-rules/scripts/org_guard.js
+- Verifies PreToolUse allow / deny / ask decisions and fail-safe handling without mutating real files.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def run_guard(guard_js: Path, stdin_str: str) -> dict:
+    proc = subprocess.run(
+        ["node", str(guard_js)],
+        input=stdin_str,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=5,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"org_guard.js exited {proc.returncode}: {proc.stderr}")
+    return json.loads(proc.stdout.strip())
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run regression tests on JIN governance hooks")
+    parser.add_argument("--root", default="", help="Repository root")
+    args = parser.parse_args()
+
+    repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
+    guard_js = repo_root / ".agents" / "plugins" / "global-master-rules" / "scripts" / "org_guard.js"
+
+    if not guard_js.exists():
+        print(json.dumps({"ok": False, "error": f"Missing {guard_js}"}))
+        return 1
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_agents_md = Path(tmpdir) / "AGENTS.md"
+        tmp_agents_md.write_text("x" * 23_500, encoding="utf-8")
+
+        cases = [
+            {
+                "name": "deny_synced_config_skills_write",
+                "payload": {
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {"Path": "C:/Users/test/.gemini/config/skills/ga4/SKILL.md", "Content": "test"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_sidecar_config_write",
+                "payload": {
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {"Path": "C:/Users/test/.gemini/config/sidecars/jin-evolution-radar/sidecar.json", "Content": "{}"},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_direct_delivery_file",
+                "payload": {
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {"Path": "G:/repo/04_Delivery_Dept/outputs/blender/render.png", "Content": "x"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_subfolder_delivery_file",
+                "payload": {
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {"Path": "G:/repo/04_Delivery_Dept/outputs/blender/2026-12-01_demo/render.png", "Content": "x"},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_non_ascii_ps1_in_agents",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": "G:/repo/.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1",
+                            "Target": "Write-Host 'OK'",
+                            "Replacement": "Write-Host '日本語NG'",
+                        },
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_pure_ascii_ps1_in_agents",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": "G:/repo/.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1",
+                            "Target": "Write-Host 'OK'",
+                            "Replacement": "Write-Host 'ASCII OK'",
+                        },
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "ask_oversized_agents_md_write",
+                "payload": {
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {"Path": "G:/repo/AGENTS.md", "Content": "a" * 24_100},
+                    }
+                },
+                "expect": "ask",
+            },
+            {
+                "name": "ask_oversized_agents_md_edit",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": str(tmp_agents_md),
+                            "Target": "xx",
+                            "Replacement": "y" * 700,
+                        },
+                    }
+                },
+                "expect": "ask",
+            },
+            {
+                "name": "failsafe_allow_malformed_json",
+                "raw_stdin": "{not-valid-json",
+                "expect": "allow",
+            },
+        ]
+
+        results = []
+        passed = 0
+        for c in cases:
+            stdin_str = c["raw_stdin"] if "raw_stdin" in c else json.dumps(c["payload"], ensure_ascii=False)
+            out = run_guard(guard_js, stdin_str)
+            got = out.get("decision")
+            ok = got == c["expect"]
+            if ok:
+                passed += 1
+            results.append({
+                "name": c["name"],
+                "expected": c["expect"],
+                "actual": got,
+                "ok": ok,
+            })
+
+    summary = {
+        "ok": passed == len(cases),
+        "passed": passed,
+        "total": len(cases),
+        "results": results,
+    }
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0 if summary["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
