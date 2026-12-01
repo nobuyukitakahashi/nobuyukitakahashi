@@ -42,7 +42,7 @@ description: >-
 
 ## 2. 推奨モデル・運用モード
 
-- **推奨モデル（Phase 1 音声直接聴取時）**：長尺・騒音あり音声の聴取は **`Gemini 4 Argon (Medium以上)`** を推奨（Global Master Rules §1 領域Bに準拠）。
+- **推奨モデル（Phase 1 音声直接聴取時）**：長尺・騒音あり音声の聴取は **`Gemini 4 Carbon (Medium/High)`**（精度最優先）または **`Gemini 4 Neon (High)`**（速度バランス）／**`Orchestrator (Argon)`** を推奨（Global Master Rules §1 領域Bに準拠）。
 - **デフォルト動作（自動一気通貫）**：特別な指定がない限り、**Phase 0 → Phase 1 → Phase 2 → Phase 3（QA）** まで一気通貫で完了させる。
 - **任意停止モード**：ユーザーが「まず逐語だけ作って」「話者を確認してから要約して」と指示した場合は、Phase 1 完了時点で停止し、確認・修正後に Phase 2 を実行する。
 
