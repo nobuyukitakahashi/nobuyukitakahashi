@@ -1,76 +1,81 @@
+#!/usr/bin/env python3
 """
-Audio Transcriber & Meeting Minutes CLI Helper
-Gemini API / Local Whisper を活用した音声ファイル文字起こし＆議事録生成ヘルパースクリプト
+generate_minutes.py - 逐語テキスト＋辞書から Phase 2 議事録生成プロンプトを組み立てる補助CLI
 """
 
-import sys
-import os
+from __future__ import annotations
+
 import argparse
+import sys
 from pathlib import Path
 
-def generate_meeting_minutes_prompt(transcript_text: str, title: str = "", attendees: str = "") -> str:
-    prompt = f"""
-以下は会議の音声から書き起こされたテキストです。
-この内容を分析し、抜け漏れのない詳細で実用的な議事録を日本語のMarkdown形式で作成してください。
+
+def generate_meeting_minutes_prompt(
+    transcript_text: str,
+    title: str = "",
+    attendees: str = "",
+    glossary_text: str = "",
+) -> str:
+    prompt = f"""以下の逐語記録テキストおよび固有名詞辞書のみを根拠として、
+「基本情報・話者プロファイル表」「第1部：詳細構造化要約」「第2部：発言者別 逐語議事記録」
+からなる完全版議事録を日本語のMarkdown形式で作成してください。
+
+# 厳守ルール
+1. 逐語記録に存在しない発言・数値・決定事項・実名を創作しないこと。
+2. 確信度が中・低の話者や「話者不明」の発言を、第1部（要約）で勝手に実名断定しないこと。
+3. 出席者リストに名前があっても逐語記録に発話が確認できない人物は「未発言・または音声未特定」として区別すること。
+4. `[聴取不能]` や `[要確認]` の箇所は推測で埋めず、そのまま要確認事項として引き継ぐこと。
+5. 出力全体をコードブロック（```）で囲まず、直接 `#` 見出しから開始すること。
 
 # 前提情報
-- 会議名/テーマ: {title if title else "未指定"}
-- 参加者: {attendees if attendees else "未指定（発言内容から推定してください）"}
+- 会議名/テーマ: {title if title else "未指定（内容から簡潔に仮題を設定し ※要確認 を付記）"}
+- 参加者リスト（参考候補・無発言者を含む可能性あり）: {attendees if attendees else "未指定"}
 
-# 必須フォーマット
-# 📋 [会議名] 議事録
+# 固有名詞・専門用語辞書
+{glossary_text.strip() if glossary_text.strip() else "（指定なし）"}
 
-- **日時**: (文脈から推定、または空欄)
-- **参加者**: (特定できた参加者)
-
----
-
-## 📌 エグゼクティブサマリー (3行要約)
-1. 
-2. 
-3. 
-
----
-
-## 🎯 決定事項 (Decisions)
-- [決まったこと・承認されたこと]
-
----
-
-## ✅ アクションアイテム (ToDo / Next Actions)
-- [ ] **[担当者]** タスク内容 (期日: YYYY/MM/DD)
-
----
-
-## 💬 議題別 詳細議事 (Discussions)
-### 議題名
-- **論点**: 
-- **主な意見・発言**: 
-- **結論**: 
-
----
-
-## 📝 文字起こしテキスト:
-{transcript_text}
+# 逐語記録テキスト（Phase 1 出力）
+{transcript_text.strip()}
 """
     return prompt.strip()
 
-def main():
-    parser = argparse.ArgumentParser(description="Audio Meeting Minutes Helper")
-    parser.add_argument("audio_path", help="Path to the audio/video file or transcript text file")
-    parser.add_argument("--title", help="Meeting title", default="")
-    parser.add_argument("--attendees", help="Attendees list", default="")
-    parser.add_argument("--output", help="Output markdown path", default="")
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Audio Meeting Minutes Prompt Builder (Phase 2 Helper)")
+    parser.add_argument("transcript_path", help="Phase 1 逐語テキストファイルのパス")
+    parser.add_argument("--title", default="", help="会議名/テーマ")
+    parser.add_argument("--attendees", default="", help="参加者リスト（任意）")
+    parser.add_argument("--glossary", default="", help="固有名詞辞書Markdownのパス（任意）")
+    parser.add_argument("--output", default="", help="組み立てたプロンプトの保存先（未指定時は標準出力）")
     args = parser.parse_args()
 
-    audio_file = Path(args.audio_path)
-    if not audio_file.exists():
-        print(f"Error: File not found: {args.audio_path}", file=sys.stderr)
+    transcript_file = Path(args.transcript_path)
+    if not transcript_file.exists():
+        print(f"[ERROR] File not found: {transcript_file}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Target file: {audio_file.name}")
-    print(f"Title: {args.title}")
-    print(f"Attendees: {args.attendees}")
+    transcript_text = transcript_file.read_text(encoding="utf-8")
+    glossary_text = ""
+    if args.glossary:
+        gpath = Path(args.glossary)
+        if not gpath.exists():
+            print(f"[ERROR] Glossary file not found: {gpath}", file=sys.stderr)
+            sys.exit(1)
+        glossary_text = gpath.read_text(encoding="utf-8")
+
+    prompt = generate_meeting_minutes_prompt(
+        transcript_text=transcript_text,
+        title=args.title,
+        attendees=args.attendees,
+        glossary_text=glossary_text,
+    )
+
+    if args.output:
+        Path(args.output).write_text(prompt + "\n", encoding="utf-8", newline="\n")
+        print(f"[OK] Prompt saved to: {args.output}")
+    else:
+        print(prompt)
+
 
 if __name__ == "__main__":
     main()
