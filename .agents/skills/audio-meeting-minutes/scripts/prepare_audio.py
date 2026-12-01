@@ -23,13 +23,49 @@ from typing import Any
 
 
 FILTER_PROFILES: dict[str, str] = {
-    # 室内会議・空調ノイズ・マイクから遠い席の発言を持ち上げる標準プリセット
+    # 通常会議室・室内空調ノイズ・中距離話者向け標準プリセット
     "standard": "highpass=f=85,lowpass=f=7800,afftdn=nf=-25:nt=w,dynaudnorm=f=150:g=15:p=0.9:m=12",
+    # 大会議室・ホール・強い残響・マイクから非常に遠い席が混在する広空間向けプリセット
+    # 低中域の箱鳴り/残響(280Hz)を抑え、子音明瞭度(2.8kHz)を補助し、近距離圧縮＋遠距離最大18倍正規化を実施
+    "large_room": (
+        "highpass=f=120,lowpass=f=7000,"
+        "equalizer=f=280:t=q:w=1.2:g=-3.5,"
+        "equalizer=f=2800:t=q:w=1.2:g=3.0,"
+        "afftdn=nf=-22:nt=w,"
+        "acompressor=threshold=0.063:ratio=3:attack=15:release=180:makeup=2,"
+        "dynaudnorm=f=100:g=11:p=0.9:m=18"
+    ),
     # オンライン会議や比較的クリアな録音向け（ノイズ除去を弱め音質維持優先）
     "light": "highpass=f=80,dynaudnorm=f=200:g=11:p=0.9:m=8",
     # フィルタなし（原音そのままを16kHzモノラル化・分割のみ）
     "raw": "",
 }
+
+
+def recommend_profile(volume_info: dict[str, Any]) -> tuple[str, str]:
+    """音量診断結果から最適な音響前処理プロファイルと理由を返す。"""
+    mean_db = volume_info.get("mean_volume_db")
+    max_db = volume_info.get("max_volume_db")
+    dynamic_range = (max_db - mean_db) if (mean_db is not None and max_db is not None) else None
+
+    if (mean_db is not None and mean_db < -32.0) or (dynamic_range is not None and dynamic_range > 26.0):
+        return (
+            "large_room",
+            "小音量または近距離・遠距離の音量差が大きいため、大会議室・遠距離向け (large_room) を推奨。",
+        )
+    if (
+        mean_db is not None
+        and mean_db >= -22.0
+        and dynamic_range is not None
+        and dynamic_range <= 16.0
+        and max_db is not None
+        and max_db < -0.5
+    ):
+        return (
+            "light",
+            "音量バランスが均一でクリアな録音のため、音質維持優先 (light) を推奨。",
+        )
+    return ("standard", "通常の室内会議録音として標準プロファイル (standard) を推奨。")
 
 
 def format_timestamp(seconds: float) -> str:
@@ -137,9 +173,9 @@ def analyze_volume(ffmpeg_bin: str, audio_path: Path) -> dict[str, Any]:
         warnings.append(
             f"ピーク音量が飽和付近 ({max_db:.1f} dB)。一部音割れ・歪みがある可能性があります。"
         )
-    if mean_db is not None and max_db is not None and (max_db - mean_db) > 30.0:
+    if mean_db is not None and max_db is not None and (max_db - mean_db) > 26.0:
         warnings.append(
-            f"音量差が非常に大きい (差 {max_db - mean_db:.1f} dB)。マイクに近い話者と遠い話者が混在している可能性が高いです。"
+            f"音量差が非常に大きい (差 {max_db - mean_db:.1f} dB)。広い会議スペース等でマイクに近い話者と遠い話者が混在している可能性が高いです（--profile large_room 推奨）。"
         )
 
     return {
@@ -311,15 +347,15 @@ def main() -> None:
     )
     parser.add_argument(
         "--profile",
-        choices=list(FILTER_PROFILES.keys()),
-        default="standard",
-        help="音響前処理プロファイル: standard(室内騒音/遠距離), light(クリア録音), raw(無加工)",
+        choices=["auto", *FILTER_PROFILES.keys()],
+        default="auto",
+        help="音響前処理プロファイル: auto(音量診断で自動選択), standard(通常会議室), large_room(大会議室/反響/遠距離), light(クリア録音), raw(無加工)",
     )
     parser.add_argument(
         "--chunk-seconds",
         type=int,
-        default=660,
-        help="分割目標長（秒）。デフォルト660秒（11分）",
+        default=None,
+        help="分割目標長（秒）。未指定時は large_room=480秒(8分)、その他=600秒(10分)",
     )
     parser.add_argument(
         "--overlap-seconds",
@@ -338,14 +374,11 @@ def main() -> None:
     if not input_path.exists():
         print(f"[ERROR] 入力ファイルが見つかりません: {input_path}", file=sys.stderr)
         sys.exit(1)
-    if args.chunk_seconds <= 0:
+    if args.chunk_seconds is not None and args.chunk_seconds <= 0:
         print("[ERROR] --chunk-seconds は1以上の整数を指定してください。", file=sys.stderr)
         sys.exit(1)
-    if args.overlap_seconds < 0 or args.overlap_seconds >= args.chunk_seconds:
-        print(
-            "[ERROR] --overlap-seconds は 0 以上かつ --chunk-seconds 未満を指定してください。",
-            file=sys.stderr,
-        )
+    if args.overlap_seconds < 0:
+        print("[ERROR] --overlap-seconds は0以上を指定してください。", file=sys.stderr)
         sys.exit(1)
 
     ffmpeg_bin, ffprobe_bin = check_binaries()
@@ -368,20 +401,37 @@ def main() -> None:
     print(f"[1/4] 音響メタデータ・音量診断中: {input_path.name}")
     probe_info = probe_audio(ffprobe_bin, input_path)
     volume_info = analyze_volume(ffmpeg_bin, input_path)
+    rec_profile, rec_reason = recommend_profile(volume_info)
+    applied_profile = rec_profile if args.profile == "auto" else args.profile
+    chunk_seconds = (
+        args.chunk_seconds
+        if args.chunk_seconds is not None
+        else (480 if applied_profile == "large_room" else 600)
+    )
+    if args.overlap_seconds >= chunk_seconds:
+        print(
+            f"[ERROR] --overlap-seconds ({args.overlap_seconds}) は chunk_seconds ({chunk_seconds}) 未満を指定してください。",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
-    print(f"[2/4] 聴取用クリーン音声を生成中 (profile={args.profile}) -> {clean_path.name}")
-    build_clean_audio(ffmpeg_bin, input_path, clean_path, args.profile, args.bitrate)
+    print(
+        f"[2/4] 聴取用クリーン音声を生成中 (requested={args.profile}, applied={applied_profile}) -> {clean_path.name}"
+    )
+    build_clean_audio(ffmpeg_bin, input_path, clean_path, applied_profile, args.bitrate)
     clean_volume_info = analyze_volume(ffmpeg_bin, clean_path)
 
     duration = probe_info["duration_sec"]
     chunks_meta: list[dict[str, Any]] = []
     silences_count = 0
 
-    if duration > args.chunk_seconds + 60:
-        print(f"[3/4] 長尺音声 ({probe_info['duration_formatted']}) の無音区間を検出してチャンク分割中...")
+    if duration > chunk_seconds + 60:
+        print(
+            f"[3/4] 長尺音声 ({probe_info['duration_formatted']}) の無音区間を検出してチャンク分割中 (目標 {chunk_seconds}秒)..."
+        )
         silences = detect_silences(ffmpeg_bin, clean_path)
         silences_count = len(silences)
-        split_points = compute_split_points(duration, args.chunk_seconds, silences)
+        split_points = compute_split_points(duration, chunk_seconds, silences)
         chunks_meta = export_chunks(
             ffmpeg_bin,
             clean_path,
@@ -411,8 +461,12 @@ def main() -> None:
     manifest = {
         "source_file": str(input_path),
         "source_filename": input_path.name,
-        "profile": args.profile,
-        "filter_chain": FILTER_PROFILES[args.profile],
+        "requested_profile": args.profile,
+        "recommended_profile": rec_profile,
+        "recommended_reason": rec_reason,
+        "profile": applied_profile,
+        "filter_chain": FILTER_PROFILES[applied_profile],
+        "chunk_seconds_used": chunk_seconds,
         "probe": probe_info,
         "source_volume": volume_info,
         "clean_full_file": str(clean_path.resolve()),
@@ -430,10 +484,11 @@ def main() -> None:
 
     print(f"[4/4] 完了しました: {manifest_path}")
     print(f"  - 長さ: {probe_info['duration_formatted']} ({duration:.1f}秒)")
+    print(f"  - 適用プロファイル: {applied_profile} (推奨: {rec_profile} / {rec_reason})")
     print(
         f"  - 音量変化: 平均 {volume_info['mean_volume_db']} dB -> {clean_volume_info['mean_volume_db']} dB"
     )
-    print(f"  - チャンク数: {len(chunks_meta)}")
+    print(f"  - チャンク数: {len(chunks_meta)} (目標長: {chunk_seconds}秒)")
     if volume_info["warnings"]:
         print("  - 診断メモ:")
         for w in volume_info["warnings"]:
