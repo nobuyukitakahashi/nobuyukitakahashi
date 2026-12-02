@@ -1,0 +1,60 @@
+{
+  "presets": {
+    "youtube_16_9_hd": {
+      "description": "YouTube・Web広報向け標準横長（16:9 / 1080p / 10秒 / -14 LUFS）",
+      "aspect_ratio": "16:9",
+      "resolution": "1080p",
+      "duration": 10,
+      "target_lufs": -14.0,
+      "fps": 24,
+      "genre": "davinci"
+    },
+    "shorts_9_16_hd": {
+      "description": "YouTube Shorts・Instagram Reels・TikTok向け縦型（9:16 / 1080p / 10秒 / -14 LUFS）",
+      "aspect_ratio": "9:16",
+      "resolution": "1080p",
+      "duration": 10,
+      "target_lufs": -14.0,
+      "fps": 24,
+      "genre": "davinci"
+    },
+    "cm_15s_hd": {
+      "description": "15秒スポットCM単一または連結構成（16:9 / 1080p / 15秒 / -18 LUFS）",
+      "aspect_ratio": "16:9",
+      "resolution": "1080p",
+      "duration": 15,
+      "target_lufs": -18.0,
+      "fps": 24,
+      "genre": "aftereffects"
+    },
+    "cm_30s_storyboard": {
+      "description": "30秒CM向け3カット絵コンテ構成（16:9 / 1080p / 10秒×3 / -18 LUFS）",
+      "aspect_ratio": "16:9",
+      "resolution": "1080p",
+      "duration": 10,
+      "scenes": 3,
+      "target_lufs": -18.0,
+      "fps": 24,
+      "genre": "aftereffects"
+    },
+    "draft_fast_720p": {
+      "description": "高速プロトタイプ・構図検証向け（16:9 / 720p / 5秒 / -14 LUFS）",
+      "aspect_ratio": "16:9",
+      "resolution": "720p",
+      "duration": 5,
+      "target_lufs": -14.0,
+      "fps": 24,
+      "genre": "davinci"
+    },
+    "cinema_4k": {
+      "description": "4K高精細マスタ向け（16:9 / 4k / 10秒 / -14 LUFS / タイムアウト900秒）",
+      "aspect_ratio": "16:9",
+      "resolution": "4k",
+      "duration": 10,
+      "timeout": 900,
+      "target_lufs": -14.0,
+      "fps": 24,
+      "genre": "davinci"
+    }
+  }
+}
