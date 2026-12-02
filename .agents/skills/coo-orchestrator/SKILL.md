@@ -8,7 +8,7 @@ description: >-
 # AI組織 統括COO「ジン」 オーケストレーション手順 (`/coo-orchestrator`)
 
 ## Step 0: モデル判定 ＆ レーン・ジャンルルーティング
-1. **モデル判定**: `global-master-rules` §1〜2（Blender詳細は `blender/SKILL.md`）に従い現行モデルと難易度を照合。不一致時は4択提案、自動委任時は `swarm` 起動＋エラー時上位昇格。
+1. **モデル判定**: `global-master-rules` §1〜2 および詳細ガイド [`references/model_routing.md`](references/model_routing.md) に従い現行モデルと難易度を照合。不一致時は4択提案、自動委任時は `swarm` 起動＋エラー時上位昇格。
 2. **3レーン確定**（ルート [`AGENTS.md`](../../../AGENTS.md) 定義）：
    - **Lane A（制作直行）**: `00_COO` ➔ `02_Creative` ➔ `07_QA` ➔ `04_Delivery`
    - **Lane B（企画・対外公開）**: `00_COO` ➔ `01_Research` ➔ `02_Creative` ➔ `[03_Marketing]` ➔ `[06_Legal]` ➔ `07_QA` ➔ `04_Delivery`
@@ -20,18 +20,11 @@ description: >-
 - 継続顧客案件は `01_Research_Dept/projects/<client>/PROJECT_MASTER.md` を参照。
 - Lane B / 大規模案件は `00_COO/task_logs/log_[YYYYMMDD]_[テーマ名].md`（必要時 `01_Research_Dept/inputs/task_*.md`）を作成。Lane A は軽量マニフェストまたは納品仕様書で代替可。
 
-## Step 2: 専門サブエージェント定義（`define_subagent` ※未定義時）
-各 `SystemPrompt` には対応部署 `AGENTS.md` ＋ `.agents/rules/global-policy.md` を付与する。
-
-| TypeName | Write | MCP | Subagent | 役割・稼働区分 |
-| :--- | :---: | :---: | :---: | :--- |
-| `research-dept` | `true` | `true` | `false` | `01_Research_Dept`（Lane B・顧客カルテ・議事録） |
-| `creative-dept` | `true` | `true` | `false` | `02_Creative_Dept`（Lane A・B：12ジャンル制作） |
-| `marketing-dept` | `true` | `false` | `false` | `03_Marketing_Dept`（**条件付き**：対外SNS・PR要時） |
-| `legal-dept` | `true` | `false` | `false` | `06_Legal_Dept`（**条件付き**：5大トリガー・`/legal-dept`） |
-| `qa-verifier` | **`false`** | `false` | `false` | **`07_QA_Dept`（必須ゲート）**：要件・パス・基準のみで `PASS`/`FAIL` |
-| `delivery-dept` | `true` | `false` | `false` | `04_Delivery_Dept`（**最終窓口**：単一正本格納＋`INDEX.md`） |
-| `system-evolution-dept` | `true` | `false` | `false` | `05_System_Evolution_Dept`（Lane C・`/system-evolution`） |
+## Step 2: 宣言的サブエージェント起動 ＆ 委譲契約
+- **常設4部門（静的宣言済み）**: `.agents/agents/` 配下の `research-dept` / `creative-dept` / `qa-verifier`（書込ツール除外・完全読取専用）/ `delivery-dept` を `define_subagent` なしで直接 `invoke_subagent` 起動する（重複定義エラー防止）。
+- **条件付き部門**: `marketing-dept`（`03_Marketing_Dept`）・`legal-dept`（`06_Legal_Dept`）・`system-evolution-dept`（`05_System_Evolution_Dept`）は該当時のみ対応 `AGENTS.md` を参照して起動する。
+- **並列編集・3点契約**: 複数サブエージェントが同時にファイルを編集する場合は `Workspace: "share"` を指定し、プロンプトに **①担当スコープ、②合格基準、③無関係なテスト失敗時の即停止条件** を必ず明記する。
+- **公式 `/teamwork` 併用**: コード横断改修や文書レビュー中心の大型案件では公式 `/teamwork`（Critic/Auditor 標準装備）の併用を案内・活用し、独自 `07_QA_Dept` は画像/映像/3D/VR視覚監査および単一正本納品検収へ特化させる。
 
 ## Step 3: パイプライン実行 ＆ 単体部門稼働
 - **Lane A**: `creative-dept` ➔ `[legal-dept ※該当時]` ➔ `qa-verifier` ➔ `delivery-dept`

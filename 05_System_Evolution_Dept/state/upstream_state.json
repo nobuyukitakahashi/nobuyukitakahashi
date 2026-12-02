@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-30T22:40:16.121105+00:00",
-  "local_agy_version": "1.5.20",
+  "updated_at": "2026-12-02T22:16:45.557664+00:00",
+  "local_agy_version": "1.5.22",
   "changelog_latest": {
     "Antigravity App": {
-      "version": "v2.36.0",
-      "date": "November 27, 2026",
-      "headline": "Floating composer in maximized panels, Auto mode edits, and voice context"
+      "version": "v2.37.0",
+      "date": "November 30, 2026",
+      "headline": "Model selector upgrade prompts and drag-in links and conversations"
     },
     "Antigravity CLI": {
       "version": "v1.5.16",
@@ -54,12 +54,6 @@
     "claude-sonnet-5-5-high",
     "claude-sonnet-5-5-low",
     "claude-sonnet-5-5-medium",
-    "gemini-3.8-flash-high",
-    "gemini-3.8-flash-low",
-    "gemini-3.8-flash-medium",
-    "gemini-4-argon-high",
-    "gemini-4-argon-low",
-    "gemini-4-argon-medium",
     "gemini-4-carbon-high",
     "gemini-4-carbon-low",
     "gemini-4-carbon-medium",
@@ -73,10 +67,9 @@
     "gemini-4-neon-xhigh",
     "gemini-pro-orchestrator",
     "gemini-pro-orchestrator-argon",
-    "gemini-pro-orchestrator-neon",
-    "gpt-oss-120b-medium"
+    "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 145,
+  "llms_txt_count": 148,
   "llms_txt_urls": {
     "https://antigravity.google": "Homepage",
     "https://antigravity.google/download": "Download for macOS",
@@ -216,6 +209,9 @@
     "https://antigravity.google/docs/ide/allowlist-denylist": "Allowlist and denylist",
     "https://antigravity.google/docs/ide/separate-chrome-profile": "Chrome profile",
     "https://antigravity.google/docs/ide/workflows": "Workflows",
+    "https://antigravity.google/docs/migration/claude-code": "Migrate from Claude Code",
+    "https://antigravity.google/docs/migration/codex": "Migrate from Codex",
+    "https://antigravity.google/docs/migration/cursor": "Migrate from Cursor",
     "https://antigravity.google/docs/firebase-studio-migration": "Firebase Studio migration",
     "https://antigravity.google/docs/migration/workflows-to-skills": "Workflows to skills migration",
     "https://antigravity.google/docs/enterprise": "Enterprise",

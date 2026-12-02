@@ -371,10 +371,22 @@ if (-not (Test-Path $GlobalSkillsDir)) {
     New-Item -ItemType Directory -Path $GlobalSkillsDir -Force | Out-Null
 }
 
-foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept")) {
+foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept", "obsidian-cli", "obsidian-markdown", "obsidian-bases", "json-canvas", "knap")) {
     $legacyPath = Join-Path $GlobalSkillsDir $legacySkill
     if (Test-Path $legacyPath) {
         Remove-Item -Path $legacyPath -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+$WorkspaceAgentsRoot = Join-Path $WorkspaceRoot ".agents\agents"
+$GlobalAgentsDir = Join-Path $env:USERPROFILE ".gemini\config\agents"
+if (Test-Path $WorkspaceAgentsRoot) {
+    if (-not (Test-Path $GlobalAgentsDir)) {
+        New-Item -ItemType Directory -Path $GlobalAgentsDir -Force | Out-Null
+    }
+    Get-ChildItem -Path $WorkspaceAgentsRoot -Filter "*.md" -File -ErrorAction SilentlyContinue | ForEach-Object {
+        Copy-Item -Path $_.FullName -Destination (Join-Path $GlobalAgentsDir $_.Name) -Force
+        Write-Host "  [OK] Synced agent: $($_.BaseName)"
     }
 }
 

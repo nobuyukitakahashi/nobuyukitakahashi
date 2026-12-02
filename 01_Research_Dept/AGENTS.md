@@ -10,7 +10,7 @@ Lane B 案件の事前調査（NotebookLM / Gemini Notebook × 2026年基準 Web
 2. **継続クライアント統括カルテ（`projects/<client_id>/`）**:
    - 複数ジャンルを横断する継続顧客の `PROJECT_MASTER.md`（基本情報・ブランド規定・NotebookLM ID・意思決定ログ・関連成果物一覧）と参照原本（`sources/`）を管理する。
 3. **音声議事録・Obsidian連携**:
-   - 会議録音は `.agents/skills/audio-meeting-minutes/SKILL.md`、Obsidian Vault 連携は `obsidian-*` スキル群に準拠する。
+   - 会議録音は `.agents/skills/audio-meeting-minutes/SKILL.md`、Obsidian Vault 連携は `obsidian` スキルに準拠する。
 
 ## 2. レポート出力フォーマット（厳守）
 ```markdown

@@ -15,6 +15,9 @@ from pathlib import Path
 
 
 def run_guard(guard_js: Path, stdin_str: str) -> dict:
+    import os
+    env = dict(os.environ)
+    env["ORG_GUARD_FORCE_WIN"] = "1"
     proc = subprocess.run(
         ["node", str(guard_js)],
         input=stdin_str,
@@ -22,6 +25,7 @@ def run_guard(guard_js: Path, stdin_str: str) -> dict:
         text=True,
         encoding="utf-8",
         timeout=5,
+        env=env,
     )
     if proc.returncode != 0:
         raise RuntimeError(f"org_guard.js exited {proc.returncode}: {proc.stderr}")
@@ -140,6 +144,96 @@ def main() -> int:
             {
                 "name": "failsafe_allow_malformed_json",
                 "raw_stdin": "{not-valid-json",
+                "expect": "allow",
+            },
+            {
+                "name": "deny_ps51_bare_and_and",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "git add . && git commit -m 'test'"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_bare_or_or",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "python a.py || echo failed"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_redirect_to_md",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "echo hello > notes.md"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_quoted_redirect_to_md",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'echo hello > "notes.md"'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_escaped_quote_before_redirect_to_md",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'echo "a\\"b" > "notes.md"'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_single_quoted_append_to_py",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "echo hi >> 'C:\\dir\\script.py'"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_outfile_to_json",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "Get-Date | Out-File -FilePath \"result.svg\""},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_quoted_and_and_in_ssh_and_python",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'ssh host "cd /app && echo ok > remote.md"; python -c "print(\'a && b\')"'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_ps51_semicolon_and_stream_redirection",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "git status 2>&1; New-Item -ItemType Directory tmp -Force | Out-Null; echo ok > $null"},
+                    }
+                },
                 "expect": "allow",
             },
         ]

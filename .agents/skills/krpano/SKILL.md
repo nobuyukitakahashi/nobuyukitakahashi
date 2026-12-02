@@ -1,8 +1,6 @@
 ---
 name: krpano
-description: >-
-  krpano 1.24（krpanotools CLI・XML/Action/JS API・Testing Server）による360°VRツアー・WebXR・ThreeJS・3DGS制作とHTML5書き出しスキル。
-  /krpano 指定時、または krpano 制作・XML編集依頼時に使用。
+description: krpano 1.24 CLI・XML/JSによる360°VRツアー/WebXR/3DGS制作とHTML5書き出し（/krpano）。
 ---
 
 # 🥽 krpano 1.24 VRコンテンツ制作・自動化専任スキル (`/krpano`)

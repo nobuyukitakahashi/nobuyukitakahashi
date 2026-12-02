@@ -1,8 +1,6 @@
 ---
 name: pano2vr
-description: >-
-  Pano2VR 8（公式MCP pano2vr / CLI）による360°バーチャルツアーの Skin Editor (.ggsk) 制御・プレビュー監査・HTML5書き出しスキル。
-  /pano2vr 指定時、または Pano2VR 制作依頼時に使用。
+description: Pano2VR 8（MCP/CLI）による360°VRツアーのSkin Editor制御とHTML5書き出し（/pano2vr）。
 ---
 
 # 🌐 Pano2VR 8 バーチャルツアー・スキン制作専任スキル (`/pano2vr`)

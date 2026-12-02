@@ -1,5 +1,28 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-03 (v43): `/system-evolution` Deep監査・全5提案適用 — Zero-Net-Bloat超過解消（-5,860 B）・`org_guard.js` PS5.1事前遮断・宣言的 `.agents/agents/` 移行・休眠スキル統合
+
+### 変更理由
+1. 常時ルール合計が `39,116 B`（目標 `38,500 B` 超過）に達し、かつ `.agents/rules/global-policy.md` が `trigger:` 欠落でサイレント破棄されていたため、Map-Not-Manual 原則で抜本軽量化・修復するため。
+2. 内部軌跡マイニング（14日・127会話）で顕在化した PowerShell 5.1 構文エラー（51件）・サブエージェント重複定義エラー・QA FAIL 根拠の180文字切り詰め盲点・休眠12スキルによる常時 Frontmatter 圧迫を決定論的に解消するため。
+
+### Before / After
+- **P1（コアルール軽量化・修復）**:
+  - [`.agents/plugins/global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md) の詳細モデル表・4択定型文・`swarm` 昇格手順を [`.agents/skills/coo-orchestrator/references/model_routing.md`](.agents/skills/coo-orchestrator/references/model_routing.md) へ分離し廃止 `Argon` 注記を削除。
+  - [`.agents/rules/global-policy.md`](.agents/rules/global-policy.md) へ `trigger: always_on` を付与し重複を削除。[`07_QA_Dept/scripts/verify_org.py`](07_QA_Dept/scripts/verify_org.py) へ `trigger:` および `.agents/agents/*.md` 検証を追加（ルール合算 `39,116 B` → `33,256 B`、`-5,860 B` 純減・警告0）。
+- **P2（PS5.1 `PreToolUse` 事前遮断 ＆ 回帰テスト）**:
+  - [`.agents/plugins/global-master-rules/hooks.json`](.agents/plugins/global-master-rules/hooks.json) / [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) へ `run_command` 監視（裸 `&&`/`||`・コード/文書リダイレクト遮断）を追加し、[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) を18テスト全 PASS へ拡充。
+- **P3（宣言的サブエージェント移行）**:
+  - `.agents/agents/` に `qa-verifier.md`（書込ツール除外・静的読取専用）・`research-dept.md`・`creative-dept.md`・`delivery-dept.md` を新設し、[`.agents/skills/coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md) の動的定義表を削除。
+- **P4（軌跡マイナー高度化 ＆ 画像プリフライト）**:
+  - [`05_System_Evolution_Dept/scripts/mine_trajectories.py`](05_System_Evolution_Dept/scripts/mine_trajectories.py) へ `NG指摘` 優先本文抽出（400文字）と5細分類バケットを追加。`photoshop` / `blender` スキルへ高解像度画像読込前リサイズ確認を追記。
+- **P5（休眠スキル整理・`06_Legal_Dept` 分離・全PC同期対応）**:
+  - Obsidian/ノート系5スキルを単一 [`.agents/skills/obsidian/SKILL.md`](.agents/skills/obsidian/SKILL.md)＋`references/` へ統合、休眠6スキル Frontmatter 1行圧縮（Frontmatter `9,409 B` → `7,121 B`、`-2,288 B`）、[`06_Legal_Dept/AGENTS.md`](06_Legal_Dept/AGENTS.md) テンプレートを `legal-dept/references/review-template.md` へ分離。
+  - [`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh) へ旧5スキル自動削除＋`.agents/agents/*.md` 同期を追加。
+- **T0（状態更新・監査ログ）**: [`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)（`v2.37.0` / CLI `1.5.22` / 20モデル）、[`evolution_20261203_v43.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261203_v43.md)。
+
+---
+
 ## 2026-12-01 (v42): JIN 自己改善システム v2.0（Meta-Harness）構築 — 4軸センサー・軌跡マイニング・Zero-Net-Bloat監査・並列調査ワークフロー・定期Automation統合
 
 ### 変更理由

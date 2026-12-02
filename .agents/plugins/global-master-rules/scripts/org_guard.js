@@ -4,8 +4,9 @@
  * Enforces:
  * 1. Single-source editing: blocks direct writes to ~/.gemini/config/(skills|rules|plugins/global-master-rules)/
  * 2. Delivery subfolder discipline: blocks direct file placement under 04_Delivery_Dept/outputs/<genre>/<file>
- * 3. PowerShell 5.1 safety: blocks non-ASCII characters in .agents/ <subdirs> /*.ps1 (UTF-8 no-BOM compatibility)
+ * 3. PowerShell 5.1 safety (files): blocks non-ASCII characters in .agents/ <subdirs> /*.ps1 (UTF-8 no-BOM compatibility)
  * 4. Rule/Skill size guardrail: prompts before writing or expanding >24,000 bytes on AGENTS.md or SKILL.md
+ * 5. PowerShell 5.1 safety (run_command): blocks bare && / || chaining and shell redirection to code/doc files
  */
 "use strict";
 
@@ -24,6 +25,125 @@ function hasNonAscii(str) {
   return /[^\x00-\x7F]/.test(String(str || ""));
 }
 
+/**
+ * Replace quoted string literals ('...', "...", PowerShell here-strings) with spaces
+ * so bare shell operators can be checked without false positives on SSH/python payloads.
+ */
+function stripQuotedStrings(cmd) {
+  let s = String(cmd || "");
+  // Remove PowerShell here-strings first while strictly preserving character length
+  s = s.replace(/@"[\s\S]*?"@/g, (m) => " ".repeat(m.length)).replace(/@'[\s\S]*?'@/g, (m) => " ".repeat(m.length));
+  let out = "";
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    const next = i + 1 < s.length ? s[i + 1] : "";
+    if (inSingle) {
+      if (ch === "'" && next === "'") {
+        i++;
+        out += "  ";
+      } else if (ch === "'") {
+        inSingle = false;
+        out += " ";
+      } else {
+        out += " ";
+      }
+    } else if (inDouble) {
+      if ((ch === "`" || ch === "\\") && next) {
+        i++;
+        out += "  ";
+      } else if (ch === '"') {
+        inDouble = false;
+        out += " ";
+      } else {
+        out += " ";
+      }
+    } else {
+      if (ch === "'") {
+        inSingle = true;
+        out += " ";
+      } else if (ch === '"') {
+        inDouble = true;
+        out += " ";
+      } else {
+        out += ch;
+      }
+    }
+  }
+  return out;
+}
+
+function checkRunCommand(rawCmd) {
+  const cmd = String(rawCmd || "");
+  if (!cmd.trim()) {
+    return { decision: "allow" };
+  }
+  // Only enforce Windows PowerShell 5.1 syntax guards on Windows (or when explicitly tested)
+  const isWin = process.platform === "win32" || process.env.ORG_GUARD_FORCE_WIN === "1";
+  if (!isWin) {
+    return { decision: "allow" };
+  }
+
+  const bare = stripQuotedStrings(cmd);
+
+  // 5a. Block bare && or || chaining (unsupported in Windows PowerShell 5.1)
+  if (/(^|[^&])&&([^&]|$)/.test(bare) || /(^|[^|])\|\|([^|]|$)/.test(bare)) {
+    return {
+      decision: "deny",
+      reason:
+        "PowerShell 5.1構文ガード: 裸の `&&` / `||` は Windows PowerShell 5.1 で構文エラーになります。`;` と `$LASTEXITCODE`（または `$?`）を使用してください。",
+    };
+  }
+
+  // 5b. Block shell redirection (> / >> / Out-File) writing directly into code/doc files (UTF-16/SJIS corruption risk)
+  const codeDocExt = /\.(?:md|json|py|js|ts|jsx|tsx|ps1|sh|html|css|yml|yaml|xml|svg)$/i;
+  // Find bare > or >> positions in bare (same indices as cmd because stripQuotedStrings preserves length).
+  // Do NOT consume trailing whitespace in bare because quoted targets were replaced with spaces.
+  const redirOpRe = /(?:^|[\s;|&])(?:1?>>?)/g;
+  let m;
+  while ((m = redirOpRe.exec(bare)) !== null) {
+    const pos = m.index + m[0].length;
+    const rest = cmd.slice(pos).replace(/^\s+/, "");
+    // Extract quoted ("..." / '...') or unquoted token from original cmd
+    const tokMatch = rest.match(/^(?:"([^"]+)"|'([^']+)'|([^\s;|&]+))/);
+    if (!tokMatch) continue;
+    const dest = (tokMatch[1] || tokMatch[2] || tokMatch[3] || "").trim();
+    if (!dest || /^(?:&[12]|\$null|nul|\/dev\/null)$/i.test(dest)) continue;
+    if (codeDocExt.test(dest)) {
+      return {
+        decision: "deny",
+        reason:
+          "PowerShell 5.1文字化けガード: コード/文書ファイル (" +
+          dest +
+          ") への `>` / `>>` リダイレクト出力は UTF-16/SJIS 文字化けの原因になります。`write_file` / `edit_file` ツールを使用してください。",
+      };
+    }
+  }
+  if (/\bOut-File\b/i.test(bare)) {
+    const outFileRe = /\bOut-File\b[^\r\n|;]+/gi;
+    let om;
+    while ((om = outFileRe.exec(cmd)) !== null) {
+      const seg = om[0];
+      const tokens = seg.match(/"[^"]+"|'[^']+'|[^\s|;]+/g) || [];
+      for (const rawTok of tokens) {
+        const dest = rawTok.replace(/^['"]|['"]$/g, "");
+        if (codeDocExt.test(dest)) {
+          return {
+            decision: "deny",
+            reason:
+              "PowerShell 5.1文字化けガード: コード/文書ファイル (" +
+              dest +
+              ") への `Out-File` 出力は文字化け/BOM混入の原因になります。`write_file` / `edit_file` ツールを使用してください。",
+          };
+        }
+      }
+    }
+  }
+
+  return { decision: "allow" };
+}
+
 let raw = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => {
@@ -39,6 +159,11 @@ process.stdin.on("end", () => {
     const toolCall = payload.toolCall || {};
     const toolName = String(toolCall.name || "");
     const args = toolCall.args || {};
+
+    if (toolName === "run_command") {
+      const cmd = args.CommandLine || args.command || args.commandLine || "";
+      return respond(checkRunCommand(cmd));
+    }
 
     if (toolName !== "write_file" && toolName !== "edit_file") {
       return respond({ decision: "allow" });

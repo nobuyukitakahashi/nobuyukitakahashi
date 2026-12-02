@@ -1,6 +1,6 @@
 ---
 name: colab-api-gpu
-description: Google Colab API（colab_api.py / colab CLI）でプラン・残コンピューティングユニット確認や T4/L4/G4/A100 GPU での Python/CUDA 実行・自動ランタイム削除を行うスキル。ローカルPCおよび Remote Agents 共通。
+description: Google Colab API（colab_api.py/CLI）でGPU実行・残ユニット確認・自動終了を行うスキル。
 ---
 
 # Google Colab GPU 実行（`colab_api.py`）ルール (`/colab-api-gpu`)

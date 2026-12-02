@@ -62,21 +62,68 @@ def list_org_skills(repo_root: Path) -> list[str]:
     return sorted(d.name for d in skills_dir.iterdir() if d.is_dir() and (d / "SKILL.md").exists())
 
 
+def extract_qa_fail_excerpt(content: str, max_len: int = 400) -> str:
+    body = str(content or "")
+    # Strip <SYSTEM_MESSAGE> wrapper header up to content=
+    cm = re.search(r"content=([\s\S]*?)(?:</SYSTEM_MESSAGE>|$)", body)
+    if cm:
+        body = cm.group(1)
+    # Prioritize NG/defect section over the long target file list
+    lines = [ln.strip() for ln in body.splitlines() if ln.strip()]
+    start_idx = None
+    for pat in (r"(NG指摘|指摘事項|不合格理由|修正要件|要修正)", r"(FAIL|不合格)"):
+        for idx, ln in enumerate(lines):
+            if re.search(pat, ln, re.I):
+                start_idx = idx
+                break
+        if start_idx is not None:
+            break
+    focused = " | ".join(lines[start_idx or 0:]) if lines else body
+    return redact(focused, max_len=max_len)
+
+
 def classify_failure(content: str) -> str:
     low = content.lower()
-    if "단一ソース原則違反" in content or "単一ソース原則違反" in content or "納品サブフォルダ規約違反" in content or "ps1非ascii禁止" in low:
+    if (
+        "単一ソース原則違反" in content
+        or "納品サブフォルダ規約違反" in content
+        or "ps1非ascii禁止" in low
+        or "powershell 5.1構文ガード" in low
+        or "powershell 5.1文字化けガード" in low
+    ):
         return "hook_governance_deny"
     if "safety block" in low:
         return "billing_safety_cap_block"
+    if "mcp tool call to server" in low and ("timed out" in low or "deadline exceeded" in low):
+        return "mcp_timeout"
     if "was canceled" in low or "still running after" in low or "timed out" in low:
         return "timeout_or_canceled_hang"
+    if "frontmatter must be a json object" in low:
+        return "obsidian_frontmatter_type_error"
+    if (
+        "target content not found in the file" in low
+        or "target must exactly match" in low
+    ):
+        return "edit_target_mismatch"
+    if (
+        ("image" in low or "png" in low or "jpg" in low)
+        and any(k in low for k in ("exceeds", "too large", "maximum size", "dimension", "limit"))
+    ):
+        return "image_size_limit"
     if "parsererror" in low or "文字列に終端記号がありません" in content:
         return "powershell_encoding_or_syntax"
     if "service_disabled" in low or "cloud_project_not_approved" in low or "403" in low or "401" in low:
         return "external_api_auth_or_permission"
     if "unrecognized_field" in low or "page_size_not_supported" in low or "invalid argument" in low:
         return "external_api_schema_drift"
-    if "already exists" in low or "not found" in low or "enoent" in low:
+    if (
+        "file does not exist" in low
+        or "no such file" in low
+        or "cannot find path" in low
+        or "enoent" in low
+    ):
+        return "file_not_found"
+    if "already exists" in low or "not found" in low:
         return "resource_or_path_mismatch"
     m = EXIT_CODE_RE.search(content)
     if m and m.group(1) != "0":
@@ -203,7 +250,7 @@ def main() -> int:
                 elif re.search(r"(QA検証結果：\s*FAIL|content=\*\*FAIL\*\*)", content):
                     qa_fail += 1
                     if len(qa_fail_samples) < 5:
-                        qa_fail_samples.append(redact(content))
+                        qa_fail_samples.append(extract_qa_fail_excerpt(content, max_len=400))
 
         for sk in convo_skills:
             skill_hits_dormant_window[sk] += 1

@@ -221,9 +221,20 @@ echo "=== [3/7] Syncing Global Skills (~/.gemini/config/skills) ==="
 GLOBAL_SKILLS_DIR="$HOME/.gemini/config/skills"
 mkdir -p "$GLOBAL_SKILLS_DIR"
 
-for legacy_skill in adobe-illustrator adobe-photoshop adobe-premiere adobe-aftereffects research-dept creative-dept marketing-dept delivery-dept; do
+for legacy_skill in adobe-illustrator adobe-photoshop adobe-premiere adobe-aftereffects research-dept creative-dept marketing-dept delivery-dept obsidian-cli obsidian-markdown obsidian-bases json-canvas knap; do
   rm -rf "$GLOBAL_SKILLS_DIR/$legacy_skill"
 done
+
+if [ -d "$WORKSPACE_ROOT/.agents/agents" ]; then
+  GLOBAL_AGENTS_DIR="$HOME/.gemini/config/agents"
+  mkdir -p "$GLOBAL_AGENTS_DIR"
+  for af in "$WORKSPACE_ROOT/.agents/agents"/*.md; do
+    if [ -f "$af" ]; then
+      cp -f "$af" "$GLOBAL_AGENTS_DIR/"
+      echo "  [OK] Synced agent: $(basename "$af" .md)"
+    fi
+  done
+fi
 
 for src in "$WORKSPACE_ROOT/.agents/skills"/*; do
   if [ -d "$src" ] && [ -f "$src/SKILL.md" ]; then

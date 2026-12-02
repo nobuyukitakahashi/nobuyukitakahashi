@@ -20,5 +20,5 @@ description: >-
    - **単位・ダイアログ固定**: 冒頭で `app.displayDialogs = DialogModes.NO;`、`rulerUnits = Units.PIXELS;`、`typeUnits = TypeUnits.PIXELS;`（左上原点 `(0,0)`・X右正・Y下正）。
    - **高DPIフォント補正**: `300 dpi` 等では `new UnitValue(sizePx * (72.0 / doc.resolution), "pt")` で補正。
    - **非破壊階層**: 背景・ビジュアル・タイポグラフィを `LayerSet` で整理し編集可能 `.psd` を維持。
-3. **視覚監査ループ**: `export_canvas_png`（`cli.js export-png --out <png> --scale 100`）出力後、`read_file` でレイアウト・文字・色味・境界を監査・修正。
+3. **視覚監査ループ**: `export_canvas_png`（`cli.js export-png --out <png> --scale 100`）出力後、`read_file` でレイアウト・文字・色味・境界を監査・修正（高解像度・長辺 2000px 超や大容量 PNG は読込上限エラー防止のため監査用に縮小版を生成して `read_file` する）。
 4. **保存・納品**: `save_photoshop_document` で `.psd`（および `.png`/`.jpg`/`.tiff`）と `content_[テーマ名].md` を保存し、`qa-verifier` 合格後に `04_Delivery_Dept/outputs/photoshop/<案件サブフォルダ>/` へ納品・`INDEX.md` 更新。

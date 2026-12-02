@@ -17,7 +17,7 @@ description: >-
   - **Tier 1**（一覧確認・単体配置・単純移動/リネーム/単色変更）：`Gemini 4 Hydrogen (Low/Medium)`（`gemini-4-hydrogen-low`）
   - **Tier 2**（`bpy`/`bmesh` 造形・ノード・リギング・アニメ・空間計算・デバッグ）：**`Gemini 4 Neon (High)`**（`gemini-4-neon-high`）
   - **Tier 3**（極限幾何・連続エラー再試行時）：**`Gemini 4 Neon (XHigh)`**（`gemini-4-neon-xhigh`）
-  - **Tier 4**（長尺映像参照・GUI視覚照合中心）：`Gemini 4 Argon (Medium/High)` / `Carbon`
+  - **Tier 4**（長尺映像参照・GUI視覚照合中心）：`Gemini 4 Carbon (Medium/High)`
 - **接続チェック（Blender 5.3 優先・5.2 互換）**:
   - 公式 MCP `blender`（`bl_ext.user_default.mcp` `localhost:9876`）の `get_objects_summary` / `execute_blender_code`（戻り値は必ず `result = {...}` の dict）を確認。
   - GUI未接続時は `execute_blender_code_for_cli` または CLI（`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` 優先、未導入時は `5.2` へフォールバック：`--background --python <script.py>`）を使用。
@@ -31,5 +31,5 @@ description: >-
 - **マスコット造形・3Dアニメ（v7/v8しわゼロ変形）・同期SE生成**: 着手前に必ず [`references/mascot-animation-v8.md`](references/mascot-animation-v8.md) を参照。
 
 ## 4. 視覚監査 ＆ 納品
-1. レンダリングした `.png`（またはキーフレーム比較ボード）を `read_file` で正面・側面・斜め3/4・背面まで目視監査し、破綻ゼロまで改修。
+1. レンダリングした `.png`（またはキーフレーム比較ボード）を `read_file` で正面・側面・斜め3/4・背面まで目視監査し、破綻ゼロまで改修（4K 等の高解像度・大容量画像は読込上限エラー防止のため監査用に長辺 2000px 以下へ縮小してから `read_file` する）。
 2. `qa-verifier`（`global-master-rules` §5）で検収後、`.blend` / `.glb` / `.png` / `.mp4` / `content_[テーマ名].md` を `final_outputs/` ➔ `04_Delivery_Dept/outputs/blender/<案件サブフォルダ>/` へ納品し `INDEX.md` を更新。

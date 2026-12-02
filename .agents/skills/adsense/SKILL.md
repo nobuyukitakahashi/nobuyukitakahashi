@@ -1,7 +1,6 @@
 ---
 name: adsense
-description: >-
-  Google AdSense Management API v2（ローカルMCP adsense / CLI .agents/mcp/adsense-mcp/cli.js）＋WordPress側広告配置/ads.txt制御＋必要時UI補助による3層ハイブリッド運用スキル。収益・GA4クロス分析、ポリシー違反監視、広告設置・制御時に使用。
+description: Google AdSense API v2（MCP/CLI）とWordPress広告配置・ads.txt・収益分析スキル。
 ---
 
 # 💰 Google AdSense 3層ハイブリッド管理スキル (`/adsense`)

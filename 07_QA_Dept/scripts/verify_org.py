@@ -105,6 +105,7 @@ def run_audit(root: Path) -> dict:
 
     # 1. Rules size, BOM, and links
     rule_files: list[Path] = []
+    seen_rules: set[Path] = set()
     for rel in [
         "AGENTS.md",
         ".agents/rules/global-policy.md",
@@ -113,8 +114,17 @@ def run_audit(root: Path) -> dict:
         p = root / rel
         if p.exists():
             rule_files.append(p)
+            seen_rules.add(p.resolve())
         else:
             errors.append(f"Missing core rule file: {rel}")
+
+    # Dynamically discover all workspace rules under .agents/rules/*.md
+    ws_rules_dir = root / ".agents" / "rules"
+    if ws_rules_dir.exists():
+        for wr in sorted(ws_rules_dir.glob("*.md")):
+            if wr.resolve() not in seen_rules:
+                rule_files.append(wr)
+                seen_rules.add(wr.resolve())
 
     for d in sorted(root.iterdir()):
         if d.is_dir() and re.match(r"^\d{2}_", d.name):
@@ -137,6 +147,17 @@ def run_audit(root: Path) -> dict:
             errors.append(f"UTF-8 BOM detected: {rel}")
         for brk in check_relative_links(rf, root):
             errors.append(f"Broken rule link: {brk}")
+        # .agents/rules/*.md (other than standalone AGENTS.md / GEMINI.md) must declare trigger: frontmatter
+        if rel.startswith(".agents/rules/") and rf.name not in ("AGENTS.md", "GEMINI.md"):
+            rtxt = rf.read_text(encoding="utf-8")
+            if not (rtxt.startswith("---\n") or rtxt.startswith("---\r\n")):
+                errors.append(f"Missing YAML frontmatter with 'trigger:' in workspace rule: {rel}")
+            else:
+                rlines = rtxt.splitlines()
+                rend = next((i for i in range(1, min(len(rlines), 25)) if rlines[i].strip() == "---"), None)
+                rfm = "\n".join(rlines[1:rend]) if rend else ""
+                if not re.search(r"^trigger:\s*(always_on|model_decision|glob|manual)\b", rfm, re.MULTILINE):
+                    errors.append(f"Missing valid 'trigger:' in workspace rule frontmatter: {rel}")
     if total_rule_bytes > RULE_TOTAL_WARN_BYTES:
         warnings.append(
             f"Zero-Net-Bloat warning: total rule bytes ({total_rule_bytes}B) exceeds {RULE_TOTAL_WARN_BYTES}B target."
@@ -180,6 +201,20 @@ def run_audit(root: Path) -> dict:
         warnings.append(f"Total skill frontmatter bytes ({fm_total_bytes}B) exceeds {SKILL_FM_TOTAL_WARN_BYTES}B.")
     metrics["skills_count"] = skill_count
     metrics["skills_frontmatter_bytes"] = fm_total_bytes
+
+    # 2.5 Declarative custom subagents (.agents/agents/*.md) validation
+    custom_agents_dir = root / ".agents" / "agents"
+    custom_agents_count = 0
+    if custom_agents_dir.exists():
+        for af in sorted(custom_agents_dir.glob("*.md")):
+            custom_agents_count += 1
+            rel = af.relative_to(root).as_posix()
+            if has_utf8_bom(af):
+                errors.append(f"UTF-8 BOM detected: {rel}")
+            ok, msg = parse_frontmatter(af)
+            if not ok:
+                errors.append(f"Invalid agent frontmatter in {rel}: {msg}")
+    metrics["custom_agents_count"] = custom_agents_count
 
     # 3. Delivery INDEX.md & 12-genre integrity
     idx_path = root / "04_Delivery_Dept" / "outputs" / "INDEX.md"

@@ -1,7 +1,6 @@
 ---
 name: gemini-notebook
-description: >-
-  公式 Gemini Notebook REST API（notebook.googleapis.com/v1）連携スキル。ローカルMCPまたはRemote Agents環境からcli.js経由でノートブックCRUD・Web/YouTube/テキスト/ファイル投入を実行する際に使用。
+description: 公式Gemini Notebook API（MCP/CLI）でノートブックCRUD・ソース投入を行うスキル。
 ---
 
 # Gemini Notebook API 連携スキル (`/gemini-notebook`)

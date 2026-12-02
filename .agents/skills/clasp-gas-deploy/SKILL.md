@@ -1,6 +1,6 @@
 ---
 name: clasp-gas-deploy
-description: clasp 3系で Google Apps Script（GAS）プロジェクトの作成・取得（pull）・反映（push）・デプロイ（deploy）・一覧確認を行う手順と安全ルール。ローカルPCおよび Remote Agents 共通。
+description: clasp 3系でGASプロジェクトのpull/push/deploy・一覧確認を行う手順（PC/Remote共通）。
 ---
 
 # clasp（GAS）プロジェクト作成・push / pull・deploy (`/clasp-gas-deploy`)
