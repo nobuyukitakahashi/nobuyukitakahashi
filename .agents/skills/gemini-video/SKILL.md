@@ -9,6 +9,8 @@ description: >-
 
 公式 `google-genai` SDK（Interactions API + Files API）と FFmpeg を連携させ、企画（絵コンテ）➔ キーフレーム画像 ➔ 動画生成/延長/編集 ➔ ナレーション/BGM合成 ➔ 品質監査（`audit_board.png` + `07_QA_Dept/scripts/verify_media.py`）➔ `04_Delivery_Dept` 単一正本納品までを完結するスキル。
 
+> **使い方・ヘルプ応答ルール**: ユーザーから「`/gemini-video 使い方`」「`help`」「`guide`」「何ができる？」等と尋ねられた場合は、動画生成を開始せず `python .agents/skills/gemini-video/scripts/gemini_video.py guide`（必要に応じ `chat` / `cli` / `storyboard` / `edit` / `audio` / `presets` を指定）の出力をもとに、わかりやすい日本語ガイドを提示する。
+
 ## 1. ディレクトリ規約 ＆ 組織連携
 - **CLI本体**: `.agents/skills/gemini-video/scripts/gemini_video.py`（`pc-env-sync` で全PCの `~/.gemini/config/skills/gemini-video/` へ自動同期）
 - **作業領域**: `--project <案件サブフォルダ> --genre <davinci|aftereffects|premiere>` 指定時、自動で `02_Creative_Dept/<genre>/drafts/<案件サブフォルダ>/` へ出力し `manifest.json` へ全 `interaction_id`・プロンプト・成果物を記録。

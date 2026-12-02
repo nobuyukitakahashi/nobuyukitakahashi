@@ -88,6 +88,31 @@ class TestConstraintsAndSanitize(unittest.TestCase):
         self.assertIn("shorts_9_16_hd", presets)
         self.assertIn("cm_30s_storyboard", presets)
 
+    def test_usage_guide_cli_and_save(self):
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT_DIR / "gemini_video.py"), "guide"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("使い方ガイド", proc.stdout)
+        self.assertIn("youtube_16_9_hd", proc.stdout)
+        self.assertIn("storyboard-run", proc.stdout)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_md = Path(tmp) / "guide.md"
+            proc2 = subprocess.run(
+                [sys.executable, str(SCRIPT_DIR / "gemini_video.py"), "guide", "presets", "--save", str(out_md)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc2.returncode, 0, proc2.stderr)
+            self.assertTrue(out_md.exists())
+            saved = out_md.read_text(encoding="utf-8")
+            self.assertIn("cm_30s_storyboard", saved)
+
 
 class TestDryRunCLI(unittest.TestCase):
     def _run_cli(self, *args: str) -> dict:

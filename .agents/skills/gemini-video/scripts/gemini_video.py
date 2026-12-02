@@ -917,6 +917,121 @@ def _resolve_output_and_manifest(
     return out, None
 
 
+def build_usage_guide(topic: str = "all") -> str:
+    """Builds a Japanese usage guide (chat templates, CLI recipes, presets, tips)."""
+    presets = load_presets()
+    preset_lines = []
+    for name, info in presets.items():
+        desc = (info.get("description") or "").strip()
+        if desc:
+            preset_lines.append(f"- `{name}`: {desc}")
+        else:
+            ar = info.get("aspect_ratio", "-")
+            res = info.get("resolution", "-")
+            dur = info.get("duration", "-")
+            preset_lines.append(f"- `{name}`: {ar} / {res} / {dur}秒")
+    presets_md = "\n".join(preset_lines) if preset_lines else "- （プリセット未定義）"
+
+    sections: dict[str, str] = {
+        "chat": (
+            "## 1. チャットからの頼み方（コマンド不要・コピペOK）\n"
+            "コマンドを覚えなくても、チャットに `/gemini-video` と希望を書くだけで自動実行できます。\n\n"
+            "- **テキストから1本サクッと作る**:\n"
+            "  `/gemini-video 「朝日の南アルプスと天竜川」をテーマに16:9・1080p・10秒のPR動画を作って`\n"
+            "- **スマホ縦型（Shorts/Reels）を作る**:\n"
+            "  `/gemini-video 縦型9:16でカフェのコーヒーが注がれるシズル感ある5秒動画を作って`\n"
+            "- **手元の写真・イラストを動かす**:\n"
+            "  `/gemini-video この画像（パス指定）を開始フレームにして、ゆっくりカメラが寄る10秒動画を作って`\n"
+            "- **企画から30秒CM（複数カット＋ナレーション＋BGM）を一気通貫で作る**:\n"
+            "  `/gemini-video 「飯田市の四季」で30秒CMを企画（絵コンテ）からナレーション・BGM付きで作って`\n"
+            "- **既存動画を編集・延長する**:\n"
+            "  `/gemini-video この動画（パス指定）を水彩アニメ調に変換して、音声も新しく作り直して`\n"
+        ),
+        "cli": (
+            "## 2. ターミナル（CLI）基本コマンド早見表\n"
+            "まず共通変数を用意すると短く実行できます：\n"
+            "```powershell\n"
+            '$GV = ".agents/skills/gemini-video/scripts/gemini_video.py"\n'
+            "```\n\n"
+            "- **環境チェック（最初に1回）**:\n"
+            "  `python $GV doctor`\n"
+            "- **課金前テスト（API送信せず設定だけ確認）**:\n"
+            "  `python $GV generate \"A sunrise over mountains\" --preset draft_fast_720p --dry-run`\n"
+            "- **単発動画生成＋QA監査ボード自動作成**:\n"
+            "  `python $GV generate \"Cinematic aerial sunrise over South Alps\" --preset youtube_16_9_hd --project 2026-12-02_demo --audit`\n"
+            "- **画像1枚から動画化（First Frame）**:\n"
+            "  `python $GV generate \"Gentle wind blowing through trees\" --first-frame start.png --duration 10 -o out.mp4`\n"
+            "- **2枚の画像をつなぐ遷移動画（First + Last Frame / 最大10秒）**:\n"
+            "  `python $GV generate \"Smooth transition from dawn to sunset\" --first-frame a.png --last-frame b.png --duration 10 -o trans.mp4`\n"
+            "- **キャラ・商品写真で一貫性を保つ（参照画像 最大6枚）**:\n"
+            "  `python $GV generate \"The character walks through a sunlit street\" -i char.png --duration 10 -o r2v.mp4`\n"
+        ),
+        "storyboard": (
+            "## 3. 企画〜30秒CM一気通貫（絵コンテ自動実行）\n"
+            "```powershell\n"
+            "# Step 1: 日本語テーマから絵コンテJSON（英語プロンプト・ナレーション・BGM案）を自動設計\n"
+            'python $GV plan "南信州飯田市の魅力を伝える30秒PR動画" --preset cm_30s_storyboard --with-narration --with-bgm --project 2026-12-02_iida_pr\n\n'
+            "# Step 2: キーフレーム＋各シーン動画＋TTS＋BGM＋FFmpeg結合MA＋監査ボードを一括生成\n"
+            "python $GV storyboard-run 02_Creative_Dept/aftereffects/drafts/2026-12-02_iida_pr/storyboard.json --project 2026-12-02_iida_pr --genre aftereffects --generate-keyframes --with-narration --with-bgm\n"
+            "```\n"
+        ),
+        "edit": (
+            "## 4. 動画の延長・会話型編集・前処理・並列バッチ\n"
+            "- **動画を延長する（1回3〜10秒、累積最大30秒）**:\n"
+            "  `python $GV extend \"Camera rises above the forest\" --source clip.mp4 --duration 8 -o ext.mp4`\n"
+            "  ※直前の生成結果（`manifest.json` 記載の `interaction_id`）を `--previous-interaction-id \"v1_...\"` で指定すれば再アップロード不要。\n"
+            "- **既存動画を会話で編集する（音声ごと作り直す場合は `--strip-audio`）**:\n"
+            "  `python $GV edit \"Transform into Japanese watercolor anime style\" --source input.mp4 --strip-audio -o anime.mp4`\n"
+            "- **25MB超の長い実写動画を前処理（10秒/720p/24fps最適化）**:\n"
+            "  `python $GV prep raw_4k.mp4 --start 00:05 --duration 10 -o prepped.mp4`\n"
+            "- **複数ジョブを並列生成**:\n"
+            "  `python $GV batch jobs.json --concurrency 3`\n"
+        ),
+        "audio": (
+            "## 5. 単体素材（キーフレーム画像・ナレーション・BGM）＆結合MA・QA監査\n"
+            "- **キーフレーム画像生成（Nano Banana 2.1）**:\n"
+            "  `python $GV keyframe \"Studio product shot of green tea\" --aspect-ratio 16:9 --image-size 2K -o start.png`\n"
+            "- **ナレーション音声生成（Gemini 3.8 TTS）**:\n"
+            "  `python $GV tts \"ようこそ、南信州飯田市へ。\" --voice Kore --style \"warm clear Japanese announcer\" -o narration.wav`\n"
+            "- **オリジナルBGM生成（Lyria 3.5）**:\n"
+            "  `python $GV bgm \"Uplifting acoustic guitar and soft piano corporate BGM, instrumental\" -o bgm.mp3`\n"
+            "- **複数動画の結合＋ナレーション自動ダッキング＋ラウドネス正規化**:\n"
+            "  `python $GV compose scene1.mp4 scene2.mp4 --transition fade --narration narration.wav --bgm bgm.mp3 --target-lufs -14 -o master.mp4 --audit`\n"
+            "- **QA監査（6枚コンタクトシート生成＋数値チェック）**:\n"
+            "  `python $GV audit master.mp4`\n"
+        ),
+        "presets": (
+            "## 6. プリセット一覧 & 失敗しないコツ\n"
+            f"{presets_md}\n\n"
+            "### 押さえておくべき制約・コツ\n"
+            "- **尺の上限**: 通常生成は `3〜15秒`、2フレーム遷移（`--first-frame`＋`--last-frame`）と延長（`extend`）は `3〜10秒`。\n"
+            "- **まずは軽量テスト**: 構図確認は `--preset draft_fast_720p`（5秒/720p）または `--dry-run` が高速・低コスト。\n"
+            "- **大容量動画の編集**: 25MB超の動画を編集・延長に渡すときは `--auto-prep` を付けると自動で720p/24fpsへ最適化されます。\n"
+            "- **出力と納品**: `--project <案件名>` を付けると `02_Creative_Dept/<genre>/drafts/<案件名>/` に動画・`manifest.json`・`audit_board.png` が整理され、QA合格後に `04_Delivery_Dept` へそのまま納品できます。\n"
+        ),
+    }
+
+    if topic == "all":
+        header = "# 🎬 Gemini API 動画制作スイート（/gemini-video）使い方ガイド\n\n"
+        return header + "\n".join(sections.values())
+
+    if topic not in sections:
+        raise ValueError(f"Unknown guide topic '{topic}'. Choose from: all, {', '.join(sections.keys())}")
+    return f"# 🎬 /gemini-video 使い方ガイド（{topic}）\n\n" + sections[topic]
+
+
+def cmd_guide(args: argparse.Namespace) -> int:
+    text = build_usage_guide(topic=args.topic)
+    if args.save:
+        out = Path(args.save)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text.rstrip() + "\n", encoding="utf-8")
+        print(f"[Guide] Saved usage guide -> {out}")
+    else:
+        print(text)
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     report: dict[str, Any] = {
         "python_version": sys.version.split()[0],
@@ -1460,6 +1575,18 @@ def build_parser() -> argparse.ArgumentParser:
         description="Gemini API Complete Video Production CLI (Omni 1.2 Flash + Nano Banana 2.1 + 3.8 TTS + Lyria 3.5 + FFmpeg)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    # guide
+    p_gd = sub.add_parser("guide", help="Print Japanese usage guide, chat templates, CLI recipes, and presets")
+    p_gd.add_argument(
+        "topic",
+        nargs="?",
+        default="all",
+        choices=["all", "chat", "cli", "storyboard", "edit", "audio", "presets"],
+        help="Optional topic filter (default: all)",
+    )
+    p_gd.add_argument("--save", "-o", default=None, help="Optional Markdown file path to save the guide")
+    p_gd.set_defaults(func=cmd_guide)
 
     # doctor
     p_doc = sub.add_parser("doctor", help="Check SDK, API key, FFmpeg, QA scripts, and presets")
