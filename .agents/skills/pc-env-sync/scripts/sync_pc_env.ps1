@@ -515,20 +515,30 @@ function Test-OfficialBlenderMcpExe {
     param([string]$ExePath)
     if (-not (Test-Path $ExePath)) { return $false }
     $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    $helpText = (& $ExePath --help 2>&1 | Out-String)
-    $ErrorActionPreference = $prevEap
-    return ($helpText -match "MCP server for Blender" -and $helpText -notmatch "mcp-for-blender")
+    $ErrorActionPreference = "Stop"
+    try {
+        $helpText = (& $ExePath --help 2>&1 | Out-String)
+        return ($helpText -match "MCP server for Blender" -and $helpText -notmatch "mcp-for-blender")
+    } catch {
+        return $false
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
 }
 
 function Test-OfficialBlenderMcpPython {
     param([string]$PythonPath)
     if (-not $PythonPath -or -not (Test-Path $PythonPath)) { return $false }
     $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    $helpText = (& $PythonPath -m blmcp --help 2>&1 | Out-String)
-    $ErrorActionPreference = $prevEap
-    return ($helpText -match "MCP server for Blender" -and $helpText -notmatch "mcp-for-blender")
+    $ErrorActionPreference = "Stop"
+    try {
+        $helpText = (& $PythonPath -m blmcp --help 2>&1 | Out-String)
+        return ($helpText -match "MCP server for Blender" -and $helpText -notmatch "mcp-for-blender")
+    } catch {
+        return $false
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
 }
 
 $IsOfficialBlenderMcp = Test-OfficialBlenderMcpExe -ExePath $BlenderMcpExe
