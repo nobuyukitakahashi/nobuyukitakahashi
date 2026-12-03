@@ -1,7 +1,7 @@
 ---
 name: auto-git-sync
 description: >-
-  作業前の git pull origin main と完了後の自動 commit / git push origin main によるマルチデバイスGit同期ワークフロー。
+  作業前の git pull と完了後の自動 commit/push によるマルチデバイスGit同期ワークフロー。「作業終了」「業務終了」「終了同期して」時の finish_sync 実行時にも使用。
 ---
 
 # Auto Git Sync Workflow
@@ -52,8 +52,8 @@ description: >-
 5. **完了報告**:
    最終応答にてコミットメッセージとGitHub同期が完了したことをユーザーに明記する。
 
-### フェーズ 3: 「作業終了」一言連携（終了同期スクリプト実行）
-ユーザーから「**作業終了**」「**終了同期して**」と指示された場合、以下を実行して Git 健全性確認 → 未コミット自動コミット → GitHub push → 認証トークン押し上げを一括実行し、同期完了メッセージをそのまま報告する：
+### フェーズ 3: 「作業終了」「業務終了」一言連携（終了同期スクリプト実行）
+ユーザーから「**作業終了**」「**業務終了**」「**終了同期して**」と指示された場合、以下を実行して Git 健全性確認 → 未コミット自動コミット → GitHub push → 認証トークン押し上げを一括実行し、同期完了メッセージをそのまま報告する：
 - Windows：`powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\pc-env-sync\scripts\finish_sync.ps1"`
 - macOS：`bash "$HOME/.gemini/config/skills/pc-env-sync/scripts/finish_sync.sh"`
 - デスクトップの **「Antigravity (Finish Sync)」** ショートカットからも同一処理を手動実行可能（同期完了バナーを表示し、アプリは自動終了しない）。
