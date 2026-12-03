@@ -1,5 +1,16 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-04 (v44): 木下建設（`kinoshitakensetsu.jp`）業務一式の独立プロジェクト分離・GitHub非公開リポジトリ化
+
+### 変更理由
+1. `nobuyukitakahashi` 内の各部門フォルダに分散していた木下建設株式会社のサイト・採用広報業務資産全101件（ユニーク90件＋重複残置JPG 11件）を、他クライアント21サイトと同一階層の独立プロジェクト `G:\マイドライブ\git\antigravity\kinoshitakensetsu.jp` へ完全分離し、リポジトリの責務分離と軽量化を図るため。
+
+### Before / After
+- **新設独立プロジェクト（`antigravity/kinoshitakensetsu.jp`）**: `AGENTS.md`・`.gitignore`・`AICHANGELOG.md`・`for_agent/`（`PROJECT_MASTER.md`・調査/法務/広報/ログ）・`sources/`（原典PDF・録音・本番スクショ・抽出写真37枚）・`aimeikai_2027/`（汎用相対パス化した生成スクリプト3点・HTML 7点・プレビュー13点・本番PDF 3点・JPG 11点）・`site/` へ単一正本集約し、Google Drive 4防御適用ローカル Git 初期化 ＆ GitHub 非公開リポジトリ（`nobuyukitakahashi/kinoshitakensetsu.jp`）へ Push。
+- **`nobuyukitakahashi` 軽量化**: SHA-256 ハッシュ一致検証後に移管対象90ファイル＋重複残置 JPG 11枚（計101ファイル）を撤去し、[`04_Delivery_Dept/outputs/INDEX.md`](04_Delivery_Dept/outputs/INDEX.md) を整合更新。
+
+---
+
 ## 2026-12-03 (v43): `/system-evolution` Deep監査・全5提案適用 — Zero-Net-Bloat超過解消（-5,860 B）・`org_guard.js` PS5.1事前遮断・宣言的 `.agents/agents/` 移行・休眠スキル統合
 
 ### 変更理由
