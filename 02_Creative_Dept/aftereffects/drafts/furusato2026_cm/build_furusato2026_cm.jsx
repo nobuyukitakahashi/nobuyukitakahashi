@@ -76,7 +76,7 @@ var __buildResult = (function () {
     imp("venue",        PARTS_DIR + "/05_会場_場所.png");
     imp("seminar",      PARTS_DIR + "/02_同時開催_就活セミナー.png");
     imp("bubble_l",     PARTS_DIR + "/06_吹き出し左_どんな企業があるか知りたい.png");
-    imp("bubble_c",     GEN_DIR   + "/bubble_c_ui_turn.png");
+    imp("bubble_c",     PARTS_DIR + "/07_吹き出し中央_地元で働きたい.png");
     imp("bubble_r",     PARTS_DIR + "/08_吹き出し右_就職活動の情報を集めたい.png");
     imp("quocard",      PARTS_DIR + "/01_クオカードプレゼント.png");
     imp("navi_logo",    PARTS_DIR + "/logo_976_88.png");
@@ -642,7 +642,7 @@ var __buildResult = (function () {
     var s4BanTop = addRectShape(mainComp, "S4_BannerTopBar", 1320, 12, 6, COL.blueMain, null, 0, [960, 761], 16.15, s4Out);
     slideIn(s4BanTop, 16.15, 0.42, [960, 761], 0, 150, true);
 
-    var s4BanTxt1 = addTextLayer(mainComp, "S4_BanTxt1", "地元就職・UIターンを考える新卒・既卒の方はもちろん", FONT_BLACK, 38, COL.yellowSoft, [960, 816], 16.22, s4Out, 15);
+    var s4BanTxt1 = addTextLayer(mainComp, "S4_BanTxt1", "地元就職・UIJターンを考える新卒・既卒の方はもちろん", FONT_BLACK, 38, COL.yellowSoft, [960, 816], 16.22, s4Out, 15);
     slideIn(s4BanTxt1, 16.22, 0.40, [960, 816], -120, 0, true);
 
     var s4BanTxt2 = addTextLayer(mainComp, "S4_BanTxt2", "中高生・保護者・学校関係者の方も大歓迎！", FONT_BLACK, 53, COL.white, [960, 894], 16.32, s4Out, 18);

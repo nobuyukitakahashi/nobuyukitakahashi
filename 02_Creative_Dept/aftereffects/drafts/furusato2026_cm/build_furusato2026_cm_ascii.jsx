@@ -76,7 +76,7 @@ var __buildResult = (function () {
     imp("venue",        PARTS_DIR + "/05_\u4f1a\u5834_\u5834\u6240.png");
     imp("seminar",      PARTS_DIR + "/02_\u540c\u6642\u958b\u50ac_\u5c31\u6d3b\u30bb\u30df\u30ca\u30fc.png");
     imp("bubble_l",     PARTS_DIR + "/06_\u5439\u304d\u51fa\u3057\u5de6_\u3069\u3093\u306a\u4f01\u696d\u304c\u3042\u308b\u304b\u77e5\u308a\u305f\u3044.png");
-    imp("bubble_c",     GEN_DIR   + "/bubble_c_ui_turn.png");
+    imp("bubble_c",     PARTS_DIR + "/07_\u5439\u304d\u51fa\u3057\u4e2d\u592e_\u5730\u5143\u3067\u50cd\u304d\u305f\u3044.png");
     imp("bubble_r",     PARTS_DIR + "/08_\u5439\u304d\u51fa\u3057\u53f3_\u5c31\u8077\u6d3b\u52d5\u306e\u60c5\u5831\u3092\u96c6\u3081\u305f\u3044.png");
     imp("quocard",      PARTS_DIR + "/01_\u30af\u30aa\u30ab\u30fc\u30c9\u30d7\u30ec\u30bc\u30f3\u30c8.png");
     imp("navi_logo",    PARTS_DIR + "/logo_976_88.png");
@@ -642,7 +642,7 @@ var __buildResult = (function () {
     var s4BanTop = addRectShape(mainComp, "S4_BannerTopBar", 1320, 12, 6, COL.blueMain, null, 0, [960, 761], 16.15, s4Out);
     slideIn(s4BanTop, 16.15, 0.42, [960, 761], 0, 150, true);
 
-    var s4BanTxt1 = addTextLayer(mainComp, "S4_BanTxt1", "\u5730\u5143\u5c31\u8077\u30fbUI\u30bf\u30fc\u30f3\u3092\u8003\u3048\u308b\u65b0\u5352\u30fb\u65e2\u5352\u306e\u65b9\u306f\u3082\u3061\u308d\u3093", FONT_BLACK, 38, COL.yellowSoft, [960, 816], 16.22, s4Out, 15);
+    var s4BanTxt1 = addTextLayer(mainComp, "S4_BanTxt1", "\u5730\u5143\u5c31\u8077\u30fbUIJ\u30bf\u30fc\u30f3\u3092\u8003\u3048\u308b\u65b0\u5352\u30fb\u65e2\u5352\u306e\u65b9\u306f\u3082\u3061\u308d\u3093", FONT_BLACK, 38, COL.yellowSoft, [960, 816], 16.22, s4Out, 15);
     slideIn(s4BanTxt1, 16.22, 0.40, [960, 816], -120, 0, true);
 
     var s4BanTxt2 = addTextLayer(mainComp, "S4_BanTxt2", "\u4e2d\u9ad8\u751f\u30fb\u4fdd\u8b77\u8005\u30fb\u5b66\u6821\u95a2\u4fc2\u8005\u306e\u65b9\u3082\u5927\u6b53\u8fce\uff01", FONT_BLACK, 53, COL.white, [960, 894], 16.32, s4Out, 18);

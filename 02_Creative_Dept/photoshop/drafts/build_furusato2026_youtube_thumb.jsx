@@ -374,7 +374,7 @@ return (function () {
 
     var botPill = addPolyLayer(grpHero, "BotBar_YellowPill", roundedRectPts(278, 905, 404, 76, 38, 10), C.yellowVivid, 100, 0.8);
     addCenteredText(grpHero, "BotBar_PillTxt", "予約不要・服装自由", 278, 905, 38, FONT_BLACK, C.navyDark, 4, 0.8);
-    addCenteredText(grpHero, "BotBar_MainTxt", "UIターン・令和10年卒 大歓迎！", 836, 914, 44, FONT_BLACK, C.white, 4, 0.8);
+    addCenteredText(grpHero, "BotBar_MainTxt", "UIJターン・令和10年卒 大歓迎！", 836, 914, 42, FONT_BLACK, C.white, 2, 0.8);
 
     // ==================================================================
     // 04. EXPLOSIVE UPPER-RIGHT QUO CARD 500 YEN STARBURST SEAL & SPARKLES

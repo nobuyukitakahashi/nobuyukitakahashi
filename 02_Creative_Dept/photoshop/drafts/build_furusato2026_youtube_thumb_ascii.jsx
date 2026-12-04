@@ -374,7 +374,7 @@ return (function () {
 
     var botPill = addPolyLayer(grpHero, "BotBar_YellowPill", roundedRectPts(278, 905, 404, 76, 38, 10), C.yellowVivid, 100, 0.8);
     addCenteredText(grpHero, "BotBar_PillTxt", "\u4e88\u7d04\u4e0d\u8981\u30fb\u670d\u88c5\u81ea\u7531", 278, 905, 38, FONT_BLACK, C.navyDark, 4, 0.8);
-    addCenteredText(grpHero, "BotBar_MainTxt", "UI\u30bf\u30fc\u30f3\u30fb\u4ee4\u548c10\u5e74\u5352 \u5927\u6b53\u8fce\uff01", 836, 914, 44, FONT_BLACK, C.white, 4, 0.8);
+    addCenteredText(grpHero, "BotBar_MainTxt", "UIJ\u30bf\u30fc\u30f3\u30fb\u4ee4\u548c10\u5e74\u5352 \u5927\u6b53\u8fce\uff01", 836, 914, 42, FONT_BLACK, C.white, 2, 0.8);
 
     // ==================================================================
     // 04. EXPLOSIVE UPPER-RIGHT QUO CARD 500 YEN STARBURST SEAL & SPARKLES
