@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T22:16:45.557664+00:00",
-  "local_agy_version": "1.5.22",
+  "updated_at": "2026-12-04T07:38:08.345399+00:00",
+  "local_agy_version": "1.5.24",
   "changelog_latest": {
     "Antigravity App": {
-      "version": "v2.37.0",
-      "date": "November 30, 2026",
-      "headline": "Model selector upgrade prompts and drag-in links and conversations"
+      "version": "v2.38.0",
+      "date": "December 3, 2026",
+      "headline": "Continuing automations, account privacy toggle, and context quota indicator"
     },
     "Antigravity CLI": {
       "version": "v1.5.16",
@@ -14,9 +14,9 @@
       "headline": "Live step checklist, `-r` resume alias, `~/.agents/skills` discovery, and Auto mode updates."
     },
     "IDE Extensions": {
-      "version": "v1.13.0",
-      "date": "November 16, 2026",
-      "headline": "Keybinding scheme selector, standardized shortcuts, voice dictation, file attachments, and inline diff fixes"
+      "version": "v1.14.0",
+      "date": "November 30, 2026",
+      "headline": "Download Logs for Support, chat link detection, Ctrl+Enter send option, subagent grouping, and conversation scrolling fixes"
     },
     "Antigravity SDK": {
       "version": "v0.1.24",
@@ -69,7 +69,7 @@
     "gemini-pro-orchestrator-argon",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 148,
+  "llms_txt_count": 149,
   "llms_txt_urls": {
     "https://antigravity.google": "Homepage",
     "https://antigravity.google/download": "Download for macOS",
@@ -77,6 +77,7 @@
     "https://antigravity.google/pricing": "Pricing",
     "https://antigravity.google/docs/changelog": "Changelog",
     "https://antigravity.google/support": "Support",
+    "https://antigravity.google/privacy": "Privacy",
     "https://antigravity.google/terms": "Terms",
     "https://antigravity.google/releases": "Releases",
     "https://antigravity.google/newsletter": "Newsletter",
