@@ -835,7 +835,7 @@ else
 fi
 
 echo ""
-echo "=== [7.9/7] Syncing 3-Kit Helper Scripts (colab_api.py / nb.py), Auto-Installing clasp/colab & Setting Colab Project ==="
+echo "=== [7.9/7] Syncing Helper Scripts (colab_api.py / nb.py), Auto-Installing clasp/colab/gwscli & Setting Colab Project ==="
 mkdir -p "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
 for helper_name in colab_api.py nb.py; do
@@ -875,6 +875,54 @@ if [ ! -f "$COLAB_CFG_PATH" ] && [ -f "$HOME/.local/bin/colab_api.py" ] && comma
   [ -f "$COLAB_CFG_PATH" ] && echo "  [OK] Configured Colab quota project ($DEFAULT_COLAB_PROJ) -> $COLAB_CFG_PATH"
 elif [ -f "$COLAB_CFG_PATH" ]; then
   echo "  [OK] Colab quota project config exists: $COLAB_CFG_PATH"
+fi
+GWS_ETAG_FILE="$HOME/.gwscli/upstream_etag.txt"
+NEED_GWS_INSTALL=0
+if [ ! -x "$HOME/.local/bin/gwscli" ] && ! command -v gwscli >/dev/null 2>&1; then
+  NEED_GWS_INSTALL=1
+fi
+REMOTE_GWS_ETAG=""
+if command -v curl >/dev/null 2>&1; then
+  MAC_ARCH="$(uname -m)"
+  if [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = "1" ]; then MAC_ARCH="arm64"; fi
+  if [ "$MAC_ARCH" = "arm64" ]; then GWS_PLAT="macos_silicon"; else GWS_PLAT="macos_intel"; fi
+  REMOTE_GWS_ETAG="$(curl -fsSI --max-time 5 "https://dl.google.com/workspace-cli/$GWS_PLAT/gwscli" 2>/dev/null | grep -i '^etag:' | head -n 1 | sed 's/^[Ee][Tt][Aa][Gg]:[[:space:]]*//; s/\r//g; s/"//g' || true)"
+fi
+if [ "$NEED_GWS_INSTALL" -eq 0 ] && [ -n "$REMOTE_GWS_ETAG" ]; then
+  SAVED_GWS_ETAG=""
+  [ -f "$GWS_ETAG_FILE" ] && SAVED_GWS_ETAG="$(tr -d '\r\n' < "$GWS_ETAG_FILE")"
+  if [ -n "$SAVED_GWS_ETAG" ] && [ "$SAVED_GWS_ETAG" != "$REMOTE_GWS_ETAG" ]; then
+    echo "  New official gwscli release detected upstream (ETag $SAVED_GWS_ETAG -> $REMOTE_GWS_ETAG). Updating..."
+    NEED_GWS_INSTALL=1
+  elif [ -z "$SAVED_GWS_ETAG" ]; then
+    mkdir -p "$HOME/.gwscli"
+    printf '%s' "$REMOTE_GWS_ETAG" > "$GWS_ETAG_FILE"
+  fi
+fi
+if [ "$NEED_GWS_INSTALL" -eq 1 ] && command -v curl >/dev/null 2>&1; then
+  echo "  Installing/Updating official Google Workspace CLI (gwscli)..."
+  curl -fsSL https://dl.google.com/workspace-cli/install.sh | GWSCLI_INSTALL_DIR="$HOME/.local/bin" bash >/dev/null 2>&1 || true
+  if [ -n "$REMOTE_GWS_ETAG" ] && command -v gwscli >/dev/null 2>&1; then
+    mkdir -p "$HOME/.gwscli"
+    printf '%s' "$REMOTE_GWS_ETAG" > "$GWS_ETAG_FILE"
+  fi
+fi
+if command -v gwscli >/dev/null 2>&1; then
+  GWS_VER="$(gwscli version 2>/dev/null | head -n 1 || true)"
+  GWS_AUTH="$(gwscli auth status 2>/dev/null | head -n 1 || true)"
+  echo "  [OK] Google Workspace CLI ready: $(command -v gwscli) ($GWS_VER)"
+  case "$GWS_AUTH" in
+    *"No logged in user"*)
+      echo "  [INFO] gwscli not authenticated on this Mac yet (run: gwscli auth setup --oauth_client_file=<json>; gwscli auth login)"
+      ;;
+    "")
+      ;;
+    *)
+      echo "  [OK] gwscli auth status: $GWS_AUTH"
+      ;;
+  esac
+else
+  echo "  [INFO] gwscli not installed (see .agents/skills/gwscli/SKILL.md)"
 fi
 
 echo ""

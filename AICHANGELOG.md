@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-04 (v46): 公式 Google Workspace CLI（`gwscli`）導入・`pc-env-sync` 自動同期化・議事録後段（Calendar＋Google ToDo）一気通貫連携
+
+### 変更理由
+1. 2027年2月施行の *Google Workspace AI Tools Addendum* へ先行準拠し、Antigravity 上で HITL 承認が正常機能する公式 `gwscli`（Google カレンダー・Google ToDo［Tasks］・Drive 等9サービス対応）を Windows/macOS 全端末で標準利用可能にするため。
+2. 議事録（`audio-meeting-minutes`）出力直後に、抽出された「次回会議日程」の Google カレンダー登録と「決定アクションアイテム」の Google ToDo 一括追加（Google Docs 議事録URLリンク付）をワンストップで実行できるようにするため。
+
+### Before / After
+- **公式 `gwscli` 実機導入・ETag 自動更新・全PC同期化**: `$HOME\.local\bin\gwscli.exe`（`v1.0.6`）を導入し、[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)（純ASCII）・[`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)（LF改行）・[`pc-env-sync/SKILL.md`](.agents/skills/pc-env-sync/SKILL.md) へ自動導入・上流 `ETag` 比較による自動アップデート・User PATH 登録・認証状態チェックを組み込み。`.gwscli/` 等を [`.gitignore`](.gitignore) へ追加。
+- **`gwscli` スキル・一括登録補助CLI新設 ＆ 議事録後段連携**: [`.agents/skills/gwscli/SKILL.md`](.agents/skills/gwscli/SKILL.md) および [`sync_workspace_items.py`](.agents/skills/gwscli/scripts/sync_workspace_items.py)（`.gdoc.json` Google Docs URL 自動付与・既存 ToDo 二重登録スキップ・カレンダー時間帯ダブルブッキング事前検知・ToDo 一括追加）を新設し、[`audio-meeting-minutes/SKILL.md`](.agents/skills/audio-meeting-minutes/SKILL.md) §5 へ統合。
+- **Google Workspace 公式エコシステム常時レーダー化**: [`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py)・[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)・[`deep_evolution_audit.py`](05_System_Evolution_Dept/workflows/deep_evolution_audit.py)・[`system-evolution/SKILL.md`](.agents/skills/system-evolution/SKILL.md) を拡張し、`gwscli` 新バージョン/新サービス・公式 `*mcp.googleapis.com` エンドポイント追加・Antigravity 公式 Workspace プラグイン群の差分を常時監視・積極提案する体制へ強化。
+
+---
+
 ## 2026-12-04 (v45): `/system-evolution` Deep監査・全5提案適用 — `org_guard.js` 頻発エラー事前遮断・AGY `v2.38.0`/`1.5.24` 追随・`verify_deliverables.py` 新設・常駐 `-3,893 B` 純減
 
 ### 変更理由

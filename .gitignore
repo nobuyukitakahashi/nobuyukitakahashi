@@ -82,6 +82,8 @@ token_cache.json
 pkce_state.json
 .clasprc.json
 clasprc.json
+.gwscli/
+gwscli-*.json
 keyring_pass.cfg
 colab-keyring.cfg
 colab-config.json

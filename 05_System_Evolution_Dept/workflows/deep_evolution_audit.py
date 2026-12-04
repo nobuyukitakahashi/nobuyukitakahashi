@@ -10,13 +10,16 @@ phase("1. Parallel Upstream & Competitor Harness Research")
 
 research_tasks = [
     {
-        "role": "AGY Official Spec & Supersession Analyst",
+        "role": "AGY & Google Workspace Official Ecosystem Analyst",
         "prompt": (
-            "Analyze the latest Google Antigravity updates and official capabilities based on this sensor diff:\n"
+            "Analyze the latest Google Antigravity AND Google Workspace official AI/CLI/MCP ecosystem updates "
+            "based on this sensor diff:\n"
             f"{sensor_summary}\n\n"
-            "Search antigravity.google docs if needed. Identify:\n"
-            "1) New official Antigravity features/commands/hooks/SDK capabilities.\n"
-            "2) Native Supersession: which custom workarounds or verbose rules in JIN can now be replaced or simplified by native Antigravity features.\n"
+            "Search antigravity.google docs and official Google Workspace / Google Cloud developer announcements. Identify:\n"
+            "1) New official Antigravity features/commands/hooks/SDK capabilities and Marketplace official plugins.\n"
+            "2) New Google Workspace official integrations (gwscli updates, *mcp.googleapis.com official MCP servers, "
+            "Docs/Sheets/Slides/Drive/Calendar/Tasks/Gmail/Meet/Forms/Apps Script/NotebookLM AI capabilities) worth adopting proactively.\n"
+            "3) Native Supersession: which custom workarounds or verbose rules in JIN can now be replaced or simplified by official tools.\n"
             "Return concise, factual bullet points in Japanese (no speculation)."
         ),
     },

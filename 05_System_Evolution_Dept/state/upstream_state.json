@@ -1,7 +1,44 @@
 {
-  "schema_version": 1,
-  "updated_at": "2026-12-04T07:38:08.345399+00:00",
+  "schema_version": 2,
+  "updated_at": "2026-12-04T08:29:43.660005+00:00",
   "local_agy_version": "1.5.24",
+  "local_gwscli": {
+    "installed": true,
+    "version": "1.0.6.1026726559",
+    "services": [
+      "calendar",
+      "chat",
+      "docs",
+      "drive",
+      "gmail",
+      "people",
+      "sheets",
+      "slides",
+      "tasks"
+    ]
+  },
+  "gwscli_upstream": {
+    "etag": "7320065",
+    "last_modified": "Fri, 20 Nov 2026 23:23:14 GMT",
+    "content_length": "12070552",
+    "mcp_endpoints": [
+      "calendarmcp.googleapis.com",
+      "chatmcp.googleapis.com",
+      "docsmcp.googleapis.com",
+      "drivemcp.googleapis.com",
+      "gmailmcp.googleapis.com",
+      "sheetsmcp.googleapis.com",
+      "slidesmcp.googleapis.com",
+      "tasksmcp.googleapis.com"
+    ]
+  },
+  "installed_plugins": [
+    "data-agent-kit-plugin",
+    "gdocs",
+    "global-master-rules",
+    "google-antigravity-sdk",
+    "gsheets"
+  ],
   "changelog_latest": {
     "Antigravity App": {
       "version": "v2.38.0",

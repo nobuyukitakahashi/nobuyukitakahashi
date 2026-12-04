@@ -22,7 +22,19 @@ from pathlib import Path
 
 LLMS_TXT_URL = "https://antigravity.google/llms.txt"
 CHANGELOG_MD_URL = "https://antigravity.google/docs/changelog.md"
-USER_AGENT = "JIN-System-Evolution-Radar/2.0"
+GWSCLI_WIN_URL = "https://dl.google.com/workspace-cli/windows/gwscli.exe"
+GWSCLI_README_URL = "https://dl.google.com/workspace-cli/README.md"
+USER_AGENT = "JIN-System-Evolution-Radar/2.1"
+
+OFFICIAL_WORKSPACE_PLUGINS = [
+    "gdocs",
+    "gsheets",
+    "gdrive",
+    "gslides",
+    "gcalendar",
+    "gmail",
+    "gemini-api",
+]
 
 PRODUCT_HEADINGS = [
     "Antigravity App",
@@ -107,6 +119,66 @@ def detect_local_agy_version() -> str | None:
     return None
 
 
+def detect_local_gwscli() -> dict[str, object]:
+    candidates: list[str] = []
+    which_gws = shutil.which("gwscli")
+    if which_gws:
+        candidates.append(which_gws)
+    home = Path.home()
+    bin_name = "gwscli.exe" if os.name == "nt" else "gwscli"
+    candidates.append(str(home / ".local" / "bin" / bin_name))
+    candidates.append(str(home / "bin" / bin_name))
+
+    for cmd in candidates:
+        if not Path(cmd).exists():
+            continue
+        try:
+            v_proc = subprocess.run([cmd, "version"], capture_output=True, text=True, timeout=5)
+            ver_raw = (v_proc.stdout or v_proc.stderr or "").strip()
+            ver = ver_raw.replace("gwscli version", "").strip() if ver_raw else None
+            h_proc = subprocess.run([cmd, "--help"], capture_output=True, text=True, timeout=5)
+            help_txt = h_proc.stdout or ""
+            services: list[str] = []
+            in_services = False
+            for line in help_txt.splitlines():
+                if line.strip().startswith("Available Services:"):
+                    in_services = True
+                    continue
+                if in_services:
+                    if not line.strip() or (not line.startswith("  ")):
+                        break
+                    parts = line.strip().split()
+                    if parts:
+                        services.append(parts[0])
+            return {"installed": True, "version": ver, "services": sorted(services)}
+        except Exception:
+            continue
+    return {"installed": False, "version": None, "services": []}
+
+
+def fetch_gwscli_upstream_meta(timeout: int = 12) -> dict[str, object]:
+    req = urllib.request.Request(GWSCLI_WIN_URL, method="HEAD", headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        etag = (resp.headers.get("ETag") or resp.headers.get("Etag") or "").strip('"')
+        last_mod = resp.headers.get("Last-Modified") or ""
+        length = resp.headers.get("Content-Length") or ""
+    readme_txt = fetch_text(GWSCLI_README_URL, timeout=timeout)
+    mcp_endpoints = sorted(set(re.findall(r"\b[a-z0-9-]+mcp\.googleapis\.com\b", readme_txt)))
+    return {
+        "etag": etag,
+        "last_modified": last_mod,
+        "content_length": length,
+        "mcp_endpoints": mcp_endpoints,
+    }
+
+
+def detect_installed_plugins() -> list[str]:
+    plugins_dir = Path.home() / ".gemini" / "config" / "plugins"
+    if not plugins_dir.exists():
+        return []
+    return sorted(d.name for d in plugins_dir.iterdir() if d.is_dir())
+
+
 def detect_builtin_skills() -> list[str]:
     home = Path.home()
     roots = [
@@ -189,6 +261,8 @@ def main() -> int:
             prev_state = {}
 
     local_agy = detect_local_agy_version()
+    local_gws = detect_local_gwscli()
+    installed_plugins = detect_installed_plugins()
     builtin_skills = detect_builtin_skills()
     custom_skills = detect_custom_skills(repo_root)
     models_now = load_models_arg(args.models_json)
@@ -196,6 +270,7 @@ def main() -> int:
     network_errors: list[str] = []
     llms_urls: dict[str, str] = prev_state.get("llms_txt_urls", {})
     changelog_latest: dict[str, dict[str, str]] = prev_state.get("changelog_latest", {})
+    gws_upstream: dict[str, object] = prev_state.get("gwscli_upstream", {})
 
     if not args.offline:
         try:
@@ -206,6 +281,10 @@ def main() -> int:
             changelog_latest = parse_changelog_latest(fetch_text(CHANGELOG_MD_URL))
         except Exception as exc:
             network_errors.append(f"changelog.md fetch failed: {exc}")
+        try:
+            gws_upstream = fetch_gwscli_upstream_meta()
+        except Exception as exc:
+            network_errors.append(f"gwscli upstream fetch failed: {exc}")
 
     prev_urls: dict[str, str] = prev_state.get("llms_txt_urls", {})
     added_urls = [{"url": u, "title": llms_urls[u]} for u in sorted(set(llms_urls) - set(prev_urls))]
@@ -237,10 +316,34 @@ def main() -> int:
             "removed": sorted(set(prev_models) - set(models_now)),
         }
 
+    prev_gws_up = prev_state.get("gwscli_upstream") or {}
+    prev_gws_local = prev_state.get("local_gwscli") or {}
+    prev_gws_services = set(prev_gws_local.get("services") or [])
+    curr_gws_services = set(local_gws.get("services") or [])
+    prev_mcp_eps = set(prev_gws_up.get("mcp_endpoints") or [])
+    curr_mcp_eps = set(gws_upstream.get("mcp_endpoints") or [])
+    gws_etag_changed = bool(
+        prev_gws_up.get("etag")
+        and gws_upstream.get("etag")
+        and prev_gws_up.get("etag") != gws_upstream.get("etag")
+    )
+    workspace_ecosystem = {
+        "local_gwscli": local_gws,
+        "gwscli_upstream": gws_upstream,
+        "gwscli_binary_updated_upstream": gws_etag_changed,
+        "gwscli_services_added": sorted(curr_gws_services - prev_gws_services),
+        "gwscli_mcp_endpoints_added": sorted(curr_mcp_eps - prev_mcp_eps),
+        "installed_plugins": installed_plugins,
+        "uninstalled_official_workspace_plugins": sorted(set(OFFICIAL_WORKSPACE_PLUGINS) - set(installed_plugins)),
+    }
+
     next_state = {
-        "schema_version": 1,
+        "schema_version": 2,
         "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "local_agy_version": local_agy,
+        "local_gwscli": local_gws,
+        "gwscli_upstream": gws_upstream,
+        "installed_plugins": installed_plugins,
         "changelog_latest": changelog_latest,
         "builtin_skills": builtin_skills,
         "models": models_now if models_now is not None else prev_models,
@@ -259,6 +362,7 @@ def main() -> int:
         "state_file": state_file.relative_to(repo_root).as_posix(),
         "local_agy_version": local_agy,
         "previous_local_agy_version": prev_state.get("local_agy_version"),
+        "workspace_ecosystem": workspace_ecosystem,
         "changelog_latest": changelog_latest,
         "changelog_updates": version_changes,
         "llms_txt_total_urls": len(llms_urls),

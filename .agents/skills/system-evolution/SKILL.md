@@ -28,7 +28,7 @@ description: >-
 
 ### Step 2: 並列ベンチマーク ＆ メタ評価（Deep モード）
 1. 内蔵 `run-workflow` スキルの仕様に従い、ワークフロー [`05_System_Evolution_Dept/workflows/deep_evolution_audit.py`](../../../05_System_Evolution_Dept/workflows/deep_evolution_audit.py) を `run_workflow` ツールで実行する（`Args` に `sensor_summary` と `rejected_proposals` を渡す）。
-2. 4並列リサーチャー（`model="flash"`）が **①AGY公式新機能＆自前コード代替機会、②Claude Code 最新ハーネス手法、③Cursor / Codex CLI 最新手法、④内部エラー・死蔵スキル分析** を同時調査し、統合評価器が **Zero-Net-Bloat 原則**（常時有効ルール合算 `<= 38,500 B` / `12,000 tokens` 目安）に基づき最大5件の改善案へ絞り込む。
+2. 4並列リサーチャー（`model="flash"`）が **①AGY公式＆Google Workspace公式エコシステム（`gwscli`・`*mcp.googleapis.com`・公式プラグイン群）の新機能＆自前代替機会、②Claude Code 最新ハーネス手法、③Cursor / Codex CLI 最新手法、④内部エラー・死蔵スキル分析** を同時調査し、統合評価器が **Zero-Net-Bloat 原則**（常時有効ルール合算 `<= 38,500 B` / `12,000 tokens` 目安）に基づき最大5件の高実用性改善案へ絞り込む。
 
 ### Step 3: 3段階リスクゲート ＆ 検証・同期
 | Tier | 対象範囲 | 適用ルール |

@@ -1231,10 +1231,17 @@ if ($AgyExe) {
     Write-Host "  [INFO] agy CLI not installed on this PC yet (see https://antigravity.google/docs/getting-started)"
 }
 
-Write-Host "`n=== [6.9/6] Syncing 3-Kit Helper Scripts (colab_api.py / nb.py), Auto-Installing clasp/colab & Setting Colab Project ==="
+Write-Host "`n=== [6.9/6] Syncing Helper Scripts (colab_api.py / nb.py), Auto-Installing clasp/colab/gwscli & Setting Colab Project ==="
 $LocalBinDir3Kit = Join-Path $env:USERPROFILE ".local\bin"
 if (-not (Test-Path $LocalBinDir3Kit)) {
     New-Item -ItemType Directory -Path $LocalBinDir3Kit -Force | Out-Null
+}
+$currentUserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (-not (($currentUserPath -split ";") | Where-Object { $_.TrimEnd("\") -ieq $LocalBinDir3Kit.TrimEnd("\") })) {
+    $newUserPath = if ($currentUserPath) { "$currentUserPath;$LocalBinDir3Kit" } else { $LocalBinDir3Kit }
+    [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
+    $env:Path = "$env:Path;$LocalBinDir3Kit"
+    Write-Host "  [OK] Added $LocalBinDir3Kit to User PATH"
 }
 foreach ($helperName in @("colab_api.py", "nb.py")) {
     $helperSrc = Join-Path $WorkspaceRoot ".agents\scripts\$helperName"
@@ -1296,6 +1303,68 @@ if ((-not (Test-Path $colabCfgPath)) -and (Test-Path $colabApiPyPath)) {
     }
 } elseif (Test-Path $colabCfgPath) {
     Write-Host "  [OK] Colab quota project config exists: $colabCfgPath"
+}
+$gwsExePath = Join-Path $LocalBinDir3Kit "gwscli.exe"
+$gwsEtagFile = Join-Path $env:USERPROFILE ".gwscli\upstream_etag.txt"
+$needGwsInstall = (-not (Test-Path $gwsExePath))
+$remoteGwsEtag = ""
+$ErrorActionPreference = "Continue"
+try {
+    $gwsArch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    $gwsPlat = if ($gwsArch -eq "ARM64") { "windows_arm64" } else { "windows" }
+    $headReq = [System.Net.HttpWebRequest]::Create("https://dl.google.com/workspace-cli/$gwsPlat/gwscli.exe")
+    $headReq.Method = "HEAD"
+    $headReq.Timeout = 5000
+    $headResp = $headReq.GetResponse()
+    $remoteGwsEtag = [string]$headResp.Headers["ETag"]
+    if ($remoteGwsEtag) { $remoteGwsEtag = $remoteGwsEtag.Trim('"') }
+    $headResp.Close()
+} catch {}
+$ErrorActionPreference = "Stop"
+if ((-not $needGwsInstall) -and $remoteGwsEtag) {
+    $savedGwsEtag = if (Test-Path $gwsEtagFile) { (Get-Content -Path $gwsEtagFile -Raw -Encoding UTF8).Trim() } else { "" }
+    if ($savedGwsEtag -and ($savedGwsEtag -ne $remoteGwsEtag)) {
+        Write-Host "  New official gwscli release detected upstream (ETag $savedGwsEtag -> $remoteGwsEtag). Updating..."
+        $needGwsInstall = $true
+    } elseif (-not $savedGwsEtag) {
+        $gwsDirMeta = Split-Path -Parent $gwsEtagFile
+        if (-not (Test-Path $gwsDirMeta)) { New-Item -ItemType Directory -Path $gwsDirMeta -Force | Out-Null }
+        [System.IO.File]::WriteAllText($gwsEtagFile, $remoteGwsEtag, [System.Text.UTF8Encoding]::new($false))
+    }
+}
+if ($needGwsInstall) {
+    Write-Host "  Installing/Updating official Google Workspace CLI (gwscli)..."
+    $ErrorActionPreference = "Continue"
+    try {
+        $env:GWSCLI_INSTALL_DIR = $LocalBinDir3Kit
+        $gwsInstallScript = (New-Object Net.WebClient).DownloadString("https://dl.google.com/workspace-cli/install.ps1")
+        if ($gwsInstallScript) {
+            Invoke-Expression $gwsInstallScript | Out-Null
+        }
+        if ($remoteGwsEtag -and (Test-Path $gwsExePath)) {
+            $gwsDirMeta = Split-Path -Parent $gwsEtagFile
+            if (-not (Test-Path $gwsDirMeta)) { New-Item -ItemType Directory -Path $gwsDirMeta -Force | Out-Null }
+            [System.IO.File]::WriteAllText($gwsEtagFile, $remoteGwsEtag, [System.Text.UTF8Encoding]::new($false))
+        }
+    } catch {
+        Write-Warning "Could not auto-install/update gwscli: $_"
+    }
+    $ErrorActionPreference = "Stop"
+}
+if (Test-Path $gwsExePath) {
+    $ErrorActionPreference = "Continue"
+    $gwsVerOut = (& $gwsExePath version 2>&1 | Out-String).Trim()
+    $gwsAuthOut = (& $gwsExePath auth status 2>&1 | Out-String).Trim()
+    $ErrorActionPreference = "Stop"
+    Write-Host "  [OK] Google Workspace CLI ready: $gwsExePath ($gwsVerOut)"
+    if ($gwsAuthOut -match "No logged in user") {
+        Write-Host "  [INFO] gwscli not authenticated on this PC yet (run: gwscli auth setup --oauth_client_file=<json>; gwscli auth login)"
+    } elseif ($gwsAuthOut) {
+        $gwsAuthFirst = ($gwsAuthOut -split "`r?`n" | Select-Object -First 1)
+        Write-Host "  [OK] gwscli auth status: $gwsAuthFirst"
+    }
+} else {
+    Write-Host "  [INFO] gwscli not installed (see .agents/skills/gwscli/SKILL.md)"
 }
 
 Write-Host "`n=== PC Environment Sync Complete (Reload Antigravity if MCP config was updated) ==="

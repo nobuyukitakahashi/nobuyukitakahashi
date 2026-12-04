@@ -140,12 +140,37 @@ python "<skill_dir>/scripts/replace_speaker.py" \
 
 ---
 
-## 5. 後段連携ガイド（Google Docs 更新・NotebookLM 音声解説）
+## 5. 後段連携ガイド（Google Docs 更新・Calendar/ToDo 一括登録・NotebookLM 音声解説）
 
 - **Google ドキュメント出力・再同期（標準機能：`export_gdoc.py`）**：
   - 新規作成：`python "<skill_dir>/scripts/export_gdoc.py" "outputs/YYYY-MM-DD_<会議名>.md"`
   - 既存更新：`python "<skill_dir>/scripts/export_gdoc.py" "outputs/YYYY-MM-DD_<会議名>.md" --update <DOC_ID>`
   - ※従来の `gdocs mutate import-md` はタイトル過大・書式劣化が起きるため使用せず、原則 `export_gdoc.py` を使用する。
+- **次回会議日程の Google カレンダー登録 ＆ アクションアイテムの Google ToDo（Tasks）一括追加（公式 `gwscli` 連携）**：
+  - 議事録第1部から **①次回会議日程** または **②アクションアイテム（ToDo・担当者・期限）** が抽出された場合、納品報告とあわせて登録候補一覧（件名・日時・期限・担当者）を表形式で提示し、ユーザー合意のもと公式 `gwscli`（詳細：[gwscli](../gwscli/SKILL.md)）で一気通貫登録する（ユーザーが事前指示済みの場合はプレビュー確認後そのまま実行）。
+  - 事前検証・一括連携補助スクリプト：[`sync_workspace_items.py`](../gwscli/scripts/sync_workspace_items.py) に `--plan <json> --minutes-md "outputs/YYYY-MM-DD_<会議名>.md"` を渡すと、対応する `.gdoc.json` の Google Docs URL 自動付与・既存 ToDo 重複スキップ・カレンダー時間帯のダブルブッキング事前検知・`--apply-tasks` による ToDo 一括登録まで自動処理できる。
+  - 事前確認：`gwscli auth status` を確認し、未認証（`No logged in user found.`）の場合は `gwscli/SKILL.md` §5 の人間用2ステップ認証を案内して待機する（スクリプト内で `auth login` を呼ばない）。
+  - **Google ToDo 一括追加（`gwscli tasks create_task`）**：
+    - `--description` に出力済み Google ドキュメント議事録の URL を含めることで、スマホの Google ToDo からワンタップで議事録本文を参照できるようにする。
+    - 「○月○日までに（締切）」は `--deadlineDate="YYYY-MM-DD" --timeZone="Asia/Tokyo"`、「○月○日に実施」は `--scheduledDate="YYYY-MM-DD" --timeZone="Asia/Tokyo"`、期限未定は日付フラグ省略で登録する：
+      ```powershell
+      gwscli tasks create_task `
+        --title="<アクション内容>（担当：<氏名>）" `
+        --deadlineDate="YYYY-MM-DD" `
+        --timeZone="Asia/Tokyo" `
+        --description="会議：YYYY-MM-DD <会議名>`n議事録：https://docs.google.com/document/d/<DOC_ID>/edit"
+      ```
+  - **次回会議の Google カレンダー登録（`gwscli calendar create_event`）**：
+    - `--startTime` / `--endTime` はオフセット・末尾 `Z` なしのローカル ISO 8601（`YYYY-MM-DDTHH:MM:SS`）を指定し、`--description` に前回議事録 Google Docs URL を添付する。
+    - `create_event` 実行時に `gwscli` が `STDERR` で HITL 承認待ちになった場合は、ユーザーの登録合意を確認したうえで `manage_task(Action="send_input", TaskId="<id>", Input="ALLOW_ONCE\n")` を送って完了させる：
+      ```powershell
+      gwscli calendar create_event `
+        --summary="<次回会議名>" `
+        --startTime="YYYY-MM-DDTHH:MM:00" `
+        --endTime="YYYY-MM-DDTHH:MM:00" `
+        --location="<場所またはオンライン>" `
+        --description="前回議事録：https://docs.google.com/document/d/<DOC_ID>/edit"
+      ```
 - **NotebookLM（Gemini Notebook）への投入 ＆ 音声解説生成**：
   - ソース投入は公式 `gemini-notebook` MCP（`add_text_source` / `wait_until_active: true`）で高速実行する（削除APIが無いため投入先ノートブックは事前確認）。
   - **【重要：既存ソース混入防止】** 既存ノートブックに多数の過去ソースが入っている状態で音声解説（Audio Overview）を生成すると、デフォルトの全選択により他会議の内容が混入する。音声解説生成時は必ず **①「すべて選択」を解除 → ②今回の議事録ソースのみ（1件）を選択 → ③「カスタマイズ」で事実のみを丁寧に解説する旨のプロンプトを入力して生成** する。
