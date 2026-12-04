@@ -1,8 +1,6 @@
 ---
 name: aftereffects
-description: >-
-  Adobe After Effects 2027（MCP aftereffects / CLI）によるモーショングラフィックス・TVCM・コンポジション構築・.aep保存・映像書き出しスキル。
-  /aftereffects 指定時、または After Effects 制作依頼時に使用。
+description: Adobe After Effects 2027（MCP/CLI）によるモーショングラフィックス・TVCM・.aep制作スキル（/aftereffects）。
 ---
 
 # ✨ Adobe After Effects モーション・VFX制作専任スキル (`/aftereffects`)

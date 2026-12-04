@@ -1,7 +1,6 @@
 ---
 name: google-ads
-description: >-
-  Google Ads API v26（ローカルMCP google-ads / CLI .agents/mcp/google-ads-mcp/cli.js）によるYouTube動画広告（Demand Gen/Video）の出稿作成・配信ON/OFF・予算制御・GAQL成果分析スキル。課金セーフティガード付き。YouTube広告出稿・配信管理時に使用。
+description: Google Ads API v26（MCP/CLI）によるYouTube動画広告出稿・予算安全制御・GAQL分析スキル（/google-ads）。
 ---
 
 # 📺 Google Ads / YouTube 動画広告 制御スキル (`/google-ads`)

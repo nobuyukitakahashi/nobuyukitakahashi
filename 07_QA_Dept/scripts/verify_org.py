@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -37,7 +38,7 @@ GENRES = [
 RULE_LIMIT_BYTES = 24_000
 RULE_TOTAL_WARN_BYTES = 38_500
 RULE_BUDGET_WARN_TOKENS = 12_000  # Leaves ~8,000 tokens headroom under AGY defaultRulesBudget (20,000)
-SKILL_FM_SINGLE_WARN_BYTES = 650
+SKILL_FM_SINGLE_WARN_BYTES = 400
 SKILL_FM_TOTAL_WARN_BYTES = 16_000
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 
@@ -269,6 +270,31 @@ def run_audit(root: Path) -> dict:
         if proc.returncode != 0:
             errors.append(f"org_guard.js syntax error: {proc.stderr.strip()}")
 
+    # 5.5 Official `agy plugin validate` check (when agy CLI is installed locally)
+    plugin_dir = root / ".agents" / "plugins" / "global-master-rules"
+    agy_bin = shutil.which("agy")
+    if not agy_bin and os.name == "nt":
+        cand_agy = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "agy" / "bin" / "agy.exe"
+        if cand_agy.exists():
+            agy_bin = str(cand_agy)
+    if agy_bin and plugin_dir.exists():
+        try:
+            vproc = subprocess.run(
+                [agy_bin, "plugin", "validate", str(plugin_dir)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=10,
+            )
+            if vproc.returncode != 0:
+                errors.append(f"agy plugin validate failed: {(vproc.stdout or vproc.stderr).strip()[:240]}")
+                metrics["agy_plugin_valid"] = False
+            else:
+                metrics["agy_plugin_valid"] = True
+        except Exception as exc:
+            warnings.append(f"agy plugin validate skipped: {exc}")
+
     # 6. .agents/ shell scripts (PS1 ASCII/no-BOM, SH LF/no-BOM) & local MCP JS syntax
     agents_dir = root / ".agents"
     ps1_count = 0
@@ -336,6 +362,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Verify nobuyukitakahashi organization integrity")
     parser.add_argument("--root", default="", help="Repository root path")
     parser.add_argument("--json", action="store_true", help="Output JSON")
+    parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
     args = parser.parse_args()
 
     if args.root:
@@ -344,7 +371,12 @@ def main() -> int:
         root = Path(__file__).resolve().parents[2]
 
     result = run_audit(root)
-    if args.json:
+    if args.out:
+        out_p = Path(args.out).resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(f"WROTE: {out_p} ({out_p.stat().st_size}B, status={result['status']})")
+    elif args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(f"STATUS: {result['status']}")

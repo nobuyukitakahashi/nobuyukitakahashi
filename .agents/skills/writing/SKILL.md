@@ -1,8 +1,6 @@
 ---
 name: writing
-description: >-
-  リサーチ結果に基づく記事・コラム・企画書・会議資料・仕様書・スタンドアロンWeb HTMLの作成と校正を行う執筆スキル。
-  /writing 指定時、または文書・記事制作依頼時に使用。
+description: 記事・調査レポート・企画書・会議資料・仕様書・スタンドアロンHTMLの作成・校正スキル（/writing）。
 ---
 
 # 📝 Writing & Documents 専任スキル (`/writing`)

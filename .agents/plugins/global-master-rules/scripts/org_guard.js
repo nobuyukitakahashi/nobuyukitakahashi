@@ -6,7 +6,8 @@
  * 2. Delivery subfolder discipline: blocks direct file placement under 04_Delivery_Dept/outputs/<genre>/<file>
  * 3. PowerShell 5.1 safety (files): blocks non-ASCII characters in .agents/ <subdirs> /*.ps1 (UTF-8 no-BOM compatibility)
  * 4. Rule/Skill size guardrail: prompts before writing or expanding >24,000 bytes on AGENTS.md or SKILL.md
- * 5. PowerShell 5.1 safety (run_command): blocks bare && / || chaining and shell redirection to code/doc files
+ * 5. PowerShell 5.1 & Windows safety (run_command): blocks bare && / ||, code/doc shell redirection, missing rg binary, and unbounded Get-ChildItem -Recurse on cloud/root dirs
+ * 6. Google Drive shortcut safety (read_file): blocks direct read_file on .gdoc / .gsheet / .gslides pointer files
  */
 "use strict";
 
@@ -141,6 +142,70 @@ function checkRunCommand(rawCmd) {
     }
   }
 
+  // 5c. Block bare `rg` (ripgrep) invocations when rg is not installed on Windows
+  if (/(?:^|[;|\r\n])\s*rg(?:\s|$)/.test(bare)) {
+    return {
+      decision: "deny",
+      reason:
+        "Windows未導入コマンドガード: このWindows環境には `rg` (ripgrep) が導入されていません。`Select-String`、`git grep`、または Python スクリプトを使用してください。",
+    };
+  }
+
+  // 5d. Block unbounded `Get-ChildItem -Recurse` (without -Depth) on workspace root or cloud/home root directories
+  // Match only on `bare` so quoted payloads (ssh "...", python -c "...") never false-positive.
+  const gciBareRe = /\b(?:Get-ChildItem|gci)\b[^;|\r\n]*/gi;
+  let gm;
+  while ((gm = gciBareRe.exec(bare)) !== null) {
+    const bareSeg = gm[0];
+    if (/(?:^|\s)-Recurse\b/i.test(bareSeg) && !/(?:^|\s)-Depth\b/i.test(bareSeg)) {
+      const origSeg = cmd.slice(gm.index, gm.index + bareSeg.length);
+      const rawTokens = origSeg.match(/"(?:\\.|`"|[^"])*"|'(?:''|[^'])*'|[^\s]+/g) || [];
+      const broadRootRe =
+        /^(?:[a-z]:)?\/?(?:マイドライブ|Google\s*Drive)(?:\/(?:git(?:\/nobuyukitakahashi)?|My Documents(?:\/クライアント別)?))?$|(?:^|\/)OneDrive(?:\/My Documents(?:\/クライアント別)?)?$|\/Users\/[^/]+(?:\/\.gemini(?:\/antigravity(?:\/brain)?)?)?$|^\$(?:HOME|env:USERPROFILE)(?:\/\.gemini)?$/i;
+
+      const pathArgs = [];
+      // Skip leading command token (Get-ChildItem / gci)
+      for (let ti = 1; ti < rawTokens.length; ti++) {
+        const tok = rawTokens[ti];
+        if (/^-(?:Path|LiteralPath)$/i.test(tok)) {
+          if (ti + 1 < rawTokens.length) {
+            pathArgs.push(rawTokens[++ti]);
+          }
+        } else if (/^-(?:Filter|Include|Exclude|ErrorAction|WarningAction|InformationAction|OutVariable|OutBuffer|PipelineVariable)$/i.test(tok)) {
+          ti++; // skip flag's value token
+        } else if (tok.startsWith("-")) {
+          // boolean switch (-Recurse, -Force, -File, -Directory, etc.)
+          continue;
+        } else {
+          // positional path argument (quoted or unquoted, including comma-separated lists)
+          pathArgs.push(tok);
+        }
+      }
+
+      let isUnsafe = pathArgs.length === 0;
+      for (const pa of pathArgs) {
+        // Handle comma-separated path lists if unquoted
+        const subPaths = pa.startsWith('"') || pa.startsWith("'") ? [pa] : pa.split(",");
+        for (const sp of subPaths) {
+          const cleanTok = normalizePath(sp.trim().replace(/^['"]|['"]$/g, "")).replace(/\/+$/, "");
+          if (!cleanTok || cleanTok === "." || cleanTok === "./" || broadRootRe.test(cleanTok)) {
+            isUnsafe = true;
+            break;
+          }
+        }
+        if (isUnsafe) break;
+      }
+
+      if (isUnsafe) {
+        return {
+          decision: "deny",
+          reason:
+            "仮想FSハング防止ガード: Google Drive / OneDrive / ワークスペース直下での `-Depth` 指定なし `Get-ChildItem -Recurse` はタイムアウトの原因になります。`-Depth 2` 等を明示するか `git ls-files` を使用してください。",
+        };
+      }
+    }
+  }
+
   return { decision: "allow" };
 }
 
@@ -163,6 +228,20 @@ process.stdin.on("end", () => {
     if (toolName === "run_command") {
       const cmd = args.CommandLine || args.command || args.commandLine || "";
       return respond(checkRunCommand(cmd));
+    }
+
+    if (toolName === "read_file") {
+      const readPath = normalizePath(args.Path || args.path || "");
+      if (/\.(?:gdoc|gsheet|gslides)$/i.test(readPath)) {
+        return respond({
+          decision: "deny",
+          reason:
+            "Google Driveショートカット直読ガード: `" +
+            path.posix.basename(readPath) +
+            "` はクラウド参照ファイルのため `read_file` では読み取れません（Incorrect function）。`gdocs` / `gsheets` スキルまたは書き出し済みPDF/テキストを使用してください。",
+        });
+      }
+      return respond({ decision: "allow" });
     }
 
     if (toolName !== "write_file" && toolName !== "edit_file") {

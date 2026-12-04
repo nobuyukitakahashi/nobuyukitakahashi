@@ -1,4 +1,5 @@
 {
   "name": "global-master-rules",
+  "version": "1.1.0",
   "description": "Account-wide top-priority master rules (Model Adequacy & Counter-Proposal Gate) applied across all workspaces and agents."
 }

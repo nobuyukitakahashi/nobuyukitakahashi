@@ -13,28 +13,7 @@ Lane B 案件の事前調査（NotebookLM / Gemini Notebook × 2026年基準 Web
    - 会議録音は `.agents/skills/audio-meeting-minutes/SKILL.md`、Obsidian Vault 連携は `obsidian` スキルに準拠する。
 
 ## 2. レポート出力フォーマット（厳守）
-```markdown
-# 調査レポート：[テーマ名]
-- **調査日**: 2026年XX月XX日
-- **対応タスク**: `01_Research_Dept/inputs/task_[YYYYMMDD]_[テーマ名].md`
-- **参照ソース区分**: NotebookLM（[ノートブック名 / なし]） ＋ Web検索（2026年最新）
-- **概要**: （結論を3行以内）
-
-### 1. 主要な事実と背景
-- （NotebookLM由来は `[NotebookLM]`、Web由来は `[Web]` を付記）
-
-### 2. メリットと強み / デメリットとリスク
-- **メリット**: / **デメリット・課題**:
-
-### 3. 具体的な実例・ケーススタディ
-- （導入事例・比較データ・2026年トレンド）
-
-### 4. 情報源・出典一覧
-- **NotebookLM 参照ソース**: / **Web 出典URL**: `[タイトル](URL)`
-
-### 5. 次工程（Creative / Delivery）への引き継ぎ事項
-- 推奨ターゲット層 / 構成・切り口案 / 出力フォーマット留意点 / 注意点
-```
+- `01_Research_Dept/reports/report_[テーマ名].md` は [`department-templates.md`](../.agents/skills/coo-orchestrator/references/department-templates.md) §1 の標準テンプレート（調査日・対応タスク・ソース区分・事実/背景・強み/リスク・実例・出典URL・次工程引継）に厳密に従う。
 
 ## 3. 禁止事項
 - 推測・虚偽の記載禁止（未裏付けは `※ソース不明（要人間確認）` と明記）。

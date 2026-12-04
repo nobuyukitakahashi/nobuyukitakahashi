@@ -1,11 +1,6 @@
 ---
 name: audio-meeting-minutes
-description: >-
-  音声・動画録音（MP3/WAV/M4A/MP4等）をローカルffmpegで音質最適化・無音境界分割し、
-  無理に話者を確定させない4段階ラベリングと4フェーズ処理で、
-  「第1部：詳細構造化要約」＋「第2部：発言者別逐語記録（段落整形・可読性最適化）」の
-  高精度議事録を Markdown（.md）＋Googleドキュメントの2形式で標準出力するスキル。
-  録音ファイルや会議テキストからの議事録作成時に使用。
+description: 音声・動画録音をffmpeg分割し、構造化要約＋発言者別逐語記録をMarkdownとGoogle Docsで出力する議事録スキル。
 ---
 
 # Audio Meeting Minutes Generator v2 (audio-meeting-minutes)

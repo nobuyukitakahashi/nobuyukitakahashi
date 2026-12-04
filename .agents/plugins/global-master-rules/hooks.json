@@ -2,7 +2,7 @@
   "org-governance-guard": {
     "PreToolUse": [
       {
-        "matcher": "write_file|edit_file",
+        "matcher": "write_file|edit_file|read_file",
         "hooks": [
           {
             "type": "command",

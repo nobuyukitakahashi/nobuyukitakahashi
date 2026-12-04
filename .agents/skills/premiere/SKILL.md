@@ -1,8 +1,6 @@
 ---
 name: premiere
-description: >-
-  Adobe Premiere Pro 2027（MCP premiere / CLI）によるシーケンス編集・フレームPNG監査・.prproj保存・メディア書き出しスキル。
-  /premiere 指定時、または Premiere Pro 映像編集依頼時に使用。
+description: Adobe Premiere Pro 2027（MCP/CLI）によるシーケンス編集・.prproj保存・映像書き出しスキル（/premiere）。
 ---
 
 # 🎞️ Adobe Premiere Pro 映像編集・タイムライン制御専任スキル (`/premiere`)

@@ -1,8 +1,6 @@
 ---
 name: gemini-video
-description: >-
-  Gemini API（gemini-omni-1.2-flash / Nano Banana 2.1 / 3.8 TTS / Lyria 3.5 / Gemini 4）とFFmpegによるAI動画企画・生成・編集・延長・音声MA合成・QA監査ボード出力の一気通貫スキル。
-  /gemini-video 指定時、またはGemini APIでの動画生成・編集依頼時に使用。
+description: Gemini API＋FFmpegによるAI動画企画・生成・延長・音声MA合成スキル（/gemini-video）。
 ---
 
 # 🎬 Gemini API 動画制作スイート (`/gemini-video`)

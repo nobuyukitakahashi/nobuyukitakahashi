@@ -136,6 +136,7 @@ def main() -> int:
     parser.add_argument("--root", default="", help="Repository root")
     parser.add_argument("--days", type=int, default=14, help="Lookback window in days for error/model mining (default 14)")
     parser.add_argument("--dormant-days", type=int, default=30, help="Lookback window in days for dormant skill detection (default 30)")
+    parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
     args = parser.parse_args()
 
     repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
@@ -302,7 +303,14 @@ def main() -> int:
         },
         "model_usage": model_summary,
     }
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    payload = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.out:
+        out_p = Path(args.out).resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(payload + "\n", encoding="utf-8", newline="\n")
+        print(f"WROTE: {out_p} ({out_p.stat().st_size}B, convos={recent_convos})")
+    else:
+        print(payload)
     return 0
 
 

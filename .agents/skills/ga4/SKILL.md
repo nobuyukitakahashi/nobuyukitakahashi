@@ -1,7 +1,6 @@
 ---
 name: ga4
-description: >-
-  Google Analytics 4 公式 Data/Admin API（ローカルMCP ga4 / CLI .agents/mcp/ga4-mcp/cli.js）でプロパティ一覧・期間レポート・リアルタイム集計を取得するスキル。ローカルPC・Remote Agents VM両対応。
+description: Google Analytics 4 公式API（MCP/CLI）による期間レポート・リアルタイム分析スキル（/ga4）。
 ---
 
 # 📊 Google Analytics 4 (GA4) 公式 API 分析スキル (`/ga4`)

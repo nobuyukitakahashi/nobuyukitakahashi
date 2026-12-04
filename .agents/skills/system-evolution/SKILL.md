@@ -11,12 +11,12 @@ description: >-
 ## 1. 実行モード判定
 - **Quick モード**（単発の健全性確認・軽微同期時）：Step 1 の機械センサー＋`swarm(action="models", all=true)` のみ実行。
 - **Deep モード**（既定の `/system-evolution` 定期監査・自己改善相談時）：Step 1 ➔ Step 2（`run_workflow` 4並列ベンチマーク）➔ Step 3（3段階リスク別提案・承認適用）を実行。
-- **Unattended Radar モード**（`/automation` 定期バックグラウンド起動時）：**完全読み取り＋レポート出力専用**。コード・ルール変更や `git push` は一切行わず、`05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md` のみ生成して終了する。
+- **Unattended Radar モード**（`/automation` 定期バックグラウンド起動時・App `v2.38.0+` は `Same conversation each run` 推奨）：**完全読み取り＋レポート出力専用**。コード・ルール変更や `git push` は一切行わず、`05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md` のみ生成して終了する。
 
 ## 2. 標準実行手順
 
 ### Step 1: 4軸決定論的センサーの一括実行
-1. 以下の3スクリプトと全プロジェクト監査を実行し、実測 JSON を取得する：
+1. 以下の3スクリプトと全プロジェクト監査を実行し、実測 JSON を取得する（ファイル保存時はPSリダイレクト `>` ではなく `--out <path>` を使用）：
    ```powershell
    python 05_System_Evolution_Dept/scripts/check_upstream_radar.py
    python 05_System_Evolution_Dept/scripts/mine_trajectories.py --days 14 --dormant-days 30

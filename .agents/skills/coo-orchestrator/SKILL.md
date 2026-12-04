@@ -29,6 +29,7 @@ description: >-
 ## Step 3: パイプライン実行 ＆ 単体部門稼働
 - **Lane A**: `creative-dept` ➔ `[legal-dept ※該当時]` ➔ `qa-verifier` ➔ `delivery-dept`
 - **Lane B**: `research-dept` ➔ `creative-dept` ➔ `[marketing-dept ※該当時]` ➔ `[legal-dept ※該当時]` ➔ `qa-verifier` ➔ `delivery-dept`
+- **QA事前機械検査**: 納品・複数ファイル検収時は `python 07_QA_Dept/scripts/verify_deliverables.py <対象パス>` で実ファイル数・容量・相対リンク/`#anchor`・表記ゆれを機械確定させてから `qa-verifier` へ渡す（多ファイル検収時は `run_workflow` の構造化並列検査も活用可）。
 - **単体部門稼働**: 特定部門のみ指名された場合も、対応部署 `AGENTS.md` に従い実行し、最終成果物がある場合は `qa-verifier` 検収後に `delivery-dept` で単一正本格納・`INDEX.md` 更新まで完了する。
 
 ## Step 4: オーナー完了報告

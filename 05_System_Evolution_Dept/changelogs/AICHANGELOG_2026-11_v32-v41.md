@@ -7,11 +7,11 @@
 2. PowerShell 5.1 非ASCII 破綻・シェルスクリプト CRLF 混入・ローカル MCP JS 構文エラーを人手依存せず毎回機械検出できるよう、`07_QA_Dept/scripts/verify_org.py` へ恒久ガードレールを組み込むため。
 
 ### Before / After
-- **[`07_QA_Dept/scripts/verify_org.py`](07_QA_Dept/scripts/verify_org.py)**: 検査 #6 を追加（`.agents/**/*.ps1` 純粋ASCII/BOMなし、`.agents/**/*.sh` LF/BOMなし、`.agents/mcp/*/{server,cli}.js` `node --check` 構文・BOM 検証）。
-- **[`.agents/skills/google-ads/SKILL.md`](.agents/skills/google-ads/SKILL.md)** / **[`.agents/mcp/google-ads-mcp/README.md`](.agents/mcp/google-ads-mcp/README.md)**: 顧客 ID を本番開通済み `6528582480` へ修正し、Explorer 申請直リンクおよび v26 実測仕様（`pageSize` 非対応・`video_trueview_*` 指標名）を明記。
-- **[`.agents/skills/pc-env-sync/SKILL.md`](.agents/skills/pc-env-sync/SKILL.md)** / **[`.agents/skills/remote-agents/SKILL.md`](.agents/skills/remote-agents/SKILL.md)**: 同期・VM シード対象に `AdSense`・`Google Ads` を追記。
+- **[`07_QA_Dept/scripts/verify_org.py`](../../07_QA_Dept/scripts/verify_org.py)**: 検査 #6 を追加（`.agents/**/*.ps1` 純粋ASCII/BOMなし、`.agents/**/*.sh` LF/BOMなし、`.agents/mcp/*/{server,cli}.js` `node --check` 構文・BOM 検証）。
+- **[`.agents/skills/google-ads/SKILL.md`](../../.agents/skills/google-ads/SKILL.md)** / **[`.agents/mcp/google-ads-mcp/README.md`](../../.agents/mcp/google-ads-mcp/README.md)**: 顧客 ID を本番開通済み `6528582480` へ修正し、Explorer 申請直リンクおよび v26 実測仕様（`pageSize` 非対応・`video_trueview_*` 指標名）を明記。
+- **[`.agents/skills/pc-env-sync/SKILL.md`](../../.agents/skills/pc-env-sync/SKILL.md)** / **[`.agents/skills/remote-agents/SKILL.md`](../../.agents/skills/remote-agents/SKILL.md)**: 同期・VM シード対象に `AdSense`・`Google Ads` を追記。
 - **同日先行実装（コミット `20a2a8a`〜`886b850`）**: Google Drive 4防御＋`finish_sync.{ps1,sh}`＋`stop_auth_backup.{ps1,sh}`、Google AdSense API v2 MCP/CLI（11ツール）＆ `/adsense`、Google Ads API v26 MCP/CLI（12ツール・課金安全ガード付き）＆ `/google-ads` を構築・本番疎通済み。
-- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261129_v41.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261129_v41.md)（Antigravity v2.36.0 / `agy` v1.5.20 / 全27モデル整合 / `verify_org.py`: PASS / `verify_all_projects.py`: PASS）。
+- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261129_v41.md`](../evolution_logs/evolution_20261129_v41.md)（Antigravity v2.36.0 / `agy` v1.5.20 / 全27モデル整合 / `verify_org.py`: PASS / `verify_all_projects.py`: PASS）。
 
 ---
 
@@ -22,13 +22,13 @@
 2. Antigravity v2.36.0 / `agy` v1.5.19 / 全27モデルクォータ・`verify_org.py`・`verify_all_projects.py`（32PJ横断）の健全性を確認・記録するため。
 
 ### Before / After
-- **[`.agents/skills/wordpress-avada-maintenance/SKILL.md`](.agents/skills/wordpress-avada-maintenance/SKILL.md)**:
+- **[`.agents/skills/wordpress-avada-maintenance/SKILL.md`](../../.agents/skills/wordpress-avada-maintenance/SKILL.md)**:
   - §4.2: `Fusion_Cache::reset_all_caches()` → `( new Fusion_Cache() )->reset_all_caches()` へ修正。
   - §4.1: 全 `ssh`/`scp` コマンドへ `-o ConnectTimeout=15 -o BatchMode=yes` 必須化とラッパー LF 確認を追記。
   - §5: `custom_html` ウィジェットでの `widget_custom_html_content` `do_shortcode` 登録規約を追加。
   - §6: 主ブランチ（`main`/`master`）確認と選択的ステージングへ改訂。
   - §7: 最悪スクロール整列時のフローティング要素交差面積 `= 0`・中間ブレイクポイント監査・大量レコード JSON-LD の全件機械スキャンを標準化。
-- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261129.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261129.md)（`verify_org.py`: PASS / `verify_all_projects.py`: PASS [32PJ, critical=0, warnings=1]）。
+- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261129.md`](../evolution_logs/evolution_20261129.md)（`verify_org.py`: PASS / `verify_all_projects.py`: PASS [32PJ, critical=0, warnings=1]）。
 
 ---
 
@@ -40,12 +40,12 @@
 
 ### Before / After
 - **新規構築**:
-  - [`.agents/mcp/ga4-mcp/server.js`](.agents/mcp/ga4-mcp/server.js) / [`cli.js`](.agents/mcp/ga4-mcp/cli.js) / [`README.md`](.agents/mcp/ga4-mcp/README.md): Node.js 組み込み `crypto` による RS256 サービスアカウント JWT 認証、5ツール（`get_ga4_status`, `list_ga4_properties`, `run_ga4_report`, `run_ga4_realtime_report`, `get_ga4_metadata`）を実装。
-  - [`.agents/skills/ga4/SKILL.md`](.agents/skills/ga4/SKILL.md): 超軽量 Frontmatter の GA4 分析スキル新設。
+  - [`.agents/mcp/ga4-mcp/server.js`](../../.agents/mcp/ga4-mcp/server.js) / [`cli.js`](../../.agents/mcp/ga4-mcp/cli.js) / [`README.md`](../../.agents/mcp/ga4-mcp/README.md): Node.js 組み込み `crypto` による RS256 サービスアカウント JWT 認証、5ツール（`get_ga4_status`, `list_ga4_properties`, `run_ga4_report`, `run_ga4_realtime_report`, `get_ga4_metadata`）を実装。
+  - [`.agents/skills/ga4/SKILL.md`](../../.agents/skills/ga4/SKILL.md): 超軽量 Frontmatter の GA4 分析スキル新設。
 - **同期・VM・秘密鍵保護統合**:
-  - [`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh): 全3 `mcp_config.json` への `ga4` 登録と `_private_backup/ga4-mcp/` 双方向同期を追加。
-  - [`.agents/scripts/bootstrap_remote_3kit.sh`](.agents/scripts/bootstrap_remote_3kit.sh) / [`.agents/skills/remote-agents/SKILL.md`](.agents/skills/remote-agents/SKILL.md): Remote Agents Upload Files からの `ga4-service-account.json` / `ga4-config.json` 自動 `0600` シードと診断行を追加。
-  - [`.gitignore`](.gitignore): `ga4-service-account.json` / `service-account.json` / `ga4-config.json` の誤コミット防止ルールを追加。
+  - [`sync_pc_env.ps1`](../../.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](../../.agents/skills/pc-env-sync/scripts/sync_mac_env.sh): 全3 `mcp_config.json` への `ga4` 登録と `_private_backup/ga4-mcp/` 双方向同期を追加。
+  - [`.agents/scripts/bootstrap_remote_3kit.sh`](../../.agents/scripts/bootstrap_remote_3kit.sh) / [`.agents/skills/remote-agents/SKILL.md`](../../.agents/skills/remote-agents/SKILL.md): Remote Agents Upload Files からの `ga4-service-account.json` / `ga4-config.json` 自動 `0600` シードと診断行を追加。
+  - [`.gitignore`](../../.gitignore): `ga4-service-account.json` / `service-account.json` / `ga4-config.json` の誤コミット防止ルールを追加。
 
 ---
 
@@ -57,15 +57,15 @@
 
 ### Before / After
 - **スクリプト正本統合**:
-  - [`.agents/scripts/colab_api.py`](.agents/scripts/colab_api.py): HTTPS + SSE 経由 Colab GPU 実行 CLI（Upload Files 自動シード＋Windows/macOS OSキーリングフォールバック追加）。
-  - [`.agents/scripts/nb.py`](.agents/scripts/nb.py): Python 標準ライブラリのみの Gemini Notebook API CLI（ヘッドレス PKCE 認証対応）。
-  - [`.agents/scripts/bootstrap_remote_3kit.sh`](.agents/scripts/bootstrap_remote_3kit.sh): Remote Agents Linux VM 向け 3点セット自動導入＆`--check` 診断スクリプト。
+  - [`.agents/scripts/colab_api.py`](../../.agents/scripts/colab_api.py): HTTPS + SSE 経由 Colab GPU 実行 CLI（Upload Files 自動シード＋Windows/macOS OSキーリングフォールバック追加）。
+  - [`.agents/scripts/nb.py`](../../.agents/scripts/nb.py): Python 標準ライブラリのみの Gemini Notebook API CLI（ヘッドレス PKCE 認証対応）。
+  - [`.agents/scripts/bootstrap_remote_3kit.sh`](../../.agents/scripts/bootstrap_remote_3kit.sh): Remote Agents Linux VM 向け 3点セット自動導入＆`--check` 診断スクリプト。
 - **スキル新設・統合**:
-  - 新設：[`.agents/skills/clasp-gas-deploy/SKILL.md`](.agents/skills/clasp-gas-deploy/SKILL.md)（GAS 作成・pull/push/deploy・`MYSELF`既定・安全ルール）、[`.agents/skills/colab-api-gpu/SKILL.md`](.agents/skills/colab-api-gpu/SKILL.md)（GPU実行・自動ランタイム削除・台帳管理・T4注意）。
-  - 統合更新：[`.agents/skills/gemini-notebook/SKILL.md`](.agents/skills/gemini-notebook/SKILL.md)（削除API無し安全ルール・`nb.py` ヘッドレス認証統合）、[`.agents/skills/remote-agents/SKILL.md`](.agents/skills/remote-agents/SKILL.md)（3点セット `bootstrap_remote_3kit.sh` 運用追記）。
+  - 新設：[`.agents/skills/clasp-gas-deploy/SKILL.md`](../../.agents/skills/clasp-gas-deploy/SKILL.md)（GAS 作成・pull/push/deploy・`MYSELF`既定・安全ルール）、[`.agents/skills/colab-api-gpu/SKILL.md`](../../.agents/skills/colab-api-gpu/SKILL.md)（GPU実行・自動ランタイム削除・台帳管理・T4注意）。
+  - 統合更新：[`.agents/skills/gemini-notebook/SKILL.md`](../../.agents/skills/gemini-notebook/SKILL.md)（削除API無し安全ルール・`nb.py` ヘッドレス認証統合）、[`.agents/skills/remote-agents/SKILL.md`](../../.agents/skills/remote-agents/SKILL.md)（3点セット `bootstrap_remote_3kit.sh` 運用追記）。
 - **秘密情報保護・同期拡張**:
-  - [`.gitignore`](.gitignore) へ `.clasprc.json`, `keyring_pass.cfg`, `colab-keyring.cfg`, `colab-config.json`, `token_cache.json`, `pkce_state.json`, `token.json` を追加。
-  - [`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh) へ `~/.local/bin/{colab_api.py,nb.py}` 自動同期と `clasp` / `colab` CLI 検証を追加。
+  - [`.gitignore`](../../.gitignore) へ `.clasprc.json`, `keyring_pass.cfg`, `colab-keyring.cfg`, `colab-config.json`, `token_cache.json`, `pkce_state.json`, `token.json` を追加。
+  - [`sync_pc_env.ps1`](../../.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](../../.agents/skills/pc-env-sync/scripts/sync_mac_env.sh) へ `~/.local/bin/{colab_api.py,nb.py}` 自動同期と `clasp` / `colab` CLI 検証を追加。
   - ローカルPCへ `@google/clasp@3`（`v3.4.1`）・`google-colab-cli`（`v0.8.0` + `keyrings.alt`）を導入し、`colab_api.py` 既定プロジェクト ID（`gemini-notebook-mcp-515611`）を設定済み。
 
 ---
@@ -77,10 +77,10 @@
 2. ローカル `agy` CLI（`v1.5.18`）・Remote Control（`msi-lunar-nova` / `msi-lunar-nova-cli`）設定と `pc-env-sync` 同期基盤を最新仕様（`v2.36.0` `~/.agents/skills` 自動ディスカバリ対応含む）に整合させるため。
 
 ### Before / After
-- **`gemini-notebook-mcp` クラウドVM対応**: [`.agents/mcp/gemini-notebook-mcp/server.js`](.agents/mcp/gemini-notebook-mcp/server.js) へ Remote Agents `/home/antigravity/upload/` 自動シードおよび環境変数 OAuth リフレッシュ対応を追加。
-- **スキル新設**: [`.agents/skills/remote-agents/SKILL.md`](.agents/skills/remote-agents/SKILL.md)（4モード使い分け・GitHub併設運用）、[`.agents/skills/gemini-notebook/SKILL.md`](.agents/skills/gemini-notebook/SKILL.md)（ローカルMCP/リモートCLI統合）。
-- **秘密情報防衛 ＆ 同期強化**: [`.gitignore`](.gitignore) へ OAuth JSON・`.env` 除外を追加し、[`pc-env-sync`](.agents/skills/pc-env-sync/SKILL.md)（`sync_pc_env.ps1` / `sync_mac_env.sh`）へ `agy` CLI バージョン・Remote Control 状態確認・`settings.json` `$schema` 保全を追加。
-- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261128_remote_agents_setup.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261128_remote_agents_setup.md)
+- **`gemini-notebook-mcp` クラウドVM対応**: [`.agents/mcp/gemini-notebook-mcp/server.js`](../../.agents/mcp/gemini-notebook-mcp/server.js) へ Remote Agents `/home/antigravity/upload/` 自動シードおよび環境変数 OAuth リフレッシュ対応を追加。
+- **スキル新設**: [`.agents/skills/remote-agents/SKILL.md`](../../.agents/skills/remote-agents/SKILL.md)（4モード使い分け・GitHub併設運用）、[`.agents/skills/gemini-notebook/SKILL.md`](../../.agents/skills/gemini-notebook/SKILL.md)（ローカルMCP/リモートCLI統合）。
+- **秘密情報防衛 ＆ 同期強化**: [`.gitignore`](../../.gitignore) へ OAuth JSON・`.env` 除外を追加し、[`pc-env-sync`](../../.agents/skills/pc-env-sync/SKILL.md)（`sync_pc_env.ps1` / `sync_mac_env.sh`）へ `agy` CLI バージョン・Remote Control 状態確認・`settings.json` `$schema` 保全を追加。
+- **監査ログ**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261128_remote_agents_setup.md`](../evolution_logs/evolution_20261128_remote_agents_setup.md)
 
 ---
 
@@ -93,13 +93,13 @@
 
 ### Before / After
 - **参考原本・派生デザイン忠実性 ＆ 好意的許容禁止（コミット `f4f8de9`）**:
-  - [`.agents/plugins/global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md) §5 および [`07_QA_Dept/AGENTS.md`](07_QA_Dept/AGENTS.md) §1・§2 へ、原本・参考案と異なる処置の禁止および差異検知時の必須 `FAIL` 差し戻し規定を追加。
+  - [`.agents/plugins/global-master-rules/rules/AGENTS.md`](../../.agents/plugins/global-master-rules/rules/AGENTS.md) §5 および [`07_QA_Dept/AGENTS.md`](../../07_QA_Dept/AGENTS.md) §1・§2 へ、原本・参考案と異なる処置の禁止および差異検知時の必須 `FAIL` 差し戻し規定を追加。
 - **パターンB オーバースペック実行前一時停止ゲート統一（コミット `985ffae`）**:
-  - [`.agents/plugins/global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md) §1 パターンBをパターンAと同一の「実行前一時停止＋4択提示（画面切替 / `swarm`軽量 / `flash`委譲 / 続行）」へ強化（ツール不要の挨拶・1手即答の単純質問のみ例外）。
+  - [`.agents/plugins/global-master-rules/rules/AGENTS.md`](../../.agents/plugins/global-master-rules/rules/AGENTS.md) §1 パターンBをパターンAと同一の「実行前一時停止＋4択提示（画面切替 / `swarm`軽量 / `flash`委譲 / 続行）」へ強化（ツール不要の挨拶・1手即答の単純質問のみ例外）。
 - **`/system-evolution` 監査結果**:
   - Antigravity v2.36.0（別ドライブプラグイン検出修正・`~/.agents/skills` 対応等）および全27モデル（Claude 5.5: 100%, Gemini 4 / Orchestrator: 75%、未記載主力モデルなし）を確認。
   - `verify_org.py`: **PASS**（ルール11件 38,364B・スキル24件・`INDEX.md` 21,928B・違反0件）、`org_guard.js` 3ケース実機検証 **PASS**。
-  - 監査ログ: [`05_System_Evolution_Dept/evolution_logs/evolution_20261128.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261128.md)
+  - 監査ログ: [`05_System_Evolution_Dept/evolution_logs/evolution_20261128.md`](../evolution_logs/evolution_20261128.md)
 
 ---
 
@@ -107,18 +107,18 @@
 
 ### 変更理由
 1. `nobuyukitakahashi` 以外の全30プロジェクトおよび Obsidian Vault を横断監査した結果、Git インデックス破損・916件誤削除ステージング・WordPress 11サイトへの偽 `Framework: Streamlit` 混入・18プロジェクトの旧3スキル複製・非圧縮SQL 1.4GB蓄積・Obsidian直下の迷子納品物が判明したため。
-2. 全 WordPress 保守サイトの共通規約を [`wordpress-avada-maintenance/SKILL.md`](.agents/skills/wordpress-avada-maintenance/SKILL.md) §8 へ単一ソース集約し、全プロジェクト横断監査ツール [`07_QA_Dept/scripts/verify_all_projects.py`](07_QA_Dept/scripts/verify_all_projects.py) を常設するため。
+2. 全 WordPress 保守サイトの共通規約を [`wordpress-avada-maintenance/SKILL.md`](../../.agents/skills/wordpress-avada-maintenance/SKILL.md) §8 へ単一ソース集約し、全プロジェクト横断監査ツール [`07_QA_Dept/scripts/verify_all_projects.py`](../../07_QA_Dept/scripts/verify_all_projects.py) を常設するため。
 
 ### Before / After
 - **Phase A（緊急復旧・迷子回収）**:
   - `antigravity/httpsrecruit.kumashiro.co.jp`: 破損 `.git/index` を再構築し `.gitignore` 新設。
   - `antigravity/wn-sekizenkai.or.jp`: 放置 `.git/index.lock` 解除＋`git reset` で 916件の誤削除ステージングを無損失復旧。
-  - `G:\マイドライブ\obsidian`: 直下に誤作成されていた `02_Creative_Dept` / `04_Delivery_Dept` から「cvn プラスモバイル ハガキ」納品物一式を `nobuyukitakahashi/04_Delivery_Dept/outputs/illustrator/2026-11-11_cvn_plus_mobile_postcard/` へ正式回収・[`INDEX.md`](04_Delivery_Dept/outputs/INDEX.md) 登録。
+  - `G:\マイドライブ\obsidian`: 直下に誤作成されていた `02_Creative_Dept` / `04_Delivery_Dept` から「cvn プラスモバイル ハガキ」納品物一式を `nobuyukitakahashi/04_Delivery_Dept/outputs/illustrator/2026-11-11_cvn_plus_mobile_postcard/` へ正式回収・[`INDEX.md`](../../04_Delivery_Dept/outputs/INDEX.md) 登録。
   - `antigravity/kumashiro.co.jp`: 追跡済み `.bak` ファイルを `git rm --cached` で追跡解除。
 - **Phase B（ルール統一・脱コピペ・横断監査常設）**:
-  - [`wordpress-avada-maintenance/SKILL.md`](.agents/skills/wordpress-avada-maintenance/SKILL.md) §8 へ全WPサイト共通の5部門分離・デュアル保守・再開時原則・バックアップ圧縮規約を集約。
+  - [`wordpress-avada-maintenance/SKILL.md`](../../.agents/skills/wordpress-avada-maintenance/SKILL.md) §8 へ全WPサイト共通の5部門分離・デュアル保守・再開時原則・バックアップ圧縮規約を集約。
   - 全16サイトの `AGENTS.md` を外科手術的にクリーン化（偽 `Streamlit` 11件一掃、`iidajob.com` 本番WP接続情報補完、`castvision.net` v34参照ズレ修正、`go.castvision.net` 旧 `view_file` 修正、`iida-hs.ed.jp` BOM除去、`kumashiro.co.jp` 重複段落除去）。
-  - 18プロジェクトから旧複製3スキル（`loop-step` / `plan` / `review`）を一括撤去、`your-project-template/AGENTS.md` を v34 標準へ刷新、[`07_QA_Dept/scripts/verify_all_projects.py`](07_QA_Dept/scripts/verify_all_projects.py) を新設。
+  - 18プロジェクトから旧複製3スキル（`loop-step` / `plan` / `review`）を一括撤去、`your-project-template/AGENTS.md` を v34 標準へ刷新、[`07_QA_Dept/scripts/verify_all_projects.py`](../../07_QA_Dept/scripts/verify_all_projects.py) を新設。
 - **Phase C & D（Git保護・計 7.31 GB 容量削減）**:
   - 未管理2サイト（`iidajob.com`, `kumashiro-planning.co.jp`）へ `.gitignore`＋ローカル Git 保護を導入。
   - 全12サイトの非圧縮 `backups/*.sql` 73件（`1,399.0 MB`）を `.sql.gz`（`148.6 MB`）へ整合検証付き圧縮置換（**`-1,250.4 MB` / `-89.4%`**）。
@@ -136,18 +136,18 @@
 
 ### Before / After
 - **Phase 1（ルール・台帳・残骸整備）**:
-  - `G:\マイドライブ\gemini\GEMINI.md`: `9,445 B` ➔ 約 `1.5 KB`（`-84%`）。Avada 4大検証義務を [`wordpress-avada-maintenance/SKILL.md`](.agents/skills/wordpress-avada-maintenance/SKILL.md) §7 へ完全移管。
-  - [`04_Delivery_Dept/outputs/INDEX.md`](04_Delivery_Dept/outputs/INDEX.md): `43,422 B` ➔ 約 `12 KB`。欠落していた `6. Adobe Premiere Pro` と `12. Web / WordPress・Avada` を追加し全12ジャンル順序統一・直置き129件をすべて案件サブフォルダへ分類移設。
+  - `G:\マイドライブ\gemini\GEMINI.md`: `9,445 B` ➔ 約 `1.5 KB`（`-84%`）。Avada 4大検証義務を [`wordpress-avada-maintenance/SKILL.md`](../../.agents/skills/wordpress-avada-maintenance/SKILL.md) §7 へ完全移管。
+  - [`04_Delivery_Dept/outputs/INDEX.md`](../../04_Delivery_Dept/outputs/INDEX.md): `43,422 B` ➔ 約 `12 KB`。欠落していた `6. Adobe Premiere Pro` と `12. Web / WordPress・Avada` を追加し全12ジャンル順序統一・直置き129件をすべて案件サブフォルダへ分類移設。
   - `AICHANGELOG.md`: `124.5 KB` ➔ 約 `8 KB`（過去分は `05_System_Evolution_Dept/changelogs/AICHANGELOG_2026-11_v01-v31.md` へアーカイブ）、`welcome.txt` 削除。
-  - [`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md) §1 へ `Orchestrator` 系・`Hydrogen (XHigh)`・`Claude 5.5` 使い分けを追記。
+  - [`global-master-rules/rules/AGENTS.md`](../../.agents/plugins/global-master-rules/rules/AGENTS.md) §1 へ `Orchestrator` 系・`Hydrogen (XHigh)`・`Claude 5.5` 使い分けを追記。
 - **Phase 2（構造最適化）**:
-  - ルート [`AGENTS.md`](AGENTS.md) を12大ジャンル SSOT・案件タイプ別3レーン制（Lane A/B/C）・全8部門マップへ刷新。
-  - [`07_QA_Dept/AGENTS.md`](07_QA_Dept/AGENTS.md)・[`verify_org.py`](07_QA_Dept/scripts/verify_org.py)・[`verify_media.py`](07_QA_Dept/scripts/verify_media.py) を新設。
+  - ルート [`AGENTS.md`](../../AGENTS.md) を12大ジャンル SSOT・案件タイプ別3レーン制（Lane A/B/C）・全8部門マップへ刷新。
+  - [`07_QA_Dept/AGENTS.md`](../../07_QA_Dept/AGENTS.md)・[`verify_org.py`](../../07_QA_Dept/scripts/verify_org.py)・[`verify_media.py`](../../07_QA_Dept/scripts/verify_media.py) を新設。
   - `03_Marketing_Dept` を条件付きゲート化、`00_COO/projects/` を `01_Research_Dept/projects/` へ移設統合、`02_Creative_Dept/web/` ＆ `04_Delivery_Dept/outputs/web/` 新設。
   - 薄い部門ラッパー4スキル（`research-dept` / `creative-dept` / `marketing-dept` / `delivery-dept`）を `coo-orchestrator` へ統合廃止し、`sync_pc_env.ps1` / `sync_mac_env.sh` の自動掃除対象へ追加。
 - **Phase 3（Hooks ガードレール ＆ 汎用 `.gitignore`）**:
-  - [`.agents/plugins/global-master-rules/hooks.json`](.agents/plugins/global-master-rules/hooks.json) ＆ [`scripts/org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) を新設（`~/.gemini/config/` 直接編集 `deny`・納品直置き `deny`・24KB超過警告）。
-  - [`.gitignore`](.gitignore) を拡張子＋一時フォルダベースの汎用ルールへ全面刷新。
+  - [`.agents/plugins/global-master-rules/hooks.json`](../../.agents/plugins/global-master-rules/hooks.json) ＆ [`scripts/org_guard.js`](../../.agents/plugins/global-master-rules/scripts/org_guard.js) を新設（`~/.gemini/config/` 直接編集 `deny`・納品直置き `deny`・24KB超過警告）。
+  - [`.gitignore`](../../.gitignore) を拡張子＋一時フォルダベースの汎用ルールへ全面刷新。
 - **Phase 4（ストレージ・Git 軽量化）**:
   - `02_Creative_Dept/` の納品済み重複バイナリ・一時監査フレーム等を安全削除し **`3,994.89 MB`（約 4.00 GB）削減**（再現スクリプト・参照素材・最終納品正本は100%保全）。
   - 汎用 `.gitignore` 該当の大容量バイナリを `git rm --cached` で追跡解除（実ファイル・Google Drive 同期は完全保全）。
@@ -169,8 +169,8 @@
 - **全10ルールファイル合計**: `64,209 B` ➔ **`28,693 B`（`-55.3%`）**
 - **全28スキル `SKILL.md` 本文合計**: `156,820 B` ➔ **`87,812 B`（`-44.0%`）**
 - **`references/` 分離（技術ノウハウ100%保全）**:
-  - [`.agents/skills/blender/references/mascot-animation-v8.md`](.agents/skills/blender/references/mascot-animation-v8.md) 新設
-  - [`.agents/skills/davinci/references/live-action-production-guide.md`](.agents/skills/davinci/references/live-action-production-guide.md) 新設
+  - [`.agents/skills/blender/references/mascot-animation-v8.md`](../../.agents/skills/blender/references/mascot-animation-v8.md) 新設
+  - [`.agents/skills/davinci/references/live-action-production-guide.md`](../../.agents/skills/davinci/references/live-action-production-guide.md) 新設
 - **隠れバグ5件修正**: デッド見出し参照、旧 `<genre>` 欠落パス、`writing/SKILL.md` の `INDEX.md` 番号ズレ、旧5大ジャンル注記、マスタールール §参照番号整合。
 
 ### 影響範囲
@@ -197,16 +197,16 @@
 
 ### 影響範囲
 - 新規作成:
-  - [`.agents/mcp/moho-mcp/`](.agents/mcp/moho-mcp/README.md)（全20ファイル）
-  - [`.agents/skills/moho/SKILL.md`](.agents/skills/moho/SKILL.md)
+  - [`.agents/mcp/moho-mcp/`](../../.agents/mcp/moho-mcp/README.md)（全20ファイル）
+  - [`.agents/skills/moho/SKILL.md`](../../.agents/skills/moho/SKILL.md)
   - `02_Creative_Dept/moho/{drafts,final_outputs}/.gitkeep`、`04_Delivery_Dept/outputs/moho/.gitkeep`
-  - [`05_System_Evolution_Dept/evolution_logs/evolution_20261128_moho_integration_and_audit.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261128_moho_integration_and_audit.md)
+  - [`05_System_Evolution_Dept/evolution_logs/evolution_20261128_moho_integration_and_audit.md`](../evolution_logs/evolution_20261128_moho_integration_and_audit.md)
 - 更新:
-  - [`.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)
-  - [`.agents/skills/pc-env-sync/scripts/sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)
-  - [`.agents/skills/pc-env-sync/SKILL.md`](.agents/skills/pc-env-sync/SKILL.md)
-  - [`.agents/plugins/global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md)
-  - [`AGENTS.md`](AGENTS.md)、[`00_COO/AGENTS.md`](00_COO/AGENTS.md)、[`02_Creative_Dept/AGENTS.md`](02_Creative_Dept/AGENTS.md)、[`04_Delivery_Dept/AGENTS.md`](04_Delivery_Dept/AGENTS.md)
-  - [`.agents/skills/coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md)、[`.agents/skills/creative-dept/SKILL.md`](.agents/skills/creative-dept/SKILL.md)、[`.agents/skills/delivery-dept/SKILL.md`](.agents/skills/delivery-dept/SKILL.md)
-  - [`04_Delivery_Dept/outputs/INDEX.md`](04_Delivery_Dept/outputs/INDEX.md)
-  - [`AICHANGELOG.md`](AICHANGELOG.md)
+  - [`.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1`](../../.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)
+  - [`.agents/skills/pc-env-sync/scripts/sync_mac_env.sh`](../../.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)
+  - [`.agents/skills/pc-env-sync/SKILL.md`](../../.agents/skills/pc-env-sync/SKILL.md)
+  - [`.agents/plugins/global-master-rules/rules/AGENTS.md`](../../.agents/plugins/global-master-rules/rules/AGENTS.md)
+  - [`AGENTS.md`](../../AGENTS.md)、[`00_COO/AGENTS.md`](../../00_COO/AGENTS.md)、[`02_Creative_Dept/AGENTS.md`](../../02_Creative_Dept/AGENTS.md)、[`04_Delivery_Dept/AGENTS.md`](../../04_Delivery_Dept/AGENTS.md)
+  - [`.agents/skills/coo-orchestrator/SKILL.md`](../../.agents/skills/coo-orchestrator/SKILL.md)、`.agents/skills/creative-dept/SKILL.md`、`.agents/skills/delivery-dept/SKILL.md`
+  - [`04_Delivery_Dept/outputs/INDEX.md`](../../04_Delivery_Dept/outputs/INDEX.md)
+  - [`AICHANGELOG.md`](../../AICHANGELOG.md)

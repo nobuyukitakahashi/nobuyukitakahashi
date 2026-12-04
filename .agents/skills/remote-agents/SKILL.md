@@ -39,6 +39,6 @@ agy remote-control stop                     # デーモン停止・登録解除
 ```
 
 ## 4. Remote Agents セッション特有の制約・仕様
-- **利用不可機能（公式仕様）**: `--print`（非対話モード）、`/codesearch`、`/diff`、`/fork`、`/rewind`、`/btw`、`/voice`、`!` シェル直打ち、`@` サブエージェント送信、ローカルPC上の MCP / スキル / プラグイン。
-- **権限とモード**: Remote Agent セッションの既定権限プリセットは `always-proceed (turbo)`。`/config` 内の **Remote Agent** タブで `Permission Preset`・`Plan Review Policy`・`Agent Mode`（`default` / `accept-edits` / `plan`、`Shift+Tab` で切替可）を変更する。
-- **`v2.36.0` `~/.agents/skills` 自動ディスカバリとの整合**: ローカルでは `pc-env-sync` により `~/.gemini/config/skills/` が優先されるため衝突せず、Remote Agents ではリポジトリ内 `.agents/skills/` がそのまま自動ロードされる。
+- **利用不可機能（公式仕様）**: `--print`（非対話モード）、`/codesearch`、`/diff`、`/fork`、`/rewind`、`/btw`、`@` サブエージェント送信、ローカルPC専用 MCP / プラグイン（※CLI `v1.5.23+` より `!` bash直打ち・`/voice`・`/record`・リモート側全スキル実行に公式対応）。
+- **権限とモード**: 既定権限は `always-proceed (turbo)`。`/config` の **Remote Agent** タブまたは `Shift+Tab` で `Agent Mode`（`default` / `accept-edits` / `plan`）を切替。
+- **スキル自動ディスカバリとの整合**: ローカルでは `pc-env-sync` により `~/.gemini/config/skills/` が優先され、Remote Agents では併設した `nobuyukitakahashi/.agents/skills/` が自動ロードされる。

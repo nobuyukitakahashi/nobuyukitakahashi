@@ -1,8 +1,6 @@
 ---
 name: legal-dept
-description: >-
-  法務・コンプライアンス部門（06_Legal_Dept）を稼働し、薬機法・景表法・ステマ・知財・PII・契約書等の審査と安全な代替文案提示を行うスキル。
-  法的リスク審査、契約・規約作成/確認、または /legal-dept 実行時に使用。
+description: 法務部門（06_Legal_Dept）による薬機法・景表法・知財・PII・契約審査と代替案提示スキル（/legal-dept）。
 ---
 
 # 法務・コンプライアンス部門（`06_Legal_Dept`）実行スキル (`/legal-dept`)

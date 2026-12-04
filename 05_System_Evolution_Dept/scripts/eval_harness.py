@@ -236,6 +236,126 @@ def main() -> int:
                 },
                 "expect": "allow",
             },
+            {
+                "name": "deny_read_file_gdoc_shortcut",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": "G:/マイドライブ/My Documents/企画書.gdoc"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_read_file_normal_markdown",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": "G:/repo/AGENTS.md"},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_windows_bare_rg_command",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'rg -i "pattern" src/'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_quoted_rg_over_ssh",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'ssh myserver "rg pattern /var/www"'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_unbounded_gci_recurse_on_drive_root",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'Get-ChildItem -Path "G:\\マイドライブ" -Recurse'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_bounded_gci_recurse_with_depth",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'Get-ChildItem -Path "G:\\マイドライブ" -Recurse -Depth 2'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_targeted_subfolder_gci_recurse",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'Get-ChildItem -Path "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\illustrator" -Recurse'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_positional_quoted_subfolder_gci_recurse",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'Get-ChildItem "02_Creative_Dept/illustrator" -Recurse'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_quoted_gci_recurse_inside_python",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'python -c "print(\'Get-ChildItem -Recurse\')"'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_gci_recurse_explicit_dot_path",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'Get-ChildItem -Path "." -Recurse'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_gci_recurse_bare_no_path",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "Get-ChildItem -Recurse -File"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_gci_recurse_repo_root_positional",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'Get-ChildItem "G:\\マイドライブ\\git\\nobuyukitakahashi" -Recurse'},
+                    }
+                },
+                "expect": "deny",
+            },
         ]
 
         results = []

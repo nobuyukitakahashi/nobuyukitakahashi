@@ -1,8 +1,6 @@
 ---
 name: photoshop
-description: >-
-  Adobe Photoshop 2027（MCP photoshop / CLI）による画像編集・フォトレタッチ・マルチレイヤーPSD合成・バナー/サムネイル制作スキル。
-  /photoshop 指定時、または画像編集・PSD制作依頼時に使用。
+description: Adobe Photoshop 2027（MCP/CLI）による画像編集・レタッチ・PSD合成・バナー制作スキル（/photoshop）。
 ---
 
 # 🖼️ Adobe Photoshop 画像編集・レタッチ・PSD合成専任スキル (`/photoshop`)

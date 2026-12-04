@@ -1,8 +1,6 @@
 ---
 name: ptgui
-description: >-
-  PTGui Pro 13（MCP ptgui / CLI / -stitchnogui）による360°パノラマスティッチ・HDR合成・.pts制御とヘッドレス書き出しスキル。
-  /ptgui 指定時、またはパノラマスティッチ・Equirectangular生成依頼時に使用。
+description: PTGui Pro 13（MCP/CLI）による360°パノラマスティッチ・HDR合成・.pts書き出しスキル（/ptgui）。
 ---
 
 # 📸 PTGui Pro 13 パノラマスティッチ・HDR合成専任スキル (`/ptgui`)

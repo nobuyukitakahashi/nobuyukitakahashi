@@ -1,8 +1,6 @@
 ---
 name: illustrator
-description: >-
-  Adobe Illustrator 2027（MCP illustrator / CLI）によるベクターロゴ・CMYK印刷入稿データ・アウトライン化・DTP制作スキル。
-  /illustrator 指定時、またはベクター/印刷データ制作依頼時に使用。
+description: Adobe Illustrator 2027（MCP/CLI）によるベクターロゴ・CMYK印刷入稿・DTP制作スキル（/illustrator）。
 ---
 
 # ✒️ Adobe Illustrator ベクター・DTP・CMYK印刷データ専任スキル (`/illustrator`)

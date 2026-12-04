@@ -1,8 +1,6 @@
 ---
 name: moho
-description: >-
-  Moho Pro 14（MCP moho / CLI / Live Lua 5.4 Bridge / Headless Engine）による2Dベクターキャラアニメ・ボーンリギング・透過動画書き出しスキル。
-  /moho 指定時、または Moho 2Dアニメ制作依頼時に使用。
+description: Moho Pro 14（MCP/CLI/Lua Bridge）による2Dベクターアニメ・ボーンリグ・透過動画制作スキル（/moho）。
 ---
 
 # 🎞️ Moho Pro 14 2Dベクターアニメーション専任スキル (`/moho`)

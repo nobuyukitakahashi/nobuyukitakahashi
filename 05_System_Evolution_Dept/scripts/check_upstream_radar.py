@@ -175,6 +175,7 @@ def main() -> int:
     parser.add_argument("--offline", action="store_true", help="Skip live HTTP fetches")
     parser.add_argument("--models-json", default="", help="JSON array/object of current model IDs from swarm(action='models')")
     parser.add_argument("--update-state", action="store_true", help="Save current snapshot to upstream_state.json")
+    parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
     args = parser.parse_args()
 
     repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
@@ -270,7 +271,14 @@ def main() -> int:
         "model_diff": model_diff,
         "network_errors": network_errors,
     }
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    payload = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.out:
+        out_p = Path(args.out).resolve()
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(payload + "\n", encoding="utf-8", newline="\n")
+        print(f"WROTE: {out_p} ({out_p.stat().st_size}B, ok={report['ok']})")
+    else:
+        print(payload)
     return 0
 
 

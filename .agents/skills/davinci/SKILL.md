@@ -1,8 +1,6 @@
 ---
 name: davinci
-description: >-
-  DaVinci Resolve Studio 21.2（Python Scripting / MCP）とFFmpegによる映像編集・スタビライズ・カラーグレーディング・テロップ・整音・完パケ書き出しスキル。
-  /davinci 指定時、または動画編集依頼時に使用。
+description: DaVinci Resolve 21.2（Python/MCP）＋FFmpegによる映像編集・カラグレ・テロップ・整音スキル（/davinci）。
 ---
 
 # 🎬 DaVinci Resolve Studio 21.2 映像編集・グレーディング専任スキル (`/davinci`)

@@ -1,16 +1,17 @@
 # AI変更履歴 (AICHANGELOG)
 
-## 2026-12-04 (v45): `/system-evolution` Deep監査（App v2.38.0 / CLI v1.5.24 追随・Tier 0 月次アーカイブ分離・P1〜P4 提案策定）
+## 2026-12-04 (v45): `/system-evolution` Deep監査・全5提案適用 — `org_guard.js` 頻発エラー事前遮断・AGY `v2.38.0`/`1.5.24` 追随・`verify_deliverables.py` 新設・常駐 `-3,893 B` 純減
 
 ### 変更理由
-1. Antigravity App `v2.38.0`・IDE Extensions `v1.14.0`・ローカル `agy` CLI `1.5.24` への更新差分、全20モデル動的照会、および直近14日（73会話/6,952ステップ）の内部軌跡を4軸センサー＋並列ワークフローで監査するため。
-2. 肥大化した `AICHANGELOG.md`（274行）から 2026年11月分（v32〜v41）をアーカイブ分離し、参照時のコンテキスト消費を削減するため（Tier 0 即時整備）。
+1. Antigravity App `v2.38.0`・IDE Extensions `v1.14.0`・ローカル `agy` CLI `1.5.24` への更新差分追随、および直近14日（73会話/6,952ステップ）の失敗上位（`.gdoc` 直読・Windows裸 `rg`・無制限再帰走査・QA差し戻し）を自然言語ルール純増ゼロで決定論的に防止するため。
+2. 部門 `AGENTS.md` 定型書式の `references/` 分離・13スキル Frontmatter 圧縮・`AICHANGELOG.md` 月次アーカイブにより常時コンテキストを一段と軽量化するため。
 
 ### Before / After
-- **Tier 0 実施**:
-  - [`05_System_Evolution_Dept/state/upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json): App `v2.38.0` / IDE Ext `v1.14.0` / CLI `1.5.24` / `llms.txt` 149 URL / 20モデルのベースラインを確定。
-  - [`05_System_Evolution_Dept/changelogs/AICHANGELOG_2026-11_v32-v41.md`](05_System_Evolution_Dept/changelogs/AICHANGELOG_2026-11_v32-v41.md): 2026-11（v32〜v41）を無欠損移管し、本ファイルを当月（2026-12）エントリのみへ軽量化（`274行` ➔ `73行`）。
-- **監査ログ ＆ Tier 1/2 改善提案（P1〜P4 承認待ち）**: [`05_System_Evolution_Dept/evolution_logs/evolution_20261204_v45.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261204_v45.md)（`verify_org.py`: PASS［33,256 B / 9,050 tokens］、`verify_all_projects.py`: PASS［43対象］）。
+- **P1（`PreToolUse` ガード拡張 ＆ 監査 `--out` 標準化）**: [`.agents/plugins/global-master-rules/hooks.json`](.agents/plugins/global-master-rules/hooks.json) / [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) へ `.gdoc`/`.gsheet`/`.gslides` 直読 `deny`・Windows裸 `rg` `deny`・ルート直下 `-Depth` なし `Get-ChildItem -Recurse` `deny` を追加。[`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py)・[`mine_trajectories.py`](05_System_Evolution_Dept/scripts/mine_trajectories.py)・[`verify_org.py`](07_QA_Dept/scripts/verify_org.py) へ `--out <path>` を追加し、[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) を **30ケース全 PASS** へ拡充。
+- **P2（AGY 公式仕様追随 ＆ `agy plugin validate` 統合）**: [`plugin.json`](.agents/plugins/global-master-rules/plugin.json) へ `"version": "1.1.0"` を追加し [`verify_org.py`](07_QA_Dept/scripts/verify_org.py) §5.5 へ公式 `agy plugin validate` を統合（警告0 PASS）。[`remote-agents/SKILL.md`](.agents/skills/remote-agents/SKILL.md) §4 の解消済み旧制限を撤去し、[`system-evolution/SKILL.md`](.agents/skills/system-evolution/SKILL.md) へ `Same conversation each run` を反映。
+- **P3（QA 事前検証スクリプト新設）**: 読取専用 [`07_QA_Dept/scripts/verify_deliverables.py`](07_QA_Dept/scripts/verify_deliverables.py)（実ファイル数/容量/SHA256・`#anchor`/相対リンク実在・表記ゆれ検査）を新設し、[`qa-verifier.md`](.agents/agents/qa-verifier.md)・[`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md) へ統合。
+- **P4（部門ルール分離 ＆ スキル Frontmatter 圧縮）**: `01_Research` / `03_Marketing` / `04_Delivery` の `AGENTS.md` 定型書式を [`department-templates.md`](.agents/skills/coo-orchestrator/references/department-templates.md) へ分離し、13スキルの Frontmatter を1行圧縮（常時ルール `33,256 B` ➔ **`31,436 B`［`-1,820 B` / `8,549 tokens`］**、Frontmatter `7,194 B` ➔ **`5,121 B`［`-2,073 B`］**、計 **`-3,893 B` 純減**、単体閾値 `400 B` 引き締め済）。
+- **P5（Tier 0 状態更新 ＆ 月次アーカイブ）**: [`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json) 更新、2026-11（v32〜v41）を [`AICHANGELOG_2026-11_v32-v41.md`](05_System_Evolution_Dept/changelogs/AICHANGELOG_2026-11_v32-v41.md) へ移管、監査ログ [`evolution_20261204_v45.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261204_v45.md) 記録。
 
 ---
 
