@@ -1,7 +1,6 @@
 ---
 name: system-evolution
-description: >-
-  基盤・組織進化部門（05_System_Evolution_Dept）v2（Meta-Harness）を稼働し、AGY公式差分・競合LLMベンチマーク・実行ログマイニング・Zero-Net-Bloat監査で自律最適化するスキル。 定期点検や /system-evolution 実行時に使用。
+description: 05_System_Evolution_Dept（Meta-Harness）による4軸監査・ベンチマーク・Zero-Net-Bloat自己進化（/system-evolution）。
 ---
 
 # 基盤・組織進化部門 v2（Meta-Harness）スキル (`/system-evolution`)

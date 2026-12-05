@@ -1,7 +1,6 @@
 ---
 name: remote-agents
-description: >-
-  Antigravity Remote Agents（クラウドVM）・Remote Control（自宅PC遠隔操作）・SSH・pc-env-syncの使い分けとサブ機運用セットアップ手順。 /remote-agents 指定時やクラウド実行相談時に使用。
+description: Remote Agents（クラウドVM）・Remote Control・SSH・pc-env-syncの使い分けとサブ機運用（/remote-agents）。
 ---
 
 # Remote Agents ＆ サブ機運用ガイド (`/remote-agents`)

@@ -1,5 +1,20 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-05 (v47): `/system-evolution` Deep監査・全5提案適用 — PS5.1 `python -c` 構文ガード・QAコンテキスト分割＆Headless Edge標準化・上位3スキル分離（`-28,238 B`）・6プラグイン常駐解除＆案件ルール目次化（`-6,411 B`）
+
+### 変更理由
+1. 導入プラグイン急増（5→14件）に伴う `<skills>` コンテキスト予算超過、直近14日（144会話/16,882ステップ）で残存していた PowerShell 5.1 の `python -c` 構文エラー（55件）、`qa-verifier` への高解像度画像一括投入クラッシュ、および Chrome DevTools 手動 Allow 60秒待ちハング（23件）を決定論的に解消するため。
+2. 肥大化した上位3スキル（`audio-meeting-minutes` / `wordpress-avada-maintenance` / `gwscli`）および個別案件常時ルールを Progressive Disclosure / 目次化により大幅減量しつつ、常時有効ルールの Zero-Net-Bloat（`±0 B`）を維持するため。
+
+### Before / After
+- **P1（Tier 0：状態同期）**: [`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json) を14プラグイン構成・最新バージョンで更新。
+- **P2（PS5.1 `python -c` 事前遮断 ＆ 回帰テスト36件化）**: [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) にルール `5e`（複数行・`\"`・バッククォート・`$` 変数展開・`'... '` 内 `"`・未クォートの `python -c` / `py -c` を事前 `deny` し `@'...'@ | python -` へ誘導）を追加し、[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) を **36ケース全 PASS** へ拡充（常時ルール `±0 B`）。
+- **P3（QAコンテキスト予算プリフライト ＆ Headless Edge 標準化）**: [`verify_deliverables.py`](07_QA_Dept/scripts/verify_deliverables.py) に `qa_batch_plan`（画像3枚・合計4MiB・単体1.5MiB・600行閾値）を実装し、[`coo-orchestrator`](.agents/skills/coo-orchestrator/SKILL.md)・[`writing`](.agents/skills/writing/SKILL.md)・[`krpano`](.agents/skills/krpano/SKILL.md)・[`pano2vr`](.agents/skills/pano2vr/SKILL.md) で非対話ローカルHTML/WebGL検証の `msedge.exe --headless=new` 第一選択を標準化。
+- **P4（上位3スキル `references/` 分離・7 Frontmatter 圧縮・プラグイン予算監視）**: [`audio-meeting-minutes`](.agents/skills/audio-meeting-minutes/SKILL.md)・[`wordpress-avada-maintenance`](.agents/skills/wordpress-avada-maintenance/SKILL.md)（[`07_QA_Dept/AGENTS.md`](07_QA_Dept/AGENTS.md) 参照節同期）・[`gwscli`](.agents/skills/gwscli/SKILL.md) の詳細仕様を各 `references/*.md` へ分離（起動本文計 **`-28,238 B`** 純減）、上位7スキル Frontmatter 圧縮（**`-870 B`** 純減）、[`sync_workspace_items.py`](.agents/skills/gwscli/scripts/sync_workspace_items.py) に `--preflight-only` ＆ 事前ヘルスチェック追加、[`verify_org.py`](07_QA_Dept/scripts/verify_org.py) に有効プラグイン `<skills>` 予算監視を追加。
+- **P5（6プラグイン常駐解除・`gwscli` 集約・案件常時ルール目次化）**: `robotics`・`cloudflare`・Workspace重複4種（`gcalendar`/`gdrive`/`gmail`/`gslides`）を `agy plugin disable` で無効化（常駐スキル `96` ➔ **`44件`**、予算超過を完全解消）、[`pc-env-sync/SKILL.md`](.agents/skills/pc-env-sync/SKILL.md) に常駐台帳＆`meshy_meshy` 二重登録禁止を追記、桐林プロジェクト常時ルールを目次化スリム化（`17,181 B` ➔ **`10,770 B`［`-6,411 B`］**）。監査ログ [`evolution_20261205_v47.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261205_v47.md) 記録。
+
+---
+
 ## 2026-12-04 (v46): 公式 Google Workspace CLI（`gwscli`）導入・`pc-env-sync` 自動同期化・議事録後段（Calendar＋Google ToDo）一気通貫連携
 
 ### 変更理由

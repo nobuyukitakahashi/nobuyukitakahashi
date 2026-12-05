@@ -167,20 +167,13 @@ def build_event_args(ev: dict, doc_url: str) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Preview & batch-sync Google Tasks and Calendar events via gwscli")
-    parser.add_argument("--plan", required=True, help="Path to JSON plan file")
+    parser.add_argument("--plan", default="", help="Path to JSON plan file")
     parser.add_argument("--minutes-md", default="", help="Optional path to Markdown minutes (auto-detects .gdoc.json)")
     parser.add_argument("--timezone", default="Asia/Tokyo", help="Default IANA timezone for tasks with dates")
     parser.add_argument("--apply-tasks", action="store_true", help="Execute gwscli tasks create_task for non-duplicate tasks")
+    parser.add_argument("--preflight-only", action="store_true", help="Check gwscli binary, auth status, and optional input paths without plan execution")
     parser.add_argument("--out", default="", help="Optional output JSON report path")
     args = parser.parse_args()
-
-    plan_path = Path(args.plan).resolve()
-    plan = json.loads(plan_path.read_text(encoding="utf-8"))
-    validation_errors = validate_plan(plan)
-    if validation_errors:
-        res = {"ok": False, "stage": "validation", "errors": validation_errors}
-        print(json.dumps(res, ensure_ascii=False, indent=2))
-        return 1
 
     gws_bin = find_gwscli()
     auth_ready = False
@@ -189,6 +182,59 @@ def main() -> int:
         rc, out, err = run_gws(gws_bin, ["auth", "status"])
         auth_status_text = out or err
         auth_ready = (rc == 0) and ("No logged in user" not in auth_status_text)
+
+    file_errors: list[str] = []
+    if args.minutes_md and not Path(args.minutes_md).exists():
+        file_errors.append(f"--minutes-md file not found: {args.minutes_md}")
+    if not args.preflight_only:
+        if not args.plan:
+            file_errors.append("--plan is required unless --preflight-only is set")
+        elif not Path(args.plan).exists():
+            file_errors.append(f"--plan file not found: {args.plan}")
+
+    if args.preflight_only:
+        res = {
+            "ok": bool(gws_bin and auth_ready and not file_errors),
+            "stage": "preflight",
+            "gwscli_binary": gws_bin,
+            "authenticated": auth_ready,
+            "auth_status": auth_status_text,
+            "errors": file_errors,
+            "remediation": "" if (gws_bin and auth_ready) else "Run human 2-step OAuth setup in .agents/skills/gwscli/references/gwscli-commands-and-setup.md (never run gwscli auth login from background scripts).",
+        }
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res["ok"] else 1
+
+    if file_errors:
+        res = {"ok": False, "stage": "preflight_file_check", "errors": file_errors}
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 1
+
+    plan_path = Path(args.plan).resolve()
+    try:
+        plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        res = {"ok": False, "stage": "plan_json_parse", "errors": [f"Invalid JSON in {plan_path}: {exc}"]}
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 1
+
+    validation_errors = validate_plan(plan)
+    if validation_errors:
+        res = {"ok": False, "stage": "validation", "errors": validation_errors}
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 1
+
+    if args.apply_tasks and (not gws_bin or not auth_ready):
+        res = {
+            "ok": False,
+            "stage": "auth_preflight",
+            "gwscli_binary": gws_bin,
+            "authenticated": auth_ready,
+            "auth_status": auth_status_text,
+            "remediation": "gwscli is not authenticated. Guide the user through .agents/skills/gwscli/references/gwscli-commands-and-setup.md §3.",
+        }
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 2
 
     doc_url = resolve_doc_url(plan, args.minutes_md)
     meeting_label = str(plan.get("meeting_title", "")).strip()

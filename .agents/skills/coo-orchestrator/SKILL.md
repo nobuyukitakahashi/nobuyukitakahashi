@@ -1,8 +1,6 @@
 ---
 name: coo-orchestrator
-description: >-
-  AIバーチャル組織の統括COO「ジン」としてモデル判定・3レーン振分・12大制作ジャンル委譲・07_QA独立検証・単一正本納品を統括するスキル。
-  テーマ指定の制作依頼や部門単体稼働、/coo-orchestrator 実行時に使用。
+description: 統括COO「ジン」によるモデル判定・3レーン振分・12ジャンル委譲・QA検収・単一正本納品スキル（/coo-orchestrator）。
 ---
 
 # AI組織 統括COO「ジン」 オーケストレーション手順 (`/coo-orchestrator`)
@@ -29,7 +27,8 @@ description: >-
 ## Step 3: パイプライン実行 ＆ 単体部門稼働
 - **Lane A**: `creative-dept` ➔ `[legal-dept ※該当時]` ➔ `qa-verifier` ➔ `delivery-dept`
 - **Lane B**: `research-dept` ➔ `creative-dept` ➔ `[marketing-dept ※該当時]` ➔ `[legal-dept ※該当時]` ➔ `qa-verifier` ➔ `delivery-dept`
-- **QA事前機械検査**: 納品・複数ファイル検収時は `python 07_QA_Dept/scripts/verify_deliverables.py <対象パス>` で実ファイル数・容量・相対リンク/`#anchor`・表記ゆれを機械確定させてから `qa-verifier` へ渡す（多ファイル検収時は `run_workflow` の構造化並列検査も活用可）。
+- **QA事前機械検査 ＆ コンテキスト予算分割**: 納品・複数ファイル検収時は `python 07_QA_Dept/scripts/verify_deliverables.py <対象パス>` を実行し、`qa_batch_plan` に従う。画像4枚以上・合計4MiB超（単体1.5MiB超は長辺2000px以下へ縮小またはコンタクトシート化）・600行超テキストは1回の `qa-verifier` に一括投入せず、**代表3枚以下＋`StartLine`/`EndLine` ピンポイント指定**に絞るか `run_workflow` の `parallel()` でバッチ並列検収する。
+- **ローカルHTML/WebGL検証の高速分離**: 非対話のローカル単一HTML/WebGL実描画・DOM確認は Chrome リモートデバッグ手動承認待ち（60秒ハング）を避け、Windows 標準 `msedge.exe --headless=new --disable-gpu-sandbox --enable-webgl --ignore-gpu-blocklist --virtual-time-budget=3500 --window-size=1440,900 --screenshot="<png>" "<url>"`（および `--dump-dom`）を第一選択とする。`browser` サブエージェントは対話UI操作・認証済みWebアプリ・DevTools Trace解析専用に分離する。
 - **単体部門稼働**: 特定部門のみ指名された場合も、対応部署 `AGENTS.md` に従い実行し、最終成果物がある場合は `qa-verifier` 検収後に `delivery-dept` で単一正本格納・`INDEX.md` 更新まで完了する。
 
 ## Step 4: オーナー完了報告

@@ -356,6 +356,66 @@ def main() -> int:
                 },
                 "expect": "deny",
             },
+            {
+                "name": "deny_ps51_python_c_escaped_double_quotes",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'python -c "import json; print(json.loads(\'{\\"a\\": 1}\'))"'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_py_c_dollar_expansion",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'py -3 -c "import re; print(re.search(\'a|b\', $text))"'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_python_c_single_quoted_inner_double_quote",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'python -c \'import json; print(json.dumps({"a": 1}))\''},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_ps51_python_c_multiline",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'python -c "\nimport sys\nprint(sys.version)\n"'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_ps51_python_c_simple_oneliner",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'python -c "import sys; print(sys.version)"'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_ps51_herestring_piped_to_python_stdin",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "@'\nimport json\nprint(json.dumps({\"a\": 1}))\n'@ | python -"},
+                    }
+                },
+                "expect": "allow",
+            },
         ]
 
         results = []

@@ -40,7 +40,18 @@ RULE_TOTAL_WARN_BYTES = 38_500
 RULE_BUDGET_WARN_TOKENS = 12_000  # Leaves ~8,000 tokens headroom under AGY defaultRulesBudget (20,000)
 SKILL_FM_SINGLE_WARN_BYTES = 400
 SKILL_FM_TOTAL_WARN_BYTES = 16_000
+ACTIVE_TOTAL_SKILLS_WARN_COUNT = 60
+ACTIVE_TOTAL_SKILL_FM_WARN_BYTES = 20_000
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
+
+
+def find_agy_binary() -> str | None:
+    agy_bin = shutil.which("agy")
+    if not agy_bin and os.name == "nt":
+        cand = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "agy" / "bin" / "agy.exe"
+        if cand.exists():
+            return str(cand)
+    return agy_bin
 
 
 def estimate_tokens(text: str) -> int:
@@ -203,6 +214,65 @@ def run_audit(root: Path) -> dict:
     metrics["skills_count"] = skill_count
     metrics["skills_frontmatter_bytes"] = fm_total_bytes
 
+    # 2.2 Installed & enabled plugin skills budget check (~/.gemini/config/plugins via `agy plugin list --json`)
+    agy_bin = find_agy_binary()
+    enabled_plugins_count = 0
+    disabled_plugins_count = 0
+    enabled_plugin_skills_count = 0
+    enabled_plugin_fm_bytes = 0
+    if agy_bin:
+        try:
+            pproc = subprocess.run(
+                [agy_bin, "plugin", "list", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=10,
+            )
+            if pproc.returncode == 0 and pproc.stdout.strip():
+                pdata = json.loads(pproc.stdout)
+                if isinstance(pdata, list):
+                    for pitem in pdata:
+                        if not isinstance(pitem, dict):
+                            continue
+                        if pitem.get("enabled"):
+                            enabled_plugins_count += 1
+                            p_skills = pitem.get("skills") or []
+                            enabled_plugin_skills_count += len(p_skills)
+                            p_dir = Path(str(pitem.get("path") or ""))
+                            if p_dir.exists():
+                                for psk in p_dir.glob("skills/*/SKILL.md"):
+                                    try:
+                                        plines = psk.read_text(encoding="utf-8", errors="replace").splitlines()
+                                        pend = next((i for i in range(1, min(len(plines), 40)) if plines[i].strip() == "---"), 0)
+                                        if pend > 0:
+                                            enabled_plugin_fm_bytes += len("\n".join(plines[1:pend]).encode("utf-8"))
+                                    except OSError:
+                                        pass
+                        else:
+                            disabled_plugins_count += 1
+        except Exception as exc:
+            warnings.append(f"Plugin skill budget scan skipped: {exc}")
+
+    active_total_skills = skill_count + enabled_plugin_skills_count
+    active_total_fm_bytes = fm_total_bytes + enabled_plugin_fm_bytes
+    metrics["enabled_plugins_count"] = enabled_plugins_count
+    metrics["disabled_plugins_count"] = disabled_plugins_count
+    metrics["enabled_plugin_skills_count"] = enabled_plugin_skills_count
+    metrics["enabled_plugin_skills_frontmatter_bytes"] = enabled_plugin_fm_bytes
+    metrics["active_total_skills_count"] = active_total_skills
+    metrics["active_total_skills_frontmatter_bytes"] = active_total_fm_bytes
+
+    if active_total_skills > ACTIVE_TOTAL_SKILLS_WARN_COUNT:
+        warnings.append(
+            f"<skills> catalog overflow risk: active skills ({active_total_skills} = {skill_count} local + {enabled_plugin_skills_count} plugin) exceeds {ACTIVE_TOTAL_SKILLS_WARN_COUNT}; disable unused heavy plugins via `agy plugin disable <name>`."
+        )
+    if active_total_fm_bytes > ACTIVE_TOTAL_SKILL_FM_WARN_BYTES:
+        warnings.append(
+            f"<skills> frontmatter budget warning: active frontmatter bytes ({active_total_fm_bytes}B) exceeds {ACTIVE_TOTAL_SKILL_FM_WARN_BYTES}B."
+        )
+
     # 2.5 Declarative custom subagents (.agents/agents/*.md) validation
     custom_agents_dir = root / ".agents" / "agents"
     custom_agents_count = 0
@@ -272,11 +342,6 @@ def run_audit(root: Path) -> dict:
 
     # 5.5 Official `agy plugin validate` check (when agy CLI is installed locally)
     plugin_dir = root / ".agents" / "plugins" / "global-master-rules"
-    agy_bin = shutil.which("agy")
-    if not agy_bin and os.name == "nt":
-        cand_agy = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "agy" / "bin" / "agy.exe"
-        if cand_agy.exists():
-            agy_bin = str(cand_agy)
     if agy_bin and plugin_dir.exists():
         try:
             vproc = subprocess.run(

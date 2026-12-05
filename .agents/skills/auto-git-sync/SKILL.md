@@ -1,7 +1,6 @@
 ---
 name: auto-git-sync
-description: >-
-  作業前の git pull と完了後の自動 commit/push によるマルチデバイスGit同期ワークフロー。「作業終了」「業務終了」「終了同期して」時の finish_sync 実行時にも使用。
+description: 着手前git pull・完了後commit/push・作業終了時のfinish_sync自動同期ワークフロー。
 ---
 
 # Auto Git Sync Workflow

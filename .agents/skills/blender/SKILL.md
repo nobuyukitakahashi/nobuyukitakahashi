@@ -1,8 +1,6 @@
 ---
 name: blender
-description: >-
-  Blender 5.3/5.2（公式MCP blender・Headless CLI）による3Dモデリング・CG・ロゴ立体化・3Dアニメーション制作スキル。
-  /blender 指定時、または Blender 3D制作依頼時に使用。
+description: Blender 5.3/5.2（MCP・Headless CLI）による3Dモデリング・CG・アニメーション制作（/blender）。
 ---
 
 # 🎨 Blender 3Dモデリング・CG・アニメーション専任スキル (`/blender`)

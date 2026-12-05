@@ -16,7 +16,7 @@
 | **映像・音声（DaVinci / Premiere / AE / Moho）** | 解像度・fps・尺・コーデック一致、黒画面/無音異常なし、ラウドネス基準（放送/Web適正値）、テロップ誤字・見切れ・透過破綻なし（代表フレーム目視） | `python 07_QA_Dept/scripts/verify_media.py` ＋ `read_file` |
 | **3D・画像・印刷（Blender / Illustrator / Photoshop）** | シルエット・隙間・破綻ゼロ、CMYK/RGB・解像度・容量制限適合、テキストアウトライン化/文字崩れなし、余白・安全領域適合、**参考原本・派生間（PC/SP等）の処置一致（人物・要素の早期フェード/欠落・左右非対称なし）** | `read_file`（実画像・原本比較・拡大監査ボード目視） |
 | **360°VR（Pano2VR / krpano / PTGui）** | ブラウザ実機描画エラーゼロ、ホットスポット遷移・座標/方位整合、スティッチ破綻ゼロ | 実機スクショ `read_file` ＋ コンソール確認 |
-| **Web全般（静的HTML / WordPress・Avada）** | ①**文書レイアウト・体裁常識**（挨拶文・公文書の結び署名の右寄せ、既存CSSコンポーネント活用、連続テーブルの列幅揃え、PDF別タブ/`noopener`統一、全角/半角表記統一）、②WordPress/Avadaは `wordpress-avada-maintenance` §7 の4大検証義務、③PC/SP実描画目視（HTTP 200・HTML文字列のみでのPASS禁止） | ブラウザ監査 ＋ `read_file` |
+| **Web全般（静的HTML / WordPress・Avada）** | ①**文書レイアウト・体裁常識**（挨拶文・公文書の結び署名の右寄せ、既存CSSコンポーネント活用、連続テーブルの列幅揃え、PDF別タブ/`noopener`統一、全角/半角表記統一）、②WordPress/Avadaは `wordpress-avada-maintenance` §2 の4大検証義務、③PC/SP実描画目視（HTTP 200・HTML文字列のみでのPASS禁止） | ブラウザ監査 ＋ `read_file` |
 | **文書・法務反映（Writing）** | 出典裏付け（捏造ゼロ）、数値整合、法務修正案の反映漏れゼロ | `read_file` 照合 |
 
 ## 3. 判定出力フォーマット

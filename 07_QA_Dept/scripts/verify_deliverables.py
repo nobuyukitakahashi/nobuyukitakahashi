@@ -6,6 +6,7 @@ Deterministically checks target files/directories BEFORE or DURING qa-verifier i
 2. UTF-8 BOM check on text/code deliverables
 3. Relative path & #anchor resolution inside .html / .htm / .md files
 4. Unresolved placeholder tokens & intra-document homophone inconsistencies (e.g., 電気 vs 電機)
+5. QA context-budget preflight (image count <=3, total image <=4 MiB, single image <=1.5 MiB, text lines <=600) with batch plan
 """
 from __future__ import annotations
 
@@ -18,8 +19,14 @@ from pathlib import Path
 from urllib.parse import unquote
 
 TEXT_EXTS = {".md", ".html", ".htm", ".css", ".js", ".ts", ".tsx", ".jsx", ".json", ".py", ".ps1", ".sh", ".xml", ".svg", ".txt"}
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 DOC_PROSE_EXTS = {".md", ".html", ".htm", ".txt", ".xml", ".svg"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+
+QA_MAX_IMAGES_PER_PASS = 3
+QA_MAX_IMAGE_TOTAL_BYTES = 4 * 1024 * 1024
+QA_MAX_SINGLE_IMAGE_BYTES = int(1.5 * 1024 * 1024)
+QA_MAX_TEXT_LINES = 600
 
 MD_FENCE_RE = re.compile(r"```[\s\S]*?```")
 MD_INLINE_RE = re.compile(r"`[^`\n]+`")
@@ -162,19 +169,82 @@ def main() -> int:
 
     inventory = []
     total_bytes = 0
+    image_paths: list[str] = []
+    image_total_bytes = 0
+    oversized_images: list[dict] = []
+    long_text_files: list[dict] = []
+
     for f in files:
         sz = f.stat().st_size
         total_bytes += sz
-        inventory.append({
+        ext = f.suffix.lower()
+        item: dict = {
             "path": f.as_posix(),
             "name": f.name,
             "bytes": sz,
             "human_size": human_size(sz),
             "sha256_12": sha256_short(f),
-        })
+        }
+        if ext in IMAGE_EXTS:
+            image_paths.append(f.as_posix())
+            image_total_bytes += sz
+            if sz > QA_MAX_SINGLE_IMAGE_BYTES:
+                oversized_images.append({"name": f.name, "bytes": sz, "human_size": human_size(sz)})
+        elif ext in TEXT_EXTS:
+            try:
+                txt_for_lines = f.read_text(encoding="utf-8", errors="replace")
+                line_cnt = txt_for_lines.count("\n") + (1 if txt_for_lines and not txt_for_lines.endswith("\n") else 0)
+                item["lines"] = line_cnt
+                if line_cnt > QA_MAX_TEXT_LINES:
+                    ranges = [
+                        f"{start}-{min(start + 399, line_cnt)}"
+                        for start in range(1, line_cnt + 1, 400)
+                    ]
+                    long_text_files.append({"name": f.name, "lines": line_cnt, "suggested_line_ranges": ranges})
+            except OSError:
+                pass
+
+        inventory.append(item)
         f_err, f_warn = check_links_and_content(f, html_id_cache)
         errors.extend(f_err)
         warnings.extend(f_warn)
+
+    image_batches = [
+        image_paths[i : i + QA_MAX_IMAGES_PER_PASS]
+        for i in range(0, len(image_paths), QA_MAX_IMAGES_PER_PASS)
+    ]
+    single_pass_safe = (
+        len(image_paths) <= QA_MAX_IMAGES_PER_PASS
+        and image_total_bytes <= QA_MAX_IMAGE_TOTAL_BYTES
+        and not oversized_images
+        and not long_text_files
+    )
+    if not single_pass_safe:
+        reasons: list[str] = []
+        if len(image_paths) > QA_MAX_IMAGES_PER_PASS:
+            reasons.append(f"images={len(image_paths)} (>{QA_MAX_IMAGES_PER_PASS})")
+        if image_total_bytes > QA_MAX_IMAGE_TOTAL_BYTES:
+            reasons.append(f"image_bytes={human_size(image_total_bytes)} (>4.00 MiB)")
+        if oversized_images:
+            reasons.append(f"oversized_single_image={len(oversized_images)} (>1.50 MiB)")
+        if long_text_files:
+            reasons.append(f"long_text_files={len(long_text_files)} (>{QA_MAX_TEXT_LINES} lines)")
+        warnings.append(
+            "QA context budget preflight: "
+            + ", ".join(reasons)
+            + " -> pass <=3 downscaled/contact-sheet images + StartLine/EndLine slices, or split via run_workflow parallel()."
+        )
+
+    qa_batch_plan = {
+        "single_pass_safe": single_pass_safe,
+        "recommended_strategy": "single_qa_pass" if single_pass_safe else "chunked_or_parallel_workflow",
+        "image_count": len(image_paths),
+        "image_total_bytes": image_total_bytes,
+        "image_total_human_size": human_size(image_total_bytes),
+        "image_batches_max3": image_batches,
+        "oversized_images": oversized_images,
+        "long_text_files": long_text_files,
+    }
 
     report = {
         "status": "PASS" if not errors else "FAIL",
@@ -185,6 +255,7 @@ def main() -> int:
             "errors_count": len(errors),
             "warnings_count": len(warnings),
         },
+        "qa_batch_plan": qa_batch_plan,
         "errors": errors,
         "warnings": warnings,
         "files": inventory,

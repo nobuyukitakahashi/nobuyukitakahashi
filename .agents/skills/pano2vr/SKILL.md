@@ -19,5 +19,5 @@ description: Pano2VR 8（MCP/CLI）による360°VRツアーのSkin Editor制御
    - `skin_generate_preview`（`width`/`height`/`is_mobile`）➔ `skin_capture_preview` で PNG を取得し `read_file` で重なり・余白・レスポンシブ崩れを監査・修正。終了時は `skin_close_preview` で片付け。
 4. **保存・CLI書き出し・納品**:
    - `skin_save_file` / `skin_save_file_as` で `final_outputs/` へ保存。
-   - HTML5 ビルドは CLI を実行：`& "C:\Program Files\Pano2VR8\pano2vr.exe" --cli "<project.p2vr>"`（必要に応じ `-t <template.p2vr>`, `--createtour`, `--autolink`, `--outputlist` 併用）。
-   - `qa-verifier` 合格後、`04_Delivery_Dept/outputs/pano2vr/<案件サブフォルダ>/` へ格納・`INDEX.md` 更新。
+   - HTML5 ビルドは CLI を実行：`& "C:\Program Files\Pano2VR8\pano2vr.exe" --cli "<project.p2vr>"`（必要に応じ `-t <template.p2vr>`, `--createtour`, `--autolink`, `--outputlist` 併用）。書き出しHTML5の非対話初期描画・DOM確認は `msedge.exe --headless=new --enable-webgl --screenshot` を第一選択とし、対話遷移操作のみ `browser` サブエージェントを使用する。
+   - `qa-verifier` 合格後（検収画像は1パスあたり代表3枚以下）、`04_Delivery_Dept/outputs/pano2vr/<案件サブフォルダ>/` へ格納・`INDEX.md` 更新。

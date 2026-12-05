@@ -6,7 +6,7 @@
  * 2. Delivery subfolder discipline: blocks direct file placement under 04_Delivery_Dept/outputs/<genre>/<file>
  * 3. PowerShell 5.1 safety (files): blocks non-ASCII characters in .agents/ <subdirs> /*.ps1 (UTF-8 no-BOM compatibility)
  * 4. Rule/Skill size guardrail: prompts before writing or expanding >24,000 bytes on AGENTS.md or SKILL.md
- * 5. PowerShell 5.1 & Windows safety (run_command): blocks bare && / ||, code/doc shell redirection, missing rg binary, and unbounded Get-ChildItem -Recurse on cloud/root dirs
+ * 5. PowerShell 5.1 & Windows safety (run_command): blocks bare && / ||, code/doc shell redirection, missing rg binary, unbounded Get-ChildItem -Recurse on cloud/root dirs, and fragile python -c inline quoting
  * 6. Google Drive shortcut safety (read_file): blocks direct read_file on .gdoc / .gsheet / .gslides pointer files
  */
 "use strict";
@@ -203,6 +203,89 @@ function checkRunCommand(rawCmd) {
             "仮想FSハング防止ガード: Google Drive / OneDrive / ワークスペース直下での `-Depth` 指定なし `Get-ChildItem -Recurse` はタイムアウトの原因になります。`-Depth 2` 等を明示するか `git ls-files` を使用してください。",
         };
       }
+    }
+  }
+
+  // 5e. Block fragile `python -c` / `py -c` inline invocations in Windows PowerShell 5.1
+  // (nested quotes, backticks, $ expansion in "...", inner " in '...', unquoted code, or multiline payloads)
+  const pyInlineRe = /(?:^|[;|&(\r\n])\s*(?:&\s+)?(?:[\w:\\/.-]+[\\/])?(?:python3?|py)(?:\.exe)?(?:\s+-[A-Za-z0-9.]+)*\s+-c(?=\s|$)/gi;
+  let pm;
+  while ((pm = pyInlineRe.exec(bare)) !== null) {
+    const afterC = cmd.slice(pm.index + pm[0].length);
+    const wsMatch = afterC.match(/^[ \t]*/);
+    const rest = afterC.slice(wsMatch ? wsMatch[0].length : 0);
+    let unsafeReason = "";
+
+    if (!rest || (rest[0] !== '"' && rest[0] !== "'")) {
+      unsafeReason = "未クォートまたは空の `-c` 引数";
+    } else if (rest[0] === '"') {
+      let closed = false;
+      for (let i = 1; i < rest.length; i++) {
+        const ch = rest[i];
+        const nxt = i + 1 < rest.length ? rest[i + 1] : "";
+        if (ch === "\r" || ch === "\n") {
+          unsafeReason = "複数行の `-c` インラインコード";
+          break;
+        }
+        if (ch === "\\" && nxt === '"') {
+          unsafeReason = '`-c "..."` 内の `\\"` エスケープ（PS 5.1でクォート剥離・パイプ誤認が発生）';
+          break;
+        }
+        if (ch === "`") {
+          unsafeReason = '`-c "..."` 内のバッククォートエスケープ（PS 5.1ネイティブ引数渡しでクォート消失）';
+          break;
+        }
+        if (ch === "$") {
+          unsafeReason = '`-c "..."` 内の `$`（PowerShell変数展開によるコード破損）';
+          break;
+        }
+        if (ch === '"') {
+          if (nxt === '"') {
+            unsafeReason = '`-c "..."` 内の連続ダブルクォート';
+            break;
+          }
+          closed = true;
+          break;
+        }
+      }
+      if (!closed && !unsafeReason) {
+        unsafeReason = "閉じられていない `-c` ダブルクォート";
+      }
+    } else if (rest[0] === "'") {
+      let closed = false;
+      for (let i = 1; i < rest.length; i++) {
+        const ch = rest[i];
+        const nxt = i + 1 < rest.length ? rest[i + 1] : "";
+        if (ch === "\r" || ch === "\n") {
+          unsafeReason = "複数行の `-c` インラインコード";
+          break;
+        }
+        if (ch === '"') {
+          unsafeReason = "`-c '...'` 内の `\"`（PS 5.1のWin32引数展開でダブルクォートが剥離し構文エラー発生）";
+          break;
+        }
+        if (ch === "'") {
+          if (nxt === "'") {
+            unsafeReason = "`-c '...'` 内のネストされたシングルクォート `''`";
+            break;
+          }
+          closed = true;
+          break;
+        }
+      }
+      if (!closed && !unsafeReason) {
+        unsafeReason = "閉じられていない `-c` シングルクォート";
+      }
+    }
+
+    if (unsafeReason) {
+      return {
+        decision: "deny",
+        reason:
+          "PowerShell 5.1 `python -c` 構文破損ガード: " +
+          unsafeReason +
+          " が検出されました。`@'\\n...\\n'@ | python -`（単一引用ヒアストリング標準入力渡し）または `.py` スクリプト実行を使用してください。",
+      };
     }
   }
 

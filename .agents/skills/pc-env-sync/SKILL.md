@@ -1,8 +1,6 @@
 ---
 name: pc-env-sync
-description: >-
-  Windows/macOS複数PC間で Git・SSH・グローバルスキル/ルール・全MCPサーバー（Obsidian/Blender/Adobe/PTGui/Moho/NotebookLM等）と認証情報を一括同期するスキル。
-  「環境同期して」「別PC初期設定」や /pc-env-sync 実行時に使用。
+description: Win/Mac間のGit・SSH・スキル/ルール・全MCP・プラグイン・認証情報の一括同期（/pc-env-sync）。
 ---
 
 # マルチPC環境同期スキル (`/pc-env-sync`)
@@ -47,3 +45,10 @@ PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/
 - **Remote Control 併用**: メイン PC 起動中に別端末から操作する場合は `agy remote-control` を併用し、同期衝突をゼロ化する（詳細：[remote-agents](../remote-agents/SKILL.md)）。
 - **Remote Agents**: PC非保有・電源OFF状態でのサブ機運用は `agy --remote-agent` / `antigravity.google` を使用し、クラウドVMへ `gemini-notebook-mcp` 認証を渡す場合は Git へ入れず Remote Project の **Upload Files**（`/home/antigravity/upload/`）経由で引き渡す（[gemini-notebook](../gemini-notebook/SKILL.md)）。
 - **Windows 非対話ツール導入定石**: UAC 待ちハング回避手順は [windows-noninteractive-install.md](references/windows-noninteractive-install.md) を参照。
+
+## プラグイン常駐ガバナンス ＆ MCP命名規約（`<skills>` 予算保護）
+- **常駐有効（7種）**: `global-master-rules`, `chrome-devtools-plugin`, `gemini-api`, `google-antigravity-sdk`, `gdocs`, `gsheets`, `meshy`（Google公式仕様照会にはスキル枠を消費しない `google-developer-knowledge` MCPプラグイン併用を推奨）。
+- **既定OFF・案件別有効化（7種）**:
+  - 重量専門プラグイン3種（`robotics` 26・`cloudflare` 24・`data-agent-kit-plugin` 22）は `<skills>` コンテキスト上限超過を防ぐため既定 `agy plugin disable <name>` とし、該当案件時のみ一時 `enable` する。
+  - Google Workspace 個別4種（`gcalendar`, `gdrive`, `gmail`, `gslides`）は 2027-02 REST制限対応の公式 `gwscli`（[`/gwscli`](../gwscli/SKILL.md)）へ一本化して常駐OFFとする（精密A4組版の `gdocs`・表書式の `gsheets` のみ維持）。
+- **プラグインMCP二重登録禁止**: `meshy_meshy`（や `cloudflare_cloudflare`）は公式プラグインの `<plugin>_<server>` 標準自動命名であるため、`mcp_config.json` へ手動で同名サーバーを重複定義してはならない。

@@ -26,5 +26,5 @@ description: krpano 1.24 CLI・XML/JSによる360°VRツアー/WebXR/3DGS制作�
 3. **XML / JS 編集 ＆ ブラウザ実機監査【必須】**:
    - `tour.xml` / `skin/vtourskin.xml` / `tour.html` を UTF-8（BOMなし）で編集。
    - `IsDaemon: true` で `krpanotools.exe testserver -root="<draftsフルパス>" -port=8890 -open=no -nocache=all -q` を起動（HTTPS必要時は `-s`）。
-   - `browser` サブエージェントで `http://127.0.0.1:8890/tour.html` を開き、表示・XML/コンソールエラー・遷移・UI崩れをスクショ監査後、`manage_task(kill)` で `testserver` を必ず停止。
+   - 初期描画・DOM/XML構文監査は承認待ちゼロの `msedge.exe --headless=new --disable-gpu-sandbox --enable-webgl --ignore-gpu-blocklist --virtual-time-budget=3500 --window-size=1440,900 --screenshot="<png>" "http://127.0.0.1:8890/tour.html"`（＋`--dump-dom`）で高速実行し、ホットスポットクリック遷移等の対話操作が必要な場合のみ `browser` サブエージェントを併用する。監査後は `manage_task(kill)` で `testserver` を必ず停止（`qa-verifier` 投入画像は代表3枚以下）。
 4. **保護・納品**: 要望時は `encrypt` / `protect` を適用し、`qa-verifier` 合格後にクリーンな本番一式を `04_Delivery_Dept/outputs/krpano/<案件サブフォルダ>/` へ格納・`INDEX.md` 更新。

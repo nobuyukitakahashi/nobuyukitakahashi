@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-04T08:29:43.660005+00:00",
+  "updated_at": "2026-12-05T03:42:08.115410+00:00",
   "local_agy_version": "1.5.24",
   "local_gwscli": {
     "installed": true,
@@ -33,11 +33,20 @@
     ]
   },
   "installed_plugins": [
+    "chrome-devtools-plugin",
+    "cloudflare",
     "data-agent-kit-plugin",
+    "gcalendar",
     "gdocs",
+    "gdrive",
+    "gemini-api",
     "global-master-rules",
+    "gmail",
     "google-antigravity-sdk",
-    "gsheets"
+    "gsheets",
+    "gslides",
+    "meshy",
+    "robotics"
   ],
   "changelog_latest": {
     "Antigravity App": {
