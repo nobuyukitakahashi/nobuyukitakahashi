@@ -263,6 +263,12 @@ else
   echo "  [WARN] Google Drive _private_backup が見つかりません。認証バックアップをスキップしました。"
 fi
 
+SCRIPT_DIR_FIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOCTOR_JS_FIN="$SCRIPT_DIR_FIN/env_doctor.js"
+if [[ "$DRY_RUN" -eq 0 && -n "$NODE_BIN" && -f "$DOCTOR_JS_FIN" ]]; then
+  "$NODE_BIN" "$DOCTOR_JS_FIN" record --event finish --workspace "$WORKSPACE_ROOT" >/dev/null 2>&1 || true
+fi
+
 echo ""
 echo "============================================================"
 echo "  [同期完了] 作業終了同期が正常に完了しました"

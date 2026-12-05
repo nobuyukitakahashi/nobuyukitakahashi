@@ -268,6 +268,14 @@ try {
         Write-Warning "Google Drive _private_backup not found (unmounted?). Skipped auth backup."
     }
 
+    $DoctorScript = Join-Path $ScriptDir "env_doctor.js"
+    $NodeCmdFin = Get-Command node -ErrorAction SilentlyContinue
+    if ((-not $DryRun) -and $NodeCmdFin -and (Test-Path $DoctorScript)) {
+        $ErrorActionPreference = "Continue"
+        & $NodeCmdFin.Source $DoctorScript record --event finish --workspace $WorkspaceRoot 2>$null | Out-Null
+        $ErrorActionPreference = "Stop"
+    }
+
     Write-Host ""
     Write-Host "============================================================"
     Write-Host "  [SYNC COMPLETE] End-of-session sync succeeded!"

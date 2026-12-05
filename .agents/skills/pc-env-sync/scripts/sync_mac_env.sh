@@ -352,6 +352,12 @@ else
   echo "  [OK] notebooklm-mcp already installed: $NOTEBOOKLM_SCRIPT"
 fi
 
+PRE_MCP_CFG="$HOME/.gemini/config/mcp_config.json"
+PRE_MCP_HASH=""
+if [ -f "$PRE_MCP_CFG" ] && command -v shasum >/dev/null 2>&1; then
+  PRE_MCP_HASH="$(shasum -a 256 "$PRE_MCP_CFG" | awk '{print $1}')"
+fi
+
 MCP_CONFIG_PATHS=(
   "$HOME/.gemini/config/mcp_config.json"
   "$HOME/.gemini/antigravity/mcp_config.json"
@@ -789,6 +795,34 @@ if [ -d "$DESKTOP_DIR" ]; then
   fi
 fi
 
+# Write macOS LaunchAgent plist now (loaded at very end AFTER record --event sync to avoid RunAtLoad re-entrancy)
+LAUNCH_AGENTS_DIR="$HOME/Library/LaunchAgents"
+PLIST_PATH="$LAUNCH_AGENTS_DIR/com.antigravity.pc-env-sync.plist"
+mkdir -p "$LAUNCH_AGENTS_DIR" "$HOME/Library/Application Support/agy"
+cat > "$PLIST_PATH" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.antigravity.pc-env-sync</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>${SESSION_HOOK_SH}</string>
+    <string>--logon</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>${HOME}/Library/Application Support/agy/logon_sync.log</string>
+  <key>StandardErrorPath</key>
+  <string>${HOME}/Library/Application Support/agy/logon_sync.log</string>
+</dict>
+</plist>
+EOF
+echo "  [OK] Wrote macOS logon LaunchAgent plist: $PLIST_PATH (will activate after sync completes)"
+
 echo ""
 echo "=== [7.8/7] Checking agy CLI, settings.json & Remote Agents / Remote Control Status ==="
 AGY_CLI_DIR="$HOME/.gemini/antigravity-cli"
@@ -923,6 +957,35 @@ if command -v gwscli >/dev/null 2>&1; then
   esac
 else
   echo "  [INFO] gwscli not installed (see .agents/skills/gwscli/SKILL.md)"
+fi
+
+echo ""
+echo "=== [8/8] Reconciling Official Plugins & Running 4-Machine Env Doctor ==="
+DOCTOR_JS_GLOBAL="$HOME/.gemini/config/skills/pc-env-sync/scripts/env_doctor.js"
+if [ ! -f "$DOCTOR_JS_GLOBAL" ]; then
+  DOCTOR_JS_GLOBAL="$WORKSPACE_ROOT/.agents/skills/pc-env-sync/scripts/env_doctor.js"
+fi
+if [ -n "$NODE_BIN" ] && [ -f "$DOCTOR_JS_GLOBAL" ]; then
+  "$NODE_BIN" "$DOCTOR_JS_GLOBAL" reconcile-plugins || true
+  POST_MCP_HASH=""
+  if [ -f "$PRE_MCP_CFG" ] && command -v shasum >/dev/null 2>&1; then
+    POST_MCP_HASH="$(shasum -a 256 "$PRE_MCP_CFG" | awk '{print $1}')"
+  fi
+  if [ -n "$PRE_MCP_HASH" ] && [ -n "$POST_MCP_HASH" ] && [ "$PRE_MCP_HASH" != "$POST_MCP_HASH" ]; then
+    echo "  [INFO] mcp_config.json changed during sync; reload Antigravity to apply."
+    "$NODE_BIN" "$DOCTOR_JS_GLOBAL" record --event sync --mcp-changed --workspace "$WORKSPACE_ROOT" >/dev/null 2>&1 || true
+  else
+    "$NODE_BIN" "$DOCTOR_JS_GLOBAL" record --event sync --workspace "$WORKSPACE_ROOT" >/dev/null 2>&1 || true
+  fi
+  "$NODE_BIN" "$DOCTOR_JS_GLOBAL" check --workspace "$WORKSPACE_ROOT" || true
+fi
+
+# Activate LaunchAgent ONLY after record --event sync has written localState so RunAtLoad does not re-trigger sync
+if [ -f "${PLIST_PATH:-}" ]; then
+  UID_NUM="$(id -u)"
+  launchctl bootout "gui/$UID_NUM" "$PLIST_PATH" >/dev/null 2>&1 || true
+  launchctl bootstrap "gui/$UID_NUM" "$PLIST_PATH" >/dev/null 2>&1 || launchctl load -w "$PLIST_PATH" >/dev/null 2>&1 || true
+  echo "  [OK] Activated macOS logon LaunchAgent: $PLIST_PATH"
 fi
 
 echo ""

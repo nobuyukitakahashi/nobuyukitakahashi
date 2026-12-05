@@ -590,6 +590,9 @@ if (-not $DetectedBlenderExe) {
     $DetectedBlenderExe = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 }
 
+$PreMcpCfg = Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json"
+$PreMcpHash = if (Test-Path $PreMcpCfg) { (Get-FileHash -Path $PreMcpCfg -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash } else { "" }
+
 $McpConfigPaths = @(
     (Join-Path $env:USERPROFILE ".gemini\config\mcp_config.json"),
     (Join-Path $env:USERPROFILE ".gemini\antigravity\mcp_config.json"),
@@ -1163,6 +1166,38 @@ if (Test-Path $FinishScriptGlobal) {
     Write-Host "  [OK] Created finish-sync shortcut: $lnkFinish"
 }
 
+# Register OS logon auto-sync (Task Scheduler preferred; falls back to Startup folder shortcut without UAC)
+$LogonRegistered = $false
+$LogonTaskName = "Antigravity-Startup-EnvSync"
+$StartupDir = [Environment]::GetFolderPath("Startup")
+$LogonLnkPath = Join-Path $StartupDir "Antigravity-Logon-EnvSync.lnk"
+try {
+    $ErrorActionPreference = "Continue"
+    $taskAction = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$SessionHookScript`" -LogonMode"
+    $taskTrigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+    $taskSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+    Register-ScheduledTask -TaskName $LogonTaskName -Action $taskAction -Trigger $taskTrigger -Settings $taskSettings -Description "Antigravity 4-PC smart env check and sync at user logon" -Force -ErrorAction Stop | Out-Null
+    $ErrorActionPreference = "Stop"
+    $LogonRegistered = $true
+    if (Test-Path $LogonLnkPath) { Remove-Item -Path $LogonLnkPath -Force -ErrorAction SilentlyContinue }
+    Write-Host "  [OK] Registered Windows logon Scheduled Task: $LogonTaskName"
+} catch {
+    $ErrorActionPreference = "Stop"
+    if ($StartupDir -and (Test-Path $StartupDir)) {
+        $scLogon = $WshShell.CreateShortcut($LogonLnkPath)
+        $scLogon.TargetPath = "powershell.exe"
+        $scLogon.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$SessionHookScript`" -LogonMode"
+        $scLogon.WindowStyle = 7
+        $scLogon.Description = "Antigravity 4-PC smart env check and sync at user logon"
+        $scLogon.Save()
+        $LogonRegistered = $true
+        Write-Host "  [OK] Registered Windows Startup folder auto-sync shortcut: $LogonLnkPath"
+    }
+}
+if (-not $LogonRegistered) {
+    Write-Warning "Could not register Windows logon auto-sync."
+}
+
 Write-Host "`n=== [6.8/6] Checking agy CLI, settings.json & Remote Agents / Remote Control Status ==="
 $AgyCliSettingsDir = Join-Path $env:USERPROFILE ".gemini\antigravity-cli"
 if (-not (Test-Path $AgyCliSettingsDir)) {
@@ -1365,6 +1400,25 @@ if (Test-Path $gwsExePath) {
     }
 } else {
     Write-Host "  [INFO] gwscli not installed (see .agents/skills/gwscli/SKILL.md)"
+}
+
+Write-Host "`n=== [7/7] Reconciling Official Plugins & Running 4-Machine Env Doctor ==="
+$DoctorGlobal = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\env_doctor.js"
+if (-not (Test-Path $DoctorGlobal)) {
+    $DoctorGlobal = Join-Path $WorkspaceRoot ".agents\skills\pc-env-sync\scripts\env_doctor.js"
+}
+if ($NodeExe -and (Test-Path $DoctorGlobal)) {
+    $ErrorActionPreference = "Continue"
+    & $NodeExe $DoctorGlobal reconcile-plugins
+    $PostMcpHash = if (Test-Path $PreMcpCfg) { (Get-FileHash -Path $PreMcpCfg -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash } else { "" }
+    $recordArgs = @($DoctorGlobal, "record", "--event", "sync", "--workspace", $WorkspaceRoot)
+    if ($PreMcpHash -and $PostMcpHash -and ($PreMcpHash -ne $PostMcpHash)) {
+        $recordArgs += "--mcp-changed"
+        Write-Host "  [INFO] mcp_config.json changed during sync; reload Antigravity to apply."
+    }
+    & $NodeExe @recordArgs 2>$null | Out-Null
+    & $NodeExe $DoctorGlobal check --workspace $WorkspaceRoot
+    $ErrorActionPreference = "Stop"
 }
 
 Write-Host "`n=== PC Environment Sync Complete (Reload Antigravity if MCP config was updated) ==="

@@ -27,6 +27,16 @@ PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/
 2. **NotebookLM MCP 認証確認**: `notebooklm-research` の `get_health` を確認し、`authenticated: false` の場合のみ `setup_auth` 起動を案内する（リダイレクト待機が残った場合は `chrome_profile` から `AuthManager.saveBrowserState()` で `state.json` 保存）。
 3. **完了報告**: 検出パス・Git同期・スキル/ルール同期・Blender/Moho/各MCP状態・SSH鍵有無・NotebookLM認証状態を簡潔に報告し、`mcp_config.json` 更新時は Antigravity リロードを案内。
 
+## 4台マルチPC（Win×3＋Mac×1）起動時環境確認 ＆ スマート自動同期
+1. **Win/Mac 共通診断エンジン（`env_doctor.js`）**:
+   - 単独診断：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/env_doctor.js" check --fetch`（AGY CLI・Git・Node・Python・`gwscli`・`GEMINI_API_KEY`・SSH鍵・マスタールール・全スキル/カスタムエージェント・公式プラグイン統制・MCPパス・認証鮮度・OSログイン自動同期・4台フリート衝突を一括判定）。
+   - プラグイン自動統一：`node ... env_doctor.js reconcile-plugins`（`/pc-env-sync` 末尾で自動実行）。
+2. **3段自動同期アーキテクチャ**:
+   - **OSログイン時自動同期**: Windows タスクスケジューラ `Antigravity-Startup-EnvSync`（非特権時 Startup `.lnk` フォールバック）／macOS `~/Library/LaunchAgents/com.antigravity.pc-env-sync.plist` でログイン直後に差分検知＆同期。
+   - **起動前ランチャー（推奨）**: `Antigravity (Auto Sync)`（`launch_antigravity.ps1` / `.sh`）が起動前に `env_doctor.js check --fetch` を実行し、差分がある時だけ同期→AGY起動（MCP設定変更時も再起動不要）。
+   - **`SessionStart` スマート差分フック**: 従来の6時間固定クールダウンを廃止し、他PC更新・ルール/スキル/MCP/認証差分を検知した時のみ裏同期を起動。警告・競合・MCPリロード要時はセッション冒頭へ `injectSteps` で自動通知（問題ゼロ時は無音 `{}`）。
+3. **4台フリート状態＆衝突ガード**: `<DriveRoot>/_private_backup/fleet/active_machine.json` と `fleet_status.json` により他PCの未push/稼働中状態を自動検知し、`finish_sync` 完了時に安全解放する。
+
 ## SSH秘密鍵の暗号化バックアップ／復元（`ssh_vault.js`）
 秘密鍵・パスワードは GitHub・チャット・ワークスペースへ絶対保存せず、ユーザー端末で直接実行してもらう（保存先：`<DriveRoot>/_private_backup/ssh/ssh_keys_latest.agyvault` AES-256-GCM）：
 - バックアップ：`node "$HOME/.gemini/config/skills/pc-env-sync/scripts/ssh_vault.js" backup`
