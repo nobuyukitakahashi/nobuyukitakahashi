@@ -13,17 +13,21 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from unittest import mock
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import flow_bridge as fb
 import gemini_video as gv
-from media_ops import compose_videos, create_audit_board, prep_video, probe_media, require_binary
+from media_ops import _probe_via_ffmpeg_stderr, compose_videos, create_audit_board, prep_video, probe_media, require_binary
 from project_scaffold import append_manifest_record, load_manifest, safe_slug
 
 
@@ -350,6 +354,339 @@ class TestFFmpegMediaOps(unittest.TestCase):
             append_manifest_record(mpath, {"action": "test", "slug": safe_slug("テスト 案件/01")})
             loaded = load_manifest(mpath)
             self.assertEqual(len(loaded["records"]), 1)
+
+            # 5. Cross-platform ffmpeg-stderr fallback probe (when standalone ffprobe is absent)
+            fb_meta = _probe_via_ffmpeg_stderr(ffmpeg, master)
+            self.assertTrue(fb_meta["has_video"])
+            self.assertTrue(fb_meta["has_audio"])
+            self.assertEqual(fb_meta["width"], 640)
+            self.assertEqual(fb_meta["height"], 360)
+            self.assertAlmostEqual(fb_meta["duration_sec"], 4.6, delta=0.5)
+
+
+class TestFlowHybridPipeline(unittest.TestCase):
+    def test_diagnose_flow_browser_states(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            missing = t / "DevToolsActivePort_missing"
+            r1 = fb.diagnose_flow_browser(port_file=missing, check_socket=False)
+            self.assertEqual(r1["status"], "NOT_ENABLED")
+            self.assertFalse(r1["ready"])
+
+            # Live ephemeral socket -> READY
+            srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            srv.bind(("127.0.0.1", 0))
+            srv.listen(1)
+            port = srv.getsockname()[1]
+            port_file = t / "DevToolsActivePort"
+            port_file.write_text(f"{port}\n/devtools/browser/fake-uuid\n", encoding="utf-8")
+            try:
+                r2 = fb.diagnose_flow_browser(port_file=port_file, check_socket=True)
+                self.assertEqual(r2["status"], "READY")
+                self.assertTrue(r2["ready"])
+                self.assertEqual(r2["port"], port)
+                self.assertTrue(r2["ws_endpoint_present"])
+            finally:
+                srv.close()
+
+            # Closed socket -> STALE_PORT_FILE
+            r3 = fb.diagnose_flow_browser(port_file=port_file, check_socket=True)
+            self.assertEqual(r3["status"], "STALE_PORT_FILE")
+            self.assertFalse(r3["ready"])
+
+            # PermissionError (macOS TCC simulation) -> PERMISSION_BLOCKED
+            with mock.patch.object(Path, "read_text", side_effect=PermissionError("Operation not permitted")):
+                r4 = fb.diagnose_flow_browser(port_file=port_file, check_socket=False)
+                self.assertEqual(r4["status"], "PERMISSION_BLOCKED")
+                self.assertFalse(r4["ready"])
+                self.assertIsNotNone(r4["remediation"])
+
+    def test_hybrid_prep_ingest_compose_audit_end_to_end(self):
+        ffmpeg = require_binary("ffmpeg")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            work_dir = t / "work"
+            dl_dir = t / "Downloads"
+            work_dir.mkdir()
+            dl_dir.mkdir()
+
+            # Pre-existing unrelated video in Downloads (must NOT be ingested)
+            old_dl = dl_dir / "preexisting_unrelated.mp4"
+            subprocess.run(
+                [
+                    ffmpeg, "-y",
+                    "-f", "lavfi", "-i", "color=c=red:s=640x360:r=24:d=1.0",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(old_dl),
+                ],
+                check=True, capture_output=True,
+            )
+
+            # Hybrid storyboard: Scene 1 via Google Flow, Scene 2 via Gemini API
+            sb_path = work_dir / "storyboard.json"
+            sb_path.write_text(
+                json.dumps(
+                    {
+                        "title": "hybrid_e2e_demo",
+                        "concept_ja": "3層ハイブリッドE2E検証",
+                        "aspect_ratio": "16:9",
+                        "resolution": "360p",
+                        "transition": "fade",
+                        "transition_duration": 0.3,
+                        "narration_script_ja": "ハイブリッドテストです。",
+                        "bgm_prompt": "Gentle ambient synth",
+                        "scenes": [
+                            {
+                                "scene_id": 1,
+                                "title_ja": "ヒーローカット（Flow）",
+                                "engine": "flow",
+                                "duration": 2,
+                                "prompt": "Cinematic drone over misty mountains at sunrise",
+                                "keyframe_prompt": "Misty mountains sunrise keyframe",
+                            },
+                            {
+                                "scene_id": 2,
+                                "title_ja": "トランジションカット（API）",
+                                "engine": "api",
+                                "duration": 2,
+                                "prompt": "Close-up of clear river water flowing",
+                                "keyframe_prompt": "Clear river water close-up",
+                            },
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            # Pre-populate Scene 2 (API clip) + narration + BGM in work_dir
+            subprocess.run(
+                [
+                    ffmpeg, "-y",
+                    "-f", "lavfi", "-i", "smptebars=size=640x360:rate=24:duration=2.2",
+                    "-f", "lavfi", "-i", "sine=frequency=523:duration=2.2",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                    str(work_dir / "scene_02.mp4"),
+                ],
+                check=True, capture_output=True,
+            )
+            subprocess.run(
+                [ffmpeg, "-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=2.5", "-ar", "48000", str(work_dir / "narration.wav")],
+                check=True, capture_output=True,
+            )
+            subprocess.run(
+                [ffmpeg, "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=3.5", "-ar", "48000", str(work_dir / "bgm.mp3")],
+                check=True, capture_output=True,
+            )
+
+            # Layer 1 -> Layer 2: flow-prep
+            p_prep = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "flow-prep", str(sb_path),
+                    "--work-dir", str(work_dir),
+                    "--downloads-dir", str(dl_dir),
+                    "--engine", "hybrid",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_prep.returncode, 0, p_prep.stderr)
+            prep_out = json.loads(p_prep.stdout)
+            self.assertEqual(prep_out["status"], "FLOW_SESSION_PREPARED")
+            self.assertEqual(prep_out["pending_flow_scene_ids"], [1])
+            brief_file = Path(prep_out["brief_path"])
+            self.assertTrue(brief_file.exists())
+            brief_text = brief_file.read_text(encoding="utf-8")
+            self.assertIn("Cinematic drone over misty mountains", brief_text)
+            self.assertIn(f'--work-dir "{work_dir.resolve()}"', brief_text)
+
+            # Simulate Layer 2: Google Flow browser downloads Scene 1 MP4 (+ an active .crdownload temp file)
+            time.sleep(0.05)
+            new_flow_dl = dl_dir / "Flow_Veo_20261206_clip.mp4"
+            subprocess.run(
+                [
+                    ffmpeg, "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:duration=2.4",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=2.4",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                    str(new_flow_dl),
+                ],
+                check=True, capture_output=True,
+            )
+            crdownload_file = dl_dir / "unfinished_other.mp4.crdownload"
+            crdownload_file.write_bytes(b"partial")
+
+            # Regression #4a: While .crdownload exists, --compose must safely block with PENDING_DOWNLOADS
+            master_out = work_dir / "hybrid_master.mp4"
+            p_blocked = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "flow-ingest", str(sb_path),
+                    "--work-dir", str(work_dir),
+                    "--downloads-dir", str(dl_dir),
+                    "--from-downloads",
+                    "--wait-downloads", "0.1",
+                    "--trim-to-duration",
+                    "--compose",
+                    "-o", str(master_out),
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertNotEqual(p_blocked.returncode, 0)
+            blocked_out = json.loads(p_blocked.stdout)
+            self.assertEqual(blocked_out["status"], "PENDING_DOWNLOADS")
+            self.assertFalse(blocked_out["ready_to_compose"])
+            self.assertFalse(master_out.exists())
+
+            # Once .crdownload finishes (removed), compose + audit succeeds cleanly
+            crdownload_file.unlink()
+            p_ing = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "flow-ingest", str(sb_path),
+                    "--work-dir", str(work_dir),
+                    "--downloads-dir", str(dl_dir),
+                    "--from-downloads",
+                    "--wait-downloads", "0.1",
+                    "--trim-to-duration",
+                    "--compose",
+                    "--audit",
+                    "-o", str(master_out),
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_ing.returncode, 0, f"{p_ing.stderr}\n{p_ing.stdout}")
+            ing_out = json.loads(p_ing.stdout)
+            self.assertEqual(ing_out["status"], "COMPOSED")
+            self.assertTrue(master_out.exists())
+            self.assertTrue(Path(ing_out["audit_board"]).exists())
+
+            # Regression #4b: --force without new replacement downloads must NOT silently re-use stale scene_01.mp4
+            new_flow_dl.unlink()
+            p_force_incomplete = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "flow-ingest", str(sb_path),
+                    "--work-dir", str(work_dir),
+                    "--downloads-dir", str(dl_dir),
+                    "--from-downloads",
+                    "--force",
+                    "--compose",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertNotEqual(p_force_incomplete.returncode, 0)
+            force_out = json.loads(p_force_incomplete.stdout)
+            self.assertEqual(force_out["status"], "INCOMPLETE_SCENES")
+            self.assertFalse(force_out["ready_to_compose"])
+
+    def test_regressions_dedup_hints_presets_and_verify_media_fallback(self):
+        # Regression #3: Filename scene-hint false-positive prevention
+        self.assertIsNone(fb._extract_scene_number_hint("2_hikers_walking_in_forest.mp4", 4))
+        self.assertIsNone(fb._extract_scene_number_hint("Flow_clip_1.mp4", 4))
+        self.assertIsNone(fb._extract_scene_number_hint("shot_02.mp4", 4))
+        self.assertEqual(fb._extract_scene_number_hint("scene_02.mp4", 4), 2)
+        self.assertEqual(fb._extract_scene_number_hint("cut-1_hero.mp4", 4), 1)
+
+        # Regression #6: Preset `scenes` count propagated in `plan --preset flow_hybrid_30s --dry-run`
+        p_plan = subprocess.run(
+            [
+                sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                "plan", "ハイブリッド4カット検証",
+                "--preset", "flow_hybrid_30s",
+                "--dry-run",
+            ],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        self.assertEqual(p_plan.returncode, 0, p_plan.stderr)
+        plan_json = json.loads(p_plan.stdout)
+        self.assertIn("Target scenes: 4", plan_json["instruction"])
+
+        ffmpeg = require_binary("ffmpeg")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            # Regression #2: Duplicate SHA256 files in same scan batch must not fill two scenes
+            work2 = t / "dup_work"
+            dl2 = t / "dup_dl"
+            work2.mkdir()
+            dl2.mkdir()
+            kf_rel = work2 / "custom_kf.png"
+            kf_rel.write_bytes(b"png")
+
+            sb2 = work2 / "storyboard.json"
+            sb2.write_text(
+                json.dumps(
+                    {
+                        "title": "dup_hash_test",
+                        "aspect_ratio": "16:9",
+                        "resolution": "360p",
+                        "scenes": [
+                            {"scene_id": 1, "engine": "flow", "duration": 2, "prompt": "S1", "first_frame": "custom_kf.png"},
+                            {"scene_id": 2, "engine": "flow", "duration": 2, "prompt": "S2"},
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            fb.init_or_update_flow_session(
+                board=json.loads(sb2.read_text(encoding="utf-8")),
+                storyboard_path=sb2,
+                work_dir=work2,
+                project_name="dup_hash_test",
+                genre="davinci",
+                downloads_dir=dl2,
+            )
+            # Regression #5: Relative `first_frame` resolved against work_dir / storyboard_path.parent
+            sess_loaded = fb.load_flow_session(work2 / "flow_session.json")
+            self.assertEqual(Path(sess_loaded["scenes"][0]["keyframe_path"]), kf_rel.resolve())
+
+            time.sleep(0.05)
+            dup_a = dl2 / "Flow_clip.mp4"
+            dup_b = dl2 / "Flow_clip (1).mp4"
+            subprocess.run(
+                [
+                    ffmpeg, "-y",
+                    "-f", "lavfi", "-i", "color=c=blue:s=320x180:r=24:d=1.5",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=1.5",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(dup_a),
+                ],
+                check=True, capture_output=True,
+            )
+            dup_b.write_bytes(dup_a.read_bytes())
+
+            dup_res = fb.ingest_flow_clips(
+                session_path=work2 / "flow_session.json",
+                from_downloads=True,
+                downloads_dir=dl2,
+            )
+            self.assertEqual(dup_res["ingested_count"], 1)
+            self.assertFalse(dup_res["ready_to_compose"])
+            self.assertEqual(len(dup_res["missing_scenes"]), 1)
+
+            # Regression #1: 07_QA_Dept/scripts/verify_media.py fallback when ffprobe is absent + Japanese path
+            repo_root = gv.find_repo_root()
+            if repo_root:
+                vm_path = repo_root / "07_QA_Dept" / "scripts" / "verify_media.py"
+                if vm_path.exists():
+                    import importlib.util
+
+                    spec = importlib.util.spec_from_file_location("verify_media_mod", vm_path)
+                    assert spec and spec.loader
+                    vm_mod = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(vm_mod)
+
+                    jp_vid = t / "日本語テスト動画_01.mp4"
+                    jp_vid.write_bytes(dup_a.read_bytes())
+                    real_find = vm_mod._find_binary
+                    with mock.patch.object(
+                        vm_mod,
+                        "_find_binary",
+                        side_effect=lambda name: None if name == "ffprobe" else real_find(name),
+                    ):
+                        vinfo = vm_mod.probe_media(jp_vid, measure_loudness=True)
+                    self.assertEqual(vinfo.get("probe_backend"), "ffmpeg_stderr_fallback")
+                    self.assertGreater(vinfo.get("duration_sec", 0), 1.0)
+                    self.assertTrue(any(s.get("type") == "video" and s.get("width") == 320 for s in vinfo.get("streams", [])))
+                    self.assertIsNotNone(vinfo.get("loudness", {}).get("integrated_lufs"))
 
 
 if __name__ == "__main__":

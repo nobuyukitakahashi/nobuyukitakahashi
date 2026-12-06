@@ -45,6 +45,17 @@ from media_ops import (
     probe_media,
     strip_audio_copy,
 )
+from flow_bridge import (
+    diagnose_flow_browser,
+    get_platform_id,
+    ingest_flow_clips,
+    init_or_update_flow_session,
+    load_flow_session,
+    resolve_downloads_dir,
+    resolve_scene_asset_path,
+    resolve_scene_engine,
+    summarize_flow_status,
+)
 from project_scaffold import (
     VALID_VIDEO_GENRES,
     append_manifest_record,
@@ -69,6 +80,66 @@ MAX_REFERENCE_VIDEOS_SHORT = 3
 MAX_REFERENCE_VIDEOS_LONG = 1
 VALID_RESOLUTIONS = {"360p", "720p", "1080p", "4k"}
 VALID_ASPECT_RATIOS = {"16:9", "9:16"}
+
+
+def find_managed_venv_python() -> Path | None:
+    """Locates the cross-platform managed Python venv (`~/.gemini/venvs/gemini-video`) on Windows & macOS."""
+    venv_root = Path.home() / ".gemini" / "venvs" / "gemini-video"
+    cand = (
+        venv_root / "Scripts" / "python.exe"
+        if sys.platform == "win32"
+        else venv_root / "bin" / "python"
+    )
+    if cand.is_file() and os.access(cand, os.X_OK):
+        return cand
+    return None
+
+
+def _maybe_reexec_in_managed_venv(argv: list[str] | None) -> int | None:
+    """
+    If invoked with a bare system Python lacking `google-genai` or `ffmpeg`,
+    transparently delegates execution to `~/.gemini/venvs/gemini-video` when available.
+    """
+    if argv is not None or os.environ.get("GEMINI_VIDEO_NO_REEXEC") == "1":
+        return None
+    has_genai = False
+    has_ffmpeg = False
+    try:
+        import google.genai  # noqa: F401
+
+        has_genai = True
+    except ImportError:
+        pass
+    try:
+        from media_ops import require_binary
+
+        require_binary("ffmpeg")
+        has_ffmpeg = True
+    except Exception:
+        pass
+
+    if has_genai and has_ffmpeg:
+        return None
+
+    venv_py = find_managed_venv_python()
+    if not venv_py:
+        return None
+    try:
+        if venv_py.resolve() == Path(sys.executable).resolve():
+            return None
+    except OSError:
+        pass
+
+    env = dict(os.environ)
+    env["GEMINI_VIDEO_NO_REEXEC"] = "1"
+    if sys.platform == "win32":
+        import subprocess
+
+        proc = subprocess.run([str(venv_py), str(Path(__file__).resolve()), *sys.argv[1:]], env=env)
+        return proc.returncode
+
+    os.execve(str(venv_py), [str(venv_py), str(Path(__file__).resolve()), *sys.argv[1:]], env)
+    return 0
 
 
 def _import_genai():
@@ -1009,6 +1080,21 @@ def build_usage_guide(topic: str = "all") -> str:
             "- **大容量動画の編集**: 25MB超の動画を編集・延長に渡すときは `--auto-prep` を付けると自動で720p/24fpsへ最適化されます。\n"
             "- **出力と納品**: `--project <案件名>` を付けると `02_Creative_Dept/<genre>/drafts/<案件名>/` に動画・`manifest.json`・`audit_board.png` が整理され、QA合格後に `04_Delivery_Dept` へそのまま納品できます。\n"
         ),
+        "flow": (
+            "## 7. Google Flow × Gemini API × Python「3層ハイブリッド」制作（Win/Mac共通）\n"
+            "Google AI サブスク枠の **Google Flow (`flow.google.com`)** と **Gemini API（企画・参照画像・TTS・BGM）**、**FFmpeg自動編集** を融合します。\n\n"
+            "1. **事前ヘルスチェック（Chrome リモートデバッグ＆Downloads確認）**:\n"
+            "   `python $GV flow-doctor`\n"
+            "2. **Layer 1: 企画＆API素材生成 ＋ browserサブエージェント指示書出力**:\n"
+            "   `python $GV plan \"地域PR 30秒CM\" --preset cm_30s_storyboard --with-narration --with-bgm --project 2026-12-06_flow_demo`\n"
+            "   `python $GV flow-prep 02_Creative_Dept/aftereffects/drafts/2026-12-06_flow_demo/storyboard.json --project 2026-12-06_flow_demo --genre aftereffects --generate-keyframes --with-narration --with-bgm`\n"
+            "   ➔ `drafts/<案件>/flow_agent_brief.md` が生成されます。\n"
+            "3. **Layer 2: AGY `browser` サブエージェントで Google Flow 生成＆ダウンロード**:\n"
+            "   `flow_agent_brief.md` の手順に従い Flow UI で各カットの MP4 を生成・ダウンロードします。\n"
+            "4. **Layer 3: 自動回収・規格化・ナレーション/BGM合成・QA監査ボード一発出力**:\n"
+            "   `python $GV flow-ingest 02_Creative_Dept/aftereffects/drafts/2026-12-06_flow_demo/storyboard.json --project 2026-12-06_flow_demo --genre aftereffects --from-downloads --compose --audit`\n"
+            "   ※シーンごとに `\"engine\": \"flow\"`（ヒーローカット）と `\"engine\": \"api\"`（高速補助カット）を混在させることも可能です。\n"
+        ),
     }
 
     if topic == "all":
@@ -1033,10 +1119,16 @@ def cmd_guide(args: argparse.Namespace) -> int:
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
+    managed_py = find_managed_venv_python()
+    flow_diag = diagnose_flow_browser()
     report: dict[str, Any] = {
+        "platform": get_platform_id(),
         "python_version": sys.version.split()[0],
+        "python_executable": sys.executable,
+        "managed_venv_python": str(managed_py) if managed_py else None,
         "gemini_api_key_set": bool(get_api_key()),
         "repo_root": str(find_repo_root() or ""),
+        "downloads_dir": str(resolve_downloads_dir()),
         "presets_loaded": list(load_presets().keys()),
     }
     try:
@@ -1051,11 +1143,15 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
             report[b] = require_binary(b)
         except Exception as exc:
-            report[b] = f"MISSING ({exc})"
+            if b == "ffprobe" and not str(report.get("ffmpeg", "MISSING")).startswith("MISSING"):
+                report[b] = f"FALLBACK_VIA_FFMPEG ({report['ffmpeg']})"
+            else:
+                report[b] = f"MISSING ({exc})"
 
     root = find_repo_root()
     report["verify_media_py"] = bool(root and (root / "07_QA_Dept" / "scripts" / "verify_media.py").exists())
     report["verify_org_py"] = bool(root and (root / "07_QA_Dept" / "scripts" / "verify_org.py").exists())
+    report["flow_browser"] = flow_diag
 
     ok = (
         report["gemini_api_key_set"]
@@ -1064,6 +1160,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         and not str(report["ffprobe"]).startswith("MISSING")
     )
     report["ready"] = ok
+    report["flow_hybrid_ready"] = bool(ok and flow_diag.get("ready"))
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if ok else 1
 
@@ -1084,6 +1181,10 @@ def _apply_preset(args: argparse.Namespace) -> None:
         args.duration = p["duration"]
     if getattr(args, "timeout", None) is None and "timeout" in p:
         args.timeout = p["timeout"]
+    if hasattr(args, "scenes") and getattr(args, "scenes", None) is None and "scenes" in p:
+        args.scenes = int(p["scenes"])
+    if hasattr(args, "target_lufs") and getattr(args, "target_lufs", None) is None and "target_lufs" in p:
+        args.target_lufs = float(p["target_lufs"])
     if hasattr(args, "genre") and getattr(args, "genre", None) is None and "genre" in p:
         args.genre = p["genre"]
 
@@ -1253,7 +1354,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     args.genre = args.genre or "davinci"
     board = plan_storyboard(
         theme=args.theme,
-        scenes=args.scenes,
+        scenes=args.scenes or 3,
         scene_duration=args.duration or 10,
         aspect_ratio=args.aspect_ratio or "16:9",
         resolution=args.resolution or "1080p",
@@ -1427,6 +1528,333 @@ def cmd_batch(args: argparse.Namespace) -> int:
     return 0 if failed == 0 else 1
 
 
+def _resolve_hybrid_work_dir(
+    target_path: Path,
+    board: dict[str, Any] | None,
+    project: str | None,
+    genre: str,
+    output_dir: str | None = None,
+    create_dir: bool = True,
+) -> tuple[Path, Path, Path | None]:
+    """Resolves (work_dir, session_path, manifest_path) for Flow hybrid commands."""
+    if target_path.name == "flow_session.json" and target_path.exists():
+        sess = load_flow_session(target_path)
+        wdir = Path(sess["draft_dir"])
+        mpath = wdir / "manifest.json"
+        return wdir, target_path.resolve(), mpath
+
+    if output_dir:
+        wdir = Path(output_dir).expanduser().resolve()
+        if create_dir:
+            wdir.mkdir(parents=True, exist_ok=True)
+        return wdir, wdir / "flow_session.json", wdir / "manifest.json"
+
+    if not project and (target_path.parent / "flow_session.json").exists():
+        wdir = target_path.parent.resolve()
+        return wdir, wdir / "flow_session.json", wdir / "manifest.json"
+
+    title_fallback = (board or {}).get("title") or target_path.stem
+    proj_name = project or safe_slug(str(title_fallback), max_len=60)
+    dirs = resolve_project_dirs(proj_name, genre=genre, create_dir=create_dir)
+    wdir = dirs["draft_dir"]
+    return wdir, wdir / "flow_session.json", dirs["manifest_path"]
+
+
+def cmd_flow_doctor(args: argparse.Namespace) -> int:
+    diag = diagnose_flow_browser(
+        port_file=args.port_file,
+        check_socket=not args.no_socket_check,
+    )
+    dl_dir = resolve_downloads_dir(args.downloads_dir)
+    diag["downloads_dir"] = str(dl_dir)
+    diag["downloads_dir_exists"] = dl_dir.exists()
+    print(json.dumps(diag, ensure_ascii=False, indent=2))
+    if args.strict and not diag.get("ready"):
+        return 1
+    return 0
+
+
+def cmd_flow_prep(args: argparse.Namespace) -> int:
+    sb_path = Path(args.storyboard).expanduser().resolve()
+    if not sb_path.exists():
+        raise FileNotFoundError(f"Storyboard JSON not found: {sb_path}")
+    board = json.loads(sb_path.read_text(encoding="utf-8"))
+    scenes = board.get("scenes") or []
+    if not scenes:
+        raise ValueError("Storyboard JSON has no 'scenes' entries.")
+
+    args.genre = args.genre or "davinci"
+    project_name = args.project or safe_slug(board.get("title", sb_path.stem), max_len=60)
+    work_dir, _, manifest_path = _resolve_hybrid_work_dir(
+        sb_path,
+        board,
+        args.project,
+        args.genre,
+        output_dir=args.work_dir,
+        create_dir=not args.dry_run,
+    )
+
+    ar = board.get("aspect_ratio", "16:9")
+    res_str = board.get("resolution", "1080p")
+    timeout_sec = 900 if str(res_str).lower() == "4k" else 600
+
+    keyframes_res: list[dict[str, Any]] = []
+    scene_keyframes: dict[int, Path] = {}
+    if args.generate_keyframes:
+        prev_kf: list[str] = list(args.reference_image or [])
+        for idx, sc in enumerate(scenes, start=1):
+            kf_out = work_dir / f"scene_{idx:02d}_keyframe.png"
+            if kf_out.exists() and not args.force and not args.dry_run:
+                keyframes_res.append({"scene_id": idx, "status": "EXISTING", "output_path": str(kf_out)})
+                scene_keyframes[idx] = kf_out
+                prev_kf.append(str(kf_out))
+                continue
+            kf_prompt = sc.get("keyframe_prompt") or sc.get("prompt")
+            kf_r = generate_keyframe_image(
+                prompt=kf_prompt,
+                output_path=kf_out,
+                model=args.image_model,
+                reference_images=prev_kf[:4] if prev_kf else None,
+                aspect_ratio=ar,
+                dry_run=args.dry_run,
+            )
+            keyframes_res.append(kf_r)
+            scene_keyframes[idx] = kf_out
+            if not args.dry_run:
+                prev_kf.append(str(kf_out))
+
+    api_clips_res: list[dict[str, Any]] = []
+    if args.run_api_scenes:
+        for idx, sc in enumerate(scenes, start=1):
+            if resolve_scene_engine(sc, default_engine=args.engine) != "api":
+                continue
+            clip_out = work_dir / f"scene_{idx:02d}.mp4"
+            if clip_out.exists() and not args.force and not args.dry_run:
+                api_clips_res.append({"scene_id": idx, "status": "EXISTING", "output_path": str(clip_out)})
+                continue
+            raw_ff = sc.get("first_frame")
+            resolved_ff = resolve_scene_asset_path(raw_ff, work_dir, sb_path) if raw_ff else None
+            first_frame = str(scene_keyframes[idx]) if idx in scene_keyframes else (str(resolved_ff) if resolved_ff else raw_ff)
+            raw_lf = sc.get("last_frame")
+            resolved_lf = resolve_scene_asset_path(raw_lf, work_dir, sb_path) if raw_lf else None
+            last_frame = str(resolved_lf) if resolved_lf else raw_lf
+            client = None if args.dry_run else build_client(timeout_sec=timeout_sec)
+            kwargs = build_video_request_payload(
+                prompt=sc["prompt"],
+                model=args.video_model,
+                aspect_ratio=ar,
+                duration=sc.get("duration", 10),
+                resolution=res_str,
+                first_frame=first_frame,
+                last_frame=last_frame,
+                images=args.reference_image,
+                client=client,
+                dry_run=args.dry_run,
+            )
+            if args.dry_run:
+                api_clips_res.append({"scene_id": idx, "status": "DRY_RUN", "output_path": str(clip_out), "request": kwargs})
+            else:
+                r = execute_video_interaction(kwargs, output_path=clip_out, timeout_sec=timeout_sec, client=client)
+                r["scene_id"] = idx
+                api_clips_res.append(r)
+
+    narr_res: dict[str, Any] | None = None
+    narr_script = (board.get("narration_script_ja") or "").strip()
+    if args.with_narration and narr_script:
+        narr_path = work_dir / "narration.wav"
+        if narr_path.exists() and not args.force and not args.dry_run:
+            narr_res = {"status": "EXISTING", "output_path": str(narr_path)}
+        else:
+            narr_res = generate_tts_audio(
+                text=narr_script,
+                output_path=narr_path,
+                voice=board.get("narration_voice") or "Kore",
+                style=board.get("narration_style") or "clear, warm, professional Japanese narration",
+                dry_run=args.dry_run,
+            )
+
+    bgm_res: dict[str, Any] | None = None
+    bgm_prompt = (board.get("bgm_prompt") or "").strip()
+    if args.with_bgm and bgm_prompt:
+        bgm_path = work_dir / "bgm.mp3"
+        if bgm_path.exists() and not args.force and not args.dry_run:
+            bgm_res = {"status": "EXISTING", "output_path": str(bgm_path)}
+        else:
+            bgm_res = generate_bgm_audio(
+                prompt=bgm_prompt,
+                output_path=bgm_path,
+                dry_run=args.dry_run,
+            )
+
+    dl_override = Path(args.downloads_dir).expanduser().resolve() if args.downloads_dir else None
+    prep_info = init_or_update_flow_session(
+        board=board,
+        storyboard_path=sb_path,
+        work_dir=work_dir,
+        project_name=project_name,
+        genre=args.genre,
+        default_engine=args.engine,
+        downloads_dir=dl_override,
+        keyframe_paths=scene_keyframes,
+        reset_baseline=args.reset_baseline,
+        dry_run=args.dry_run,
+    )
+    sess = prep_info["session"]
+    flow_pending = [s["scene_id"] for s in sess["scenes"] if s["engine"] == "flow" and s["status"] != "ingested"]
+
+    out_payload: dict[str, Any] = {
+        "status": "DRY_RUN" if args.dry_run else "FLOW_SESSION_PREPARED",
+        "platform": sess["platform"],
+        "project": project_name,
+        "draft_dir": str(work_dir),
+        "session_path": sess["session_path"],
+        "brief_path": sess["brief_path"],
+        "inbox_dir": sess["inbox_dir"],
+        "downloads_dir": sess["downloads_dir"],
+        "pending_flow_scene_ids": flow_pending,
+        "keyframes": keyframes_res,
+        "api_clips": api_clips_res,
+        "narration": narr_res,
+        "bgm": bgm_res,
+    }
+    if manifest_path and not args.dry_run:
+        append_manifest_record(
+            manifest_path,
+            {
+                "action": "flow-prep",
+                "storyboard": str(sb_path),
+                "session_path": sess["session_path"],
+                "brief_path": sess["brief_path"],
+                "pending_flow_scene_ids": flow_pending,
+            },
+        )
+        out_payload["manifest_path"] = str(manifest_path)
+
+    print(json.dumps(out_payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_flow_ingest(args: argparse.Namespace) -> int:
+    target = Path(args.target).expanduser().resolve()
+    if not target.exists():
+        raise FileNotFoundError(f"Target storyboard or flow_session.json not found: {target}")
+
+    args.genre = args.genre or "davinci"
+    board: dict[str, Any] = {}
+    if target.name != "flow_session.json":
+        board = json.loads(target.read_text(encoding="utf-8"))
+
+    work_dir, session_path, manifest_path = _resolve_hybrid_work_dir(
+        target,
+        board,
+        args.project,
+        args.genre,
+        output_dir=args.work_dir,
+        create_dir=True,
+    )
+    if not session_path.exists() and board:
+        proj_name = args.project or safe_slug(board.get("title", target.stem), max_len=60)
+        init_or_update_flow_session(
+            board=board,
+            storyboard_path=target,
+            work_dir=work_dir,
+            project_name=proj_name,
+            genre=args.genre,
+            default_engine="hybrid",
+            downloads_dir=Path(args.downloads_dir).expanduser().resolve() if args.downloads_dir else None,
+        )
+
+    ingest_res = ingest_flow_clips(
+        session_path=session_path,
+        explicit_clips=args.clips,
+        inbox_dir=args.inbox_dir,
+        from_downloads=args.from_downloads,
+        downloads_dir=args.downloads_dir,
+        wait_downloads_sec=args.wait_downloads,
+        ignore_temp_downloads=args.ignore_temp_downloads,
+        normalize=not args.no_normalize,
+        trim_to_duration=args.trim_to_duration,
+        fps=args.fps,
+        strip_audio=args.strip_audio,
+        move_source=args.move,
+        force_reingest=args.force,
+    )
+
+    session = load_flow_session(session_path)
+    if not board and session.get("storyboard_path") and Path(session["storyboard_path"]).exists():
+        board = json.loads(Path(session["storyboard_path"]).read_text(encoding="utf-8"))
+
+    if args.compose:
+        if not ingest_res["ready_to_compose"]:
+            if ingest_res.get("status") != "PENDING_DOWNLOADS":
+                ingest_res["status"] = "INCOMPLETE_SCENES"
+            print(json.dumps(ingest_res, ensure_ascii=False, indent=2))
+            return 1
+
+        clip_files = [s["target_clip_path"] for s in session["scenes"]]
+        narr_cand = Path(args.narration) if args.narration else (work_dir / "narration.wav")
+        bgm_cand = Path(args.bgm) if args.bgm else (work_dir / "bgm.mp3")
+        narr_use = narr_cand if narr_cand.exists() else None
+        bgm_use = bgm_cand if bgm_cand.exists() else None
+
+        proj_slug = safe_slug(session.get("project") or "flow_hybrid", 50)
+        master_out = Path(args.output).expanduser().resolve() if args.output else (work_dir / f"{proj_slug}_master.mp4")
+        comp_meta = compose_videos(
+            clips=clip_files,
+            output_path=master_out,
+            transition=board.get("transition", "fade"),
+            transition_duration=float(board.get("transition_duration", 0.4)),
+            fps=args.fps,
+            narration_path=narr_use,
+            bgm_path=bgm_use,
+            keep_original_audio=not args.mute_original,
+            target_lufs=None if args.no_loudnorm else args.target_lufs,
+        )
+        ingest_res["status"] = "COMPOSED"
+        ingest_res["master_video"] = str(master_out)
+        ingest_res["master_media_info"] = comp_meta
+
+        if args.audit:
+            board_img = master_out.with_name(f"{master_out.stem}_audit_board.png")
+            create_audit_board(master_out, board_img, cols=3, rows=2)
+            ingest_res["audit_board"] = str(board_img)
+            ingest_res["qa_verify"] = run_qa_verify_media(master_out, loudness=True)
+
+    if manifest_path:
+        append_manifest_record(
+            manifest_path,
+            {
+                "action": "flow-ingest",
+                "ingested_count": ingest_res["ingested_count"],
+                "ready_to_compose": ingest_res["ready_to_compose"],
+                "master_video": ingest_res.get("master_video"),
+                "audit_board": ingest_res.get("audit_board"),
+            },
+        )
+        ingest_res["manifest_path"] = str(manifest_path)
+
+    print(json.dumps(ingest_res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_flow_status(args: argparse.Namespace) -> int:
+    target = Path(args.target).expanduser().resolve()
+    if not target.exists():
+        raise FileNotFoundError(f"Target storyboard or flow_session.json not found: {target}")
+    board = json.loads(target.read_text(encoding="utf-8")) if target.name != "flow_session.json" else {}
+    _, session_path, _ = _resolve_hybrid_work_dir(
+        target,
+        board,
+        args.project,
+        args.genre or "davinci",
+        output_dir=args.work_dir,
+        create_dir=False,
+    )
+    status = summarize_flow_status(session_path)
+    print(json.dumps(status, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_storyboard_run(args: argparse.Namespace) -> int:
     sb_path = Path(args.storyboard)
     board = json.loads(sb_path.read_text(encoding="utf-8"))
@@ -1434,6 +1862,7 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
     if not scenes:
         raise ValueError("Storyboard JSON has no 'scenes' entries.")
 
+    engine_mode = getattr(args, "engine", "api") or "api"
     args.genre = args.genre or "davinci"
     project_name = args.project or safe_slug(board.get("title", sb_path.stem), max_len=60)
     dirs = resolve_project_dirs(project_name, genre=args.genre, create_dir=not args.dry_run)
@@ -1446,6 +1875,7 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
 
     summary: dict[str, Any] = {
         "status": "DRY_RUN" if args.dry_run else "SUCCESS",
+        "engine": engine_mode,
         "project": project_name,
         "draft_dir": str(work_dir),
         "delivery_dir": str(dirs["delivery_dir"]),
@@ -1460,6 +1890,11 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
         for idx, sc in enumerate(scenes, start=1):
             kf_prompt = sc.get("keyframe_prompt") or sc.get("prompt")
             kf_out = work_dir / f"scene_{idx:02d}_keyframe.png"
+            if engine_mode in ("flow", "hybrid") and kf_out.exists() and not args.dry_run:
+                summary["keyframes"].append({"scene_id": idx, "status": "EXISTING", "output_path": str(kf_out)})
+                scene_keyframes[idx] = kf_out
+                prev_kf.append(str(kf_out))
+                continue
             kf_res = generate_keyframe_image(
                 prompt=kf_prompt,
                 output_path=kf_out,
@@ -1473,10 +1908,24 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
             if not args.dry_run:
                 prev_kf.append(str(kf_out))
 
-    # 2. Scene video generation (parallel or sequential)
+    # 2. Scene video generation (API vs Flow hybrid routing)
     def _gen_scene(idx: int, sc: dict[str, Any]) -> dict[str, Any]:
         clip_out = work_dir / f"scene_{idx:02d}.mp4"
-        first_frame = str(scene_keyframes[idx]) if idx in scene_keyframes else sc.get("first_frame")
+        sc_engine = "api" if engine_mode == "api" else resolve_scene_engine(sc, default_engine=engine_mode)
+        if sc_engine == "flow":
+            if clip_out.exists() and not args.dry_run:
+                return {"scene_id": idx, "engine": "flow", "status": "INGESTED", "output_path": str(clip_out)}
+            return {"scene_id": idx, "engine": "flow", "status": "PENDING_FLOW", "output_path": str(clip_out)}
+
+        if engine_mode in ("flow", "hybrid") and clip_out.exists() and not args.dry_run:
+            return {"scene_id": idx, "engine": "api", "status": "EXISTING", "output_path": str(clip_out)}
+
+        raw_ff = sc.get("first_frame")
+        resolved_ff = resolve_scene_asset_path(raw_ff, work_dir, sb_path.resolve()) if raw_ff else None
+        first_frame = str(scene_keyframes[idx]) if idx in scene_keyframes else (str(resolved_ff) if resolved_ff else raw_ff)
+        raw_lf = sc.get("last_frame")
+        resolved_lf = resolve_scene_asset_path(raw_lf, work_dir, sb_path.resolve()) if raw_lf else None
+        last_frame = str(resolved_lf) if resolved_lf else raw_lf
         client = None if args.dry_run else build_client(timeout_sec=timeout_sec)
         kwargs = build_video_request_payload(
             prompt=sc["prompt"],
@@ -1485,15 +1934,16 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
             duration=sc.get("duration", 10),
             resolution=res_str,
             first_frame=first_frame,
-            last_frame=sc.get("last_frame"),
+            last_frame=last_frame,
             images=args.reference_image,
             client=client,
             dry_run=args.dry_run,
         )
         if args.dry_run:
-            return {"scene_id": idx, "status": "DRY_RUN", "output_path": str(clip_out), "request": kwargs}
+            return {"scene_id": idx, "engine": "api", "status": "DRY_RUN", "output_path": str(clip_out), "request": kwargs}
         r = execute_video_interaction(kwargs, output_path=clip_out, timeout_sec=timeout_sec, client=client)
         r["scene_id"] = idx
+        r["engine"] = "api"
         return r
 
     workers = max(1, min(int(args.concurrency), len(scenes)))
@@ -1508,24 +1958,62 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
     narr_script = (board.get("narration_script_ja") or "").strip()
     if args.with_narration and narr_script:
         narr_path = work_dir / "narration.wav"
-        summary["narration"] = generate_tts_audio(
-            text=narr_script,
-            output_path=narr_path,
-            voice=board.get("narration_voice") or "Kore",
-            style=board.get("narration_style") or "clear, warm, professional Japanese narration",
-            dry_run=args.dry_run,
-        )
+        if engine_mode in ("flow", "hybrid") and narr_path.exists() and not args.dry_run:
+            summary["narration"] = {"status": "EXISTING", "output_path": str(narr_path)}
+        else:
+            summary["narration"] = generate_tts_audio(
+                text=narr_script,
+                output_path=narr_path,
+                voice=board.get("narration_voice") or "Kore",
+                style=board.get("narration_style") or "clear, warm, professional Japanese narration",
+                dry_run=args.dry_run,
+            )
 
     # 4. Optional BGM
     bgm_path: Path | None = None
     bgm_prompt = (board.get("bgm_prompt") or "").strip()
     if args.with_bgm and bgm_prompt:
         bgm_path = work_dir / "bgm.mp3"
-        summary["bgm"] = generate_bgm_audio(
-            prompt=bgm_prompt,
-            output_path=bgm_path,
+        if engine_mode in ("flow", "hybrid") and bgm_path.exists() and not args.dry_run:
+            summary["bgm"] = {"status": "EXISTING", "output_path": str(bgm_path)}
+        else:
+            summary["bgm"] = generate_bgm_audio(
+                prompt=bgm_prompt,
+                output_path=bgm_path,
+                dry_run=args.dry_run,
+            )
+
+    # 4.5 Flow Hybrid session checkpoint
+    if engine_mode in ("flow", "hybrid"):
+        prep_info = init_or_update_flow_session(
+            board=board,
+            storyboard_path=sb_path.resolve(),
+            work_dir=work_dir,
+            project_name=project_name,
+            genre=args.genre,
+            default_engine=engine_mode,
+            keyframe_paths=scene_keyframes,
             dry_run=args.dry_run,
         )
+        sess = prep_info["session"]
+        summary["flow_session_path"] = sess["session_path"]
+        summary["flow_brief_path"] = sess["brief_path"]
+        pending_flow = [c["scene_id"] for c in summary["clips"] if c.get("status") == "PENDING_FLOW"]
+        if pending_flow and not args.dry_run:
+            summary["status"] = "WAITING_FOR_FLOW_CLIPS"
+            summary["pending_flow_scene_ids"] = pending_flow
+            append_manifest_record(
+                manifest_path,
+                {
+                    "action": "storyboard-run-hybrid-prep",
+                    "storyboard": str(sb_path),
+                    "brief_path": sess["brief_path"],
+                    "pending_flow_scene_ids": pending_flow,
+                },
+            )
+            summary["manifest_path"] = str(manifest_path)
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            return 0
 
     # 5. Compose & Audit
     master_out = Path(args.output) if args.output else work_dir / f"{safe_slug(project_name, 50)}_master.mp4"
@@ -1582,7 +2070,7 @@ def build_parser() -> argparse.ArgumentParser:
         "topic",
         nargs="?",
         default="all",
-        choices=["all", "chat", "cli", "storyboard", "edit", "audio", "presets"],
+        choices=["all", "chat", "cli", "storyboard", "edit", "audio", "presets", "flow"],
         help="Optional topic filter (default: all)",
     )
     p_gd.add_argument("--save", "-o", default=None, help="Optional Markdown file path to save the guide")
@@ -1595,7 +2083,7 @@ def build_parser() -> argparse.ArgumentParser:
     # plan
     p_plan = sub.add_parser("plan", help="Generate structured storyboard JSON from a brief")
     p_plan.add_argument("theme", help="Video theme / brief (Japanese or English)")
-    p_plan.add_argument("--scenes", type=int, default=3, help="Number of scenes (default: 3)")
+    p_plan.add_argument("--scenes", type=int, default=None, help="Number of scenes (default: preset or 3)")
     p_plan.add_argument("--duration", type=int, default=None, help="Duration per scene in seconds (3-15)")
     p_plan.add_argument("--aspect-ratio", choices=["16:9", "9:16"], default=None)
     p_plan.add_argument("--resolution", choices=["360p", "720p", "1080p", "4k"], default=None)
@@ -1762,12 +2250,82 @@ def build_parser() -> argparse.ArgumentParser:
     p_sbr.add_argument("--reference-image", "-i", action="append", help="Global character/style reference image(s)")
     p_sbr.add_argument("--with-narration", action="store_true", help="Generate & mix narration TTS from storyboard")
     p_sbr.add_argument("--with-bgm", action="store_true", help="Generate & mix Lyria BGM from storyboard")
+    p_sbr.add_argument(
+        "--engine",
+        choices=["api", "flow", "hybrid"],
+        default="api",
+        help="Scene video engine: 'api' (Gemini Omni), 'flow' (Google Flow UI), or 'hybrid' (scene-level mix)",
+    )
     p_sbr.add_argument("--video-model", default=DEFAULT_VIDEO_MODEL)
     p_sbr.add_argument("--image-model", default=DEFAULT_IMAGE_MODEL)
     p_sbr.add_argument("--concurrency", type=int, default=2)
     p_sbr.add_argument("--target-lufs", type=float, default=-14.0)
     p_sbr.add_argument("--dry-run", action="store_true")
     p_sbr.set_defaults(func=cmd_storyboard_run)
+
+    # flow-doctor
+    p_fdoc = sub.add_parser("flow-doctor", help="Diagnose Google Flow browser CDP connection & Downloads folder (Win/Mac)")
+    p_fdoc.add_argument("--port-file", default=None, help="Optional custom DevToolsActivePort path")
+    p_fdoc.add_argument("--downloads-dir", default=None, help="Optional custom Downloads directory")
+    p_fdoc.add_argument("--no-socket-check", action="store_true", help="Skip live TCP port check")
+    p_fdoc.add_argument("--strict", action="store_true", help="Exit with code 1 if browser CDP is not ready")
+    p_fdoc.set_defaults(func=cmd_flow_doctor)
+
+    # flow-prep
+    p_fprep = sub.add_parser("flow-prep", help="Layer 1 -> Layer 2: generate API assets + write Google Flow browser brief")
+    p_fprep.add_argument("storyboard", help="Path to storyboard.json")
+    p_fprep.add_argument("--project", default=None)
+    p_fprep.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")
+    p_fprep.add_argument("--work-dir", default=None, help="Explicit working directory override")
+    p_fprep.add_argument("--downloads-dir", default=None, help="Explicit browser Downloads directory override")
+    p_fprep.add_argument("--engine", choices=["flow", "hybrid"], default="hybrid")
+    p_fprep.add_argument("--generate-keyframes", action="store_true", help="Generate Nano Banana keyframes via API")
+    p_fprep.add_argument("--run-api-scenes", action="store_true", help="Pre-generate scenes marked engine='api'")
+    p_fprep.add_argument("--reference-image", "-i", action="append", help="Global character/style reference image(s)")
+    p_fprep.add_argument("--with-narration", action="store_true", help="Generate Gemini 3.8 TTS narration via API")
+    p_fprep.add_argument("--with-bgm", action="store_true", help="Generate Lyria 3.5 BGM via API")
+    p_fprep.add_argument("--video-model", default=DEFAULT_VIDEO_MODEL)
+    p_fprep.add_argument("--image-model", default=DEFAULT_IMAGE_MODEL)
+    p_fprep.add_argument("--reset-baseline", action="store_true", help="Re-snapshot Downloads folder baseline timestamp")
+    p_fprep.add_argument("--force", action="store_true", help="Regenerate existing keyframes/audio/API clips")
+    p_fprep.add_argument("--dry-run", action="store_true")
+    p_fprep.set_defaults(func=cmd_flow_prep)
+
+    # flow-ingest
+    p_fing = sub.add_parser("flow-ingest", help="Layer 2 -> Layer 3: ingest Google Flow MP4s + normalize + optional compose/audit")
+    p_fing.add_argument("target", help="Path to storyboard.json or flow_session.json")
+    p_fing.add_argument("--project", default=None)
+    p_fing.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")
+    p_fing.add_argument("--work-dir", default=None, help="Explicit working directory override")
+    p_fing.add_argument("--clips", nargs="+", default=None, help="Explicit MP4 files to ingest in scene order")
+    p_fing.add_argument("--inbox-dir", default=None, help="Custom inbox directory to scan")
+    p_fing.add_argument("--from-downloads", action="store_true", help="Auto-collect new MP4s downloaded since flow-prep")
+    p_fing.add_argument("--downloads-dir", default=None, help="Custom browser Downloads directory")
+    p_fing.add_argument("--wait-downloads", type=float, default=5.0, help="Seconds to wait if .crdownload/.part files exist")
+    p_fing.add_argument("--ignore-temp-downloads", action="store_true", help="Allow compose even if unrelated .crdownload files exist")
+    p_fing.add_argument("--no-normalize", action="store_true", help="Copy raw MP4 directly without FFmpeg fps/scale normalization")
+    p_fing.add_argument("--trim-to-duration", action="store_true", help="Trim ingested Flow clips to exact storyboard duration")
+    p_fing.add_argument("--fps", type=int, default=24)
+    p_fing.add_argument("--strip-audio", "-a", action="store_true", help="Strip Flow clip audio during normalization")
+    p_fing.add_argument("--move", action="store_true", help="Move source files instead of copying")
+    p_fing.add_argument("--force", action="store_true", help="Re-ingest even if scene clips already exist")
+    p_fing.add_argument("--compose", action="store_true", help="Run final master composition once all scenes are ready")
+    p_fing.add_argument("--output", "-o", default=None, help="Master MP4 output path when --compose is set")
+    p_fing.add_argument("--narration", default=None, help="Explicit narration audio file override")
+    p_fing.add_argument("--bgm", default=None, help="Explicit BGM audio file override")
+    p_fing.add_argument("--mute-original", action="store_true", help="Mute clip ambient audio during compose")
+    p_fing.add_argument("--target-lufs", type=float, default=-14.0)
+    p_fing.add_argument("--no-loudnorm", action="store_true")
+    p_fing.add_argument("--audit", action="store_true", help="Generate audit_board.png + run verify_media.py after compose")
+    p_fing.set_defaults(func=cmd_flow_ingest)
+
+    # flow-status
+    p_fstat = sub.add_parser("flow-status", help="Inspect current 3-layer hybrid scene readiness")
+    p_fstat.add_argument("target", help="Path to storyboard.json or flow_session.json")
+    p_fstat.add_argument("--project", default=None)
+    p_fstat.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")
+    p_fstat.add_argument("--work-dir", default=None)
+    p_fstat.set_defaults(func=cmd_flow_status)
 
     # audit
     p_aud = sub.add_parser("audit", help="Run 07_QA_Dept verify_media.py + create visual contact sheet")
@@ -1789,6 +2347,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    reexec_rc = _maybe_reexec_in_managed_venv(argv)
+    if reexec_rc is not None:
+        return reexec_rc
+
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

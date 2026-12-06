@@ -55,6 +55,16 @@
       "target_lufs": -14.0,
       "fps": 24,
       "genre": "davinci"
+    },
+    "flow_hybrid_30s": {
+      "description": "Google Flow×Gemini API 3層ハイブリッド標準（16:9 / 1080p / 8秒×4カット / -14 LUFS）",
+      "aspect_ratio": "16:9",
+      "resolution": "1080p",
+      "duration": 8,
+      "scenes": 4,
+      "target_lufs": -14.0,
+      "fps": 24,
+      "genre": "davinci"
     }
   }
 }

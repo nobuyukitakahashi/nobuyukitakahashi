@@ -260,9 +260,20 @@ fi
 
 UV_BIN="$(command -v uv || true)"
 UVX_BIN="$(command -v uvx || true)"
+if [ -z "$UV_BIN" ]; then
+  echo "  [INFO] uv not found; attempting automatic installation..."
+  if command -v brew >/dev/null 2>&1; then
+    brew install uv || true
+  else
+    curl -LsSf https://astral.sh/uv/install.sh | sh || true
+  fi
+  export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+  UV_BIN="$(command -v uv || true)"
+  UVX_BIN="$(command -v uvx || true)"
+fi
 
 echo ""
-echo "=== [4/7] Verifying DaVinci Resolve MCP (davinci-resolve-mcp) ==="
+echo "=== [4/7] Verifying DaVinci Resolve MCP (davinci-resolve-mcp) & Gemini Video Hybrid Venv ==="
 DAVINCI_MCP_DIR="$HOME/.gemini/mcp-servers/davinci-resolve-mcp"
 mkdir -p "$HOME/.gemini/mcp-servers"
 if [ ! -d "$DAVINCI_MCP_DIR" ]; then
@@ -281,19 +292,30 @@ else
   echo "  [OK] davinci-resolve-mcp venv ready: $DAVINCI_MCP_DIR/venv/bin/python"
 fi
 
+GEMINI_VIDEO_VENV="$HOME/.gemini/venvs/gemini-video"
+if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import google.genai, imageio_ffmpeg" >/dev/null 2>&1; then
+  echo "  [OK] gemini-video hybrid venv ready: $GEMINI_VIDEO_VENV/bin/python"
+elif [ -n "$UV_BIN" ]; then
+  echo "  Setting up Python 3.12 venv for gemini-video (google-genai + imageio-ffmpeg)..."
+  mkdir -p "$HOME/.gemini/venvs"
+  "$UV_BIN" venv "$GEMINI_VIDEO_VENV" --python 3.12 >/dev/null 2>&1 || true
+  "$UV_BIN" pip install --python "$GEMINI_VIDEO_VENV/bin/python" -U google-genai imageio-ffmpeg >/dev/null 2>&1 || true
+  if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import google.genai, imageio_ffmpeg" >/dev/null 2>&1; then
+    FF_STATIC="$("$GEMINI_VIDEO_VENV/bin/python" -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())" 2>/dev/null || true)"
+    if [ -n "$FF_STATIC" ] && [ -x "$FF_STATIC" ] && ! command -v ffmpeg >/dev/null 2>&1; then
+      mkdir -p "$HOME/.local/bin"
+      ln -sf "$FF_STATIC" "$HOME/.local/bin/ffmpeg"
+    fi
+    echo "  [OK] gemini-video hybrid venv installed: $GEMINI_VIDEO_VENV/bin/python"
+  else
+    echo "  [WARN] gemini-video hybrid venv setup incomplete (check network/uv and retry)"
+  fi
+else
+  echo "  [WARN] uv not found; skipping gemini-video hybrid venv setup"
+fi
+
 echo ""
 echo "=== [5/7] Verifying Official Blender Lab MCP (blender-mcp) ==="
-if [ -z "$UV_BIN" ]; then
-  echo "  [INFO] uv not found; attempting automatic installation..."
-  if command -v brew >/dev/null 2>&1; then
-    brew install uv || true
-  else
-    curl -LsSf https://astral.sh/uv/install.sh | sh || true
-  fi
-  export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
-  UV_BIN="$(command -v uv || true)"
-  UVX_BIN="$(command -v uvx || true)"
-fi
 
 BLENDER_MCP_BIN="$HOME/.local/bin/blender-mcp"
 IS_OFFICIAL_BLENDER_MCP=0

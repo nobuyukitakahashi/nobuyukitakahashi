@@ -12,19 +12,161 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
 
 def require_binary(name: str) -> str:
+    """Resolves media binaries (`ffmpeg`, `ffprobe`) across Windows and macOS even under minimal GUI PATHs."""
     path = shutil.which(name)
-    if not path:
-        raise RuntimeError(f"Required binary '{name}' not found in PATH.")
-    return path
+    if path:
+        return path
+
+    exe = f"{name}.exe" if sys.platform == "win32" else name
+    home = Path.home()
+    extra_dirs: list[Path] = []
+    if sys.platform == "darwin":
+        extra_dirs.extend(
+            [
+                Path("/opt/homebrew/bin"),
+                Path("/usr/local/bin"),
+                home / ".local/bin",
+            ]
+        )
+    elif sys.platform == "win32":
+        local_app = Path(os.environ.get("LOCALAPPDATA", str(home / "AppData/Local")))
+        extra_dirs.extend(
+            [
+                local_app / "Microsoft/WinGet/Links",
+                home / "scoop/shims",
+                Path("C:/ProgramData/chocolatey/bin"),
+                Path("C:/ffmpeg/bin"),
+                home / ".local/bin",
+            ]
+        )
+        # Check WinGet package subdirectories if Links shim is absent
+        winget_pkgs = local_app / "Microsoft/WinGet/Packages"
+        if winget_pkgs.exists():
+            for pkg in winget_pkgs.glob("*FFmpeg*"):
+                extra_dirs.extend(pkg.rglob("bin"))
+    else:
+        extra_dirs.extend([home / ".local/bin", Path("/usr/local/bin")])
+
+    for d in extra_dirs:
+        cand = d / exe
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return str(cand)
+
+    if name == "ffmpeg":
+        try:
+            import imageio_ffmpeg  # type: ignore[import-not-found]
+
+            ff_exe = imageio_ffmpeg.get_ffmpeg_exe()
+            if ff_exe and Path(ff_exe).is_file():
+                return str(ff_exe)
+        except Exception:
+            pass
+        venv_root = home / ".gemini" / "venvs" / "gemini-video"
+        if venv_root.exists():
+            for bdir in venv_root.rglob("imageio_ffmpeg/binaries"):
+                if bdir.is_dir():
+                    for item in sorted(bdir.iterdir(), reverse=True):
+                        if item.is_file() and item.name.lower().startswith("ffmpeg") and os.access(item, os.X_OK):
+                            return str(item)
+
+    if sys.platform == "darwin" and name == "ffprobe":
+        for app_cand in (
+            Path("/Applications/Topaz Video.app/Contents/MacOS/ffprobe"),
+            Path("/Applications/Topaz Video AI.app/Contents/MacOS/ffprobe"),
+        ):
+            if app_cand.is_file() and os.access(app_cand, os.X_OK):
+                return str(app_cand)
+
+    raise RuntimeError(f"Required binary '{name}' not found in PATH.")
+
+
+def _probe_via_ffmpeg_stderr(ffmpeg_bin: str, path: Path) -> dict[str, Any]:
+    """Cross-platform fallback media probe using `ffmpeg -hide_banner -i` when standalone `ffprobe` is absent."""
+    proc = subprocess.run(
+        [ffmpeg_bin, "-hide_banner", "-i", str(path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    stderr = proc.stderr
+    dur_sec = 0.0
+    bit_rate = 0
+    m_dur = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", stderr)
+    if m_dur:
+        dur_sec = round(int(m_dur.group(1)) * 3600 + int(m_dur.group(2)) * 60 + float(m_dur.group(3)), 3)
+    m_br = re.search(r"bitrate:\s*(\d+)\s*kb/s", stderr)
+    if m_br:
+        bit_rate = int(m_br.group(1)) * 1000
+
+    has_video = False
+    has_audio = False
+    width = None
+    height = None
+    fps_val = None
+    streams: list[dict[str, Any]] = []
+
+    for line in stderr.splitlines():
+        if "Stream #" not in line:
+            continue
+        if "Video:" in line:
+            has_video = True
+            m_codec = re.search(r"Video:\s*([a-zA-Z0-9_\-]+)", line)
+            m_res = re.search(r",\s*(\d{2,5})x(\d{2,5})(?:[\s,\[]|$)", line)
+            m_fps = re.search(r",\s*(\d+(?:\.\d+)?)\s*fps", line)
+            m_pix = re.search(r"Video:\s*[^,]+,\s*([a-zA-Z0-9_]+)", line)
+            w_v = int(m_res.group(1)) if m_res else None
+            h_v = int(m_res.group(2)) if m_res else None
+            f_v = round(float(m_fps.group(1)), 3) if m_fps else None
+            width = width or w_v
+            height = height or h_v
+            fps_val = fps_val or f_v
+            streams.append(
+                {
+                    "type": "video",
+                    "codec": m_codec.group(1) if m_codec else None,
+                    "width": w_v,
+                    "height": h_v,
+                    "pix_fmt": m_pix.group(1) if m_pix else None,
+                    "fps": f_v,
+                }
+            )
+        elif "Audio:" in line:
+            has_audio = True
+            m_acodec = re.search(r"Audio:\s*([a-zA-Z0-9_\-]+)", line)
+            m_sr = re.search(r",\s*(\d+)\s*Hz", line)
+            ch = 2 if "stereo" in line else (1 if "mono" in line else None)
+            streams.append(
+                {
+                    "type": "audio",
+                    "codec": m_acodec.group(1) if m_acodec else None,
+                    "sample_rate": int(m_sr.group(1)) if m_sr else 0,
+                    "channels": ch,
+                }
+            )
+
+    return {
+        "duration_sec": dur_sec,
+        "bit_rate": bit_rate,
+        "format_name": path.suffix.lstrip(".").lower(),
+        "width": width,
+        "height": height,
+        "fps": fps_val,
+        "has_video": has_video,
+        "has_audio": has_audio,
+        "streams": streams,
+    }
 
 
 def parse_timecode(tc: str | float | int | None) -> float:
@@ -57,62 +199,70 @@ def probe_media(target: str | Path, measure_loudness: bool = False) -> dict[str,
         info["error"] = "File not found"
         return info
 
-    ffprobe = require_binary("ffprobe")
-    proc = subprocess.run(
-        [ffprobe, "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"ffprobe failed on '{path}': {proc.stderr.strip()}")
+    try:
+        ffprobe = require_binary("ffprobe")
+    except RuntimeError:
+        ffprobe = None
 
-    data = json.loads(proc.stdout)
-    fmt = data.get("format", {})
-    info["duration_sec"] = round(float(fmt.get("duration", 0) or 0), 3)
-    info["bit_rate"] = int(fmt.get("bit_rate", 0) or 0)
-    info["format_name"] = fmt.get("format_name", "")
+    if ffprobe:
+        proc = subprocess.run(
+            [ffprobe, "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(f"ffprobe failed on '{path}': {proc.stderr.strip()}")
 
-    has_video = False
-    has_audio = False
-    streams = []
-    for s in data.get("streams", []):
-        ctype = s.get("codec_type")
-        entry: dict[str, Any] = {"type": ctype, "codec": s.get("codec_name")}
-        if ctype == "video":
-            has_video = True
-            r_rate = s.get("r_frame_rate", "0/1")
-            fps_val = None
-            if "/" in r_rate:
-                num, den = r_rate.split("/", 1)
-                if float(den) > 0:
-                    fps_val = round(float(num) / float(den), 3)
-            entry.update(
-                {
-                    "width": s.get("width"),
-                    "height": s.get("height"),
-                    "pix_fmt": s.get("pix_fmt"),
-                    "r_frame_rate": r_rate,
-                    "fps": fps_val,
-                }
-            )
-            info["width"] = s.get("width")
-            info["height"] = s.get("height")
-            info["fps"] = fps_val
-        elif ctype == "audio":
-            has_audio = True
-            entry.update(
-                {
-                    "sample_rate": int(s.get("sample_rate", 0) or 0),
-                    "channels": s.get("channels"),
-                }
-            )
-        streams.append(entry)
+        data = json.loads(proc.stdout)
+        fmt = data.get("format", {})
+        info["duration_sec"] = round(float(fmt.get("duration", 0) or 0), 3)
+        info["bit_rate"] = int(fmt.get("bit_rate", 0) or 0)
+        info["format_name"] = fmt.get("format_name", "")
 
-    info["has_video"] = has_video
-    info["has_audio"] = has_audio
-    info["streams"] = streams
+        has_video = False
+        has_audio = False
+        streams = []
+        for s in data.get("streams", []):
+            ctype = s.get("codec_type")
+            entry: dict[str, Any] = {"type": ctype, "codec": s.get("codec_name")}
+            if ctype == "video":
+                has_video = True
+                r_rate = s.get("r_frame_rate", "0/1")
+                fps_val = None
+                if "/" in r_rate:
+                    num, den = r_rate.split("/", 1)
+                    if float(den) > 0:
+                        fps_val = round(float(num) / float(den), 3)
+                entry.update(
+                    {
+                        "width": s.get("width"),
+                        "height": s.get("height"),
+                        "pix_fmt": s.get("pix_fmt"),
+                        "r_frame_rate": r_rate,
+                        "fps": fps_val,
+                    }
+                )
+                info["width"] = s.get("width")
+                info["height"] = s.get("height")
+                info["fps"] = fps_val
+            elif ctype == "audio":
+                has_audio = True
+                entry.update(
+                    {
+                        "sample_rate": int(s.get("sample_rate", 0) or 0),
+                        "channels": s.get("channels"),
+                    }
+                )
+            streams.append(entry)
+
+        info["has_video"] = has_video
+        info["has_audio"] = has_audio
+        info["streams"] = streams
+    else:
+        ffmpeg_bin = require_binary("ffmpeg")
+        info.update(_probe_via_ffmpeg_stderr(ffmpeg_bin, path))
 
     if measure_loudness and has_audio:
         ffmpeg = require_binary("ffmpeg")

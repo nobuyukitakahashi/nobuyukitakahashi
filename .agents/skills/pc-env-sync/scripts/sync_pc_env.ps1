@@ -503,6 +503,49 @@ if (-not $UvExe -or -not $UvxExe) {
 $UvxPath = if ($UvxExe) { $UvxExe } else { "uvx" }
 if ($UvExe) {
     Write-Host "  [OK] uv detected: $UvExe"
+    $GeminiVideoVenv = Join-Path $env:USERPROFILE ".gemini\venvs\gemini-video"
+    $GeminiVideoPy = Join-Path $GeminiVideoVenv "Scripts\python.exe"
+    $gvReady = $false
+    if (Test-Path $GeminiVideoPy) {
+        $ErrorActionPreference = "Continue"
+        & $GeminiVideoPy -c "import google.genai, imageio_ffmpeg" 2>$null
+        if ($LASTEXITCODE -eq 0) { $gvReady = $true }
+        $ErrorActionPreference = "Stop"
+    }
+    if ($gvReady) {
+        Write-Host "  [OK] gemini-video hybrid venv ready: $GeminiVideoPy"
+    } else {
+        Write-Host "  Setting up Python 3.12 venv for gemini-video (google-genai + imageio-ffmpeg)..."
+        $VenvParent = Join-Path $env:USERPROFILE ".gemini\venvs"
+        if (-not (Test-Path $VenvParent)) { New-Item -ItemType Directory -Path $VenvParent -Force | Out-Null }
+        $ErrorActionPreference = "Continue"
+        & $UvExe venv $GeminiVideoVenv --python 3.12 2>&1 | Out-Null
+        if (Test-Path $GeminiVideoPy) {
+            & $UvExe pip install --python $GeminiVideoPy -U google-genai imageio-ffmpeg 2>&1 | Out-Null
+            & $GeminiVideoPy -c "import google.genai, imageio_ffmpeg" 2>$null
+            if ($LASTEXITCODE -eq 0) { $gvReady = $true }
+        }
+        $ErrorActionPreference = "Stop"
+        if ($gvReady) {
+            Write-Host "  [OK] gemini-video hybrid venv installed: $GeminiVideoPy"
+        } else {
+            Write-Warning "gemini-video hybrid venv setup incomplete (check network/uv and retry)"
+        }
+    }
+    if ($gvReady -and (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue))) {
+        $LocalBinFfmpegDir = Join-Path $env:USERPROFILE ".local\bin"
+        $LocalFfmpegExe = Join-Path $LocalBinFfmpegDir "ffmpeg.exe"
+        if (-not (Test-Path $LocalFfmpegExe)) {
+            $ErrorActionPreference = "Continue"
+            $StaticFfSrc = (& $GeminiVideoPy -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())" 2>$null | Out-String).Trim()
+            $ErrorActionPreference = "Stop"
+            if ($StaticFfSrc -and (Test-Path $StaticFfSrc)) {
+                if (-not (Test-Path $LocalBinFfmpegDir)) { New-Item -ItemType Directory -Path $LocalBinFfmpegDir -Force | Out-Null }
+                Copy-Item -Path $StaticFfSrc -Destination $LocalFfmpegExe -Force
+                Write-Host "  [OK] Provisioned static ffmpeg -> $LocalFfmpegExe"
+            }
+        }
+    }
 } else {
     Write-Host "  [WARN] uv not found; Blender MCP will fall back to 'uvx'"
 }
