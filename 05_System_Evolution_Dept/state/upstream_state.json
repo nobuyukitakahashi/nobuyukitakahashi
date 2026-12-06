@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-05T03:42:08.115410+00:00",
-  "local_agy_version": "1.5.24",
+  "updated_at": "2026-12-06T02:20:10.345337+00:00",
+  "local_agy_version": "1.5.25",
   "local_gwscli": {
     "installed": true,
     "version": "1.0.6.1026726559",
@@ -33,20 +33,32 @@
     ]
   },
   "installed_plugins": [
+    "android-cli-plugin",
+    "chemistry",
     "chrome-devtools-plugin",
-    "cloudflare",
     "data-agent-kit-plugin",
+    "firebase",
+    "flutter",
     "gcalendar",
     "gdocs",
     "gdrive",
     "gemini-api",
+    "genomics",
     "global-master-rules",
     "gmail",
     "google-antigravity-sdk",
+    "google-cloud-developer",
+    "google-developer-knowledge",
+    "google-health-developer",
+    "google-home-developer",
+    "google_maps_platform",
     "gsheets",
     "gslides",
-    "meshy",
-    "robotics"
+    "modern-web-guidance-plugin",
+    "robotics",
+    "science-overview",
+    "scientific-literature",
+    "structural-biology"
   ],
   "changelog_latest": {
     "Antigravity App": {
@@ -58,11 +70,6 @@
       "version": "v1.5.16",
       "date": "November 24, 2026",
       "headline": "Live step checklist, `-r` resume alias, `~/.agents/skills` discovery, and Auto mode updates."
-    },
-    "IDE Extensions": {
-      "version": "v1.14.0",
-      "date": "November 30, 2026",
-      "headline": "Download Logs for Support, chat link detection, Ctrl+Enter send option, subagent grouping, and conversation scrolling fixes"
     },
     "Antigravity SDK": {
       "version": "v0.1.24",
@@ -115,7 +122,7 @@
     "gemini-pro-orchestrator-argon",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 149,
+  "llms_txt_count": 158,
   "llms_txt_urls": {
     "https://antigravity.google": "Homepage",
     "https://antigravity.google/download": "Download for macOS",
@@ -128,10 +135,10 @@
     "https://antigravity.google/releases": "Releases",
     "https://antigravity.google/newsletter": "Newsletter",
     "https://antigravity.google/press": "Press",
-    "https://antigravity.google/product": "Product Directory",
-    "https://antigravity.google/use-cases": "Use Cases Directory",
-    "https://antigravity.google/interest-form": "Organization Interest Form",
-    "https://antigravity.google/llms.txt": "LLMs Resource Index",
+    "https://antigravity.google/product": "Product directory",
+    "https://antigravity.google/use-cases": "Use cases directory",
+    "https://antigravity.google/interest-form": "Organization interest form",
+    "https://antigravity.google/llms.txt": "LLMs resource index",
     "https://antigravity.google/product/antigravity-2": "Antigravity App",
     "https://antigravity.google/docs/ide/extensions": "IDE extensions",
     "https://antigravity.google/product/antigravity-cli": "Antigravity CLI",
@@ -232,14 +239,23 @@
     "https://antigravity.google/docs/learn/verification-and-guardrails": "Verification and guardrails",
     "https://antigravity.google/docs/learn/build-3d-browser-world": "Build a playable 3D browser world",
     "https://antigravity.google/docs/sdk/overview": "Antigravity SDK overview",
+    "https://antigravity.google/docs/sdk/quickstart": "Quickstart",
+    "https://antigravity.google/docs/sdk/authentication": "Authentication",
+    "https://antigravity.google/docs/sdk/models": "Models and configuration",
     "https://antigravity.google/docs/sdk/local-models": "Local models",
-    "https://antigravity.google/docs/sdk/personas": "Personas",
+    "https://antigravity.google/docs/sdk/personas": "Personas and instructions",
+    "https://antigravity.google/docs/sdk/streaming": "Streaming and multimodal",
+    "https://antigravity.google/docs/sdk/structured-output": "Structured output",
+    "https://antigravity.google/docs/sdk/sessions": "Sessions and context",
     "https://antigravity.google/docs/sdk/tools": "Tools and skills",
     "https://antigravity.google/docs/sdk/mcp": "MCP",
-    "https://antigravity.google/docs/sdk/policies": "Policies",
     "https://antigravity.google/docs/sdk/subagents": "Subagents",
-    "https://antigravity.google/docs/sdk/structured-output": "Structured output",
-    "https://antigravity.google/docs/sdk/lifecycle": "Lifecycle and hooks",
+    "https://antigravity.google/docs/sdk/workflows": "Workflows",
+    "https://antigravity.google/docs/sdk/lifecycle": "Lifecycle hooks and triggers",
+    "https://antigravity.google/docs/sdk/policies": "Policies and sandboxing",
+    "https://antigravity.google/docs/sdk/observability": "Observability, evals, and errors",
+    "https://antigravity.google/docs/sdk/reference": "API reference",
+    "https://antigravity.google/docs/sdk/examples": "Examples",
     "https://antigravity.google/docs/ide/extensions/vscode": "Visual Studio Code",
     "https://antigravity.google/docs/ide/extensions/visual-studio": "Visual Studio",
     "https://antigravity.google/docs/ide/extensions/eclipse": "Eclipse",
@@ -263,7 +279,7 @@
     "https://antigravity.google/docs/migration/workflows-to-skills": "Workflows to skills migration",
     "https://antigravity.google/docs/enterprise": "Enterprise",
     "https://antigravity.google/docs/workspace": "Google Workspace accounts",
-    "https://antigravity.google/docs/pay-as-you-go": "Pay As You Go",
+    "https://antigravity.google/docs/pay-as-you-go": "Pay as you go",
     "https://antigravity.google/docs/plans": "Plans",
     "https://antigravity.google/docs/faq": "FAQ"
   }

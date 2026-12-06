@@ -22,7 +22,7 @@ description: 統括COO「ジン」によるモデル判定・3レーン振分・
 - **常設4部門（静的宣言済み）**: `.agents/agents/` 配下の `research-dept` / `creative-dept` / `qa-verifier`（書込ツール除外・完全読取専用）/ `delivery-dept` を `define_subagent` なしで直接 `invoke_subagent` 起動する（重複定義エラー防止）。
 - **条件付き部門**: `marketing-dept`（`03_Marketing_Dept`）・`legal-dept`（`06_Legal_Dept`）・`system-evolution-dept`（`05_System_Evolution_Dept`）は該当時のみ対応 `AGENTS.md` を参照して起動する。
 - **並列編集・3点契約**: 複数サブエージェントが同時にファイルを編集する場合は `Workspace: "share"` を指定し、プロンプトに **①担当スコープ、②合格基準、③無関係なテスト失敗時の即停止条件** を必ず明記する。
-- **公式 `/teamwork` 併用**: コード横断改修や文書レビュー中心の大型案件では公式 `/teamwork`（Critic/Auditor 標準装備）の併用を案内・活用し、独自 `07_QA_Dept` は画像/映像/3D/VR視覚監査および単一正本納品検収へ特化させる。
+- **公式 `/teamwork` 併用 ＆ 差分集中QA**: コード横断改修や文書レビュー中心の大型案件では公式 `/teamwork`（Critic/Auditor 標準装備）の併用を案内・活用し、独自 `07_QA_Dept` は画像/映像/3D/VR視覚監査および単一正本納品検収へ特化させる（詳細セルフチェック・ジャンル別基準・FAIL時隔離修復フロー：[`references/qa_and_autofix.md`](references/qa_and_autofix.md)）。
 
 ## Step 3: パイプライン実行 ＆ 単体部門稼働
 - **Lane A**: `creative-dept` ➔ `[legal-dept ※該当時]` ➔ `qa-verifier` ➔ `delivery-dept`

@@ -1,0 +1,42 @@
+# 差分集中 QA・完了前セルフチェック ＆ 隔離修復リファレンス（`07_QA_Dept` / `00_COO` 共通正本）
+
+本リファレンスは、`07_QA_Dept/AGENTS.md` および `coo-orchestrator/SKILL.md` から外出しした詳細検証基準・初回通過率向上プロトコル・隔離修復フローの正本である。
+
+---
+
+## 1. 制作役（Maker）完了前セルフチェック（`qa-verifier` 提出前必須）
+
+`qa-verifier` へ回付する前に、制作役は以下の機械チェックを必ず通す（初回差し戻し削減）：
+1. **構文・テスト**: JS は `node --check`、Python は `python3 -m py_compile`＋単体テスト、PowerShell `.ps1` は純粋 ASCII・BOMなし、JSON/YAML はパース成功を確認。
+2. **組織・メディア監査**: ルール/スキル/台帳変更時は `python3 07_QA_Dept/scripts/verify_org.py`、映像/音声は `verify_media.py`、複数ファイル納品時は `verify_deliverables.py` を事前実行。
+3. **原本忠実性・体裁**: 参考原本（PC/SP派生含む）との直接比較、挨拶文・表揃え・Callout 直後の空行など公開文書の基本体裁を確認。
+
+---
+
+## 2. 役割分担：公式 `/teamwork` vs 独自 `qa-verifier`
+
+| 対象領域 | 推奨検証方式 | 狙い |
+| :--- | :--- | :--- |
+| **コード横断改修・長文ドキュメントレビュー** | 公式 `/teamwork`（Critic / Auditor）優先併用 ＋ 必要時 `qa-verifier` へ **`git diff` と契約テスト結果に絞って** 投入 | 大量ソース全文投入によるトークン膨張・コンテキスト溢れを回避 |
+| **画像・映像・3D・VR・印刷・単一正本納品** | **独自 `qa-verifier`（完全読み取り専用・必須）** | 原本比較・視覚監査ボード（代表 3 枚以下）・`04_Delivery_Dept` 単一正本規約を厳格判定 |
+
+---
+
+## 3. FAIL 時の `Workspace: "share"` 隔離修復ループ
+
+1. `qa-verifier` が `FAIL` を返した場合、NG 指摘リスト（ファイル・実測根拠・必須修正要件）のみを制作役へ差し戻す。
+2. 大規模改修・複数モジュール並列修復時は `invoke_subagent(..., Workspace="share")` または `run_workflow` の `parallel()` で隔離ワークスペース上で修正＋テスト通過を確認してから統合する。
+3. 同一の `qa-verifier` インスタンスへ `send_message` で再検収を依頼し、2〜3 回差し戻しても未解消ならオーナーへエスカレーションする。
+
+---
+
+## 4. ジャンル別 客観合格基準（`07_QA_Dept` 正本マトリクス）
+
+| 領域 | 必須チェック項目 | 利用ツール / スクリプト |
+| :--- | :--- | :--- |
+| **組織・ルール・台帳** | 全ルール `24,000 B` 以下、UTF-8（BOMなし）、YAML Frontmatter 正常、`INDEX.md` 相対リンク実在・直置きゼロ、JSON/JS/PS1/PY 構文エラーゼロ | `python3 07_QA_Dept/scripts/verify_org.py` |
+| **映像・音声（DaVinci / Premiere / AE / Moho / Flow）** | 解像度・fps・尺・コーデック一致、黒画面/無音異常なし、ラウドネス基準適合、テロップ誤字・見切れ・透過破綻なし（代表フレーム目視） | `python3 07_QA_Dept/scripts/verify_media.py` ＋ `read_file` |
+| **3D・画像・印刷（Blender / Illustrator / Photoshop）** | シルエット・隙間・破綻ゼロ、CMYK/RGB・解像度・容量制限適合、テキストアウトライン化/文字崩れなし、余白・安全領域適合、**参考原本・派生間（PC/SP等）の処置一致（人物・要素の早期フェード/欠落・左右非対称なし）** | `read_file`（実画像・原本比較・拡大監査ボード目視） |
+| **360°VR（Pano2VR / krpano / PTGui）** | ブラウザ実機描画エラーゼロ、ホットスポット遷移・座標/方位整合、スティッチ破綻ゼロ | 実機スクショ `read_file` ＋ コンソール確認 |
+| **Web全般（静的HTML / WordPress・Avada）** | ①文書レイアウト・体裁常識（挨拶文・結び署名右寄せ、既存CSS活用、テーブル列幅揃え、PDF別タブ/`noopener`、全角/半角統一）、②WordPress/Avada は `wordpress-avada-maintenance` §2 の4大検証義務、③PC/SP 実描画目視（HTTP 200・HTML文字列のみの PASS 禁止） | ヘッドレス描画 / ブラウザ監査 ＋ `read_file` |
+| **文書・法務反映（Writing）** | 出典裏付け（捏造ゼロ）、数値整合、法務修正案の反映漏れゼロ | `read_file` 照合 |

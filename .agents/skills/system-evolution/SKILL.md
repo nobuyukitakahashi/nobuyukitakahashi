@@ -18,7 +18,7 @@ description: 05_System_Evolution_Dept（Meta-Harness）による4軸監査・ベ
 1. 以下の3スクリプトと全プロジェクト監査を実行し、実測 JSON を取得する（ファイル保存時はPSリダイレクト `>` ではなく `--out <path>` を使用）：
    ```powershell
    python 05_System_Evolution_Dept/scripts/check_upstream_radar.py
-   python 05_System_Evolution_Dept/scripts/mine_trajectories.py --days 14 --dormant-days 30
+   python 05_System_Evolution_Dept/scripts/mine_trajectories.py --days 14 --dormant-days 30 [--emit-eval-candidates <path>]
    python 07_QA_Dept/scripts/verify_org.py --json
    python 07_QA_Dept/scripts/verify_all_projects.py
    ```
@@ -36,4 +36,4 @@ description: 05_System_Evolution_Dept（Meta-Harness）による4軸監査・ベ
 | **Tier 1** | 個別 `SKILL.md` / `references/` 改善、監査・回帰テスト追加、非破壊 Hook 改善 | 変更案を提示し承認後に適用（明示指示済みなら適用） |
 | **Tier 2** | `global-master-rules`・ルート `AGENTS.md`・`07_QA_Dept`・課金上限・スキル統廃合 | **必ず Before/After とトークン増減を提示し、オーナー明示承認後にのみ適用**（却下時は `rejected_proposals.json` へ記録） |
 
-- 複数ファイル改修時は必ず独立 `qa-verifier`（`EnableWriteTools: false`）と `verify_org.py`（内部で `eval_harness.py` 自動実行）を通過させ、`global-master-rules` §4 に従い `sync_pc_env` ➔ `finish_sync`（Git Push）➔ `evolution_logs/`・`AICHANGELOG.md` 記録まで完結させる。
+- 複数ファイル改修時は必ず独立 `qa-verifier`（`EnableWriteTools: false`）と `verify_org.py`（内部で `eval_harness.py` 自動実行）を通過させ、`global-master-rules` §4 に従い `sync_pc_env` ➔ `finish_sync`（Git Push）➔ `evolution_logs/`・`AICHANGELOG.md` 記録まで完結させる（古い会話整理は `agy conversations` を活用）。

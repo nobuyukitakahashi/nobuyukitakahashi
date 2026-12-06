@@ -47,6 +47,10 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_agents_md = Path(tmpdir) / "AGENTS.md"
         tmp_agents_md.write_text("x" * 23_500, encoding="utf-8")
+        tmp_bad_json = Path(tmpdir) / "broken.json"
+        tmp_bad_json.write_text("{invalid json", encoding="utf-8")
+        tmp_good_json = Path(tmpdir) / "valid.json"
+        tmp_good_json.write_text('{"ok": true}\n', encoding="utf-8")
 
         cases = [
             {
@@ -416,6 +420,185 @@ def main() -> int:
                 },
                 "expect": "allow",
             },
+            {
+                "name": "deny_read_file_inverted_line_range",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": "G:/repo/AGENTS.md", "StartLine": 101, "EndLine": 100},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_read_file_zero_start_line",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": "G:/repo/AGENTS.md", "StartLine": 0, "EndLine": 20},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_read_file_valid_line_range",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": "G:/repo/AGENTS.md", "StartLine": 1, "EndLine": 50},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_edit_file_empty_target",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/sample.py", "Target": "", "Replacement": "x"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_edit_file_noop_same_target_replacement",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/sample.py", "Target": "a = 1", "Replacement": "a = 1"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_edit_file_edits_array",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": "G:/repo/sample.py",
+                            "Edits": [{"Target": "a = 1", "Replacement": "a = 2"}],
+                        },
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_edit_file_edits_empty_array",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/sample.py", "Edits": []},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_edit_file_edits_array_empty_target",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": "G:/repo/sample.py",
+                            "Edits": [{"Target": "", "Replacement": "a = 2"}],
+                        },
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_edit_file_edits_json_string",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": "G:/repo/sample.py",
+                            "Edits": '[{"Target":"a = 1","Replacement":"a = 2"}]',
+                        },
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_edit_file_edits_json_string_empty_array",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/sample.py", "Edits": "[]"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_edit_file_edits_json_string_empty_target",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": "G:/repo/sample.py",
+                            "Edits": '[{"Target":"","Replacement":"a = 2"}]',
+                        },
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "failsafe_allow_edit_file_edits_malformed_json_string",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/sample.py", "Edits": "{not-json"},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "post_tool_use_devtools_error_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "browser", "args": {}},
+                    "error": "Could not connect to Chrome: macOS blocked reading DevToolsActivePort",
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "post_tool_use_success_leaves_output_untouched",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "run_command", "args": {"CommandLine": "echo ok"}},
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_gate_continues_on_broken_json",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "terminationReason": "NO_TOOL_CALL",
+                    "continuationActive": False,
+                    "_testSyntaxFiles": [str(tmp_bad_json)],
+                },
+                "expect": "continue",
+            },
+            {
+                "name": "stop_gate_allows_when_continuation_active",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "terminationReason": "NO_TOOL_CALL",
+                    "continuationActive": True,
+                    "_testSyntaxFiles": [str(tmp_bad_json)],
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_gate_allows_on_valid_syntax",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "terminationReason": "NO_TOOL_CALL",
+                    "continuationActive": False,
+                    "_testSyntaxFiles": [str(tmp_good_json)],
+                },
+                "expect_empty": True,
+            },
         ]
 
         results = []
@@ -423,13 +606,24 @@ def main() -> int:
         for c in cases:
             stdin_str = c["raw_stdin"] if "raw_stdin" in c else json.dumps(c["payload"], ensure_ascii=False)
             out = run_guard(guard_js, stdin_str)
-            got = out.get("decision")
-            ok = got == c["expect"]
+            if c.get("expect_empty"):
+                ok = out == {}
+                expected_lbl = "{}"
+                got = out
+            elif "expect_key" in c:
+                k = c["expect_key"]
+                ok = isinstance(out.get(k), str) and len(out.get(k, "")) > 0
+                expected_lbl = f"non-empty:{k}"
+                got = k if ok else out
+            else:
+                got = out.get("decision")
+                expected_lbl = c["expect"]
+                ok = got == c["expect"]
             if ok:
                 passed += 1
             results.append({
                 "name": c["name"],
-                "expected": c["expect"],
+                "expected": expected_lbl,
                 "actual": got,
                 "ok": ok,
             })

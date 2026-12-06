@@ -21,6 +21,25 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "run_command|browser.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./scripts/org_guard.js",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./scripts/org_guard.js",
+        "timeout": 12
+      }
     ]
   }
 }

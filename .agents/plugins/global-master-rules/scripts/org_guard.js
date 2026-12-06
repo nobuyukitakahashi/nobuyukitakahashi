@@ -13,6 +13,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { spawnSync } = require("child_process");
 
 function normalizePath(p) {
   return String(p || "").replace(/\\/g, "/");
@@ -292,6 +293,110 @@ function checkRunCommand(rawCmd) {
   return { decision: "allow" };
 }
 
+function handlePostToolUse(payload) {
+  const errStr = String(payload.error || "");
+  if (!errStr) {
+    return {};
+  }
+  if (/DevToolsActivePort|Could not connect to Chrome|macOS blocked reading DevToolsActivePort/i.test(errStr)) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] Chrome Remote Debugging 接続失敗を検知しました（" +
+        errStr.slice(0, 140) +
+        "）。無益なリトライを中止してください: 非対話ローカルHTML/WebGL確認はヘッドレスブラウザ（Win: msedge --headless=new / Mac: Chrome --headless）を使用し、Google Flow 等の対話操作が必要な場合のみユーザーへ `chrome://inspect/#remote-debugging` 有効化または macOS フルディスクアクセス許可を案内してください。",
+    };
+  }
+  return {};
+}
+
+function checkSingleFileSyntax(filePath) {
+  try {
+    if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return null;
+  } catch (_) {
+    return null;
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === ".json") {
+    try {
+      const txt = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
+      JSON.parse(txt);
+      return null;
+    } catch (e) {
+      return `${path.basename(filePath)}: JSON構文エラー (${String(e.message || e).slice(0, 120)})`;
+    }
+  }
+  if (ext === ".js") {
+    const r = spawnSync(process.execPath, ["--check", filePath], { encoding: "utf8", timeout: 3000, windowsHide: true });
+    if (r.status !== 0 && !r.error) {
+      return `${path.basename(filePath)}: JS構文エラー (${(r.stderr || r.stdout || "").trim().slice(0, 140)})`;
+    }
+    return null;
+  }
+  if (ext === ".py") {
+    const pyBin = process.platform === "win32" ? "python" : "python3";
+    const r = spawnSync(pyBin, ["-m", "py_compile", filePath], { encoding: "utf8", timeout: 4000, windowsHide: true });
+    if (r.status !== 0 && !r.error) {
+      return `${path.basename(filePath)}: Python構文エラー (${(r.stderr || r.stdout || "").trim().slice(0, 140)})`;
+    }
+    return null;
+  }
+  return null;
+}
+
+function handleStop(payload) {
+  // Always prevent infinite continuation loops
+  if (payload.continuationActive === true) {
+    return {};
+  }
+  const reason = String(payload.terminationReason || "NO_TOOL_CALL");
+  if (reason !== "NO_TOOL_CALL") {
+    return {};
+  }
+
+  let candidateFiles = [];
+  if (Array.isArray(payload._testSyntaxFiles)) {
+    candidateFiles = payload._testSyntaxFiles.map((f) => String(f));
+  } else {
+    const cwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
+    if (!cwd || !fs.existsSync(path.join(cwd, ".git"))) {
+      return {};
+    }
+    const gitRes = spawnSync("git", ["-C", cwd, "status", "--porcelain"], {
+      encoding: "utf8",
+      timeout: 3000,
+      windowsHide: true,
+    });
+    if (gitRes.status !== 0 || !gitRes.stdout) {
+      return {};
+    }
+    for (const line of gitRes.stdout.split(/\r?\n/)) {
+      if (!line || line.length < 4) continue;
+      const code = line.slice(0, 2);
+      if (code.includes("D")) continue;
+      const rel = line.slice(3).trim().replace(/^"|"$/g, "");
+      if (/\.(?:js|py|json)$/i.test(rel)) {
+        candidateFiles.push(path.join(cwd, rel));
+      }
+      if (candidateFiles.length >= 10) break;
+    }
+  }
+
+  const syntaxErrors = [];
+  for (const fp of candidateFiles) {
+    const err = checkSingleFileSyntax(fp);
+    if (err) syntaxErrors.push(err);
+  }
+  if (syntaxErrors.length > 0) {
+    return {
+      decision: "continue",
+      reason:
+        "Stop前構文検証ゲート: 変更ファイルに構文エラーが残っています。修正して再確認してください -> " +
+        syntaxErrors.join(" | "),
+    };
+  }
+  return {};
+}
+
 let raw = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => {
@@ -304,6 +409,13 @@ process.stdin.on("end", () => {
       return respond({ decision: "allow" });
     }
     const payload = JSON.parse(raw);
+    const hookEvent = String(payload.hookEventName || "PreToolUse");
+    if (hookEvent === "PostToolUse") {
+      return respond(handlePostToolUse(payload));
+    }
+    if (hookEvent === "Stop") {
+      return respond(handleStop(payload));
+    }
     const toolCall = payload.toolCall || {};
     const toolName = String(toolCall.name || "");
     const args = toolCall.args || {};
@@ -324,11 +436,82 @@ process.stdin.on("end", () => {
             "` はクラウド参照ファイルのため `read_file` では読み取れません（Incorrect function）。`gdocs` / `gsheets` スキルまたは書き出し済みPDF/テキストを使用してください。",
         });
       }
+      const startLine = args.StartLine !== undefined ? Number(args.StartLine) : null;
+      const endLine = args.EndLine !== undefined ? Number(args.EndLine) : null;
+      if (
+        (startLine !== null && (!Number.isFinite(startLine) || startLine < 1)) ||
+        (endLine !== null && (!Number.isFinite(endLine) || endLine < 1)) ||
+        (startLine !== null && endLine !== null && startLine > endLine)
+      ) {
+        return respond({
+          decision: "deny",
+          reason:
+            "行範囲指定ガード: `StartLine` (" +
+            String(args.StartLine) +
+            ") / `EndLine` (" +
+            String(args.EndLine) +
+            ") が不正です（1以上かつ StartLine <= EndLine で指定してください）。",
+        });
+      }
       return respond({ decision: "allow" });
     }
 
     if (toolName !== "write_file" && toolName !== "edit_file") {
       return respond({ decision: "allow" });
+    }
+
+    if (toolName === "edit_file") {
+      let editsList = null;
+      let hasEditsField = false;
+      let editsParseFailed = false;
+      if (Array.isArray(args.Edits)) {
+        hasEditsField = true;
+        editsList = args.Edits;
+      } else if (typeof args.Edits === "string" && args.Edits.trim()) {
+        hasEditsField = true;
+        try {
+          const parsedEdits = JSON.parse(args.Edits);
+          if (Array.isArray(parsedEdits)) {
+            editsList = parsedEdits;
+          } else {
+            editsParseFailed = true;
+          }
+        } catch (_) {
+          editsParseFailed = true;
+        }
+      }
+
+      if (hasEditsField) {
+        if (!editsParseFailed && Array.isArray(editsList)) {
+          if (editsList.length === 0) {
+            return respond({
+              decision: "deny",
+              reason: "空編集ガード: `edit_file` の `Edits` 配列が空です。変更内容を指定してください。",
+            });
+          }
+          for (const ed of editsList) {
+            if (!ed || typeof ed.Target !== "string" || ed.Target.length === 0) {
+              return respond({
+                decision: "deny",
+                reason: "空編集ガード: `edit_file` の `Edits` 内に空の `Target` が含まれています。",
+              });
+            }
+          }
+        }
+      } else {
+        if (typeof args.Target !== "string" || args.Target.length === 0) {
+          return respond({
+            decision: "deny",
+            reason: "空編集ガード: `edit_file` の `Target` が空です。置換対象テキストを指定してください。",
+          });
+        }
+        if (typeof args.Replacement === "string" && args.Target === args.Replacement) {
+          return respond({
+            decision: "deny",
+            reason: "無変化編集ガード: `Target` と `Replacement` が完全一致しています。",
+          });
+        }
+      }
     }
 
     const rawPath = String(args.Path || args.path || "");

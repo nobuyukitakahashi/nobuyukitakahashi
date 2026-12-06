@@ -5,7 +5,7 @@ description: 公式Google Workspace CLI（gwscli）によるCalendar予定登録
 
 # 公式 Google Workspace CLI スキル (`/gwscli`)
 
-2027年2月施行の *Google Workspace AI Tools Addendum*（従来 REST API 直接アクセス制限・`*mcp.googleapis.com` 移行）に完全準拠した Google 公式 CLI（`$HOME/.local/bin/gwscli` / Windows: `gwscli.exe`）により、Calendar・Tasks（ToDo）・Drive・Gmail・Slides 等を統一操作する。主要コマンド例と初回 OAuth 手順は [`references/gwscli-commands-and-setup.md`](references/gwscli-commands-and-setup.md) を参照。
+2027年2月施行の *Google Workspace AI Tools Addendum*（従来 REST API 直接アクセス制限・`*mcp.googleapis.com` 移行、派生データの30日超保持禁止・モデル学習利用禁止）に完全準拠した Google 公式 CLI（`$HOME/.local/bin/gwscli` / Windows: `gwscli.exe`）により、Calendar・Tasks（ToDo）・Drive・Gmail・Slides 等を統一操作する。主要コマンド例と初回 OAuth 手順は [`references/gwscli-commands-and-setup.md`](references/gwscli-commands-and-setup.md) を参照。
 
 ---
 

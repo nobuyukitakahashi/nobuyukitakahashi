@@ -1,5 +1,20 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-06 (v48): `/system-evolution` Deep監査・EVO-01〜05全実施 — 12重量プラグイン無効化（Frontmatter `-45,343 B`）・`check_upstream_radar.py` 3バグ修正・Pre/Post/Stop Hooks強化（53ケース全PASS）・コア`AGENTS.md`地図圧縮（`-7,161 B`）＆`INDEX.md`月次アーカイブ化
+
+### 変更理由
+1. 有効プラグイン増加（20件/132スキル）による `<skills>` 予算超過（161件/`59,449 B`）、古い `~/.local/bin/agy`（`1.5.14`）による最新 CLI（`1.5.25`）隠蔽、および `check_upstream_radar.py` の macOS SSL・`--models-json` 長文クラッシュ・Python 3.9 互換不具合を一掃するため。
+2. 内部軌跡の上位エラー（行範囲逆転・空編集・`DevToolsActivePort` 遮断ループ）を `AGENTS.md` 純増ゼロで Hooks 機械強制し、コア `AGENTS.md` 4 ファイルの「地図化」と `INDEX.md` 月次アーカイブ分割により Zero-Net-Bloat を一段と推進するため。
+
+### Before / After
+- **EVO-01（プラグイン統治・CLI単一化・`INDEX.md` 分割）**: [`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js) へ未使用重量 12 プラグイン（`flutter`/`firebase`/`chemistry`/`genomics`/`scientific-literature`/`structural-biology` 等）の自動無効化を追加・実機適用（アクティブスキル `161` 件/`59,449 B` ➔ **`49` 件/`14,106 B`［`-45,343 B`］**）。古い `~/.local/bin/agy` を整理し `~/.gemini/bin/agy`（`1.5.25`）へ単一化。[`INDEX.md`](04_Delivery_Dept/outputs/INDEX.md) から 2026年11月完了案件 16 件を [`INDEX_archive_2026_11.md`](04_Delivery_Dept/outputs/INDEX_archive_2026_11.md) へ退避（`21,940 B` ➔ **`10,073 B`［`-11,867 B`］**）。
+- **EVO-02（上流監視 ＆ Python 3.9 互換修正）**: [`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py) の macOS SSL 証明書検証エラー（`certifi`/`curl` フォールバック）、`--models-json` 生 JSON 引数クラッシュ、および `agy` 探索順を修正（`network_errors: 3` ➔ **`0`**、`upstream_state.json` へ公式 SDK 9 URL 反映）。[`verify_org.py`](07_QA_Dept/scripts/verify_org.py) も `~/.gemini/bin/agy` 優先と Python 3.9 `--out` 互換へ統一。
+- **EVO-03（Pre/Post/Stop Hooks 強化）**: [`hooks.json`](.agents/plugins/global-master-rules/hooks.json) / [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) へ `read_file` 行範囲ガード、`edit_file` 空編集ガード（配列・JSON文字列 `Edits` 両対応）、`PostToolUse` の `DevToolsActivePort` エラー限定回復ガイド、`Stop` の `continuationActive: true` 無限ループ防止付き軽量構文検証ゲートを追加。
+- **EVO-04（軌跡連動 Eval ＆ 差分集中 QA）**: [`mine_trajectories.py`](05_System_Evolution_Dept/scripts/mine_trajectories.py) へ `--emit-eval-candidates` を実装し、[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) を **53/53 ケース PASS** へ拡充。[`qa_and_autofix.md`](.agents/skills/coo-orchestrator/references/qa_and_autofix.md) を新設して [`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md) へ統合。
+- **EVO-05（コア `AGENTS.md` 4 ファイル地図圧縮 ＆ AI Tools Addendum 明記）**: `global-master-rules/rules/AGENTS.md`・`07_QA_Dept/AGENTS.md`・`00_COO/AGENTS.md`・`05_System_Evolution_Dept/AGENTS.md` の安全制約・禁止境界を完全維持しつつ詳細手続きを `references/` へ委譲し、常時ルール合計 `32,400 B` ➔ **`25,239 B`（`-7,161 B` / `-1,971 tokens`）** へ削減。[`gwscli/SKILL.md`](.agents/skills/gwscli/SKILL.md) へ 2027-02 AI Tools Addendum の 30 日保持・学習利用禁止制約を追記。独立 `qa-verifier` PASS・`verify_org.py` 警告 0 PASS。監査ログ [`evolution_20261206_v48.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261206_v48.md) 記録。
+
+---
+
 ## 2026-12-05 (v47): `/system-evolution` Deep監査・全5提案適用 — PS5.1 `python -c` 構文ガード・QAコンテキスト分割＆Headless Edge標準化・上位3スキル分離（`-28,238 B`）・6プラグイン常駐解除＆案件ルール目次化（`-6,411 B`）
 
 ### 変更理由

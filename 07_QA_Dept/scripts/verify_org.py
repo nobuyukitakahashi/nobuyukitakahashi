@@ -46,12 +46,16 @@ LINK_RE = re.compile(r"\]\(([^)]+)\)")
 
 
 def find_agy_binary() -> str | None:
-    agy_bin = shutil.which("agy")
-    if not agy_bin and os.name == "nt":
-        cand = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / "agy" / "bin" / "agy.exe"
+    home = Path.home()
+    preferred = [
+        home / ".gemini" / "bin" / ("agy.exe" if os.name == "nt" else "agy"),
+    ]
+    if os.name == "nt":
+        preferred.append(Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local")) / "agy" / "bin" / "agy.exe")
+    for cand in preferred:
         if cand.exists():
             return str(cand)
-    return agy_bin
+    return shutil.which("agy")
 
 
 def estimate_tokens(text: str) -> int:
@@ -439,7 +443,8 @@ def main() -> int:
     if args.out:
         out_p = Path(args.out).resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        with out_p.open("w", encoding="utf-8", newline="\n") as of:
+            of.write(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
         print(f"WROTE: {out_p} ({out_p.stat().st_size}B, status={result['status']})")
     elif args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))

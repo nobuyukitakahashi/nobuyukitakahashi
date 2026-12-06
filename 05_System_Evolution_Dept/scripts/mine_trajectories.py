@@ -137,6 +137,7 @@ def main() -> int:
     parser.add_argument("--days", type=int, default=14, help="Lookback window in days for error/model mining (default 14)")
     parser.add_argument("--dormant-days", type=int, default=30, help="Lookback window in days for dormant skill detection (default 30)")
     parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
+    parser.add_argument("--emit-eval-candidates", default="", help="Write redacted regression eval candidate JSON derived from failure hotspots and QA fails")
     args = parser.parse_args()
 
     repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
@@ -303,11 +304,46 @@ def main() -> int:
         },
         "model_usage": model_summary,
     }
+    if args.emit_eval_candidates:
+        candidates = []
+        for cat, cnt in failure_buckets.most_common(6):
+            candidates.append({
+                "source": "failure_hotspot",
+                "category": cat,
+                "occurrences": cnt,
+                "samples": failure_samples[cat][:2],
+                "suggested_layer": "org_guard.js (PreToolUse/PostToolUse/Stop)" if cat in ("hook_governance_deny", "other_tool_error", "file_not_found", "resource_or_path_mismatch") else "skill_or_script_unit_test",
+            })
+        for idx, sample in enumerate(qa_fail_samples[:5], start=1):
+            candidates.append({
+                "source": "qa_verifier_fail",
+                "id": f"qa_fail_{idx:02d}",
+                "excerpt": sample,
+                "suggested_layer": "eval_harness.py / skill_unit_test",
+            })
+        eval_out = Path(args.emit_eval_candidates).resolve()
+        eval_out.parent.mkdir(parents=True, exist_ok=True)
+        with eval_out.open("w", encoding="utf-8", newline="\n") as ef:
+            ef.write(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "generated_at": report["generated_at"],
+                        "window_days": args.days,
+                        "candidates": candidates,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                + "\n"
+            )
+
     payload = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:
         out_p = Path(args.out).resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(payload + "\n", encoding="utf-8", newline="\n")
+        with out_p.open("w", encoding="utf-8", newline="\n") as of:
+            of.write(payload + "\n")
         print(f"WROTE: {out_p} ({out_p.stat().st_size}B, convos={recent_convos})")
     else:
         print(payload)

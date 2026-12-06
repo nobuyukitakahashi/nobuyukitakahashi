@@ -380,6 +380,18 @@ function runDoctor(opts = {}) {
     "gdrive",
     "gmail",
     "gslides",
+    "flutter",
+    "firebase",
+    "chemistry",
+    "genomics",
+    "scientific-literature",
+    "structural-biology",
+    "science-overview",
+    "android-cli-plugin",
+    "google-health-developer",
+    "google-home-developer",
+    "google_maps_platform",
+    "modern-web-guidance-plugin",
   ];
   const missingCorePlugins = requiredOnPlugins.filter((p) => {
     const entry = installedPlugins[p];
@@ -822,6 +834,18 @@ function reconcilePlugins() {
     "gdrive",
     "gmail",
     "gslides",
+    "flutter",
+    "firebase",
+    "chemistry",
+    "genomics",
+    "scientific-literature",
+    "structural-biology",
+    "science-overview",
+    "android-cli-plugin",
+    "google-health-developer",
+    "google-home-developer",
+    "google_maps_platform",
+    "modern-web-guidance-plugin",
   ];
   const actions = [];
 

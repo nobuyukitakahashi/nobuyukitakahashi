@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import urllib.request
@@ -48,10 +49,39 @@ LINK_LINE_RE = re.compile(r"^\s*-\s*\[([^\]]+)\]\((https://antigravity\.google[^
 RELEASE_VER_RE = re.compile(r"^###\s+\[([^\]]+)\](?:\([^\)]*\))?", re.MULTILINE)
 
 
+def _build_ssl_context() -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
+    cafile = os.environ.get("SSL_CERT_FILE")
+    if not cafile:
+        try:
+            import certifi  # type: ignore[import-not-found]
+            cafile = certifi.where()
+        except Exception:
+            cafile = None
+    if cafile and Path(cafile).is_file():
+        ctx.load_verify_locations(cafile=cafile)
+    return ctx
+
+
 def fetch_text(url: str, timeout: int = 15) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", errors="replace")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_build_ssl_context()) as resp:
+            return resp.read().decode("utf-8", errors="replace")
+    except Exception as urllib_exc:
+        curl_bin = shutil.which("curl")
+        if curl_bin:
+            proc = subprocess.run(
+                [curl_bin, "-fsSL", "--max-time", str(timeout), "-A", USER_AGENT, url],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout + 5,
+            )
+            if proc.returncode == 0 and proc.stdout:
+                return proc.stdout
+        raise urllib_exc
 
 
 def parse_llms_txt(text: str) -> dict[str, str]:
@@ -95,14 +125,17 @@ def parse_changelog_latest(text: str) -> dict[str, dict[str, str]]:
 
 def detect_local_agy_version() -> str | None:
     candidates: list[str] = []
-    which_agy = shutil.which("agy")
-    if which_agy:
-        candidates.append(which_agy)
     home = Path.home()
     if os.name == "nt":
         local_app = Path(os.environ.get("LOCALAPPDATA", home / "AppData" / "Local"))
+        candidates.append(str(home / ".gemini" / "bin" / "agy.exe"))
         candidates.append(str(local_app / "agy" / "bin" / "agy.exe"))
     else:
+        candidates.append(str(home / ".gemini" / "bin" / "agy"))
+    which_agy = shutil.which("agy")
+    if which_agy and which_agy not in candidates:
+        candidates.append(which_agy)
+    if os.name != "nt":
         candidates.append(str(home / ".local" / "bin" / "agy"))
         candidates.append("/usr/local/bin/agy")
 
@@ -157,11 +190,37 @@ def detect_local_gwscli() -> dict[str, object]:
 
 
 def fetch_gwscli_upstream_meta(timeout: int = 12) -> dict[str, object]:
+    etag = ""
+    last_mod = ""
+    length = ""
     req = urllib.request.Request(GWSCLI_WIN_URL, method="HEAD", headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        etag = (resp.headers.get("ETag") or resp.headers.get("Etag") or "").strip('"')
-        last_mod = resp.headers.get("Last-Modified") or ""
-        length = resp.headers.get("Content-Length") or ""
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_build_ssl_context()) as resp:
+            etag = (resp.headers.get("ETag") or resp.headers.get("Etag") or "").strip('"')
+            last_mod = resp.headers.get("Last-Modified") or ""
+            length = resp.headers.get("Content-Length") or ""
+    except Exception as urllib_exc:
+        curl_bin = shutil.which("curl")
+        if not curl_bin:
+            raise urllib_exc
+        proc = subprocess.run(
+            [curl_bin, "-fsSI", "--max-time", str(timeout), "-A", USER_AGENT, GWSCLI_WIN_URL],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout + 5,
+        )
+        if proc.returncode != 0:
+            raise urllib_exc
+        for line in proc.stdout.splitlines():
+            low = line.lower()
+            if low.startswith("etag:"):
+                etag = line.split(":", 1)[1].strip().strip('"')
+            elif low.startswith("last-modified:"):
+                last_mod = line.split(":", 1)[1].strip()
+            elif low.startswith("content-length:"):
+                length = line.split(":", 1)[1].strip()
     readme_txt = fetch_text(GWSCLI_README_URL, timeout=timeout)
     mcp_endpoints = sorted(set(re.findall(r"\b[a-z0-9-]+mcp\.googleapis\.com\b", readme_txt)))
     return {
@@ -231,8 +290,15 @@ def find_supersession_candidates(builtin_skills: list[str], custom_skills: list[
 def load_models_arg(raw: str) -> list[str] | None:
     if not raw:
         return None
-    p = Path(raw)
-    content = p.read_text(encoding="utf-8") if p.exists() else raw
+    stripped = raw.strip()
+    if stripped.startswith(("[", "{")):
+        content = stripped
+    else:
+        try:
+            p = Path(stripped)
+            content = p.read_text(encoding="utf-8") if p.exists() else stripped
+        except OSError:
+            content = stripped
     data = json.loads(content)
     if isinstance(data, dict) and "models" in data:
         return sorted(str(x) for x in data["models"])
@@ -379,7 +445,8 @@ def main() -> int:
     if args.out:
         out_p = Path(args.out).resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)
-        out_p.write_text(payload + "\n", encoding="utf-8", newline="\n")
+        with out_p.open("w", encoding="utf-8", newline="\n") as of:
+            of.write(payload + "\n")
         print(f"WROTE: {out_p} ({out_p.stat().st_size}B, ok={report['ok']})")
     else:
         print(payload)
