@@ -16,9 +16,9 @@ description: Blender 5.3/5.2（MCP・Headless CLI）による3Dモデリング�
   - **Tier 2**（`bpy`/`bmesh` 造形・ノード・リギング・アニメ・空間計算・デバッグ）：**`Gemini 4 Neon (High)`**（`gemini-4-neon-high`）
   - **Tier 3**（極限幾何・連続エラー再試行時）：**`Gemini 4 Neon (XHigh)`**（`gemini-4-neon-xhigh`）
   - **Tier 4**（長尺映像参照・GUI視覚照合中心）：`Gemini 4 Carbon (Medium/High)`
-- **接続チェック（Blender 5.3 優先・5.2 互換）**:
-  - 公式 MCP `blender`（`bl_ext.user_default.mcp` `localhost:9876`）の `get_objects_summary` / `execute_blender_code`（戻り値は必ず `result = {...}` の dict）を確認。
-  - GUI未接続時は `execute_blender_code_for_cli` または CLI（`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe` 優先、未導入時は `5.2` へフォールバック：`--background --python <script.py>`）を使用。
+- **接続チェック（Blender 5.3 優先・5.2 互換 / Headless CLI 標準）**:
+  - 通常制作・レンダリングは **Headless CLI**（`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe --background --python <script.py>`、未導入時は `5.2` へフォールバック）を第一選択とする（常時MCPトークン消費ゼロ）。
+  - Blender GUI とのリアルタイム同期が必要な場合のみ、オンデマンドプラグイン `[blender-live-plugin](customization://blender-live-plugin)` をライブONにして `get_objects_summary` / `execute_blender_code`（戻り値は必ず `result = {...}` の dict）を使用する。
 
 ## 3. `bpy` / `bmesh` 制作鉄則
 - シェーダーノードは名前ではなく `type`（`"BSDF_PRINCIPLED"` 等）で検索する。

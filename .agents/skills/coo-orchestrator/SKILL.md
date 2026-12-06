@@ -5,13 +5,12 @@ description: 統括COO「ジン」によるモデル判定・3レーン振分・
 
 # AI組織 統括COO「ジン」 オーケストレーション手順 (`/coo-orchestrator`)
 
-## Step 0: モデル判定 ＆ レーン・ジャンルルーティング
-1. **モデル判定**: `global-master-rules` §1〜2 および詳細ガイド [`references/model_routing.md`](references/model_routing.md) に従い現行モデルと難易度を照合。不一致時は4択提案、自動委任時は `swarm` 起動＋エラー時上位昇格。
-2. **3レーン確定**（ルート [`AGENTS.md`](../../../AGENTS.md) 定義）：
-   - **Lane A（制作直行）**: `00_COO` ➔ `02_Creative` ➔ `07_QA` ➔ `04_Delivery`
-   - **Lane B（企画・対外公開）**: `00_COO` ➔ `01_Research` ➔ `02_Creative` ➔ `[03_Marketing]` ➔ `[06_Legal]` ➔ `07_QA` ➔ `04_Delivery`
-   - **Lane C（基盤・組織進化）**: `05_System_Evolution` ➔ `07_QA` ➔ 同期
-3. **12ジャンル判定**（`AGENTS.md` SSOT 定義）：未明示時は `ask_question` で主要5択を提示。明示・コマンド時は直行。
+## Step 0: 3行最短実行計画（JITプレフライト）＆ モデル・レーン確定
+実業務の依頼を受けた瞬間、無駄な探索・ツール迷走・モデル不整合を防ぐため、着手前に以下3点を即決（1〜3行で計画）して最短手数で一直線に遂行する：
+1. **JIT スキル＆ツール選択（不要除外）**: 本タスクに必要な専任スキル（1〜2個）と CLI / オンデマンドPlugin のみを選び、無関係なスキル・重MCPは一切ロードしない。視覚組版・図版制作は [`design-system`](../design-system/SKILL.md) から **該当1ジャンル（Print / Web / Diagram）のみ** を読み込む。
+2. **3層外部記憶ルート（L2 ➔ L3 ➔ L1）**: 大量ファイル丸読みを禁止し、まず `memory_ctl.py lookup`（L2 Obsidian）➔ 未確認論点は `notebooklm-research` 6ツール（L3 RAGレーダー）➔ 座標特定した原本の数頁のみ直読（L1 Drive）の順で処理する。
+3. **Gemini 3段 LLM配分 ＆ レーン確定**: `global-master-rules` §1〜2 ＆ [`references/model_routing.md`](references/model_routing.md) に従い、設計・初見大容量・視覚批評＝`Carbon` ／ 実装・数理・機械計測量産＝`Neon` ／ 定型同期・整理＝`Hydrogen` の配分を決め、不一致時は4択提示して切り替える。
+   - **3レーン**（ルート [`AGENTS.md`](../../../AGENTS.md) 定義）：**Lane A（制作直行）**: `00_COO` ➔ `02_Creative` ➔ `07_QA` ➔ `04_Delivery` ／ **Lane B（企画・対外公開）**: `01_Research`・`[03_Marketing]`・`[06_Legal]` を追加 ／ **Lane C（基盤進化）**: `05_System_Evolution` ➔ `07_QA` ➔ 同期。12ジャンル未明示時のみ `ask_question`。
 
 ## Step 1: 初期化
 - `<genre>`・`[テーマ名]`・`<案件サブフォルダ>`・レーン・法務/広報要否を決定。

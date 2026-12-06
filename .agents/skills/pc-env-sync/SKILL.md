@@ -56,8 +56,10 @@ PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/
 - **Remote Agents**: PC非保有・電源OFF状態でのサブ機運用は `agy --remote-agent` / `antigravity.google` を使用し、クラウドVMへ `gemini-notebook-mcp` 認証を渡す場合は Git へ入れず Remote Project の **Upload Files**（`/home/antigravity/upload/`）経由で引き渡す（[gemini-notebook](../gemini-notebook/SKILL.md)）。
 - **Windows 非対話ツール導入定石**: UAC 待ちハング回避手順は [windows-noninteractive-install.md](references/windows-noninteractive-install.md) を参照。
 
-## プラグイン常駐ガバナンス ＆ MCP命名規約（`<skills>` 予算保護）
-- **常駐有効（7種）**: `global-master-rules`, `chrome-devtools-plugin`, `gemini-api`, `google-antigravity-sdk`, `gdocs`, `gsheets`, `meshy`（Google公式仕様照会にはスキル枠を消費しない `google-developer-knowledge` MCPプラグイン併用を推奨）。
+## プラグイン常駐ガバナンス ＆ JIT MCP 統制（`<skills>` / `<mcp_servers>` 予算保護）
+- **常時有効コアプラグイン（3種）**: `global-master-rules`, `gdocs`, `gsheets`
+- **オンデマンド切替プラグイン（普段 `disabled`・必要時のみUI 1クリックでライブON）**: `neon-db-plugin`（143ツール）, `blender-live-plugin`（26ツール）, `meshy`, `chrome-devtools-plugin`, `gemini-api`, `google-developer-knowledge`, `google-antigravity-sdk`
+- **常駐MCP Core プロファイル（デフォルト `-McpProfile core`）**: `notebooklm-research` のみ（`disabledTools` で厳選6ツール公開）。自作10種（Adobe/Moho/PTGui/GA4/AdSense/Google Ads/Gemini Notebook）＋`m365-personal` は `cli.js` オンデマンド実行、Obsidian は直接ファイル操作＋`memory_ctl.py` へ統一（全MCP再展開が必要なメンテ時のみ `-McpProfile full` / `--mcp-profile full` を使用）。
 - **既定OFF・案件別有効化（7種）**:
   - 重量専門プラグイン3種（`robotics` 26・`cloudflare` 24・`data-agent-kit-plugin` 22）は `<skills>` コンテキスト上限超過を防ぐため既定 `agy plugin disable <name>` とし、該当案件時のみ一時 `enable` する。
   - Google Workspace 個別4種（`gcalendar`, `gdrive`, `gmail`, `gslides`）は 2027-02 REST制限対応の公式 `gwscli`（[`/gwscli`](../gwscli/SKILL.md)）へ一本化して常駐OFFとする（精密A4組版の `gdocs`・表書式の `gsheets` のみ維持）。

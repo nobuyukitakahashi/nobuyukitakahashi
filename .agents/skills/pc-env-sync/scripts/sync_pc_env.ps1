@@ -1,5 +1,7 @@
 param(
-    [string]$WorkspaceRoot = ""
+    [string]$WorkspaceRoot = "",
+    [ValidateSet("core", "full")]
+    [string]$McpProfile = "core"
 )
 
 $ErrorActionPreference = "Stop"
@@ -443,6 +445,17 @@ if (Test-Path $GlobalMasterPluginSrc) {
     }
     Write-Host "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 }
+foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin")) {
+    $optSrc = Join-Path $WorkspaceRoot ".agents\plugins\$optPlugin"
+    if (Test-Path $optSrc) {
+        $optDst = Join-Path $GlobalPluginsDir $optPlugin
+        if (Test-Path $optDst) {
+            Remove-Item -Path $optDst -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        Copy-Item -Path $optSrc -Destination $GlobalPluginsDir -Recurse -Force
+        Write-Host "  [OK] Synced on-demand plugin (disabled by default): $optPlugin"
+    }
+}
 
 Write-Host "`n=== [4/6] Verifying Obsidian MCP, NotebookLM MCP & Official Blender Lab MCP ==="
 $NpmGlobalModules = (npm root -g).Trim()
@@ -642,136 +655,143 @@ $McpConfigPaths = @(
     (Join-Path $env:USERPROFILE ".gemini\antigravity-obsidian\mcp_config.json")
 )
 
+$NotebookLmDisabledTools = @(
+    "add_notebook",
+    "add_source",
+    "cleanup_data",
+    "close_session",
+    "download_audio",
+    "get_audio_status",
+    "get_library_stats",
+    "list_sessions",
+    "re_auth",
+    "remove_notebook",
+    "reset_session",
+    "search_notebooks",
+    "setup_auth",
+    "update_notebook"
+)
+
+if ($IsOfficialBlenderMcp) {
+    $blenderEntry = [PSCustomObject]@{
+        command = $BlenderMcpExe
+        args    = @()
+        env     = [PSCustomObject]@{
+            BLENDER_PATH     = $DetectedBlenderExe
+            BLENDER_MCP_HOST = "localhost"
+            BLENDER_MCP_PORT = "9876"
+        }
+    }
+} elseif ($IsOfficialBlenderMcpPython) {
+    $blenderEntry = [PSCustomObject]@{
+        command = $BlenderMcpPython
+        args    = @("-m", "blmcp")
+        env     = [PSCustomObject]@{
+            BLENDER_PATH     = $DetectedBlenderExe
+            BLENDER_MCP_HOST = "localhost"
+            BLENDER_MCP_PORT = "9876"
+        }
+    }
+} else {
+    $blenderEntry = [PSCustomObject]@{
+        command = $UvxPath
+        args    = @("--python", "3.12", "--from", "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp", "blender-mcp")
+        env     = [PSCustomObject]@{
+            BLENDER_PATH     = $DetectedBlenderExe
+            BLENDER_MCP_HOST = "localhost"
+            BLENDER_MCP_PORT = "9876"
+        }
+    }
+}
+
+$BlenderLivePluginCfg = Join-Path $GlobalPluginsDir "blender-live-plugin\mcp_config.json"
+if (Test-Path (Split-Path -Parent $BlenderLivePluginCfg)) {
+    $blenderPluginJson = [PSCustomObject]@{
+        mcpServers = [PSCustomObject]@{
+            blender = $blenderEntry
+        }
+    }
+    $utf8NoBomPlugin = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($BlenderLivePluginCfg, ($blenderPluginJson | ConvertTo-Json -Depth 10), $utf8NoBomPlugin)
+    Write-Host "  [OK] Updated on-demand blender-live-plugin MCP config"
+}
+
 foreach ($cfgPath in $McpConfigPaths) {
     $cfgDir = Split-Path -Parent $cfgPath
     if (-not (Test-Path $cfgDir)) {
         New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
     }
-    if (Test-Path $cfgPath) {
-        $rawCfg = Get-Content -Path $cfgPath -Raw -Encoding UTF8
-        if ($rawCfg -and $rawCfg.Trim()) {
-            $json = $rawCfg | ConvertFrom-Json
-        } else {
-            $json = $null
+    if ($McpProfile -eq "core") {
+        # Declarative JIT core profile: only notebooklm-research (6 core tools via disabledTools).
+        # Local 11 tool suites run on-demand via cli.js; heavy MCPs live in disabled-by-default plugins.
+        $json = [PSCustomObject]@{
+            mcpServers = [PSCustomObject]@{
+                "notebooklm-research" = [PSCustomObject]@{
+                    command       = $NodeExe
+                    args          = @($NotebookLmMcpScript)
+                    disabledTools = $NotebookLmDisabledTools
+                }
+            }
         }
     } else {
-        $json = $null
-    }
-    if (-not $json) {
         $json = [PSCustomObject]@{ mcpServers = [PSCustomObject]@{} }
-    }
-    if (-not $json.mcpServers) {
-        $json | Add-Member -MemberType NoteProperty -Name "mcpServers" -Value ([PSCustomObject]@{}) -Force
-    }
-
-    $obsidianEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($McpVaultScript, $ObsidianVaultPath)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "obsidian" -Value $obsidianEntry -Force
-
-    if ($IsOfficialBlenderMcp) {
-        $blenderEntry = [PSCustomObject]@{
-            command = $BlenderMcpExe
-            args    = @()
-            env     = [PSCustomObject]@{
-                BLENDER_PATH     = $DetectedBlenderExe
-                BLENDER_MCP_HOST = "localhost"
-                BLENDER_MCP_PORT = "9876"
-            }
+        $obsidianEntry = [PSCustomObject]@{
+            command = $NodeExe
+            args    = @($McpVaultScript, $ObsidianVaultPath)
         }
-    } elseif ($IsOfficialBlenderMcpPython) {
-        $blenderEntry = [PSCustomObject]@{
-            command = $BlenderMcpPython
-            args    = @("-m", "blmcp")
-            env     = [PSCustomObject]@{
-                BLENDER_PATH     = $DetectedBlenderExe
-                BLENDER_MCP_HOST = "localhost"
-                BLENDER_MCP_PORT = "9876"
-            }
-        }
-    } else {
-        $blenderEntry = [PSCustomObject]@{
-            command = $UvxPath
-            args    = @("--python", "3.12", "--from", "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp", "blender-mcp")
-            env     = [PSCustomObject]@{
-                BLENDER_PATH     = $DetectedBlenderExe
-                BLENDER_MCP_HOST = "localhost"
-                BLENDER_MCP_PORT = "9876"
-            }
-        }
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "obsidian" -Value $obsidianEntry -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "blender" -Value $blenderEntry -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "notebooklm-research" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($NotebookLmMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "gemini-notebook" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($GeminiNotebookMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "illustrator" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($IllustratorMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "photoshop" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($PhotoshopMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "premiere" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($PremiereMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "aftereffects" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($AfterEffectsMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ptgui" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($PtguiMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "moho" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($MohoMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ga4" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($Ga4McpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "adsense" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($AdsenseMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "google-ads" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($GoogleAdsMcpScript) }) -Force
     }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "blender" -Value $blenderEntry -Force
-
-    $notebookLmEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($NotebookLmMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "notebooklm-research" -Value $notebookLmEntry -Force
-
-    $geminiNotebookEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($GeminiNotebookMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "gemini-notebook" -Value $geminiNotebookEntry -Force
-
-    $illustratorEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($IllustratorMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "illustrator" -Value $illustratorEntry -Force
-
-    $photoshopEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($PhotoshopMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "photoshop" -Value $photoshopEntry -Force
-
-    $premiereEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($PremiereMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "premiere" -Value $premiereEntry -Force
-
-    $afterEffectsEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($AfterEffectsMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "aftereffects" -Value $afterEffectsEntry -Force
-
-    $ptguiEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($PtguiMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ptgui" -Value $ptguiEntry -Force
-
-    $mohoEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($MohoMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "moho" -Value $mohoEntry -Force
-
-    $ga4Entry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($Ga4McpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ga4" -Value $ga4Entry -Force
-
-    $adsenseEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($AdsenseMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "adsense" -Value $adsenseEntry -Force
-
-    $googleAdsEntry = [PSCustomObject]@{
-        command = $NodeExe
-        args    = @($GoogleAdsMcpScript)
-    }
-    $json.mcpServers | Add-Member -MemberType NoteProperty -Name "google-ads" -Value $googleAdsEntry -Force
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($cfgPath, ($json | ConvertTo-Json -Depth 10), $utf8NoBom)
-    Write-Host "  [OK] Updated MCP config: $cfgPath"
+    Write-Host "  [OK] Updated MCP config ($McpProfile): $cfgPath"
+}
+
+if ($McpProfile -eq "core" -and (Test-Path $AntigravityMcpCacheDir)) {
+    $StaleMcpCaches = @(
+        "GitKraken",
+        "mcp-server-neon",
+        "chrome_devtools",
+        "cloudflare_cloudflare",
+        "data-agent-kit-plugin_dak-notebook",
+        "data-agent-kit-plugin_dak-data-agent-kit",
+        "obsidian",
+        "blender",
+        "m365-personal",
+        "gemini-notebook",
+        "illustrator",
+        "photoshop",
+        "premiere",
+        "aftereffects",
+        "ptgui",
+        "moho",
+        "ga4",
+        "adsense",
+        "google-ads"
+    )
+    $purgedCount = 0
+    foreach ($cacheName in $StaleMcpCaches) {
+        $cachePath = Join-Path $AntigravityMcpCacheDir $cacheName
+        if (Test-Path $cachePath) {
+            Remove-Item -Path $cachePath -Recurse -Force -ErrorAction SilentlyContinue
+            $purgedCount++
+        }
+    }
+    if ($purgedCount -gt 0) {
+        Write-Host "  [OK] Purged $purgedCount stale/migrated MCP schema cache directories"
+    }
 }
 
 if (Test-Path $MohoInstallBridgeScript) {

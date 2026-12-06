@@ -1,0 +1,6 @@
+{
+  "name": "blender-live-plugin",
+  "version": "1.0.0",
+  "description": "On-demand Blender GUI live viewport MCP server (26 tools). Standard 3D work runs via Headless Blender CLI; toggle ON only when live GUI sync is needed.",
+  "disabled": true
+}

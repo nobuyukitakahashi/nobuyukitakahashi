@@ -3,10 +3,15 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 EXPLICIT_WORKSPACE=""
+MCP_PROFILE="core"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --workspace)
       EXPLICIT_WORKSPACE="${2:-}"
+      shift 2
+      ;;
+    --mcp-profile)
+      MCP_PROFILE="${2:-core}"
       shift 2
       ;;
     *)
@@ -257,6 +262,13 @@ if [ -d "$WORKSPACE_ROOT/.agents/plugins/global-master-rules" ]; then
   rm -f "$HOME/.gemini/config/AGENTS.md" "$HOME/.gemini/config/rules/AGENTS.md"
   echo "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 fi
+for opt_plugin in neon-db-plugin blender-live-plugin; do
+  if [ -d "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" ]; then
+    rm -rf "$GLOBAL_PLUGINS_DIR/$opt_plugin"
+    cp -R "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" "$GLOBAL_PLUGINS_DIR/"
+    echo "  [OK] Synced on-demand plugin (disabled by default): $opt_plugin"
+  fi
+done
 
 UV_BIN="$(command -v uv || true)"
 UVX_BIN="$(command -v uvx || true)"
@@ -386,6 +398,30 @@ MCP_CONFIG_PATHS=(
   "$HOME/.gemini/antigravity-obsidian/mcp_config.json"
 )
 
+if [ -d "$GLOBAL_PLUGINS_DIR/blender-live-plugin" ]; then
+  "$NODE_BIN" -e '
+    const fs = require("fs");
+    const outPath = process.argv[1];
+    const isOfficialBlender = process.argv[2] === "1";
+    const blenderMcpBin = process.argv[3];
+    const uvxBin = process.argv[4] || "uvx";
+    const blenderBin = process.argv[5];
+    const blenderEntry = isOfficialBlender
+      ? {
+          command: blenderMcpBin,
+          args: [],
+          env: { BLENDER_PATH: blenderBin, BLENDER_MCP_HOST: "localhost", BLENDER_MCP_PORT: "9876" }
+        }
+      : {
+          command: uvxBin,
+          args: ["--python", "3.12", "--from", "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp", "blender-mcp"],
+          env: { BLENDER_PATH: blenderBin, BLENDER_MCP_HOST: "localhost", BLENDER_MCP_PORT: "9876" }
+        };
+    fs.writeFileSync(outPath, JSON.stringify({ mcpServers: { blender: blenderEntry } }, null, 2) + "\n", "utf8");
+  ' "$GLOBAL_PLUGINS_DIR/blender-live-plugin/mcp_config.json" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN"
+  echo "  [OK] Updated on-demand blender-live-plugin MCP config"
+fi
+
 for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
   mkdir -p "$(dirname "$cfg_path")"
   "$NODE_BIN" -e '
@@ -400,94 +436,59 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
     const blenderMcpBin = process.argv[8];
     const uvxBin = process.argv[9] || "uvx";
     const blenderBin = process.argv[10];
+    const profile = process.argv[21] || "core";
+    const nlmDisabled = [
+      "add_notebook", "add_source", "cleanup_data", "close_session",
+      "download_audio", "get_audio_status", "get_library_stats", "list_sessions",
+      "re_auth", "remove_notebook", "reset_session", "search_notebooks",
+      "setup_auth", "update_notebook"
+    ];
 
-    let json = { mcpServers: {} };
-    if (fs.existsSync(cfgPath) && fs.readFileSync(cfgPath, "utf8").trim().length > 0) {
-      try { json = JSON.parse(fs.readFileSync(cfgPath, "utf8")); } catch (e) {}
-    }
-    if (!json.mcpServers) json.mcpServers = {};
-
-    json.mcpServers["obsidian"] = {
-      command: nodeBin,
-      args: [vaultScript, vaultPath]
-    };
-    json.mcpServers["notebooklm-research"] = {
-      command: nodeBin,
-      args: [nlmScript]
-    };
-    json.mcpServers["davinci-resolve"] = {
-      command: davinciDir + "/venv/bin/python",
-      args: [davinciDir + "/src/server.py"],
-      env: {
-        RESOLVE_SCRIPT_API: "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting",
-        RESOLVE_SCRIPT_LIB: "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fusionscript.so",
-        PYTHONPATH: "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
-      }
-    };
-    json.mcpServers["blender"] = isOfficialBlender
-      ? {
-          command: blenderMcpBin,
-          args: [],
-          env: {
-            BLENDER_PATH: blenderBin,
-            BLENDER_MCP_HOST: "localhost",
-            BLENDER_MCP_PORT: "9876"
-          }
+    const json = { mcpServers: {} };
+    if (profile === "core") {
+      json.mcpServers["notebooklm-research"] = {
+        command: nodeBin,
+        args: [nlmScript],
+        disabledTools: nlmDisabled
+      };
+    } else {
+      json.mcpServers["obsidian"] = { command: nodeBin, args: [vaultScript, vaultPath] };
+      json.mcpServers["notebooklm-research"] = { command: nodeBin, args: [nlmScript] };
+      json.mcpServers["davinci-resolve"] = {
+        command: davinciDir + "/venv/bin/python",
+        args: [davinciDir + "/src/server.py"],
+        env: {
+          RESOLVE_SCRIPT_API: "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting",
+          RESOLVE_SCRIPT_LIB: "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Libraries/Fusion/fusionscript.so",
+          PYTHONPATH: "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
         }
-      : {
-          command: uvxBin,
-          args: ["--python", "3.12", "--from", "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp", "blender-mcp"],
-          env: {
-            BLENDER_PATH: blenderBin,
-            BLENDER_MCP_HOST: "localhost",
-            BLENDER_MCP_PORT: "9876"
-          }
-        };
-    json.mcpServers["illustrator"] = {
-      command: nodeBin,
-      args: [process.argv[11]]
-    };
-    json.mcpServers["photoshop"] = {
-      command: nodeBin,
-      args: [process.argv[12]]
-    };
-    json.mcpServers["premiere"] = {
-      command: nodeBin,
-      args: [process.argv[13]]
-    };
-    json.mcpServers["aftereffects"] = {
-      command: nodeBin,
-      args: [process.argv[14]]
-    };
-    json.mcpServers["ptgui"] = {
-      command: nodeBin,
-      args: [process.argv[15]]
-    };
-    json.mcpServers["gemini-notebook"] = {
-      command: nodeBin,
-      args: [process.argv[16]]
-    };
-    json.mcpServers["moho"] = {
-      command: nodeBin,
-      args: [process.argv[17]]
-    };
-    json.mcpServers["ga4"] = {
-      command: nodeBin,
-      args: [process.argv[18]]
-    };
-    json.mcpServers["adsense"] = {
-      command: nodeBin,
-      args: [process.argv[19]]
-    };
-    json.mcpServers["google-ads"] = {
-      command: nodeBin,
-      args: [process.argv[20]]
-    };
+      };
+      json.mcpServers["blender"] = isOfficialBlender
+        ? { command: blenderMcpBin, args: [], env: { BLENDER_PATH: blenderBin, BLENDER_MCP_HOST: "localhost", BLENDER_MCP_PORT: "9876" } }
+        : { command: uvxBin, args: ["--python", "3.12", "--from", "git+https://projects.blender.org/lab/blender_mcp.git#subdirectory=mcp", "blender-mcp"], env: { BLENDER_PATH: blenderBin, BLENDER_MCP_HOST: "localhost", BLENDER_MCP_PORT: "9876" } };
+      json.mcpServers["illustrator"] = { command: nodeBin, args: [process.argv[11]] };
+      json.mcpServers["photoshop"] = { command: nodeBin, args: [process.argv[12]] };
+      json.mcpServers["premiere"] = { command: nodeBin, args: [process.argv[13]] };
+      json.mcpServers["aftereffects"] = { command: nodeBin, args: [process.argv[14]] };
+      json.mcpServers["ptgui"] = { command: nodeBin, args: [process.argv[15]] };
+      json.mcpServers["gemini-notebook"] = { command: nodeBin, args: [process.argv[16]] };
+      json.mcpServers["moho"] = { command: nodeBin, args: [process.argv[17]] };
+      json.mcpServers["ga4"] = { command: nodeBin, args: [process.argv[18]] };
+      json.mcpServers["adsense"] = { command: nodeBin, args: [process.argv[19]] };
+      json.mcpServers["google-ads"] = { command: nodeBin, args: [process.argv[20]] };
+    }
 
     fs.writeFileSync(cfgPath, JSON.stringify(json, null, 2) + "\n", "utf8");
-  ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ga4-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/adsense-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/google-ads-mcp/server.js"
-  echo "  [OK] Updated MCP config: $cfg_path"
+  ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ga4-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/adsense-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/google-ads-mcp/server.js" "$MCP_PROFILE"
+  echo "  [OK] Updated MCP config ($MCP_PROFILE): $cfg_path"
 done
+
+if [ "$MCP_PROFILE" = "core" ] && [ -d "$HOME/.gemini/antigravity/mcp" ]; then
+  for stale_mcp in GitKraken mcp-server-neon chrome_devtools cloudflare_cloudflare data-agent-kit-plugin_dak-notebook data-agent-kit-plugin_dak-data-agent-kit obsidian blender davinci-resolve m365-personal gemini-notebook illustrator photoshop premiere aftereffects ptgui moho ga4 adsense google-ads; do
+    rm -rf "$HOME/.gemini/antigravity/mcp/$stale_mcp"
+  done
+  echo "  [OK] Purged stale/migrated MCP schema cache directories"
+fi
 
 MOHO_INSTALL_BRIDGE="$WORKSPACE_ROOT/.agents/mcp/moho-mcp/install-bridge.js"
 if [ -f "$MOHO_INSTALL_BRIDGE" ]; then

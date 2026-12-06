@@ -42,6 +42,7 @@ SKILL_FM_SINGLE_WARN_BYTES = 400
 SKILL_FM_TOTAL_WARN_BYTES = 16_000
 ACTIVE_TOTAL_SKILLS_WARN_COUNT = 60
 ACTIVE_TOTAL_SKILL_FM_WARN_BYTES = 20_000
+MAX_ALWAYS_ON_MCP_SERVERS_WARN = 2
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 
 
@@ -224,6 +225,7 @@ def run_audit(root: Path) -> dict:
     disabled_plugins_count = 0
     enabled_plugin_skills_count = 0
     enabled_plugin_fm_bytes = 0
+    enabled_plugin_mcp_servers_count = 0
     if agy_bin:
         try:
             pproc = subprocess.run(
@@ -244,6 +246,8 @@ def run_audit(root: Path) -> dict:
                             enabled_plugins_count += 1
                             p_skills = pitem.get("skills") or []
                             enabled_plugin_skills_count += len(p_skills)
+                            p_mcps = pitem.get("mcpServers") or []
+                            enabled_plugin_mcp_servers_count += len(p_mcps)
                             p_dir = Path(str(pitem.get("path") or ""))
                             if p_dir.exists():
                                 for psk in p_dir.glob("skills/*/SKILL.md"):
@@ -344,25 +348,49 @@ def run_audit(root: Path) -> dict:
         if proc.returncode != 0:
             errors.append(f"org_guard.js syntax error: {proc.stderr.strip()}")
 
-    # 5.5 Official `agy plugin validate` check (when agy CLI is installed locally)
-    plugin_dir = root / ".agents" / "plugins" / "global-master-rules"
-    if agy_bin and plugin_dir.exists():
+    # 5.5 Official `agy plugin validate` check for all repo plugins (when agy CLI is installed locally)
+    plugins_root = root / ".agents" / "plugins"
+    if agy_bin and plugins_root.exists():
+        all_plugins_valid = True
+        validated_plugins = 0
+        for p_dir in sorted(plugins_root.iterdir()):
+            if not p_dir.is_dir() or not (p_dir / "plugin.json").exists():
+                continue
+            validated_plugins += 1
+            try:
+                vproc = subprocess.run(
+                    [agy_bin, "plugin", "validate", str(p_dir)],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=10,
+                )
+                if vproc.returncode != 0:
+                    errors.append(f"agy plugin validate failed ({p_dir.name}): {(vproc.stdout or vproc.stderr).strip()[:240]}")
+                    all_plugins_valid = False
+            except Exception as exc:
+                warnings.append(f"agy plugin validate skipped ({p_dir.name}): {exc}")
+        metrics["agy_plugin_valid"] = all_plugins_valid
+        metrics["repo_plugins_validated"] = validated_plugins
+
+    # 5.6 Global always-on MCP server budget guard (~/.gemini/config/mcp_config.json + enabled plugins)
+    global_mcp_cfg = Path.home() / ".gemini" / "config" / "mcp_config.json"
+    if global_mcp_cfg.exists():
         try:
-            vproc = subprocess.run(
-                [agy_bin, "plugin", "validate", str(plugin_dir)],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=10,
-            )
-            if vproc.returncode != 0:
-                errors.append(f"agy plugin validate failed: {(vproc.stdout or vproc.stderr).strip()[:240]}")
-                metrics["agy_plugin_valid"] = False
-            else:
-                metrics["agy_plugin_valid"] = True
+            mcp_data = json.loads(global_mcp_cfg.read_text(encoding="utf-8"))
+            srv_map = mcp_data.get("mcpServers") if isinstance(mcp_data, dict) else {}
+            global_srv_count = len(srv_map) if isinstance(srv_map, dict) else 0
+            total_always_on_mcp = global_srv_count + enabled_plugin_mcp_servers_count
+            metrics["global_mcp_servers"] = global_srv_count
+            metrics["enabled_plugin_mcp_servers"] = enabled_plugin_mcp_servers_count
+            metrics["always_on_mcp_servers"] = total_always_on_mcp
+            if total_always_on_mcp > MAX_ALWAYS_ON_MCP_SERVERS_WARN:
+                warnings.append(
+                    f"Always-on MCP bloat warning: {total_always_on_mcp} servers ({global_srv_count} global + {enabled_plugin_mcp_servers_count} plugin) exceeds JIT target ({MAX_ALWAYS_ON_MCP_SERVERS_WARN}); run /pc-env-sync (core profile)."
+                )
         except Exception as exc:
-            warnings.append(f"agy plugin validate skipped: {exc}")
+            warnings.append(f"Global mcp_config.json audit skipped: {exc}")
 
     # 6. .agents/ shell scripts (PS1 ASCII/no-BOM, SH LF/no-BOM) & local MCP JS syntax
     agents_dir = root / ".agents"

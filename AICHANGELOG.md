@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-06 (v50): JIT可変MCP（397➔6ツール）・3層外部記憶（`memory_ctl.py`）・脱Claude 3ジャンルデザインシステム＆COO最短計画プロトコル実装（常時ルール増 `±0 B`）
+
+### 変更理由
+1. 常時ロードされていた重量MCP（キャッシュ22サーバー/397ツール、`mcp-server-neon` 143ツール・`GitKraken` 33ツール・自作10 MCP等）と単発用途プラグインによる毎ターンのコンテキスト圧迫・常駐プロセス負荷を抜本解消するため。
+2. NotebookLM（RAG検索）× Obsidian（構造化インデックス）× Google Drive（一次原本）の3層外部記憶と、印刷/Web/図版を分離した脱Claudeデザインシステム（Carbon設計批評×Neon機械幾何計測量産）＋依頼冒頭の3行最短実行計画を確立し、実業務の生産性を最大化するため。
+
+### Before / After
+- **JIT MCP Core化 ＆ プラグイン統制**: [`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh) をデフォルト `-McpProfile core` へ刷新（常時MCP `18`稼働/`397`ツール ➔ **`1`サーバー/`6`ツール**、19残骸キャッシュ自動パージ）。`neon-db-plugin` / `blender-live-plugin` を普段OFFのオンデマンドプラグインへ隔離し、[`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js) で単発用途プラグイン5種を自動OFF統制（アクティブスキル `32`件 / `5,707 B`）。
+- **3層外部記憶基盤**: Obsidian `00_System_Hub/` とゼロ依存CLI [`memory_ctl.py`](.agents/scripts/memory_ctl.py)（上限4KB想起・QA PASS必須＆Tier 4隔離ゲート付き還流）を新設し、[`obsidian/SKILL.md`](.agents/skills/obsidian/SKILL.md) へ統合。
+- **脱Claude 3ジャンルデザインシステム ＆ COO最短計画**: [`design-system`](.agents/skills/design-system/SKILL.md)（`genre-print.md` / `genre-web.md` / `genre-diagram.md`）と Edge Headless 機械幾何検証 [`verify_layout_geometry.py`](07_QA_Dept/scripts/verify_layout_geometry.py) を実装。[`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md) へ依頼冒頭の3行最短実行計画、[`verify_org.py`](07_QA_Dept/scripts/verify_org.py) へ全ローカルPlugin検証＆MCPバジェット監査を追加。`verify_org.py` 0エラー/0警告 PASS・常時ルール増 `±0 B`。監査ログ [`evolution_20261206_v50.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261206_v50.md) 記録。
+
+---
+
 ## 2026-12-06 (v49): `/system-evolution` クォータ保護・トークン爆食防止・並列暴走遮断フック実装（`eval_harness` 73/73 PASS・常時増 `+302 B`）
 
 ### 変更理由

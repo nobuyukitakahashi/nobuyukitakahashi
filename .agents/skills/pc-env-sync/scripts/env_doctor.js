@@ -365,14 +365,17 @@ function runDoctor(opts = {}) {
   const installedPlugins = agyConfig.plugins && typeof agyConfig.plugins === "object" ? agyConfig.plugins : {};
   const requiredOnPlugins = [
     "global-master-rules",
-    "chrome-devtools-plugin",
-    "gemini-api",
-    "google-antigravity-sdk",
-    "google-developer-knowledge",
     "gdocs",
     "gsheets",
   ];
   const recommendedOffPlugins = [
+    "neon-db-plugin",
+    "blender-live-plugin",
+    "meshy",
+    "chrome-devtools-plugin",
+    "gemini-api",
+    "google-antigravity-sdk",
+    "google-developer-knowledge",
     "robotics",
     "cloudflare",
     "data-agent-kit-plugin",
@@ -401,7 +404,9 @@ function runDoctor(opts = {}) {
   });
   const enabledHeavyPlugins = recommendedOffPlugins.filter((p) => {
     const entry = installedPlugins[p];
-    return entry && entry.enabled !== false;
+    const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", p));
+    if (entry) return entry.enabled !== false;
+    return dirExists;
   });
   if (missingCorePlugins.length === 0 && enabledHeavyPlugins.length === 0) {
     addCheck("plugins_gov", "OK", `${requiredOnPlugins.length} core plugins active, budget-heavy plugins disabled`);
@@ -429,8 +434,10 @@ function runDoctor(opts = {}) {
   const mcpObj = readJsonSafe(mcpCfgPath);
   const mcpHash = sha256File(mcpCfgPath);
   if (mcpObj && mcpObj.mcpServers) {
-    const coreServers = ["obsidian", "gemini-notebook", "ga4", "adsense", "google-ads"];
+    const coreServers = ["notebooklm-research"];
+    const srvNames = Object.keys(mcpObj.mcpServers);
     const missingSrvs = coreServers.filter((s) => !mcpObj.mcpServers[s]);
+    const bloatedSrvs = srvNames.filter((s) => !coreServers.includes(s));
     const brokenScripts = [];
     for (const [name, def] of Object.entries(mcpObj.mcpServers)) {
       const firstArg = Array.isArray(def.args) ? def.args[0] : null;
@@ -438,11 +445,12 @@ function runDoctor(opts = {}) {
         brokenScripts.push(name);
       }
     }
-    if (missingSrvs.length === 0 && brokenScripts.length === 0) {
-      addCheck("mcp_config", "OK", `${Object.keys(mcpObj.mcpServers).length} MCP server(s) configured and paths valid`);
+    if (missingSrvs.length === 0 && brokenScripts.length === 0 && bloatedSrvs.length === 0) {
+      addCheck("mcp_config", "OK", `JIT core MCP active (${srvNames.join(",")}); zero idle MCP bloat`);
     } else {
       const parts = [];
       if (missingSrvs.length) parts.push(`missing=${missingSrvs.join(",")}`);
+      if (bloatedSrvs.length) parts.push(`non_core_bloat=${bloatedSrvs.join(",")}`);
       if (brokenScripts.length) parts.push(`broken_path=${brokenScripts.join(",")}`);
       addCheck("mcp_config", "WARN", parts.join("; "));
       syncReasons.push("mcp_config_drift");
@@ -819,14 +827,17 @@ function reconcilePlugins() {
   const installedPlugins = agyConfig.plugins && typeof agyConfig.plugins === "object" ? agyConfig.plugins : {};
 
   const coreCatalog = [
-    { name: "chrome-devtools-plugin", id: "antigravity-plugins-official/plugin/chrome-devtools-plugin" },
-    { name: "gemini-api", id: "antigravity-plugins-official/plugin/gemini-api" },
-    { name: "google-antigravity-sdk", id: "antigravity-plugins-official/plugin/google-antigravity-sdk" },
-    { name: "google-developer-knowledge", id: "antigravity-plugins-official/plugin/google-developer-knowledge" },
     { name: "gdocs", id: "antigravity-plugins-official/plugin/gdocs" },
     { name: "gsheets", id: "antigravity-plugins-official/plugin/gsheets" },
   ];
   const disableList = [
+    "neon-db-plugin",
+    "blender-live-plugin",
+    "meshy",
+    "chrome-devtools-plugin",
+    "gemini-api",
+    "google-antigravity-sdk",
+    "google-developer-knowledge",
     "robotics",
     "cloudflare",
     "data-agent-kit-plugin",
@@ -865,7 +876,8 @@ function reconcilePlugins() {
 
   for (const name of disableList) {
     const entry = installedPlugins[name];
-    if (entry && entry.enabled !== false) {
+    const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", name));
+    if ((entry && entry.enabled !== false) || (!entry && dirExists)) {
       const r = runCmd(agy.path, ["plugin", "disable", name], { env: ENV, timeout: 15000 });
       actions.push(`disable ${name}: ${r.ok ? "OK" : "WARN"}`);
       console.log(`  [${r.ok ? "OK" : "WARN"}] agy plugin disable ${name}`);

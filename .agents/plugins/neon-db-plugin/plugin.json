@@ -1,0 +1,6 @@
+{
+  "name": "neon-db-plugin",
+  "version": "1.0.0",
+  "description": "On-demand Neon Postgres MCP server (143 tools). Shipped disabled by default to preserve context tokens; toggle ON only during Neon DB tasks.",
+  "disabled": true
+}

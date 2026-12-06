@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""
+Deterministic Layout, Print, Web & SVG Geometry Verifier (07_QA_Dept)
+- Runs headless Microsoft Edge (--headless=new --dump-dom) or static SVG/CSS audits
+- Detects page overflow, horizontal scroll, SVG text-to-text BBox collisions,
+  out-of-bounds SVG elements, and AI-slop style anti-patterns before qa-verifier.
+- Zero external Python dependencies (Python 3.9+ stdlib).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+from pathlib import Path
+from typing import Any
+
+EMOJI_RE = re.compile(
+    "[\U0001F300-\U0001FAFF\u2600-\u27BF]"
+)
+GRADIENT_RE = re.compile(r"(?:linear|radial|conic)-gradient\s*\(", re.IGNORECASE)
+SHADOW_RE = re.compile(r"box-shadow\s*:\s*(?!none\b)[^;]+", re.IGNORECASE)
+ABS_LOCAL_URL_RE = re.compile(r'(?:src|href)\s*=\s*["\'](?:[A-Za-z]:\\|file:///)', re.IGNORECASE)
+
+
+def find_edge_or_chrome() -> str | None:
+    candidates = [
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    for cmd in ("msedge", "google-chrome", "chromium", "chromium-browser"):
+        found = shutil.which(cmd)
+        if found:
+            return found
+    return None
+
+
+def static_slop_audit(text: str, mode: str) -> tuple[list[str], list[str]]:
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    abs_hits = ABS_LOCAL_URL_RE.findall(text)
+    if abs_hits:
+        errors.append(f"Hardcoded absolute local path in src/href ({len(abs_hits)} hit(s))")
+
+    if mode == "print":
+        if GRADIENT_RE.search(text):
+            errors.append("Print Anti-Slop violation: CSS gradient detected")
+        if SHADOW_RE.search(text):
+            warnings.append("Print Anti-Slop warning: box-shadow detected (prefer 1px border or tint)")
+        emojis = EMOJI_RE.findall(text)
+        if emojis:
+            errors.append(f"Print Anti-Slop violation: emoji detected ({len(emojis)} char(s))")
+    elif mode == "web":
+        if re.search(r"linear-gradient\([^)]*(?:#[6789a-f][0-9a-f]{2}[89a-f]|purple|violet|fuchsia|cyan)", text, re.IGNORECASE):
+            warnings.append("Web Anti-Slop warning: neon purple/cyan gradient pattern detected")
+    return errors, warnings
+
+
+MEASURE_JS = r"""
+(function() {
+  const result = {
+    viewport: { w: window.innerWidth, h: window.innerHeight },
+    docScroll: { w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight },
+    horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+    pageOverflows: [],
+    svgIssues: []
+  };
+
+  const pages = document.querySelectorAll('.page, section.page, [data-page]');
+  pages.forEach((el, idx) => {
+    const ovY = Math.round(el.scrollHeight - el.clientHeight);
+    const ovX = Math.round(el.scrollWidth - el.clientWidth);
+    if (ovY > 2 || ovX > 2) {
+      result.pageOverflows.push({
+        pageIndex: idx + 1,
+        overflowY: ovY,
+        overflowX: ovX,
+        clientH: el.clientHeight,
+        scrollH: el.scrollHeight
+      });
+    }
+  });
+
+  const svgs = document.querySelectorAll('svg');
+  svgs.forEach((svg, sIdx) => {
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const vbW = vb && vb.width ? vb.width : svg.getBoundingClientRect().width;
+    const vbH = vb && vb.height ? vb.height : svg.getBoundingClientRect().height;
+    const texts = Array.from(svg.querySelectorAll('text'));
+    const boxes = [];
+    texts.forEach((t) => {
+      try {
+        const b = t.getBBox();
+        if (b.width <= 0 || b.height <= 0) return;
+        const label = (t.textContent || '').trim().slice(0, 32);
+        if (vbW > 0 && vbH > 0) {
+          if (b.x < -1 || b.y < -1 || b.x + b.width > vbW + 1 || b.y + b.height > vbH + 1) {
+            result.svgIssues.push({
+              svgIndex: sIdx,
+              type: 'out_of_bounds',
+              label,
+              box: { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) },
+              viewBox: { w: Math.round(vbW), h: Math.round(vbH) }
+            });
+          }
+        }
+        boxes.push({ label, b });
+      } catch (e) {}
+    });
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i].b;
+        const b = boxes[j].b;
+        const interX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+        const interY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+        if (interX > 2 && interY > 2) {
+          result.svgIssues.push({
+            svgIndex: sIdx,
+            type: 'text_collision',
+            labels: [boxes[i].label, boxes[j].label],
+            overlapPx: { x: Math.round(interX), y: Math.round(interY) }
+          });
+        }
+      }
+    }
+  });
+
+  const pre = document.createElement('script');
+  pre.id = '__AGY_GEOMETRY_REPORT__';
+  pre.type = 'application/json';
+  pre.textContent = JSON.stringify(result);
+  document.body.appendChild(pre);
+})();
+"""
+
+
+def run_browser_measure(browser_bin: str, input_path: Path, width: int, height: int, screenshot_out: Path | None) -> dict[str, Any]:
+    raw_text = input_path.read_text(encoding="utf-8", errors="replace")
+    is_svg = input_path.suffix.lower() == ".svg"
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_html = Path(tmpdir) / "audit_harness.html"
+        base_href = input_path.parent.resolve().as_uri().rstrip("/") + "/"
+        if is_svg:
+            wrapped = (
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                f"<base href='{base_href}'><style>body{{margin:0;padding:0;background:#fff;}}</style></head>"
+                f"<body>{raw_text}<script>{MEASURE_JS}</script></body></html>"
+            )
+        else:
+            if "<head>" in raw_text.lower():
+                injected_base = re.sub(r"(<head[^>]*>)", rf"\1<base href='{base_href}'>", raw_text, count=1, flags=re.IGNORECASE)
+            else:
+                injected_base = f"<head><base href='{base_href}'></head>" + raw_text
+            if "</body>" in injected_base.lower():
+                wrapped = re.sub(r"</body>", f"<script>{MEASURE_JS}</script></body>", injected_base, count=1, flags=re.IGNORECASE)
+            else:
+                wrapped = injected_base + f"<script>{MEASURE_JS}</script>"
+        tmp_html.write_text(wrapped, encoding="utf-8")
+        url = tmp_html.resolve().as_uri()
+
+        cmd = [
+            browser_bin,
+            "--headless=new",
+            "--disable-gpu-sandbox",
+            "--no-first-run",
+            "--virtual-time-budget=3000",
+            f"--window-size={width},{height}",
+            "--dump-dom",
+            url,
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        m = re.search(r'<script[^>]*id="__AGY_GEOMETRY_REPORT__"[^>]*>(.*?)</script>', proc.stdout, re.DOTALL)
+        if not m:
+            return {"error": f"Geometry probe not found in DOM (rc={proc.returncode})", "stderr": proc.stderr[:300]}
+        report = json.loads(m.group(1))
+
+        if screenshot_out is not None:
+            screenshot_out.parent.mkdir(parents=True, exist_ok=True)
+            sc_cmd = [
+                browser_bin,
+                "--headless=new",
+                "--disable-gpu-sandbox",
+                "--no-first-run",
+                "--virtual-time-budget=3000",
+                f"--window-size={width},{height}",
+                f"--screenshot={str(screenshot_out.resolve())}",
+                input_path.resolve().as_uri(),
+            ]
+            subprocess.run(sc_cmd, capture_output=True, text=True, timeout=30)
+            report["screenshot"] = str(screenshot_out.resolve())
+        return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Verify HTML/PDF/SVG layout geometry and anti-slop rules")
+    parser.add_argument("--input", required=True, help="Target .html or .svg file")
+    parser.add_argument("--mode", choices=["print", "web", "diagram"], default="print")
+    parser.add_argument("--screenshot", default="", help="Optional PNG path for visual audit")
+    args = parser.parse_args()
+
+    target = Path(args.input).expanduser().resolve()
+    if not target.exists():
+        print(json.dumps({"status": "FAIL", "errors": [f"Input not found: {target}"]}, ensure_ascii=False))
+        return 1
+
+    raw_text = target.read_text(encoding="utf-8", errors="replace")
+    errors, warnings = static_slop_audit(raw_text, args.mode)
+
+    browser_bin = find_edge_or_chrome()
+    measurements: list[dict[str, Any]] = []
+    if not browser_bin:
+        warnings.append("Headless Edge/Chrome not found; skipped runtime DOM/BBox measurement")
+    else:
+        if args.mode == "web":
+            viewports = [(1440, 900), (768, 1024), (390, 844)]
+        elif args.mode == "diagram":
+            viewports = [(1280, 900)]
+        else:
+            viewports = [(1123, 1587)]  # ~A4 @ 96-135dpi
+
+        for idx, (w, h) in enumerate(viewports):
+            sc_path = Path(args.screenshot) if (args.screenshot and idx == 0) else None
+            rep = run_browser_measure(browser_bin, target, w, h, sc_path)
+            measurements.append(rep)
+            if "error" in rep:
+                errors.append(rep["error"])
+                continue
+            if args.mode == "web" and rep.get("horizontalOverflowPx", 0) > 1:
+                errors.append(f"Web horizontal overflow at {w}x{h}: +{rep['horizontalOverflowPx']}px")
+            for po in rep.get("pageOverflows", []):
+                errors.append(
+                    f"Print page {po['pageIndex']} overflow: +Y={po['overflowY']}px, +X={po['overflowX']}px"
+                )
+            for si in rep.get("svgIssues", []):
+                if si["type"] == "text_collision":
+                    errors.append(f"SVG#{si['svgIndex']} text collision: {si['labels']} ({si['overlapPx']})")
+                elif si["type"] == "out_of_bounds":
+                    errors.append(f"SVG#{si['svgIndex']} out_of_bounds: '{si['label']}' box={si['box']} viewBox={si['viewBox']}")
+
+    result = {
+        "status": "PASS" if not errors else "FAIL",
+        "mode": args.mode,
+        "input": str(target),
+        "errors": errors,
+        "warnings": warnings,
+        "measurements": measurements,
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if not errors else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
