@@ -519,10 +519,15 @@ if ($UvExe) {
     $GeminiVideoVenv = Join-Path $env:USERPROFILE ".gemini\venvs\gemini-video"
     $GeminiVideoPy = Join-Path $GeminiVideoVenv "Scripts\python.exe"
     $gvReady = $false
+    $gvBlocked = $false
     if (Test-Path $GeminiVideoPy) {
         $ErrorActionPreference = "Continue"
-        & $GeminiVideoPy -c "import google.genai, imageio_ffmpeg" 2>$null
-        if ($LASTEXITCODE -eq 0) { $gvReady = $true }
+        try {
+            & $GeminiVideoPy -c "import google.genai, imageio_ffmpeg" 2>$null
+            if ($LASTEXITCODE -eq 0) { $gvReady = $true }
+        } catch {
+            $gvBlocked = $true
+        }
         $ErrorActionPreference = "Stop"
     }
     if ($gvReady) {
@@ -531,12 +536,45 @@ if ($UvExe) {
         Write-Host "  Setting up Python 3.12 venv for gemini-video (google-genai + imageio-ffmpeg)..."
         $VenvParent = Join-Path $env:USERPROFILE ".gemini\venvs"
         if (-not (Test-Path $VenvParent)) { New-Item -ItemType Directory -Path $VenvParent -Force | Out-Null }
+        if ($gvBlocked -and (Test-Path $GeminiVideoVenv)) {
+            Remove-Item -Path $GeminiVideoVenv -Recurse -Force -ErrorAction SilentlyContinue
+        }
         $ErrorActionPreference = "Continue"
-        & $UvExe venv $GeminiVideoVenv --python 3.12 2>&1 | Out-Null
+        if (-not (Test-Path $GeminiVideoPy)) {
+            & $UvExe venv $GeminiVideoVenv --python 3.12 2>&1 | Out-Null
+        }
+        $gvRunnable = $false
         if (Test-Path $GeminiVideoPy) {
+            try {
+                & $GeminiVideoPy --version 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) { $gvRunnable = $true }
+            } catch {
+                $gvRunnable = $false
+            }
+        }
+        if (-not $gvRunnable) {
+            if (Test-Path $GeminiVideoVenv) {
+                Remove-Item -Path $GeminiVideoVenv -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            $py312Base = (& $UvExe python find 3.12 2>$null | Out-String).Trim()
+            if (-not $py312Base) {
+                & $UvExe python install 3.12 2>&1 | Out-Null
+                $py312Base = (& $UvExe python find 3.12 2>$null | Out-String).Trim()
+            }
+            if ($py312Base -and (Test-Path $py312Base)) {
+                & $py312Base -m venv $GeminiVideoVenv 2>&1 | Out-Null
+                try {
+                    & $GeminiVideoPy --version 2>&1 | Out-Null
+                    if ($LASTEXITCODE -eq 0) { $gvRunnable = $true }
+                } catch {}
+            }
+        }
+        if ($gvRunnable -and (Test-Path $GeminiVideoPy)) {
             & $UvExe pip install --python $GeminiVideoPy -U google-genai imageio-ffmpeg 2>&1 | Out-Null
-            & $GeminiVideoPy -c "import google.genai, imageio_ffmpeg" 2>$null
-            if ($LASTEXITCODE -eq 0) { $gvReady = $true }
+            try {
+                & $GeminiVideoPy -c "import google.genai, imageio_ffmpeg" 2>$null
+                if ($LASTEXITCODE -eq 0) { $gvReady = $true }
+            } catch {}
         }
         $ErrorActionPreference = "Stop"
         if ($gvReady) {

@@ -71,6 +71,7 @@ function getEnrichedEnv() {
         path.join(process.env.LOCALAPPDATA || "", "Programs", "nodejs"),
         path.join(process.env.ProgramFiles || "C:\\Program Files", "nodejs"),
         path.join(process.env.APPDATA || "", "npm"),
+        path.join(process.env.LOCALAPPDATA || "", "Python", "bin"),
       ]
     : [
         path.join(HOME, ".gemini", "bin"),
@@ -91,8 +92,10 @@ function whichBin(names) {
   for (const name of list) {
     const r = runCmd(checker, [name], { env: ENV, timeout: 2500 });
     if (r.ok && r.stdout) {
-      const first = r.stdout.split(/\r?\n/)[0].trim();
-      if (first && fs.existsSync(first)) return first;
+      for (const line of r.stdout.split(/\r?\n/)) {
+        const cand = line.trim();
+        if (cand && fs.existsSync(cand)) return cand;
+      }
     }
   }
   return null;
