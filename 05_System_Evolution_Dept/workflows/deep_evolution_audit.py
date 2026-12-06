@@ -26,8 +26,8 @@ research_tasks = [
     {
         "role": "Claude Code Harness Benchmark Researcher",
         "prompt": (
-            "Search the web for the latest 2026 Anthropic Claude Code engineering best practices "
-            "(Lifecycle Hooks, Context/Auto-compact protection, Memory discipline, Subagent isolation).\n"
+            "Search the web for the latest 2026 Anthropic Claude Code and Agent Harness engineering best practices "
+            "(Lifecycle Hooks, Context Rot prevention / Auto-compact protection, Immutable Test Invariants, Memory discipline, Subagent isolation).\n"
             "Extract ONLY concrete mechanisms that can be deterministically translated onto Antigravity's real primitives "
             "(PreToolUse/PostToolUse/SessionStart/Stop hooks, Progressive Disclosure skills, run_workflow, workspace='share').\n"
             "Return concise bullet points in Japanese."
@@ -36,8 +36,9 @@ research_tasks = [
     {
         "role": "Cursor & Codex Harness Benchmark Researcher",
         "prompt": (
-            "Search the web for the latest 2026 Cursor (Scoped Rules, Background Agents, Automations, Bugbot Autofix) "
-            "and OpenAI Codex CLI (AGENTS.md, Self-Harness, Trajectory Mining, Regression Evals) engineering patterns.\n"
+            "Search the web for the latest 2026 Cursor (Scoped Rules, Background Agents, Automations, Bugbot Autofix), "
+            "OpenAI Codex CLI (AGENTS.md, Self-Harness, Trajectory Mining, Regression Evals), and broader Harness Engineering "
+            "(deterministic Hook guardrails, test-tampering prevention, long-horizon context degradation defenses).\n"
             "Extract ONLY high-ROI mechanisms translatable to Antigravity without bloating always-on rules.\n"
             "Return concise bullet points in Japanese."
         ),
