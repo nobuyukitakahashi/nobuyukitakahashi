@@ -28,9 +28,13 @@
 *.moho
 *.pts
 *.zip
+*.ttf
+*.otf
 
 # Temporary auto-saves, audit frames, TTS trials & intermediate render caches
 **/自動保存/
+**/Document Fonts/
+02_Creative_Dept/illustrator/drafts/2026-12-06_oshiete_linear_no_real_logo/
 **/audit*/
 **/final_audit_frames*/
 **/frames_raw/

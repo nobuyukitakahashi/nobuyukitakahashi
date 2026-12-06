@@ -33,6 +33,7 @@
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-06 | `2026-12-06_oshiete_linear_no_real_logo/`<br>番組ロゴ「教えて！リニアのリアル」CMYKベクター化（v2） | [`output_20261206_oshiete_linear_no_real_logo_full.md`](illustrator/2026-12-06_oshiete_linear_no_real_logo/output_20261206_oshiete_linear_no_real_logo_full.md)<br>[`oshiete_linear_no_real_logo_cmyk.ai`](illustrator/2026-12-06_oshiete_linear_no_real_logo/oshiete_linear_no_real_logo_cmyk.ai) / [`.svg`](illustrator/2026-12-06_oshiete_linear_no_real_logo/oshiete_linear_no_real_logo.svg) / [`.pdf`](illustrator/2026-12-06_oshiete_linear_no_real_logo/oshiete_linear_no_real_logo_cmyk.pdf)<br>[`preview_200pct.png`](illustrator/2026-12-06_oshiete_linear_no_real_logo/preview_200pct.png) / [`zoom_detail_check.png`](illustrator/2026-12-06_oshiete_linear_no_real_logo/zoom_detail_check.png) | `.ai` (CMYK) / `.svg` / `.pdf` / PNG×3 / MD×2 | 書体`SicUniversalLineDSP-E`(19.1°傾斜)＋個別調整＋`リ`/`ア`同一マスター複製(誤差0pt)＋ネイティブラウンドオフセット合流でv2再構築。3層17オブジェクト総559アンカー、異常変曲点・スリット・ゼロ長・透過白露出各0、Silhouette IoU 97.17%でQA PASS。 |
 | 2026-11 | 2026年11月完了案件（3件） | [`INDEX_archive_2026_11.md`](INDEX_archive_2026_11.md) | — | cvnプラスモバイルハガキ・Illustrator MCP検証・ロゴ6案提案書。 |
 
 ---
