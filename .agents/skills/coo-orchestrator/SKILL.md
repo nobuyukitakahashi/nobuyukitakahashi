@@ -16,6 +16,7 @@ description: 統括COO「ジン」によるモデル判定・3レーン振分・
 - `<genre>`・`[テーマ名]`・`<案件サブフォルダ>`・レーン・法務/広報要否を決定。
 - 継続顧客案件は `01_Research_Dept/projects/<client>/PROJECT_MASTER.md` を参照。
 - Lane B / 大規模案件は `00_COO/task_logs/log_[YYYYMMDD]_[テーマ名].md`（必要時 `01_Research_Dept/inputs/task_*.md`）を作成。Lane A は軽量マニフェストまたは納品仕様書で代替可。
+- **曖昧案件の事前壁打ち（Lane B等）**: 要件・仕様が未確定のまま着手すると手戻りが大きい新規企画等は、調査・制作へ流す前にユーザーへ `/grill-me` での仕様壁打ちを提案する。
 
 ## Step 2: 宣言的サブエージェント起動 ＆ 委譲契約
 - **常設4部門（静的宣言済み）**: `.agents/agents/` 配下の `research-dept` / `creative-dept` / `qa-verifier`（書込ツール除外・完全読取専用）/ `delivery-dept`（および案件固有 `.agents/agents/*.md`）は宣言済みのため `define_subagent` を呼ばず直接 `invoke_subagent` 起動する（`org_guard.js` で重複定義を機械遮断）。
@@ -32,3 +33,4 @@ description: 統括COO「ジン」によるモデル判定・3レーン振分・
 
 ## Step 4: オーナー完了報告
 - 最終成果物リンク（`04_Delivery_Dept/outputs/<genre>/<案件サブフォルダ>/` および `INDEX.md`）を最優先で提示し、QA結果と関連ログを簡潔に添付する。
+- **スレッド状態管理**: 案件完了時や長期スレッドの節目には、状態迷子を防ぐため `conversations` スキル（リネーム・タグ付け・アーカイブ）または `/compact` による整理を適宜案内・実行する。
