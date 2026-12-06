@@ -27,6 +27,7 @@ if str(SCRIPT_DIR) not in sys.path:
 
 import flow_bridge as fb
 import gemini_video as gv
+import obsidian_bridge as ob
 from media_ops import _probe_via_ffmpeg_stderr, compose_videos, create_audit_board, prep_video, probe_media, require_binary
 from project_scaffold import append_manifest_record, load_manifest, safe_slug
 
@@ -687,6 +688,367 @@ class TestFlowHybridPipeline(unittest.TestCase):
                     self.assertGreater(vinfo.get("duration_sec", 0), 1.0)
                     self.assertTrue(any(s.get("type") == "video" and s.get("width") == 320 for s in vinfo.get("streams", [])))
                     self.assertIsNotNone(vinfo.get("loudness", {}).get("integrated_lufs"))
+
+
+class TestObsidianFlowIntegration(unittest.TestCase):
+    def test_obsidian_init_compile_export_and_auto_sync_e2e(self):
+        ffmpeg = require_binary("ffmpeg")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            vault = t / "TestVault"
+            vault.mkdir()
+            work_dir = t / "work"
+            dl_dir = t / "Downloads"
+            work_dir.mkdir()
+            dl_dir.mkdir()
+
+            # 1. Vault auto-resolution via mcp_config.json
+            fake_mcp = t / "mcp_config.json"
+            fake_mcp.write_text(
+                json.dumps({"mcpServers": {"obsidian": {"command": "node", "args": ["server.js", str(vault)]}}}),
+                encoding="utf-8",
+            )
+            self.assertEqual(ob._extract_vault_from_mcp_config(fake_mcp), vault.resolve())
+
+            # 2. `guide obsidian` output verification
+            p_guide = subprocess.run(
+                [sys.executable, str(SCRIPT_DIR / "gemini_video.py"), "guide", "obsidian"],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_guide.returncode, 0, p_guide.stderr)
+            self.assertIn("obsidian-compile", p_guide.stdout)
+            self.assertIn("Video_Studio", p_guide.stdout)
+
+            # 3. `obsidian-init` scaffolds Video_Studio + project files
+            p_init = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "obsidian-init", "2026-12-06_obsidian_e2e",
+                    "--title", "Obsidian連携E2E検証ムービー",
+                    "--client", "テスト企画部",
+                    "--concept", "Obsidian壁打ちからGoogle Flowへの一気通貫検証",
+                    "--genre", "davinci",
+                    "--engine", "hybrid",
+                    "--aspect-ratio", "16:9",
+                    "--resolution", "360p",
+                    "--scenes", "2",
+                    "--vault", str(vault),
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_init.returncode, 0, p_init.stderr)
+            init_out = json.loads(p_init.stdout)
+            self.assertEqual(init_out["status"], "OBSIDIAN_PROJECT_READY")
+            self.assertTrue((vault / "Video_Studio" / "00_Video_Studio_Dashboard.md").is_file())
+            self.assertTrue((vault / "Video_Studio" / "Video_Projects.base").is_file())
+            self.assertTrue((vault / "Video_Studio" / "_templates" / "tpl_03_コンテ原案.md").is_file())
+
+            proj_dir = Path(init_out["project_dir"])
+            hub_note = Path(init_out["hub_note"])
+            scen_note = Path(init_out["scenario_note"])
+            sb_note = Path(init_out["storyboard_note"])
+            canvas_file = Path(init_out["canvas_path"])
+            self.assertTrue(hub_note.is_file())
+            self.assertTrue(canvas_file.is_file())
+            canvas_data = json.loads(canvas_file.read_text(encoding="utf-8"))
+            self.assertEqual(len(canvas_data["nodes"]), 5)
+
+            # 4. Simulate user + AGY brainstorming edits in Scenario & Storyboard notes
+            scen_text = scen_note.read_text(encoding="utf-8").replace(
+                "ここにナレーション原稿を記入してください。",
+                "Obsidianで練り上げた企画が、そのまま映像になります。",
+            )
+            scen_note.write_text(scen_text, encoding="utf-8")
+
+            sb_note.write_text(
+                """---
+title: "Obsidian連携E2E検証ムービー — コンテ原案"
+project: "2026-12-06_obsidian_e2e"
+doc_role: storyboard
+status: drafting
+genre: davinci
+engine: hybrid
+aspect_ratio: "16:9"
+resolution: "360p"
+transition: fade
+transition_duration: 0.3
+narration_voice: Leda
+narration_style: "bright clear Japanese"
+bgm_prompt: "Gentle acoustic guitar corporate background, instrumental"
+updated: "2026-12-06"
+---
+
+# コンテ原案：Obsidian連携E2E検証ムービー
+
+### Cut 01: 朝霧のヒーローカット
+- engine: flow
+- duration: 3
+- flow_model: Veo
+- flow_thinking: 高
+- flow_count: 1
+- visual_ja: 朝霧の渓谷を滑空するドローンカット
+- narration_ja: 静かな朝が始まります。
+
+```prompt
+Sweeping drone shot over misty mountain valley at golden dawn, 35mm cinema lens
+```
+
+```keyframe
+Photorealistic golden dawn over misty mountain valley, 16:9
+```
+
+### Cut 02: 光のインサート
+- engine: api
+- duration: 3
+- visual_ja: 清流のきらめきを捉えたAPI補助カット
+
+```prompt
+Macro slow-motion shot of clear mountain river sparkling in morning light
+```
+""",
+                encoding="utf-8",
+            )
+
+            # 5. `obsidian-compile` compiles notes -> storyboard.json & updates Hub frontmatter
+            compiled_sb = work_dir / "storyboard.json"
+            p_cmp = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "obsidian-compile", "2026-12-06_obsidian_e2e",
+                    "--vault", str(vault),
+                    "-o", str(compiled_sb),
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_cmp.returncode, 0, p_cmp.stderr)
+            cmp_out = json.loads(p_cmp.stdout)
+            self.assertEqual(cmp_out["status"], "COMPILED")
+            self.assertTrue(compiled_sb.is_file())
+
+            board_json = json.loads(compiled_sb.read_text(encoding="utf-8"))
+            self.assertEqual(board_json["narration_script_ja"], "Obsidianで練り上げた企画が、そのまま映像になります。")
+            self.assertEqual(board_json["narration_voice"], "Leda")
+            self.assertEqual(len(board_json["scenes"]), 2)
+            self.assertEqual(board_json["scenes"][0]["engine"], "flow")
+            self.assertEqual(board_json["scenes"][0]["flow_settings"]["thinking"], "高")
+            self.assertEqual(board_json["scenes"][1]["engine"], "api")
+            self.assertIn("obsidian_source", board_json)
+
+            hub_fm_after_compile, _ = ob.split_frontmatter(hub_note.read_text(encoding="utf-8"))
+            self.assertEqual(hub_fm_after_compile["status"], "storyboard_ready")
+            self.assertEqual(hub_fm_after_compile["scene_count"], 2)
+
+            # 6. Pre-populate API scene 2 + narration + BGM, run `flow-prep` -> auto-syncs `in_production`
+            subprocess.run(
+                [
+                    ffmpeg, "-y",
+                    "-f", "lavfi", "-i", "smptebars=size=640x360:rate=24:duration=3.0",
+                    "-f", "lavfi", "-i", "sine=frequency=523:duration=3.0",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                    str(work_dir / "scene_02.mp4"),
+                ],
+                check=True, capture_output=True,
+            )
+            subprocess.run(
+                [ffmpeg, "-y", "-f", "lavfi", "-i", "sine=frequency=330:duration=2.5", "-ar", "48000", str(work_dir / "narration.wav")],
+                check=True, capture_output=True,
+            )
+            subprocess.run(
+                [ffmpeg, "-y", "-f", "lavfi", "-i", "sine=frequency=220:duration=4.0", "-ar", "48000", str(work_dir / "bgm.mp3")],
+                check=True, capture_output=True,
+            )
+
+            p_prep = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "flow-prep", str(compiled_sb),
+                    "--work-dir", str(work_dir),
+                    "--downloads-dir", str(dl_dir),
+                    "--engine", "hybrid",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_prep.returncode, 0, p_prep.stderr)
+            prep_out = json.loads(p_prep.stdout)
+            self.assertEqual(prep_out["obsidian_sync"]["status"], "SYNCED")
+            self.assertEqual(prep_out["obsidian_sync"]["obsidian_status"], "in_production")
+            hub_fm_prod, _ = ob.split_frontmatter(hub_note.read_text(encoding="utf-8"))
+            self.assertEqual(hub_fm_prod["status"], "in_production")
+
+            # 7. Simulate Google Flow download for Scene 1, run `flow-ingest --compose --audit` -> auto-syncs `qa_review` + audit_board embed
+            time.sleep(0.05)
+            flow_dl = dl_dir / "Flow_Veo_Scene1.mp4"
+            subprocess.run(
+                [
+                    ffmpeg, "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24:duration=3.0",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=3.0",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                    str(flow_dl),
+                ],
+                check=True, capture_output=True,
+            )
+            master_out = work_dir / "master_e2e.mp4"
+            p_ing = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "flow-ingest", str(compiled_sb),
+                    "--work-dir", str(work_dir),
+                    "--downloads-dir", str(dl_dir),
+                    "--from-downloads",
+                    "--compose",
+                    "--audit",
+                    "-o", str(master_out),
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_ing.returncode, 0, f"{p_ing.stderr}\n{p_ing.stdout}")
+            ing_out = json.loads(p_ing.stdout)
+            self.assertEqual(ing_out["obsidian_sync"]["status"], "SYNCED")
+            self.assertEqual(ing_out["obsidian_sync"]["obsidian_status"], "qa_review")
+            copied_audit = Path(ing_out["obsidian_sync"]["audit_board_copied"])
+            self.assertTrue(copied_audit.is_file())
+
+            hub_text_qa = hub_note.read_text(encoding="utf-8")
+            self.assertIn("![[Video_Studio/_assets/", hub_text_qa)
+            self.assertIn("`qa_review`", hub_text_qa)
+            # Idempotency: marker pair must appear exactly once
+            self.assertEqual(hub_text_qa.count(ob.SYNC_MARKER_START), 1)
+            self.assertEqual(hub_text_qa.count(ob.SYNC_MARKER_END), 1)
+
+            # 8. Final delivery sync (`obsidian-sync --status delivered`)
+            p_del = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "obsidian-sync", str(compiled_sb),
+                    "--status", "delivered",
+                    "--delivery-path", "04_Delivery_Dept/outputs/davinci/2026-12-06_obsidian_e2e/",
+                    "--notes", "qa-verifier PASS 完了",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_del.returncode, 0, p_del.stderr)
+            hub_fm_del, hub_body_del = ob.split_frontmatter(hub_note.read_text(encoding="utf-8"))
+            self.assertEqual(hub_fm_del["status"], "delivered")
+            self.assertEqual(hub_fm_del["delivery_path"], "04_Delivery_Dept/outputs/davinci/2026-12-06_obsidian_e2e/")
+            self.assertIn("qa-verifier PASS 完了", hub_body_del)
+
+            # 9. Reverse export round-trip (`obsidian-export` -> `obsidian-compile --validate-only`)
+            p_exp = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "obsidian-export", str(compiled_sb),
+                    "--project", "2026-12-06_roundtrip_export",
+                    "--vault", str(vault),
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_exp.returncode, 0, p_exp.stderr)
+            p_val = subprocess.run(
+                [
+                    sys.executable, str(SCRIPT_DIR / "gemini_video.py"),
+                    "obsidian-compile", "2026-12-06_roundtrip_export",
+                    "--vault", str(vault),
+                    "--validate-only",
+                ],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(p_val.returncode, 0, p_val.stderr)
+            val_out = json.loads(p_val.stdout)
+            self.assertEqual(val_out["status"], "VALID")
+            self.assertEqual(val_out["scene_count"], 2)
+
+            # 10. Validation error on invalid duration (>15s) or missing prompt block
+            bad_dir = vault / "Video_Studio" / "Projects" / "bad_project"
+            bad_dir.mkdir(parents=True)
+            (bad_dir / "03_コンテ原案.md").write_text(
+                "---\naspect_ratio: \"16:9\"\nresolution: \"1080p\"\n---\n\n### Cut 01: Invalid\n- engine: flow\n- duration: 20\n\n```prompt\nTest\n```\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                ob.parse_obsidian_storyboard_project(bad_dir, vault_path=vault)
+
+            # 11. Regression: Windows paths with \t and \n prefixes round-trip intact through YAML frontmatter
+            win_draft = r"C:\Users\takahashi\Google Drive\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\demo"
+            win_note = t / "win_frontmatter_test.md"
+            user_handwritten_memo = "## ユーザー手書きメモ\n絶対に消えてはいけない壁打ち記録\n"
+            win_note.write_text(f"---\ntitle: \"WinPathTest\"\n---\n\n{user_handwritten_memo}", encoding="utf-8")
+            ob.update_note_frontmatter(
+                win_note,
+                {
+                    "draft_dir": win_draft,
+                    "tab_and_cr": "col1\tcol2\r\nline2",
+                },
+            )
+            # Re-parse twice to verify repeated write-back stability
+            fm1, body1 = ob.split_frontmatter(win_note.read_text(encoding="utf-8"))
+            self.assertEqual(fm1["draft_dir"], win_draft)
+            self.assertEqual(fm1["tab_and_cr"], "col1\tcol2\r\nline2")
+            ob.update_note_frontmatter(win_note, {"status": "in_production"})
+            fm2, body2 = ob.split_frontmatter(win_note.read_text(encoding="utf-8"))
+            self.assertEqual(fm2["draft_dir"], win_draft)
+            self.assertEqual(fm2["status"], "in_production")
+            # Marker-outside handwritten content preservation check
+            ob.replace_marked_section(win_note, "## 同期セクション\n- 初回同期")
+            ob.replace_marked_section(win_note, "## 同期セクション\n- 再同期")
+            final_text = win_note.read_text(encoding="utf-8")
+            self.assertIn("絶対に消えてはいけない壁打ち記録", final_text)
+            self.assertEqual(final_text.count(ob.SYNC_MARKER_START), 1)
+            self.assertNotIn("初回同期", final_text)
+            self.assertIn("再同期", final_text)
+
+            # 12. Regression: Explicit --vault overrides obs_src['vault_path'] in sync_production_to_obsidian
+            alt_vault = t / "AltVault"
+            alt_vault.mkdir()
+            ob.init_obsidian_project(
+                project_name="2026-12-06_obsidian_e2e",
+                title="AltVault複製プロジェクト",
+                vault_path=alt_vault,
+            )
+            alt_sync = ob.sync_production_to_obsidian(
+                board=board_json,
+                status="qa_review",
+                draft_dir=work_dir,
+                storyboard_path=compiled_sb,
+                vault_path=alt_vault,
+            )
+            self.assertEqual(alt_sync["status"], "SYNCED")
+            self.assertTrue(Path(alt_sync["hub_note"]).resolve().is_relative_to(alt_vault.resolve()))
+
+            # 13. Regression: `storyboard-run --engine hybrid` WAITING_FOR_FLOW_CLIPS branch auto-syncs `in_production`
+            sbr_vault = t / "SbrVault"
+            sbr_vault.mkdir()
+            ob.init_obsidian_project(
+                project_name="2026-12-06_sbr_hybrid",
+                title="SBR待機同期テスト",
+                engine="flow",
+                scenes=1,
+                vault_path=sbr_vault,
+            )
+            sbr_work = t / "sbr_work"
+            sbr_work.mkdir()
+            sbr_sb = sbr_work / "storyboard.json"
+            ob.compile_obsidian_to_storyboard(
+                "2026-12-06_sbr_hybrid",
+                vault_path=sbr_vault,
+                output_path=sbr_sb,
+            )
+            fake_dirs = {
+                "repo_root": t,
+                "draft_dir": sbr_work,
+                "delivery_dir": t / "sbr_delivery",
+                "manifest_path": sbr_work / "manifest.json",
+            }
+            sbr_args = gv.build_parser().parse_args(
+                ["storyboard-run", str(sbr_sb), "--engine", "hybrid", "--project", "2026-12-06_sbr_hybrid"]
+            )
+            with mock.patch.object(gv, "resolve_project_dirs", return_value=fake_dirs):
+                rc = gv.cmd_storyboard_run(sbr_args)
+            self.assertEqual(rc, 0)
+            sbr_hub = sbr_vault / "Video_Studio" / "Projects" / "2026-12-06_sbr_hybrid" / "00_プロジェクトハブ.md"
+            sbr_fm, sbr_body = ob.split_frontmatter(sbr_hub.read_text(encoding="utf-8"))
+            self.assertEqual(sbr_fm["status"], "in_production")
+            self.assertIn("flow_agent_brief.md", sbr_body)
 
 
 if __name__ == "__main__":

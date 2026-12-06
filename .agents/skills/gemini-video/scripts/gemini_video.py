@@ -64,6 +64,14 @@ from project_scaffold import (
     run_qa_verify_media,
     safe_slug,
 )
+from obsidian_bridge import (
+    VALID_STATUSES as OBSIDIAN_VALID_STATUSES,
+    compile_obsidian_to_storyboard,
+    ensure_video_studio_workspace,
+    init_obsidian_project,
+    resolve_obsidian_vault,
+    sync_production_to_obsidian,
+)
 
 # Current Gemini API models (2026-12 verified)
 DEFAULT_VIDEO_MODEL = "gemini-omni-1.2-flash"
@@ -1095,6 +1103,22 @@ def build_usage_guide(topic: str = "all") -> str:
             "   `python $GV flow-ingest 02_Creative_Dept/aftereffects/drafts/2026-12-06_flow_demo/storyboard.json --project 2026-12-06_flow_demo --genre aftereffects --from-downloads --compose --audit`\n"
             "   ※シーンごとに `\"engine\": \"flow\"`（ヒーローカット）と `\"engine\": \"api\"`（高速補助カット）を混在させることも可能です。\n"
         ),
+        "obsidian": (
+            "## 8. Obsidian × Google Flow 完全連携（企画・壁打ち ➔ 動画制作 ➔ 進捗自動還流）\n"
+            "企画書・シナリオ案・コンテ原案を **Obsidian Vault (`Video_Studio/Projects/<案件>/`)** で AGY と壁打ちし、確定後に `storyboard.json` へ自動コンパイルして Google Flow へ橋渡しします。\n\n"
+            "1. **Obsidian で新規案件を立ち上げ（ハブ・企画書・シナリオ・コンテ原案・Canvas 一括生成）**:\n"
+            "   `python $GV obsidian-init 2026-12-06_brand_pr --title \"ブランドPR動画\" --client \"自社\" --genre davinci --engine hybrid`\n"
+            "   ※既存の `storyboard.json`（`plan` の結果）を Obsidian へ逆流して壁打ちする場合は `obsidian-export <storyboard.json>` を使用。\n"
+            "2. **AGY と壁打ち（`obsidian` MCP で `01_企画書.md` ➔ `02_シナリオ案.md` ➔ `03_コンテ原案.md` を編集）**:\n"
+            "   Obsidian 側が壁打ちの単一正本（SSOT）になります。\n"
+            "3. **コンテ確定 ➔ `storyboard.json` へ自動コンパイル**:\n"
+            "   `python $GV obsidian-compile 2026-12-06_brand_pr`\n"
+            "   ➔ `02_Creative_Dept/<genre>/drafts/<案件>/storyboard.json` を生成し、ハブを `storyboard_ready` へ更新。\n"
+            "4. **Google Flow 制作 ＆ 自動還流**:\n"
+            "   `flow-prep` / `flow-ingest --compose --audit` を実行すると、進捗表と `audit_board.png` が自動で Obsidian ハブへ書き戻されます。\n"
+            "5. **最終納品ステータス反映**:\n"
+            "   `python $GV obsidian-sync <storyboard.json> --status delivered --delivery-path 04_Delivery_Dept/outputs/<genre>/<案件>/`\n"
+        ),
     }
 
     if topic == "all":
@@ -1151,6 +1175,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     root = find_repo_root()
     report["verify_media_py"] = bool(root and (root / "07_QA_Dept" / "scripts" / "verify_media.py").exists())
     report["verify_org_py"] = bool(root and (root / "07_QA_Dept" / "scripts" / "verify_org.py").exists())
+    obs_vault = resolve_obsidian_vault()
+    report["obsidian_vault"] = str(obs_vault) if obs_vault else None
+    report["obsidian_video_studio_ready"] = bool(
+        obs_vault
+        and (obs_vault / "Video_Studio" / "00_Video_Studio_Dashboard.md").is_file()
+        and (obs_vault / "Video_Studio" / "Video_Projects.base").is_file()
+    )
     report["flow_browser"] = flow_diag
 
     ok = (
@@ -1730,6 +1761,18 @@ def cmd_flow_prep(args: argparse.Namespace) -> int:
         )
         out_payload["manifest_path"] = str(manifest_path)
 
+    if not args.dry_run and not getattr(args, "no_obsidian_sync", False) and board.get("obsidian_source"):
+        try:
+            out_payload["obsidian_sync"] = sync_production_to_obsidian(
+                board=board,
+                session=sess,
+                status="in_production",
+                draft_dir=work_dir,
+                storyboard_path=sb_path,
+            )
+        except Exception as exc:
+            out_payload["obsidian_sync"] = {"status": "WARN", "error": sanitize_error(exc)}
+
     print(json.dumps(out_payload, ensure_ascii=False, indent=2))
     return 0
 
@@ -1833,6 +1876,21 @@ def cmd_flow_ingest(args: argparse.Namespace) -> int:
         )
         ingest_res["manifest_path"] = str(manifest_path)
 
+    if not getattr(args, "no_obsidian_sync", False) and board.get("obsidian_source"):
+        try:
+            sync_st = "qa_review" if ingest_res.get("master_video") else "in_production"
+            ingest_res["obsidian_sync"] = sync_production_to_obsidian(
+                board=board,
+                session=session,
+                status=sync_st,
+                draft_dir=work_dir,
+                storyboard_path=session.get("storyboard_path") or str(target),
+                master_video=ingest_res.get("master_video"),
+                audit_board=ingest_res.get("audit_board"),
+            )
+        except Exception as exc:
+            ingest_res["obsidian_sync"] = {"status": "WARN", "error": sanitize_error(exc)}
+
     print(json.dumps(ingest_res, ensure_ascii=False, indent=2))
     return 0
 
@@ -1852,6 +1910,119 @@ def cmd_flow_status(args: argparse.Namespace) -> int:
     )
     status = summarize_flow_status(session_path)
     print(json.dumps(status, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_obsidian_init(args: argparse.Namespace) -> int:
+    vault = Path(args.vault).expanduser().resolve() if args.vault else None
+    if args.setup_only:
+        resolved = resolve_obsidian_vault(vault)
+        if not resolved or not resolved.exists():
+            raise FileNotFoundError("Obsidian Vault not found. Pass --vault <path>.")
+        res = ensure_video_studio_workspace(resolved, overwrite=args.force)
+        res["status"] = "VIDEO_STUDIO_READY"
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if not args.project:
+        raise ValueError("Provide a project name (or pass --setup-only to initialize Video_Studio workspace).")
+
+    res = init_obsidian_project(
+        project_name=args.project,
+        title=args.title,
+        client=args.client or "",
+        concept_ja=args.concept or "",
+        genre=args.genre or "davinci",
+        engine=args.engine or "hybrid",
+        aspect_ratio=args.aspect_ratio or "16:9",
+        resolution=args.resolution or "1080p",
+        scenes=args.scenes or 3,
+        vault_path=vault,
+        overwrite=args.force,
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_obsidian_export(args: argparse.Namespace) -> int:
+    sb_path = Path(args.storyboard).expanduser().resolve()
+    if not sb_path.exists():
+        raise FileNotFoundError(f"Storyboard JSON not found: {sb_path}")
+    board = json.loads(sb_path.read_text(encoding="utf-8"))
+    project_name = args.project or safe_slug(board.get("title", sb_path.stem), max_len=60)
+    vault = Path(args.vault).expanduser().resolve() if args.vault else None
+    res = init_obsidian_project(
+        project_name=project_name,
+        title=args.title or board.get("title") or project_name,
+        client=args.client or "",
+        concept_ja=board.get("concept_ja") or "",
+        genre=args.genre or "davinci",
+        engine=args.engine or "hybrid",
+        aspect_ratio=board.get("aspect_ratio", "16:9"),
+        resolution=board.get("resolution", "1080p"),
+        vault_path=vault,
+        board=board,
+        overwrite=args.force,
+    )
+    res["source_storyboard"] = str(sb_path)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_obsidian_compile(args: argparse.Namespace) -> int:
+    vault = Path(args.vault).expanduser().resolve() if args.vault else None
+    res = compile_obsidian_to_storyboard(
+        target=args.target,
+        vault_path=vault,
+        project_override=args.project,
+        genre_override=args.genre,
+        output_path=args.output,
+        dry_run=bool(args.dry_run or args.validate_only),
+    )
+    if args.validate_only:
+        res["status"] = "VALID"
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_obsidian_sync(args: argparse.Namespace) -> int:
+    target = Path(args.target).expanduser().resolve()
+    if not target.exists():
+        raise FileNotFoundError(f"Target storyboard.json or flow_session.json not found: {target}")
+
+    board: dict[str, Any] = {}
+    session: dict[str, Any] | None = None
+    work_dir: Path = target.parent
+    sb_path: Path = target
+
+    if target.name == "flow_session.json":
+        session = load_flow_session(target)
+        work_dir = Path(session.get("draft_dir") or target.parent)
+        if session.get("storyboard_path") and Path(session["storyboard_path"]).is_file():
+            sb_path = Path(session["storyboard_path"])
+            board = json.loads(sb_path.read_text(encoding="utf-8"))
+    else:
+        board = json.loads(target.read_text(encoding="utf-8"))
+        sess_cand = target.parent / "flow_session.json"
+        if sess_cand.is_file():
+            session = load_flow_session(sess_cand)
+
+    vault = Path(args.vault).expanduser().resolve() if args.vault else None
+    res = sync_production_to_obsidian(
+        board=board,
+        session=session,
+        status=args.status,
+        draft_dir=work_dir,
+        storyboard_path=sb_path,
+        master_video=args.master_video,
+        audit_board=args.audit_board,
+        delivery_path=args.delivery_path,
+        notes=args.notes,
+        vault_path=vault,
+        obsidian_project=args.obsidian_project,
+        copy_audit_board=not args.no_copy_audit,
+    )
+    print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -1984,6 +2155,7 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
             )
 
     # 4.5 Flow Hybrid session checkpoint
+    sess: dict[str, Any] | None = None
     if engine_mode in ("flow", "hybrid"):
         prep_info = init_or_update_flow_session(
             board=board,
@@ -2012,6 +2184,17 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
                 },
             )
             summary["manifest_path"] = str(manifest_path)
+            if not getattr(args, "no_obsidian_sync", False) and board.get("obsidian_source"):
+                try:
+                    summary["obsidian_sync"] = sync_production_to_obsidian(
+                        board=board,
+                        session=sess,
+                        status="in_production",
+                        draft_dir=work_dir,
+                        storyboard_path=sb_path.resolve(),
+                    )
+                except Exception as exc:
+                    summary["obsidian_sync"] = {"status": "WARN", "error": sanitize_error(exc)}
             print(json.dumps(summary, ensure_ascii=False, indent=2))
             return 0
 
@@ -2045,6 +2228,19 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
             },
         )
         summary["manifest_path"] = str(manifest_path)
+        if not getattr(args, "no_obsidian_sync", False) and board.get("obsidian_source"):
+            try:
+                summary["obsidian_sync"] = sync_production_to_obsidian(
+                    board=board,
+                    session=sess,
+                    status="qa_review",
+                    draft_dir=work_dir,
+                    storyboard_path=sb_path.resolve(),
+                    master_video=master_out,
+                    audit_board=board_img,
+                )
+            except Exception as exc:
+                summary["obsidian_sync"] = {"status": "WARN", "error": sanitize_error(exc)}
     else:
         summary["planned_master_video"] = str(master_out)
 
@@ -2070,7 +2266,7 @@ def build_parser() -> argparse.ArgumentParser:
         "topic",
         nargs="?",
         default="all",
-        choices=["all", "chat", "cli", "storyboard", "edit", "audio", "presets", "flow"],
+        choices=["all", "chat", "cli", "storyboard", "edit", "audio", "presets", "flow", "obsidian"],
         help="Optional topic filter (default: all)",
     )
     p_gd.add_argument("--save", "-o", default=None, help="Optional Markdown file path to save the guide")
@@ -2260,6 +2456,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_sbr.add_argument("--image-model", default=DEFAULT_IMAGE_MODEL)
     p_sbr.add_argument("--concurrency", type=int, default=2)
     p_sbr.add_argument("--target-lufs", type=float, default=-14.0)
+    p_sbr.add_argument("--no-obsidian-sync", action="store_true", help="Skip automatic status write-back to linked Obsidian Hub")
     p_sbr.add_argument("--dry-run", action="store_true")
     p_sbr.set_defaults(func=cmd_storyboard_run)
 
@@ -2288,6 +2485,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_fprep.add_argument("--image-model", default=DEFAULT_IMAGE_MODEL)
     p_fprep.add_argument("--reset-baseline", action="store_true", help="Re-snapshot Downloads folder baseline timestamp")
     p_fprep.add_argument("--force", action="store_true", help="Regenerate existing keyframes/audio/API clips")
+    p_fprep.add_argument("--no-obsidian-sync", action="store_true", help="Skip automatic status write-back to linked Obsidian Hub")
     p_fprep.add_argument("--dry-run", action="store_true")
     p_fprep.set_defaults(func=cmd_flow_prep)
 
@@ -2317,6 +2515,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_fing.add_argument("--target-lufs", type=float, default=-14.0)
     p_fing.add_argument("--no-loudnorm", action="store_true")
     p_fing.add_argument("--audit", action="store_true", help="Generate audit_board.png + run verify_media.py after compose")
+    p_fing.add_argument("--no-obsidian-sync", action="store_true", help="Skip automatic status write-back to linked Obsidian Hub")
     p_fing.set_defaults(func=cmd_flow_ingest)
 
     # flow-status
@@ -2326,6 +2525,58 @@ def build_parser() -> argparse.ArgumentParser:
     p_fstat.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")
     p_fstat.add_argument("--work-dir", default=None)
     p_fstat.set_defaults(func=cmd_flow_status)
+
+    # obsidian-init
+    p_oin = sub.add_parser("obsidian-init", help="Scaffold Video_Studio workspace & a new Obsidian brainstorming project")
+    p_oin.add_argument("project", nargs="?", default=None, help="Project folder slug (e.g., 2026-12-06_brand_pr)")
+    p_oin.add_argument("--title", default=None, help="Display title for notes")
+    p_oin.add_argument("--client", default="", help="Client name")
+    p_oin.add_argument("--concept", default="", help="One-line concept summary (Japanese)")
+    p_oin.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")
+    p_oin.add_argument("--engine", choices=["flow", "api", "hybrid"], default="hybrid")
+    p_oin.add_argument("--aspect-ratio", choices=["16:9", "9:16"], default="16:9")
+    p_oin.add_argument("--resolution", choices=["360p", "720p", "1080p", "4k"], default="1080p")
+    p_oin.add_argument("--scenes", type=int, default=3, help="Initial placeholder scene count")
+    p_oin.add_argument("--vault", default=None, help="Override Obsidian Vault root path")
+    p_oin.add_argument("--setup-only", action="store_true", help="Only initialize Video_Studio Dashboard/Base/Templates")
+    p_oin.add_argument("--force", action="store_true", help="Overwrite existing notes")
+    p_oin.set_defaults(func=cmd_obsidian_init)
+
+    # obsidian-export
+    p_oex = sub.add_parser("obsidian-export", help="Export an existing storyboard.json into Obsidian brainstorming notes")
+    p_oex.add_argument("storyboard", help="Path to storyboard.json")
+    p_oex.add_argument("--project", default=None, help="Obsidian project slug override")
+    p_oex.add_argument("--title", default=None, help="Display title override")
+    p_oex.add_argument("--client", default="", help="Client name")
+    p_oex.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")
+    p_oex.add_argument("--engine", choices=["flow", "api", "hybrid"], default="hybrid")
+    p_oex.add_argument("--vault", default=None, help="Override Obsidian Vault root path")
+    p_oex.add_argument("--force", action="store_true", help="Overwrite existing notes")
+    p_oex.set_defaults(func=cmd_obsidian_export)
+
+    # obsidian-compile
+    p_ocmp = sub.add_parser("obsidian-compile", help="Compile Obsidian project notes into storyboard.json for Google Flow / API")
+    p_ocmp.add_argument("target", help="Obsidian project slug, folder path, or 03_コンテ原案.md path")
+    p_ocmp.add_argument("--project", default=None, help="Target production project slug override")
+    p_ocmp.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default=None, help="Target genre override")
+    p_ocmp.add_argument("--output", "-o", default=None, help="Explicit output storyboard.json path")
+    p_ocmp.add_argument("--vault", default=None, help="Override Obsidian Vault root path")
+    p_ocmp.add_argument("--validate-only", action="store_true", help="Validate Obsidian notes without writing files")
+    p_ocmp.add_argument("--dry-run", action="store_true", help="Preview compiled storyboard.json without writing files")
+    p_ocmp.set_defaults(func=cmd_obsidian_compile)
+
+    # obsidian-sync
+    p_osyn = sub.add_parser("obsidian-sync", help="Write production status, audit board, and delivery link back to Obsidian Hub")
+    p_osyn.add_argument("target", help="Path to storyboard.json or flow_session.json")
+    p_osyn.add_argument("--obsidian-project", default=None, help="Explicit Obsidian project slug/path override")
+    p_osyn.add_argument("--status", choices=list(OBSIDIAN_VALID_STATUSES), default=None)
+    p_osyn.add_argument("--master-video", default=None, help="Master MP4 path")
+    p_osyn.add_argument("--audit-board", default=None, help="Audit board PNG path (copied to Vault _assets/ and embedded)")
+    p_osyn.add_argument("--delivery-path", default=None, help="Final 04_Delivery_Dept output path")
+    p_osyn.add_argument("--notes", default=None, help="Optional status note")
+    p_osyn.add_argument("--vault", default=None, help="Override Obsidian Vault root path")
+    p_osyn.add_argument("--no-copy-audit", action="store_true", help="Do not copy audit_board.png into Obsidian Vault")
+    p_osyn.set_defaults(func=cmd_obsidian_sync)
 
     # audit
     p_aud = sub.add_parser("audit", help="Run 07_QA_Dept verify_media.py + create visual contact sheet")

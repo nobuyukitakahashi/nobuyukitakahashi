@@ -7,7 +7,7 @@ description: Gemini API＋Google Flow（browser連携）＋FFmpegによる3層�
 
 公式 `google-genai` SDK（Interactions API + Files API）、**Google Flow (`flow.google.com`) ブラウザ連携**、および FFmpeg を統合し、Windows / macOS 全環境で **企画（絵コンテ）➔ キーフレーム画像 ➔ 動画生成（API 直結または Google Flow サブスク枠ハイブリッド）➔ ナレーション/BGM合成 ➔ 品質監査（`audit_board.png` + `verify_media.py`）➔ `04_Delivery_Dept` 単一正本納品** までを完結するスキル。
 
-> **使い方・ヘルプ応答ルール**: ユーザーから「`/gemini-video 使い方`」「`help`」「`guide`」「何ができる？」等と尋ねられた場合は、動画生成を開始せず `gemini_video.py guide`（必要に応じ `chat` / `cli` / `storyboard` / `edit` / `audio` / `presets` / `flow` を指定）の出力をもとに日本語ガイドを提示する。
+> **使い方・ヘルプ応答ルール**: ユーザーから「`/gemini-video 使い方`」「`help`」「`guide`」「何ができる？」等と尋ねられた場合は、動画生成を開始せず `gemini_video.py guide`（必要に応じ `chat` / `cli` / `storyboard` / `edit` / `audio` / `presets` / `flow` / `obsidian` を指定）の出力をもとに日本語ガイドを提示する。
 
 ## 1. ディレクトリ規約 ＆ クロスプラットフォーム実行（Win / Mac 共通）
 - **CLI本体**: `.agents/skills/gemini-video/scripts/gemini_video.py`（`pc-env-sync` で全PCの `~/.gemini/config/skills/gemini-video/` へ自動同期）
@@ -78,6 +78,24 @@ description: Gemini API＋Google Flow（browser連携）＋FFmpegによる3層�
    python3 "$GV" flow-status 02_Creative_Dept/davinci/drafts/2026-12-06_hybrid/storyboard.json --project 2026-12-06_hybrid
    ```
 
-## 5. プリセット（[`references/presets.json`](references/presets.json)）＆ QA制約
+## 5. Obsidian × Google Flow 完全連携（壁打ち正本 ➔ 自動コンパイル ➔ 進捗還流）
+
+詳細仕様・Markdown コンテ記述規約・SSOT 境界は [`references/obsidian-flow-workflow.md`](references/obsidian-flow-workflow.md) を参照。
+
+1. **案件立ち上げ（Obsidian `Video_Studio/Projects/<案件>/` にハブ・企画書・シナリオ・コンテ原案・Canvas を一括生成）**:
+   ```bash
+   python3 "$GV" obsidian-init 2026-12-06_brand_pr --title "ブランドPR動画" --client "自社" --genre davinci --engine hybrid
+   # 既存の storyboard.json（plan出力等）を Obsidian に逆流して壁打ちする場合:
+   python3 "$GV" obsidian-export 02_Creative_Dept/davinci/drafts/2026-12-06_brand_pr/storyboard.json
+   ```
+2. **AGY と壁打ち（`obsidian` MCP で `01_企画書.md` ➔ `02_シナリオ案.md` ➔ `03_コンテ原案.md` を編集）**。
+3. **コンテ確定 ➔ `storyboard.json` コンパイル ＆ Google Flow 実行（自動還流）**:
+   ```bash
+   python3 "$GV" obsidian-compile 2026-12-06_brand_pr
+   # 以後の flow-prep / flow-ingest / storyboard-run が進捗表・audit_board.png を Obsidian ハブへ自動書き戻し
+   python3 "$GV" obsidian-sync 02_Creative_Dept/davinci/drafts/2026-12-06_brand_pr/storyboard.json --status delivered --delivery-path 04_Delivery_Dept/outputs/davinci/2026-12-06_brand_pr/
+   ```
+
+## 6. プリセット（[`references/presets.json`](references/presets.json)）＆ QA制約
 - `youtube_16_9_hd` / `shorts_9_16_hd` / `cm_15s_hd` / `cm_30s_storyboard` / `draft_fast_720p` / `cinema_4k` / `flow_hybrid_30s`
 - 生成・合成した動画は必ず `audit`（または `--audit`）で `audit_board.png` を生成し、`read_file` で視覚監査したうえで `qa-verifier` 検収を通すこと。

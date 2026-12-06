@@ -16,3 +16,4 @@ Obsidian Vault 向けの CLI・Flavored Markdown・Bases・JSON Canvas・Knap �
 - **Obsidian Bases（`.base` DBビュー・フィルタ・数式）**: [`references/bases.md`](references/bases.md)（関数リファレンス：[`FUNCTIONS_REFERENCE.md`](references/FUNCTIONS_REFERENCE.md)）
 - **JSON Canvas（`.canvas` マインドマップ・フロー図）**: [`references/json-canvas.md`](references/json-canvas.md)（サンプル：[`EXAMPLES.md`](references/EXAMPLES.md)）
 - **Knap CLI（JSON/CSV・Defuddle からの Markdown 一括生成）**: [`references/knap.md`](references/knap.md)
+- **Video Studio × Google Flow 動画企画連携**: [`../gemini-video/references/obsidian-flow-workflow.md`](../gemini-video/references/obsidian-flow-workflow.md)（`Video_Studio/` ハブ・企画書・シナリオ・コンテ原案 ➔ `storyboard.json` コンパイル＆進捗自動還流）
