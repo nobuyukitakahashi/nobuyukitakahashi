@@ -14,10 +14,12 @@ import tempfile
 from pathlib import Path
 
 
-def run_guard(guard_js: Path, stdin_str: str) -> dict:
+def run_guard(guard_js: Path, stdin_str: str, state_dir: str | None = None) -> dict:
     import os
     env = dict(os.environ)
     env["ORG_GUARD_FORCE_WIN"] = "1"
+    if state_dir:
+        env["ORG_GUARD_STATE_DIR"] = state_dir
     proc = subprocess.run(
         ["node", str(guard_js)],
         input=stdin_str,
@@ -51,6 +53,13 @@ def main() -> int:
         tmp_bad_json.write_text("{invalid json", encoding="utf-8")
         tmp_good_json = Path(tmpdir) / "valid.json"
         tmp_good_json.write_text('{"ok": true}\n', encoding="utf-8")
+        tmp_big_html = Path(tmpdir) / "huge.html"
+        tmp_big_html.write_text("<div>" + ("a" * 35_000) + "</div>\n", encoding="utf-8")
+        tmp_big_png = Path(tmpdir) / "huge.png"
+        tmp_big_png.write_bytes(b"\x89PNG\r\n\x1a\n" + (b"\x00" * 1_650_000))
+        tmp_small_png = Path(tmpdir) / "small.png"
+        tmp_small_png.write_bytes(b"\x89PNG\r\n\x1a\n" + (b"\x00" * 4_096))
+        tmp_guard_state = Path(tmpdir) / "guard_state"
 
         cases = [
             {
@@ -599,13 +608,234 @@ def main() -> int:
                 },
                 "expect_empty": True,
             },
+            {
+                "name": "allow_claude_first_inherit_subagent",
+                "payload": {
+                    "conversationId": "conv-claude-burst",
+                    "modelName": "claude-opus-5-5-high",
+                    "_testNowMs": 1000000,
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "self", "Role": "Designer 1", "Prompt": "p1"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_claude_second_inherit_subagent_burst",
+                "payload": {
+                    "conversationId": "conv-claude-burst",
+                    "modelName": "claude-opus-5-5-high",
+                    "_testNowMs": 1001000,
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "self", "Role": "Designer 2", "Prompt": "p2"},
+                    },
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_claude_flash_subagent_after_inherit",
+                "payload": {
+                    "conversationId": "conv-claude-burst",
+                    "modelName": "claude-opus-5-5-high",
+                    "_testNowMs": 1001500,
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "research", "Role": "Helper", "Prompt": "p", "Model": "flash"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_gemini_subagent_burst_up_to_3",
+                "payload": {
+                    "conversationId": "conv-gemini-burst",
+                    "modelName": "gemini-4-neon-high",
+                    "_testNowMs": 2000000,
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "research", "Role": "R1", "Prompt": "p1"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_gemini_subagent_burst_2",
+                "payload": {
+                    "conversationId": "conv-gemini-burst",
+                    "modelName": "gemini-4-neon-high",
+                    "_testNowMs": 2000100,
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "research", "Role": "R2", "Prompt": "p2"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_gemini_subagent_burst_3",
+                "payload": {
+                    "conversationId": "conv-gemini-burst",
+                    "modelName": "gemini-4-neon-high",
+                    "_testNowMs": 2000200,
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "research", "Role": "R3", "Prompt": "p3"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_gemini_subagent_burst_4th",
+                "payload": {
+                    "conversationId": "conv-gemini-burst",
+                    "modelName": "gemini-4-neon-high",
+                    "_testNowMs": 2000300,
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "research", "Role": "R4", "Prompt": "p4"},
+                    },
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_define_subagent_duplicate_qa_verifier",
+                "payload": {
+                    "toolCall": {
+                        "name": "define_subagent",
+                        "args": {"Name": "qa-verifier", "Description": "dup", "SystemPrompt": "dup"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_define_subagent_custom_name",
+                "payload": {
+                    "toolCall": {
+                        "name": "define_subagent",
+                        "args": {"Name": "custom-temp-checker", "Description": "ok", "SystemPrompt": "ok"},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_claude_direct_pdf_read",
+                "payload": {
+                    "modelName": "claude-opus-5-5-high",
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": "G:/repo/sample.pdf"},
+                    },
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_gemini_direct_pdf_read",
+                "payload": {
+                    "modelName": "gemini-4-carbon-high",
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": "G:/repo/sample.pdf"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_read_file_huge_html_without_line_range",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(tmp_big_html)},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_read_file_huge_html_with_line_range",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(tmp_big_html), "StartLine": 1, "EndLine": 50},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_read_file_oversized_png",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(tmp_big_png)},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_read_file_small_png",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(tmp_small_png)},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "post_tool_use_429_quota_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "invoke_subagent", "args": {}},
+                    "error": "RESOURCE_EXHAUSTED (code 429): quota limit reached",
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "allow_read_file_null_start_end_lines",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(tmp_good_json), "StartLine": None, "EndLine": None},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_read_file_huge_html_null_byte_offset",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(tmp_big_html), "ByteOffset": None},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_read_file_huge_html_zero_byte_offset",
+                "payload": {
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(tmp_big_html), "ByteOffset": 0},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "post_tool_use_line_429_non_quota_error_untouched",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "run_command", "args": {"CommandLine": "node app.js"}},
+                    "error": "SyntaxError at app.js line 429: unexpected token",
+                },
+                "expect_empty": True,
+            },
         ]
 
         results = []
         passed = 0
         for c in cases:
             stdin_str = c["raw_stdin"] if "raw_stdin" in c else json.dumps(c["payload"], ensure_ascii=False)
-            out = run_guard(guard_js, stdin_str)
+            out = run_guard(guard_js, stdin_str, state_dir=str(tmp_guard_state))
             if c.get("expect_empty"):
                 ok = out == {}
                 expected_lbl = "{}"

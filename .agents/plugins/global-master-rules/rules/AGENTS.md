@@ -8,6 +8,7 @@
 - **B（初見大容量・長尺音声/動画・法務契約・GUI操作）**: `Gemini 4 Carbon (Medium/High)` / `Neon (High)`
 - **C（高度設計・難関クリエイティブ・大規模統括）**: `Gemini 4 Carbon (Medium/High)` / `Claude Opus・Sonnet 5.5` / `Orchestrator`
 - **D（把握後の定型・軽量作業：`/pc-env-sync`・確認・整理）**: `Gemini 4 Hydrogen (Low/Medium)`
+- **並列＆クォータ保護**: `Claude 5.5` 系での `invoke_subagent(Model="inherit"/省略)` は同時1本まで（2本以上・量産は `Model: "flash"` または `swarm` で `Gemini 4 Neon/Hydrogen` 指定）、全体でも最大3並列（`429` 検知時は即単発/Gemini系へ縮退）。
 - 適正一致は即着手（単純質問は即答＋次回案内可）。会話要約時も選択中モデル名を引き継ぐ。
 
 ## 2. 最新モデル動的検知 ＆ `swarm` 昇格

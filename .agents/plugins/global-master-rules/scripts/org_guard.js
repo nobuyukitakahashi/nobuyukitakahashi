@@ -7,11 +7,13 @@
  * 3. PowerShell 5.1 safety (files): blocks non-ASCII characters in .agents/ <subdirs> /*.ps1 (UTF-8 no-BOM compatibility)
  * 4. Rule/Skill size guardrail: prompts before writing or expanding >24,000 bytes on AGENTS.md or SKILL.md
  * 5. PowerShell 5.1 & Windows safety (run_command): blocks bare && / ||, code/doc shell redirection, missing rg binary, unbounded Get-ChildItem -Recurse on cloud/root dirs, and fragile python -c inline quoting
- * 6. Google Drive shortcut safety (read_file): blocks direct read_file on .gdoc / .gsheet / .gslides pointer files
+ * 6. Google Drive shortcut & token-bloat safety (read_file): blocks .gdoc/.gsheet/.gslides, Claude PDF reads, >32KB unbounded text reads, and >1.5MiB image reads
+ * 7. Subagent quota & burst safety (invoke_subagent/define_subagent/PostToolUse): caps Claude inherit concurrency to 1, total burst to 3, blocks duplicate built-in define_subagent, and guides 429 fallback
  */
 "use strict";
 
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
@@ -293,6 +295,133 @@ function checkRunCommand(rawCmd) {
   return { decision: "allow" };
 }
 
+function getGuardStateDir() {
+  return process.env.ORG_GUARD_STATE_DIR || path.join(os.tmpdir(), "agy-org-guard");
+}
+
+function sanitizeId(raw) {
+  return String(raw || "default").replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 64) || "default";
+}
+
+function checkInvokeSubagent(payload, args) {
+  const modelName = String(payload.modelName || "");
+  const isClaude = /claude/i.test(modelName);
+  const argModel = String(args.Model || args.model || "").trim().toLowerCase();
+  const isInherit = !argModel || argModel === "inherit";
+  const nowMs =
+    typeof payload._testNowMs === "number" && Number.isFinite(payload._testNowMs)
+      ? payload._testNowMs
+      : Date.now();
+
+  const convKey = sanitizeId(payload.conversationId || "global");
+  const stateDir = getGuardStateDir();
+  const stateFile = path.join(stateDir, `subagent_${convKey}.log`);
+
+  let entries = [];
+  try {
+    if (fs.existsSync(stateFile)) {
+      const lines = fs.readFileSync(stateFile, "utf8").split(/\r?\n/);
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const parts = line.split("\t");
+        const ts = Number(parts[0]);
+        const tag = parts[1] || "normal";
+        if (Number.isFinite(ts) && nowMs - ts >= 0 && nowMs - ts <= 15000) {
+          entries.push({ ts, tag });
+        }
+      }
+    }
+  } catch (_) {
+    entries = [];
+  }
+
+  // 7a. Block parallel Model="inherit" bursts on high-cost Claude models (max 1 active burst within 15s)
+  if (isClaude && isInherit) {
+    const recentClaudeInherit = entries.filter((e) => e.tag === "claude_inherit" && nowMs - e.ts <= 15000);
+    if (recentClaudeInherit.length >= 1) {
+      return {
+        decision: "deny",
+        reason:
+          "クォータ保護ガード: 高負荷モデル (" +
+          modelName +
+          ") での `invoke_subagent(Model='inherit'/省略)` 並列バーストは 429 RESOURCE_EXHAUSTED と大量トークン消費の原因となるため遮断しました。単発順次実行にするか、`Model: 'flash'` を指定してください（コード量産は `Gemini 4 Neon` への切替を推奨）。",
+      };
+    }
+  }
+
+  // 7b. Block >= 4 simultaneous subagent launches within 10s across all models
+  const recentAll = entries.filter((e) => nowMs - e.ts <= 10000);
+  if (recentAll.length >= 3) {
+    return {
+      decision: "deny",
+      reason:
+        "同時並列サブエージェント上限ガード（最大3並列）: 10秒以内に4本以上の並列起動を検知しました。429・ハング・トークン浪費を防ぐため、最大3並列（重量組版・実装は2並列または順次）に分割してください。",
+    };
+  }
+
+  // Record this allowed launch
+  try {
+    fs.mkdirSync(stateDir, { recursive: true });
+    const tag = isClaude && isInherit ? "claude_inherit" : "normal";
+    entries.push({ ts: nowMs, tag });
+    const content = entries.slice(-20).map((e) => `${e.ts}\t${e.tag}`).join("\n") + "\n";
+    fs.writeFileSync(stateFile, content, "utf8");
+  } catch (_) {
+    // Fail-safe: state write failure must not block tool execution
+  }
+
+  return { decision: "allow" };
+}
+
+const STATIC_SUBAGENT_NAMES = new Set([
+  "self",
+  "research",
+  "browser",
+  "image-generator",
+  "planner",
+  "research-dept",
+  "creative-dept",
+  "qa-verifier",
+  "delivery-dept",
+  "evidence-investigator",
+  "engineering-cost-analyst",
+  "legal-analyst",
+  "document-drafter",
+  "forensic-auditor",
+]);
+
+function checkDefineSubagent(payload, args) {
+  const name = String(args.Name || args.name || "").trim();
+  if (!name) {
+    return { decision: "allow" };
+  }
+  const lower = name.toLowerCase();
+  let existsOnDisk = false;
+  const cwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
+  if (cwd) {
+    try {
+      const candidate = path.join(cwd, ".agents", "agents", `${name}.md`);
+      if (fs.existsSync(candidate)) {
+        existsOnDisk = true;
+      }
+    } catch (_) {
+      existsOnDisk = false;
+    }
+  }
+  if (STATIC_SUBAGENT_NAMES.has(lower) || existsOnDisk) {
+    return {
+      decision: "deny",
+      reason:
+        "既存サブエージェント重複定義ガード: `" +
+        name +
+        "` は既に静的宣言済みのため `define_subagent` は不要です。直接 `invoke_subagent(TypeName=\"" +
+        name +
+        "\")` を呼び出してください。",
+    };
+  }
+  return { decision: "allow" };
+}
+
 function handlePostToolUse(payload) {
   const errStr = String(payload.error || "");
   if (!errStr) {
@@ -304,6 +433,14 @@ function handlePostToolUse(payload) {
         "[Hook回復ガイド] Chrome Remote Debugging 接続失敗を検知しました（" +
         errStr.slice(0, 140) +
         "）。無益なリトライを中止してください: 非対話ローカルHTML/WebGL確認はヘッドレスブラウザ（Win: msedge --headless=new / Mac: Chrome --headless）を使用し、Google Flow 等の対話操作が必要な場合のみユーザーへ `chrome://inspect/#remote-debugging` 有効化または macOS フルディスクアクセス許可を案内してください。",
+    };
+  }
+  if (/RESOURCE_EXHAUSTED|too many requests|quota.*exhausted|rate.?limit|(?:http|status(?:\s*code)?|error\s*code|\bcode)\s*[:=(]?\s*429\b|\b429\b[^\n]{0,20}(?:too many|quota|rate|resource|exhausted)/i.test(errStr)) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] 429 / クォータ上限エラーを検知しました（" +
+        errStr.slice(0, 140) +
+        "）。同一モデルでの並列再試行を即時中止し、単発順次実行または `Model: 'flash'` / `Gemini 4 Neon・Hydrogen` 系へ縮退してください。",
     };
   }
   return {};
@@ -420,13 +557,23 @@ process.stdin.on("end", () => {
     const toolName = String(toolCall.name || "");
     const args = toolCall.args || {};
 
+    if (toolName === "invoke_subagent") {
+      return respond(checkInvokeSubagent(payload, args));
+    }
+
+    if (toolName === "define_subagent") {
+      return respond(checkDefineSubagent(payload, args));
+    }
+
     if (toolName === "run_command") {
       const cmd = args.CommandLine || args.command || args.commandLine || "";
       return respond(checkRunCommand(cmd));
     }
 
     if (toolName === "read_file") {
-      const readPath = normalizePath(args.Path || args.path || "");
+      const rawReadPath = String(args.Path || args.path || "");
+      const readPath = normalizePath(rawReadPath);
+      const modelName = String(payload.modelName || "");
       if (/\.(?:gdoc|gsheet|gslides)$/i.test(readPath)) {
         return respond({
           decision: "deny",
@@ -436,8 +583,19 @@ process.stdin.on("end", () => {
             "` はクラウド参照ファイルのため `read_file` では読み取れません（Incorrect function）。`gdocs` / `gsheets` スキルまたは書き出し済みPDF/テキストを使用してください。",
         });
       }
-      const startLine = args.StartLine !== undefined ? Number(args.StartLine) : null;
-      const endLine = args.EndLine !== undefined ? Number(args.EndLine) : null;
+      if (/claude/i.test(modelName) && /\.pdf$/i.test(readPath)) {
+        return respond({
+          decision: "deny",
+          reason:
+            "非対応モデルPDF直読ガード: 現行モデル (" +
+            modelName +
+            ") では `.pdf` の直接 `read_file` が非対応エラーになります。Python（`pypdf` / `pymupdf` / `pdftotext`）でテキスト抽出するか、`Gemini 4 Carbon/Neon` 系を使用してください。",
+        });
+      }
+      const hasOptNum = (v) => v !== undefined && v !== null && String(v).trim() !== "";
+      const startLine = hasOptNum(args.StartLine) ? Number(args.StartLine) : null;
+      const endLine = hasOptNum(args.EndLine) ? Number(args.EndLine) : null;
+      const byteOffset = hasOptNum(args.ByteOffset) ? Number(args.ByteOffset) : null;
       if (
         (startLine !== null && (!Number.isFinite(startLine) || startLine < 1)) ||
         (endLine !== null && (!Number.isFinite(endLine) || endLine < 1)) ||
@@ -452,6 +610,46 @@ process.stdin.on("end", () => {
             String(args.EndLine) +
             ") が不正です（1以上かつ StartLine <= EndLine で指定してください）。",
         });
+      }
+      // Token-bloat guard: block unbounded full reads of huge text files (>32KB) and oversized images (>1.5MiB)
+      if (rawReadPath) {
+        try {
+          if (fs.existsSync(rawReadPath) && fs.statSync(rawReadPath).isFile()) {
+            const fileBytes = fs.statSync(rawReadPath).size;
+            if (/\.(?:png|jpe?g|webp|bmp|tiff?)$/i.test(readPath) && fileBytes > 1572864) {
+              return respond({
+                decision: "deny",
+                reason:
+                  "画像トークン節約ガード: `" +
+                  path.posix.basename(readPath) +
+                  "` は " +
+                  (fileBytes / 1048576).toFixed(2) +
+                  " MiB（上限 1.5 MiB 超）です。長辺 1600px 以下へ縮小またはJPEG圧縮してから `read_file` してください。",
+              });
+            }
+            const hasRange =
+              startLine !== null ||
+              endLine !== null ||
+              (byteOffset !== null && Number.isFinite(byteOffset) && byteOffset > 0);
+            if (
+              !hasRange &&
+              /\.(?:html?|jsonl?|log|csv|tsv|txt|svg|xml|js|ts|jsx|tsx|py|md)$/i.test(readPath) &&
+              fileBytes > 32768
+            ) {
+              return respond({
+                decision: "deny",
+                reason:
+                  "巨大テキスト丸読み防止ガード（トークン節約）: `" +
+                  path.posix.basename(readPath) +
+                  "` は " +
+                  Math.round(fileBytes / 1024) +
+                  " KB（上限 32 KB 超）です。`StartLine`/`EndLine` で必要範囲（200行目安）を指定するか、`Select-String` / Python で該当箇所のみ抽出してください。",
+              });
+            }
+          }
+        } catch (_) {
+          // Fail-safe on stat errors
+        }
       }
       return respond({ decision: "allow" });
     }

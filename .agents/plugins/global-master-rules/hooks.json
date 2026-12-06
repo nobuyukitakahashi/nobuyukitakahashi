@@ -20,11 +20,21 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "invoke_subagent|define_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./scripts/org_guard.js",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "run_command|browser.*",
+        "matcher": "run_command|browser.*|invoke_subagent",
         "hooks": [
           {
             "type": "command",

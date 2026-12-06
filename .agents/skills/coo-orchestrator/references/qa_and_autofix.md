@@ -8,7 +8,7 @@
 
 `qa-verifier` へ回付する前に、制作役は以下の機械チェックを必ず通す（初回差し戻し削減）：
 1. **構文・テスト**: JS は `node --check`、Python は `python3 -m py_compile`＋単体テスト、PowerShell `.ps1` は純粋 ASCII・BOMなし、JSON/YAML はパース成功を確認。
-2. **組織・メディア監査**: ルール/スキル/台帳変更時は `python3 07_QA_Dept/scripts/verify_org.py`、映像/音声は `verify_media.py`、複数ファイル納品時は `verify_deliverables.py` を事前実行。
+2. **組織・メディア・組版機械監査**: ルール/スキル/台帳変更時は `python3 07_QA_Dept/scripts/verify_org.py`、映像/音声は `verify_media.py`、複数ファイル納品時は `verify_deliverables.py` を事前実行。HTML/PDF/SVG 量産時は **DOMはみ出し・SVG境界・外部フォルダ絶対パス依存ゼロ・数値端数整合** を1コマンド自動計測（`measure.json` 等）で通してから `qa-verifier` へ提出する。
 3. **原本忠実性・体裁**: 参考原本（PC/SP派生含む）との直接比較、挨拶文・表揃え・Callout 直後の空行など公開文書の基本体裁を確認。
 
 ---

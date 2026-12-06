@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-06 (v49): `/system-evolution` クォータ保護・トークン爆食防止・並列暴走遮断フック実装（`eval_harness` 73/73 PASS・常時増 `+302 B`）
+
+### 変更理由
+1. 高負荷モデル（`Claude Opus 5.5` 等）での `invoke_subagent(Model="inherit")` 4並列一斉起動による `429 RESOURCE_EXHAUSTED` 全滅を物理的に再発防止するため。
+2. 直近14日軌跡（160会話 / 18,631ステップ）の反復エラー（`define_subagent` 重複30件・Claude系PDF直読・QA初回合格率51%）と、巨大ファイル丸読み・無圧縮画像直読によるトークン浪費を機械強制ガードで根絶するため。
+
+### Before / After
+- **Hooks 機械強制強化（[`hooks.json`](.agents/plugins/global-master-rules/hooks.json) / [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js)）**: `invoke_subagent`（`Claude` 系 `inherit` 同時1本上限・全モデル最大3並列）、`define_subagent`（常設14種＋`.agents/agents/*.md` 重複遮断）、`read_file`（`Claude` 系 `.pdf` 直読遮断・32KB超テキスト行範囲未指定丸読み遮断・1.5MiB超画像直読遮断）、`PostToolUse`（`429` 即時縮退ガイド）を実装。
+- **ルール・スキル更新**: [`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md) §1 へ並列＆クォータ保護（`+302 B`、常時ルール合計 `25,541 B` / `6,929 tokens`）、[`model_routing.md`](.agents/skills/coo-orchestrator/references/model_routing.md)・[`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md)・[`qa_and_autofix.md`](.agents/skills/coo-orchestrator/references/qa_and_autofix.md) へ量産フェーズ移行（`Claude 5.5` ➔ `Neon`）・429縮退・トークン節約・量産前機械セルフチェックを明記。
+- **回帰テスト ＆ 監査**: [`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) を **73/73 ケース PASS** へ拡充、`verify_org.py` 警告0 PASS。監査ログ [`evolution_20261206_v49.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261206_v49.md) 記録。
+
+---
+
 ## 2026-12-06 (v48): `/system-evolution` Deep監査・EVO-01〜05全実施 — 12重量プラグイン無効化（Frontmatter `-45,343 B`）・`check_upstream_radar.py` 3バグ修正・Pre/Post/Stop Hooks強化（53ケース全PASS）・コア`AGENTS.md`地図圧縮（`-7,161 B`）＆`INDEX.md`月次アーカイブ化
 
 ### 変更理由
