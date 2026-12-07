@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>飯田商工会議所 ファイルサーバー（NAS）ログイン・接続情報</title>
+<style>
+  :root {
+    --font-sans: "BIZ UDPGothic", "Yu Gothic UI", "Hiragino Sans", "Meiryo", sans-serif;
+    --font-mono: "Consolas", "BIZ UDGothic", monospace;
+    --ink-primary: #1A1D21;
+    --ink-secondary: #4B5563;
+    --ink-muted: #6B7280;
+    --bg-page: #FFFFFF;
+    --bg-tint: #F4F6F8;
+    --border-subtle: #D1D5DB;
+    --brand-primary: #1B365D;
+    --accent-alert: #B8292F;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--ink-primary);
+    background: #E5E7EB;
+    font-size: 9.5pt;
+    line-height: 1.5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page {
+    width: 210mm;
+    height: 297mm;
+    padding: 14mm 15mm 12mm 15mm;
+    margin: 0 auto;
+    background: var(--bg-page);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  @media print {
+    body {
+      background: none;
+    }
+    .page {
+      margin: 0;
+    }
+  }
+
+  .header {
+    border-bottom: 2px solid var(--brand-primary);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .header-left h1 {
+    font-size: 16pt;
+    font-weight: 700;
+    color: var(--brand-primary);
+    letter-spacing: 0.02em;
+    margin-bottom: 3px;
+  }
+
+  .header-left .subtitle {
+    font-size: 8.5pt;
+    color: var(--ink-secondary);
+  }
+
+  .header-right {
+    text-align: right;
+  }
+
+  .badge-secret {
+    display: inline-block;
+    border: 1.5px solid var(--accent-alert);
+    color: var(--accent-alert);
+    font-size: 8pt;
+    font-weight: 700;
+    padding: 2px 8px;
+    margin-bottom: 4px;
+    letter-spacing: 0.08em;
+  }
+
+  .meta-date {
+    font-size: 8pt;
+    color: var(--ink-muted);
+  }
+
+  section {
+    margin-bottom: 10px;
+    break-inside: avoid;
+  }
+
+  h2 {
+    font-size: 11pt;
+    font-weight: 700;
+    color: var(--brand-primary);
+    border-left: 4px solid var(--brand-primary);
+    padding-left: 8px;
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.8pt;
+    break-inside: avoid;
+  }
+
+  th, td {
+    border: 1px solid var(--border-subtle);
+    padding: 5px 8px;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    background-color: var(--bg-tint);
+    color: var(--brand-primary);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 8.8pt;
+    font-weight: 600;
+    color: var(--ink-primary);
+  }
+
+  .pw {
+    font-family: var(--font-mono);
+    font-size: 9pt;
+    font-weight: 700;
+    color: var(--ink-primary);
+    background-color: #F8FAFC;
+    padding: 1px 4px;
+    border: 1px solid #E2E8F0;
+    display: inline-block;
+  }
+
+  .center {
+    text-align: center;
+  }
+
+  .note-box {
+    background-color: var(--bg-tint);
+    border-left: 3px solid var(--ink-secondary);
+    padding: 7px 10px;
+    font-size: 8.3pt;
+    color: var(--ink-secondary);
+    line-height: 1.5;
+  }
+
+  .footer {
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 6px;
+    font-size: 7.5pt;
+    color: var(--ink-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="content">
+      <header class="header">
+        <div class="header-left">
+          <h1>飯田商工会議所 ファイルサーバー（NAS）ログイン情報</h1>
+          <div class="subtitle">令和7年度 飯田商工会議所 NAS導入事業（2026年1月導入・Rev1.0 完成図書準拠）</div>
+        </div>
+        <div class="header-right">
+          <div class="badge-secret">関係外秘・取扱注意</div>
+          <div class="meta-date">作成日：2026-12-07</div>
+        </div>
+      </header>
+
+      <section>
+        <h2>1. ファイルサーバー（NAS）基本情報</h2>
+        <table>
+          <tbody>
+            <tr>
+              <th style="width: 18%;">機器メーカー / 型番</th>
+              <td style="width: 32%;">I-O DATA <span class="mono">HDL4-Z25WATB08</span></td>
+              <th style="width: 18%;">OS</th>
+              <td style="width: 32%;">Windows Server IoT 2025 for Storage Workgroup</td>
+            </tr>
+            <tr>
+              <th>コンピューター名</th>
+              <td><span class="mono">IIDACCI-FSV</span></td>
+              <th>ワークグループ</th>
+              <td><span class="mono">WORK GROUP</span></td>
+            </tr>
+            <tr>
+              <th>IPアドレス</th>
+              <td><span class="mono">192.168.0.20</span></td>
+              <th>シリアルNo</th>
+              <td><span class="mono">18PY000059DN</span></td>
+            </tr>
+            <tr>
+              <th>MACアドレス</th>
+              <td colspan="3"><span class="mono">50-41-B9-70-35-3C</span> ／ <span class="mono">50-41-B9-70-35-3D</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>2. ログインアカウント・パスワード一覧</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 24%;">用途・区分</th>
+              <th style="width: 24%;">アカウント（ID）</th>
+              <th style="width: 24%;">パスワード</th>
+              <th style="width: 28%;">備考・権限範囲</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>NAS 管理者</strong>（本体・OS管理）</td>
+              <td><span class="mono">administrator</span><br><span style="font-size:7.8pt; color:#6B7280;">表記：.\administrator</span></td>
+              <td><span class="pw">P@ssword1234</span></td>
+              <td>ローカル管理者権限（業務PC・UPS共通）</td>
+            </tr>
+            <tr>
+              <td><strong>一般職員用</strong>（共有アクセス）</td>
+              <td><span class="mono">cci</span></td>
+              <td><span class="pw">cciAdmin</span></td>
+              <td>「従業員共有」のみアクセス可</td>
+            </tr>
+            <tr>
+              <td><strong>会計担当用</strong>（共有アクセス）</td>
+              <td><span class="mono">kaikei</span></td>
+              <td><span class="pw">kaikeiAdmin</span></td>
+              <td>「従業員共有」＋「会計共有」アクセス可</td>
+            </tr>
+            <tr>
+              <td><strong>事務局長用</strong>（共有アクセス）</td>
+              <td><span class="mono">sege</span></td>
+              <td><span class="pw">segeAdmin</span></td>
+              <td>「従業員共有」＋「事務局長専用」アクセス可</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>3. 共有フォルダパス・割り当てドライブ・アクセス権限</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 14%;">共有フォルダ</th>
+              <th style="width: 32%;">ネットワークパス（UNC）</th>
+              <th style="width: 8%;" class="center">ドライブ</th>
+              <th style="width: 15%;">アクセス許可ID</th>
+              <th style="width: 31%;">対象端末・職員</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>従業員共有</strong></td>
+              <td><span class="mono">\\192.168.0.20\従業員共有$</span></td>
+              <td class="center"><span class="mono">J:</span></td>
+              <td><span class="mono">cci, kaikei, sege</span></td>
+              <td>原則全台（伊那 <span class="mono">CIPC401</span> 除く）</td>
+            </tr>
+            <tr>
+              <td><strong>会計共有</strong></td>
+              <td><span class="mono">\\192.168.0.20\会計共有$</span></td>
+              <td class="center"><span class="mono">K:</span></td>
+              <td><span class="mono">kaikei</span></td>
+              <td>対象PCのみ（<span class="mono">CIPC102</span> 原志保美 / <span class="mono">CIPC117</span> 勝又由佳）</td>
+            </tr>
+            <tr>
+              <td><strong>事務局長専用</strong></td>
+              <td><span class="mono">\\192.168.0.20\事務局長専用$</span></td>
+              <td class="center"><span class="mono">S:</span></td>
+              <td><span class="mono">sege</span></td>
+              <td>対象PCのみ（<span class="mono">CIPC118</span> 遠山昌和）</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>4. 関連保守・UPS・バックアップ情報</h2>
+        <table>
+          <tbody>
+            <tr>
+              <th style="width: 24%;">業務PC ローカル管理者</th>
+              <td style="width: 76%;">ID：<span class="mono">administrator</span> ／ パスワード：<span class="pw">P@ssword1234</span></td>
+            </tr>
+            <tr>
+              <th>UPS 電源管理ソフト</th>
+              <td>NEC <span class="mono">PowerChute Serial Shutdown v1.3</span>（ランタイム制限：480秒）<br>ID：<span class="mono">administrator</span> ／ パスワード：<span class="pw">P@ssword1234</span></td>
+            </tr>
+            <tr>
+              <th>UPS 保守登録（Club APC）</th>
+              <td>Smart-UPS <span class="mono">SMT750J3W</span>（S/N：<span class="mono">J12518240174</span> ／ 3年保証）<br>URL：<span class="mono">https://clubapc.jp/</span> ／ ID：<span class="mono">kwashizu@iidacci.or.jp</span> ／ PW：<span class="pw">Iidacci1104</span><br>復活用パスコード：<span class="mono">DHK2B589UDTTG5XUUXRGMBMG</span></td>
+            </tr>
+            <tr>
+              <th>外付けHDD・バックアップ</th>
+              <td>I-O DATA <span class="mono">HDJA-UTN8B</span>（8TB・S/N：<span class="mono">16DR005492OR</span>・ラベル：<span class="mono">H</span>）<br>設定：Dドライブ → Hドライブ（毎日 1:00 差分バックアップ実行）</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="note-box">
+        <strong>接続時の注意：</strong> エクスプローラーのアドレス欄にネットワークパス（例：<span class="mono">\\192.168.0.20\従業員共有$</span>）を入力し、上記セクション2の共有アクセス用アカウントでサインインしてください。末尾の <span class="mono">$</span> は隠し共有のため省略不可です。
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div>出典：完成図書_R7 飯田商工会議所 NAS導入事業.pdf（2026/01/27 Rev1.0）・SmartUPS登録情報</div>
+      <div>飯田商工会議所 システム管理資料（1 / 1）</div>
+    </footer>
+  </div>
+</body>
+</html>
