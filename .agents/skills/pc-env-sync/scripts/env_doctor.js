@@ -832,8 +832,8 @@ function reconcilePlugins() {
   const installedPlugins = agyConfig.plugins && typeof agyConfig.plugins === "object" ? agyConfig.plugins : {};
 
   const coreCatalog = [
-    { name: "gdocs", id: "antigravity-plugins-official/plugin/gdocs" },
-    { name: "gsheets", id: "antigravity-plugins-official/plugin/gsheets" },
+    { name: "gdocs", id: "gdocs" },
+    { name: "gsheets", id: "gsheets" },
   ];
   const disableList = [
     "canva",
