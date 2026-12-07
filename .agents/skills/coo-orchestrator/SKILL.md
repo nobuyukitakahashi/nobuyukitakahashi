@@ -7,7 +7,7 @@ description: 統括COO「ジン」によるモデル判定・3レーン振分・
 
 ## Step 0: 3行最短実行計画（JITプレフライト）＆ モデル・レーン確定
 実業務の依頼を受けた瞬間、無駄な探索・ツール迷走・モデル不整合を防ぐため、着手前に以下3点を即決（1〜3行で計画）して最短手数で一直線に遂行する：
-1. **JIT スキル＆ツール選択（不要除外）**: 本タスクに必要な専任スキル（1〜2個）と CLI / オンデマンドPlugin のみを選び、無関係なスキル・重MCPは一切ロードしない。視覚組版・図版制作は [`design-system`](../design-system/SKILL.md) から **該当1ジャンル（Print / Web / Diagram）のみ** を読み込む。
+1. **JIT スキル＆ツール選択（不要除外・採用後ロード）**: 事前壁打ちで採用を確定した専任スキル（1〜2個）と CLI / オンデマンドPlugin（`canva-*` / `figma-*` 等）のみを着手決定後に読み込み、未選定・無関係なスキル・重MCPは一切ロードしない。視覚組版・図版制作は [`design-system`](../design-system/SKILL.md) から **該当1ジャンル（Print / Web / Diagram）のみ** を読み込む。
 2. **3層外部記憶ルート（L2 ➔ L3 ➔ L1）**: 大量ファイル丸読みを禁止し、まず `memory_ctl.py lookup`（L2 Obsidian）➔ 未確認論点は `notebooklm-research` 6ツール（L3 RAGレーダー）➔ 座標特定した原本の数頁のみ直読（L1 Drive）の順で処理する。
 3. **Gemini 3段 LLM配分 ＆ レーン確定**: `global-master-rules` §1〜2 ＆ [`references/model_routing.md`](references/model_routing.md) に従い、設計・初見大容量・視覚批評＝`Carbon` ／ 実装・数理・機械計測量産＝`Neon` ／ 定型同期・整理＝`Hydrogen` の配分を決め、不一致時は4択提示して切り替える。
    - **3レーン**（ルート [`AGENTS.md`](../../../AGENTS.md) 定義）：**Lane A（制作直行）**: `00_COO` ➔ `02_Creative` ➔ `07_QA` ➔ `04_Delivery` ／ **Lane B（企画・対外公開）**: `01_Research`・`[03_Marketing]`・`[06_Legal]` を追加 ／ **Lane C（基盤進化）**: `05_System_Evolution` ➔ `07_QA` ➔ 同期。12ジャンル未明示時のみ `ask_question`。
@@ -16,7 +16,7 @@ description: 統括COO「ジン」によるモデル判定・3レーン振分・
 - `<genre>`・`[テーマ名]`・`<案件サブフォルダ>`・レーン・法務/広報要否を決定。
 - 継続顧客案件は `01_Research_Dept/projects/<client>/PROJECT_MASTER.md` を参照。
 - Lane B / 大規模案件は `00_COO/task_logs/log_[YYYYMMDD]_[テーマ名].md`（必要時 `01_Research_Dept/inputs/task_*.md`）を作成。Lane A は軽量マニフェストまたは納品仕様書で代替可。
-- **曖昧案件の事前壁打ち（Lane B等）**: 要件・仕様が未確定のまま着手すると手戻りが大きい新規企画等は、調査・制作へ流す前にユーザーへ `/grill-me` での仕様壁打ちを提案する。
+- **曖昧さ排除の事前壁打ち ＆ 適材ツール逆提案**: 推定で計画立案・生成へ進まず、不足論点（①ゴール・用途、②成果物・出力形式、③人間による後編集・運用の要否、④制約条件）を `ask_question` 等で先に潰す。設計・仕様が重い新規企画は `/grill-me` を提案し、視覚・制作案件は用途に応じて最適ツールを逆提案・確定してから該当ツールのみ読み込む（SNS・バナー・資料叩き台＝`Canva`／フロー図・構成図・UI設計＝`Figma`／厳密A4 PDF・技術SVG＝`/design-system`／CMYK入稿・精密レタッチ＝`Adobe`）。
 
 ## Step 2: 宣言的サブエージェント起動 ＆ 委譲契約
 - **常設4部門（静的宣言済み）**: `.agents/agents/` 配下の `research-dept` / `creative-dept` / `qa-verifier`（書込ツール除外・完全読取専用）/ `delivery-dept`（および案件固有 `.agents/agents/*.md`）は宣言済みのため `define_subagent` を呼ばず直接 `invoke_subagent` 起動する（`org_guard.js` で重複定義を機械遮断）。
