@@ -1,5 +1,20 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-07 (v51): `/system-evolution` Deep監査・EVO-01〜05全実施 — Canva/Figma JIT統制化（Frontmatter `-12,492 B`）・Hooks強化（`eval_harness` 84/84 PASS）・組版1文字追い出し機械検知・休眠スキル廃止＆常時ルール純減（`-634 B`）
+
+### 変更理由
+1. 新規連携した `canva`・`figma` プラグインの常駐化による `<skills>` Frontmatter 膨張（57件 / `18,114 B`）と常駐MCP超過警告、および直近83会話・8,173ステップの反復ボトルネック（`chrome_devtools` 権限ハング29件、`Get-ChildItem` Windowsパス末尾 `\` 境界抜け、QA初回合格率 53.8% の組版1文字追い出し/見出し折り返し、Drive 上 `git status` 単発タイムアウト）を決定論的に根絶するため。
+2. Zero-Net-Bloat 原則に基づき、稼働ゼロの外来スキル `defuddle` 廃止と部門 `AGENTS.md` のジャンル固有重複細則の専任スキル移管によって常時ルールをさらに純減させるため。
+
+### Before / After
+- **EVO-01（`canva` / `figma` JITオンデマンド統制）**: [`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js) / [`pc-env-sync/SKILL.md`](.agents/skills/pc-env-sync/SKILL.md) へ `canva`・`figma` の既定 `disabled` 統制を統合（アクティブスキル `57`件/`18,114 B` ➔ **`31`件/`5,622 B`［`-12,492 B` / ▲69.0%］**、常駐MCP `3` ➔ **`1`サーバー**）。
+- **EVO-02（`org_guard.js` 決定論的 Hook 強化 ＆ 回帰テスト84件化）**: [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) / [`hooks.json`](.agents/plugins/global-master-rules/hooks.json) にて①`Get-ChildItem` 境界修正（Windowsパス末尾 `\` クォート解析・`-r`/`dir`/`ls`・`G:\`・`..`・`My Drive` 遮断、括弧式サブフォルダ許可）、②`Get-Content` 32KB超テキスト丸流し遮断、③不変検証器保護（`verify_*.py`・`eval_harness.py` 書込時 `ask`）、④`chrome_devtools/` 権限失敗時の内蔵 `browser` 誘導を追加。[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) を **73 ➔ 84/84 ケース PASS** へ拡充。
+- **EVO-03（AGY v2.38.0 ブラウザ3層ルーティング・`/fork`・`gwscli --schema` 標準化）**: [`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md)・[`model_routing.md`](.agents/skills/coo-orchestrator/references/model_routing.md)・[`gwscli/SKILL.md`](.agents/skills/gwscli/SKILL.md) を更新。
+- **EVO-04（QA初回合格率改善 ＆ Drive Git 耐性）**: [`verify_layout_geometry.py`](07_QA_Dept/scripts/verify_layout_geometry.py) に実描画行計測（段落最終行1文字追い出し・見出し多行折り返し検知、Python 3.15 `re.sub` 安全化）を追加し [`genre-print.md`](.agents/skills/design-system/references/genre-print.md) 更新。[`verify_deliverables.py`](07_QA_Dept/scripts/verify_deliverables.py) / [`review-template.md`](.agents/skills/legal-dept/references/review-template.md) に証拠 Tier 矛盾検査、[`verify_all_projects.py`](07_QA_Dept/scripts/verify_all_projects.py) / [`auto-git-sync/SKILL.md`](.agents/skills/auto-git-sync/SKILL.md) に Drive Git リトライ耐性を追加（36案件全PASS）。
+- **EVO-05 ＆ Tier 0（`defuddle` 廃止・部門 `AGENTS.md` 純減算・状態更新）**: `defuddle` を廃止し [`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh) で自動パージ化。[`02_Creative_Dept/AGENTS.md`](02_Creative_Dept/AGENTS.md)・[`04_Delivery_Dept/AGENTS.md`](04_Delivery_Dept/AGENTS.md) の重複細則を [`writing/SKILL.md`](.agents/skills/writing/SKILL.md)・[`department-templates.md`](.agents/skills/coo-orchestrator/references/department-templates.md) へ移管し、常時ルール合計 `26,070 B` ➔ **`25,436 B`（`-634 B` / `-173 tokens` 純減）**。[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json) 更新・監査ログ [`evolution_20261207_v51.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261207_v51.md) 記録。
+
+---
+
 ## 2026-12-06 (v50): JIT可変MCP（397➔6ツール）・3層外部記憶（`memory_ctl.py`）・脱Claude 3ジャンルデザインシステム＆COO最短計画プロトコル実装（常時ルール増 `±0 B`）
 
 ### 変更理由

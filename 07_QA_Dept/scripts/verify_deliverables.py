@@ -35,6 +35,8 @@ MD_LINK_RE = re.compile(r"\]\(([^)]+)\)")
 HTML_ATTR_RE = re.compile(r"""\b(?:href|src)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 HTML_ID_RE = re.compile(r"""\b(?:id|name)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 PLACEHOLDER_RE = re.compile(r"(?:\bTODO\b|\bFIXME\b|\bTBD\b|\[要記入\]|\[要確認箇所\]|〇〇〇)")
+UNDEFINED_TIER_RE = re.compile(r"\bTier\s*([5-9]|\d{2,})\b", re.IGNORECASE)
+DOC_PREFIX_TIER_RE = re.compile(r"\b(\d{2}_[^\s`、。()（）]{0,24})[^\n]{0,40}?\bTier\s*([1-4])\b", re.IGNORECASE)
 
 HOMOPHONE_PAIRS = [
     ("電気学園", "電機学園"),
@@ -120,6 +122,18 @@ def check_links_and_content(fpath: Path, html_id_cache: dict[Path, set[str]]) ->
         for left_term, right_term in HOMOPHONE_PAIRS:
             if left_term in prose_text and right_term in prose_text:
                 errors.append(f"{fpath.name}: conflicting entity spelling ('{left_term}' vs '{right_term}') in same document")
+        bad_tiers = sorted(set(UNDEFINED_TIER_RE.findall(prose_text)))
+        if bad_tiers:
+            warnings.append(f"{fpath.name}: undefined Tier level(s) detected: Tier {', Tier '.join(bad_tiers)} (valid: system Tier 0-2 / evidence Tier 1-4)")
+        prefix_tiers: dict[str, set[str]] = {}
+        for pfx, tnum in DOC_PREFIX_TIER_RE.findall(prose_text):
+            key = pfx[:3]  # e.g. "70_"
+            prefix_tiers.setdefault(key, set()).add(tnum)
+        for key, tset in prefix_tiers.items():
+            if "4" in tset and (tset & {"1", "2", "3"}):
+                warnings.append(
+                    f"{fpath.name}: conflicting evidence Tier classification for '{key}*' (both unverified Tier 4 and citable Tier {sorted(tset - {'4'})} appear)"
+                )
 
     if ext in (".md", ".html", ".htm"):
         clean_for_ph = MD_INLINE_RE.sub("", MD_FENCE_RE.sub("", text)) if ext == ".md" else text

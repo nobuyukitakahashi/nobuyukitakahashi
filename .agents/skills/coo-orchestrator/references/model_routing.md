@@ -62,4 +62,4 @@
 ## 5. トークン消費削減（コンテキスト膨張防止）プロトコル
 1. **巨大ファイル丸読み・巨大画像直読の禁止（`org_guard.js` 機械強制）**: `32 KB` 超のテキスト/HTML/JSONは `StartLine`/`EndLine` 範囲指定（200行目安）または Python/Select-String 抽出を必須とし、`1.5 MiB` 超の画像は長辺 `1600px` 以下へ縮小後に `read_file` する。
 2. **長尺会話の `/compact` 推奨**: フェーズ完了時や 30〜50 ターン超過時はコンテキスト雪だるま課金を防ぐため、ユーザーへ `/compact` または新会話切替を案内する。
-3. **`self` 複製の最小化**: `invoke_subagent(TypeName="self")` は親の全コンテキスト・ルール・MCP一覧を再注入し初回キャッシュヒット率が 0% になるため、検索は `research`、軽量量産は `Model: "flash"` または親での順次処理を優先する。
+3. **`self` 複製の最小化 ＆ `/btw`・`/fork` 活用**: `invoke_subagent(TypeName="self")` は親の全コンテキスト・ルール・MCP一覧を再注入し初回キャッシュヒット率が 0% になるため、検索は `research`、軽量量産は `Model: "flash"` または親での順次処理を優先する。また、メイン文脈を汚さない単発質問は CLI `/btw`、コード変更を伴う別案比較・分岐試行は公式の会話フォーク（App `Fork in New Git Worktree` / CLI `/fork`）を優先案内する。

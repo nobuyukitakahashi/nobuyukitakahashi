@@ -1,7 +1,7 @@
 # 法務・コンプライアンス審査手順 ＆ レポートテンプレート（`06_Legal_Dept`）
 
 ## 1. 業務手順
-1. `01_Research_Dept/inputs/task_[YYYYMMDD]_[テーマ名].md` および存在する上流中間成果物（`01_Research_Dept/reports/report_[テーマ名].md`、`02_Creative_Dept/<genre>/final_outputs/<案件サブフォルダ>/content_[テーマ名].md`、`03_Marketing_Dept/promos/promo_[テーマ名].md`）を読み込む。必要時は `search_web` で 2026年最新法改正・公的ガイドラインを確認する。
+1. `01_Research_Dept/inputs/task_[YYYYMMDD]_[テーマ名].md` および存在する上流中間成果物（`01_Research_Dept/reports/report_[テーマ名].md`、`02_Creative_Dept/<genre>/final_outputs/<案件サブフォルダ>/content_[テーマ名].md`、`03_Marketing_Dept/promos/promo_[テーマ名].md`）を読み込む。必要時は `search_web` で 2026年最新法改正・公的ガイドラインを確認する（※証拠・資料区分がある場合、未検証AI初期ドラフト＝`Tier 4` を根拠資料 `Tier 1〜3` として引用混同しないこと）。
 2. 3段階ステータスを決定し、リスク箇所・根拠法令・安全な代替文案をまとめて `06_Legal_Dept/reviews/review_[テーマ名].md` へ保存する。
 
 ## 2. 出力フォーマット（厳守）

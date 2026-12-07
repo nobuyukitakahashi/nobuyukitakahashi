@@ -19,10 +19,11 @@ description: 着手前git pull・完了後commit/push・作業終了時のfinish
    - `.git/index.lock` 残留や `fatal: index file corrupt`、あるいは全ファイルが `D `（削除）と `??`（未追跡）になる異常を検知した場合は**絶対にコミットせず**、以下の 5 秒安全復旧（ワークツリー実ファイル無影響）を実行する：
      - Windows：`Remove-Item .git\index.lock, .git\index -Force -ErrorAction SilentlyContinue; git reset`
      - macOS：`rm -f .git/index.lock .git/index && git reset`
-2. **ステータス確認**:
+2. **軽量ステータス確認（Google Drive 同期遅延時は短時間再試行）**:
    ```bash
-   git status
+   git status -s
    ```
+   - Google Drive 仮想FSの一時タイムアウト時は即異常扱いせず、1〜2秒待って再実行して判別する。
 3. **最新変更の自動取り込み**:
    ```bash
    git pull origin main

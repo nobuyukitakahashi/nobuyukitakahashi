@@ -75,7 +75,8 @@ MEASURE_JS = r"""
     docScroll: { w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight },
     horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
     pageOverflows: [],
-    svgIssues: []
+    svgIssues: [],
+    typographyIssues: []
   };
 
   const pages = document.querySelectorAll('.page, section.page, [data-page]');
@@ -137,6 +138,72 @@ MEASURE_JS = r"""
     }
   });
 
+  // Visual line-wrap measurement for print headings & 1-char paragraph widows (e.g. "す。")
+  function measureRenderedLines(el) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    const range = document.createRange();
+    const lines = [];
+    let curTop = null;
+    let curTol = 6;
+    let curChars = '';
+    let node;
+    while ((node = walker.nextNode())) {
+      const val = node.nodeValue || '';
+      for (let i = 0; i < val.length; i++) {
+        const ch = val[i];
+        if (/\s/.test(ch)) continue;
+        range.setStart(node, i);
+        range.setEnd(node, i + 1);
+        const r = range.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) continue;
+        if (curTop === null || Math.abs(r.top - curTop) > curTol) {
+          if (curChars) lines.push(curChars);
+          curTop = r.top;
+          curTol = Math.max(5, r.height * 0.55);
+          curChars = ch;
+        } else {
+          curChars += ch;
+        }
+      }
+    }
+    if (curChars) lines.push(curChars);
+    return lines;
+  }
+
+  const typoTargets = document.querySelectorAll('h1, h2, h3, .chap-header, p, li');
+  typoTargets.forEach((el) => {
+    if (el.querySelector('br') || el.closest('svg, code, pre')) return;
+    const rawTxt = (el.textContent || '').replace(/\s+/g, '');
+    if (rawTxt.length < 6 || rawTxt.length > 600) return;
+    const tag = el.tagName.toLowerCase();
+    const isHeading = tag === 'h1' || tag === 'h2' || tag === 'h3' || el.classList.contains('chap-header');
+    if (!isHeading && rawTxt.length < 16) return;
+    const lines = measureRenderedLines(el);
+    if (lines.length < 2) return;
+    const lastLine = lines[lines.length - 1];
+    if (isHeading) {
+      if (el.classList.contains('chap-header') || lastLine.length <= 3) {
+        result.typographyIssues.push({
+          type: 'heading_runt_wrap',
+          severity: (el.classList.contains('chap-header') || lastLine.length <= 2) ? 'error' : 'warn',
+          tag: el.classList.contains('chap-header') ? tag + '.chap-header' : tag,
+          lineCount: lines.length,
+          lastLine: lastLine,
+          sample: rawTxt.slice(0, 32)
+        });
+      }
+    } else if (/^.[。、．，）)」』】\]｝}]?$/u.test(lastLine)) {
+      result.typographyIssues.push({
+        type: 'widow_1char',
+        severity: 'error',
+        tag: tag,
+        lineCount: lines.length,
+        lastLine: lastLine,
+        sample: rawTxt.slice(-22)
+      });
+    }
+  });
+
   const pre = document.createElement('script');
   pre.id = '__AGY_GEOMETRY_REPORT__';
   pre.type = 'application/json';
@@ -160,12 +227,24 @@ def run_browser_measure(browser_bin: str, input_path: Path, width: int, height: 
                 f"<body>{raw_text}<script>{MEASURE_JS}</script></body></html>"
             )
         else:
-            if "<head>" in raw_text.lower():
-                injected_base = re.sub(r"(<head[^>]*>)", rf"\1<base href='{base_href}'>", raw_text, count=1, flags=re.IGNORECASE)
+            if "<head" in raw_text.lower():
+                injected_base = re.sub(
+                    r"(<head[^>]*>)",
+                    lambda m: f"{m.group(1)}<base href='{base_href}'>",
+                    raw_text,
+                    count=1,
+                    flags=re.IGNORECASE,
+                )
             else:
                 injected_base = f"<head><base href='{base_href}'></head>" + raw_text
             if "</body>" in injected_base.lower():
-                wrapped = re.sub(r"</body>", f"<script>{MEASURE_JS}</script></body>", injected_base, count=1, flags=re.IGNORECASE)
+                wrapped = re.sub(
+                    r"</body>",
+                    lambda _: f"<script>{MEASURE_JS}</script></body>",
+                    injected_base,
+                    count=1,
+                    flags=re.IGNORECASE,
+                )
             else:
                 wrapped = injected_base + f"<script>{MEASURE_JS}</script>"
         tmp_html.write_text(wrapped, encoding="utf-8")
@@ -249,6 +328,21 @@ def main() -> int:
                     errors.append(f"SVG#{si['svgIndex']} text collision: {si['labels']} ({si['overlapPx']})")
                 elif si["type"] == "out_of_bounds":
                     errors.append(f"SVG#{si['svgIndex']} out_of_bounds: '{si['label']}' box={si['box']} viewBox={si['viewBox']}")
+            if args.mode == "print":
+                for ti in rep.get("typographyIssues", []):
+                    if ti["type"] == "widow_1char":
+                        errors.append(
+                            f"Print 1-char widow line in <{ti['tag']}>: lastLine='{ti['lastLine']}' (...{ti['sample']})"
+                        )
+                    elif ti["type"] == "heading_runt_wrap":
+                        msg = (
+                            f"Print heading wrap in <{ti['tag']}> ({ti['lineCount']} lines): "
+                            f"lastLine='{ti['lastLine']}' ('{ti['sample']}')"
+                        )
+                        if ti.get("severity") == "error":
+                            errors.append(msg)
+                        else:
+                            warnings.append(msg)
 
     result = {
         "status": "PASS" if not errors else "FAIL",

@@ -12,6 +12,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 PRUNE_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", "vendor", "wp-includes", "wp-admin", ".obsidian"}
@@ -20,12 +21,26 @@ STALE_REF_RE = re.compile(r"(global-master-rules`?\s*§6|user_global`?\s*§3|use
 SECRET_NAME_RE = re.compile(r"(^\.env($|\.(?!example$|sample$|template$))|wp-config\.php$|\.(sql|sql\.gz|key|pem|ppk|wpress|bak|pfx)$)", re.I)
 
 
-def run_git(cwd: Path, args: list[str]) -> tuple[int, str, str]:
-    try:
-        p = subprocess.run(["git", "-C", str(cwd)] + args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
-        return p.returncode, p.stdout.strip(), p.stderr.strip()
-    except Exception as e:
-        return -1, "", str(e)
+def run_git(cwd: Path, args: list[str], retries: int = 2) -> tuple[int, str, str]:
+    last_rc, last_out, last_err = -1, "", ""
+    for attempt in range(retries + 1):
+        try:
+            p = subprocess.run(
+                ["git", "-C", str(cwd)] + args,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=15,
+            )
+            if p.returncode == 0:
+                return 0, p.stdout.strip(), p.stderr.strip()
+            last_rc, last_out, last_err = p.returncode, p.stdout.strip(), p.stderr.strip()
+        except Exception as e:
+            last_rc, last_out, last_err = -1, "", str(e)
+        if attempt < retries:
+            time.sleep(1.2 * (attempt + 1))
+    return last_rc, last_out, last_err
 
 
 def audit_all(git_base: Path, obsidian_dir: Path) -> dict:

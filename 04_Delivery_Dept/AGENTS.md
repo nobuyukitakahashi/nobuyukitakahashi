@@ -12,8 +12,7 @@
 2. `04_Delivery_Dept/outputs/<genre>/<案件サブフォルダ>/` へ以下を格納：
    - **統合マスター** `output_[YYYYMMDD]_[テーマ名]_full.md`（書式は [`department-templates.md`](../.agents/skills/coo-orchestrator/references/department-templates.md) §3 準拠）
    - **指定フォーマット・バイナリ成果物一式**（単一正本・重複なし）
-3. [`04_Delivery_Dept/outputs/INDEX.md`](outputs/INDEX.md) の該当ジャンル先頭行へ相対リンクを追記する。
-   - **備考欄の上限**: `INDEX.md` の肥大化を防ぐため、備考は**2〜3行（300字以内）の要点要約**に留め、技術詳細・検証ログは必ず各案件の `output_*_full.md` へ記述する。
+3. [`04_Delivery_Dept/outputs/INDEX.md`](outputs/INDEX.md) の該当ジャンル先頭行へ相対リンクと要点（2〜3行・300字以内）を追記する。
 4. `python 07_QA_Dept/scripts/verify_org.py` でリンク実在性・サブフォルダ規約違反ゼロを確認する。
 
 ## 3. 禁止事項

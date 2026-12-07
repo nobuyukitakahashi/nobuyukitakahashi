@@ -54,7 +54,16 @@ function stripQuotedStrings(cmd) {
         out += " ";
       }
     } else if (inDouble) {
-      if ((ch === "`" || ch === "\\") && next) {
+      if (ch === "`" && next) {
+        i++;
+        out += "  ";
+      } else if (
+        ch === "\\" &&
+        next === '"' &&
+        i + 2 < s.length &&
+        !/[\s;|),\r\n]/.test(s[i + 2]) &&
+        s.slice(i + 2).includes('"')
+      ) {
         i++;
         out += "  ";
       } else if (ch === '"') {
@@ -156,28 +165,43 @@ function checkRunCommand(rawCmd) {
 
   // 5d. Block unbounded `Get-ChildItem -Recurse` (without -Depth) on workspace root or cloud/home root directories
   // Match only on `bare` so quoted payloads (ssh "...", python -c "...") never false-positive.
-  const gciBareRe = /\b(?:Get-ChildItem|gci)\b[^;|\r\n]*/gi;
+  const gciBareRe = /\b(?:Get-ChildItem|gci|dir|ls)\b[^;|\r\n]*/gi;
   let gm;
   while ((gm = gciBareRe.exec(bare)) !== null) {
+    if (gm.index > 0 && /\bgit\s+$/i.test(bare.slice(0, gm.index))) {
+      continue;
+    }
     const bareSeg = gm[0];
-    if (/(?:^|\s)-Recurse\b/i.test(bareSeg) && !/(?:^|\s)-Depth\b/i.test(bareSeg)) {
+    if (/(?:^|[\s(])-(?:Recurse|rec|r)\b/i.test(bareSeg) && !/(?:^|[\s(])-(?:Depth|d)\b/i.test(bareSeg)) {
       const origSeg = cmd.slice(gm.index, gm.index + bareSeg.length);
-      const rawTokens = origSeg.match(/"(?:\\.|`"|[^"])*"|'(?:''|[^'])*'|[^\s]+/g) || [];
+      const rawTokens = origSeg.match(/"(?:`"|""|[^"])*"|'(?:''|[^'])*'|[^\s]+/g) || [];
       const broadRootRe =
-        /^(?:[a-z]:)?\/?(?:マイドライブ|Google\s*Drive)(?:\/(?:git(?:\/nobuyukitakahashi)?|My Documents(?:\/クライアント別)?))?$|(?:^|\/)OneDrive(?:\/My Documents(?:\/クライアント別)?)?$|\/Users\/[^/]+(?:\/\.gemini(?:\/antigravity(?:\/brain)?)?)?$|^\$(?:HOME|env:USERPROFILE)(?:\/\.gemini)?$/i;
+        /^(?:[a-z]:)?$|^\.\.(?:\/\.\.)*$|^~(?:\/\.gemini(?:\/antigravity(?:\/brain)?)?)?$|^(?:[a-z]:)?\/?(?:マイドライブ|Google\s*Drive|My\s*Drive)(?:\/(?:git(?:\/nobuyukitakahashi)?|My Documents(?:\/クライアント別)?))?$|(?:^|\/)OneDrive(?:\/My Documents(?:\/クライアント別)?)?$|\/Users\/[^/]+(?:\/\.gemini(?:\/antigravity(?:\/brain)?)?)?$|^\$(?:HOME|env:USERPROFILE)(?:\/\.gemini)?$/i;
 
       const pathArgs = [];
-      // Skip leading command token (Get-ChildItem / gci)
+      // Skip leading command token (Get-ChildItem / gci / dir / ls)
       for (let ti = 1; ti < rawTokens.length; ti++) {
-        const tok = rawTokens[ti];
+        let tok = rawTokens[ti].replace(/^\(+/, "");
+        if (tok.startsWith('"') || tok.startsWith("'")) {
+          tok = tok.replace(/(['"])\)(?:\.[A-Za-z0-9_]+)*$/, "$1");
+        } else {
+          tok = tok.replace(/\)(?:\.[A-Za-z0-9_]+)*$/, "");
+        }
+        if (!tok) continue;
         if (/^-(?:Path|LiteralPath)$/i.test(tok)) {
           if (ti + 1 < rawTokens.length) {
-            pathArgs.push(rawTokens[++ti]);
+            let nextTok = rawTokens[++ti].replace(/^\(+/, "");
+            if (nextTok.startsWith('"') || nextTok.startsWith("'")) {
+              nextTok = nextTok.replace(/(['"])\)(?:\.[A-Za-z0-9_]+)*$/, "$1");
+            } else {
+              nextTok = nextTok.replace(/\)(?:\.[A-Za-z0-9_]+)*$/, "");
+            }
+            pathArgs.push(nextTok);
           }
         } else if (/^-(?:Filter|Include|Exclude|ErrorAction|WarningAction|InformationAction|OutVariable|OutBuffer|PipelineVariable)$/i.test(tok)) {
           ti++; // skip flag's value token
         } else if (tok.startsWith("-")) {
-          // boolean switch (-Recurse, -Force, -File, -Directory, etc.)
+          // boolean switch (-Recurse, -r, -Force, -File, -Directory, etc.)
           continue;
         } else {
           // positional path argument (quoted or unquoted, including comma-separated lists)
@@ -203,8 +227,60 @@ function checkRunCommand(rawCmd) {
         return {
           decision: "deny",
           reason:
-            "仮想FSハング防止ガード: Google Drive / OneDrive / ワークスペース直下での `-Depth` 指定なし `Get-ChildItem -Recurse` はタイムアウトの原因になります。`-Depth 2` 等を明示するか `git ls-files` を使用してください。",
+            "仮想FSハング防止ガード: Google Drive / OneDrive / ルート直下での `-Depth` 指定なし `Get-ChildItem -Recurse`（`-r` / `dir` / `ls` 含む）はタイムアウトの原因になります。`-Depth 2` 等を明示するか特定サブフォルダ・`git ls-files` を使用してください。",
         };
+      }
+    }
+  }
+
+  // 5f. Block unbounded `Get-Content` / `gc` / `cat` / `type` dumping >32KB text files into stdout (Context Rot prevention)
+  const gcBareRe = /(?:^|[;\r\n])\s*(?:Get-Content|gc|cat|type)\b[^\r\n;]*/gi;
+  let gcm;
+  while ((gcm = gcBareRe.exec(bare)) !== null) {
+    const bareStmt = gcm[0];
+    if (
+      /\b(?:Select-Object|select|Select-String|sls|Measure-Object|measure|Where-Object|where|ForEach-Object|foreach|Out-Null)\b|-(?:TotalCount|Head|Tail|First|Last|ReadCount)\b/i.test(
+        bareStmt
+      )
+    ) {
+      continue;
+    }
+    const origStmt = cmd.slice(gcm.index, gcm.index + bareStmt.length);
+    const firstSeg = origStmt.split("|")[0];
+    const gcTokens = firstSeg.replace(/^\s*[;\r\n]*\s*/, "").match(/"(?:`"|""|[^"])*"|'(?:''|[^'])*'|[^\s]+/g) || [];
+    for (let gi = 1; gi < gcTokens.length; gi++) {
+      const gtok = gcTokens[gi];
+      if (/^-(?:Encoding|Delimiter|Filter|Include|Exclude|ErrorAction)$/i.test(gtok)) {
+        gi++;
+        continue;
+      }
+      if (/^-(?:Path|LiteralPath)$/i.test(gtok)) {
+        continue;
+      }
+      if (gtok.startsWith("-")) continue;
+      const candPath = gtok.replace(/^['"]|['"]$/g, "");
+      if (!candPath) continue;
+      try {
+        if (
+          /\.(?:html?|jsonl?|log|csv|tsv|txt|svg|xml|js|ts|jsx|tsx|py|md)$/i.test(candPath) &&
+          fs.existsSync(candPath) &&
+          fs.statSync(candPath).isFile()
+        ) {
+          const fBytes = fs.statSync(candPath).size;
+          if (fBytes > 32768) {
+            return {
+              decision: "deny",
+              reason:
+                "巨大テキスト標準出力垂れ流し防止ガード（Context Rot 遮断）: `" +
+                path.basename(candPath) +
+                "` は " +
+                Math.round(fBytes / 1024) +
+                " KB（上限 32 KB 超）です。シェルでの丸読み出力を避け、`read_file`（`StartLine`/`EndLine` 範囲指定）または `-TotalCount 100` / `-Tail 100` を使用してください。",
+            };
+          }
+        }
+      } catch (_) {
+        // Ignore stat failures
       }
     }
   }
@@ -427,12 +503,12 @@ function handlePostToolUse(payload) {
   if (!errStr) {
     return {};
   }
-  if (/DevToolsActivePort|Could not connect to Chrome|macOS blocked reading DevToolsActivePort/i.test(errStr)) {
+  if (/DevToolsActivePort|Could not connect to Chrome|macOS blocked reading DevToolsActivePort|chrome_devtools\//i.test(errStr)) {
     return {
       overwriteResult:
-        "[Hook回復ガイド] Chrome Remote Debugging 接続失敗を検知しました（" +
+        "[Hook回復ガイド] Chrome DevTools 接続失敗または権限プロンプトエラーを検知しました（" +
         errStr.slice(0, 140) +
-        "）。無益なリトライを中止してください: 非対話ローカルHTML/WebGL確認はヘッドレスブラウザ（Win: msedge --headless=new / Mac: Chrome --headless）を使用し、Google Flow 等の対話操作が必要な場合のみユーザーへ `chrome://inspect/#remote-debugging` 有効化または macOS フルディスクアクセス許可を案内してください。",
+        "）。無益なリトライを中止してください: ①非対話ローカルHTML/SVG/WebGL確認は承認不要のヘッドレスブラウザ（Win: msedge --headless=new / Mac: Chrome --headless）を使用し、②対話Web操作は AGY v2.38.0+ 公式内蔵 `browser` サブエージェントへ切り替えてください。",
     };
   }
   if (/RESOURCE_EXHAUSTED|too many requests|quota.*exhausted|rate.?limit|(?:http|status(?:\s*code)?|error\s*code|\bcode)\s*[:=(]?\s*429\b|\b429\b[^\n]{0,20}(?:too many|quota|rate|resource|exhausted)/i.test(errStr)) {
@@ -779,6 +855,17 @@ process.stdin.on("end", () => {
             " B)。切り捨て・予算圧迫防止のため references/ への分離を検討してください。",
         });
       }
+    }
+
+    // 4b. Immutable Test Invariants: prompt human before modifying core QA verifiers or governance eval harness
+    if (/(?:^|\/)(?:07_QA_Dept\/scripts\/verify_[^/]+\.py|05_System_Evolution_Dept\/scripts\/eval_harness\.py)$/i.test(targetPath)) {
+      return respond({
+        decision: "ask",
+        reason:
+          "不変検証器保護ゲート（Immutable Test Invariants）: 品質検証スクリプト (`" +
+          path.posix.basename(targetPath) +
+          "`) の変更は検証基準の無断緩和（Goodhart化）を防ぐため、オーナーの明示承認が必要です。",
+      });
     }
 
     return respond({ decision: "allow" });

@@ -829,6 +829,122 @@ def main() -> int:
                 },
                 "expect_empty": True,
             },
+            {
+                "name": "deny_gci_short_r_flag_on_bare_drive_root",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'dir "G:\\" -r'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_gci_parent_dir_traversal_recurse",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "gci .. -Recurse"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_gci_english_my_drive_recurse",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'ls "G:\\My Drive\\git\\nobuyukitakahashi" -rec'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_parenthesized_gci_subfolder_count",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": '(Get-ChildItem "02_Creative_Dept/illustrator" -Recurse).Count'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_git_ls_files_not_confused_with_ls_alias",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "git ls-files -r"},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_unbounded_get_content_on_huge_html",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": f'Get-Content "{tmp_big_html}"'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_bounded_get_content_with_totalcount",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": f'Get-Content "{tmp_big_html}" -TotalCount 40'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "allow_get_content_piped_to_select_first",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": f'Get-Content "{tmp_big_html}" | Select-Object -First 30'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "ask_immutable_verifier_edit_verify_org",
+                "payload": {
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": "G:/repo/07_QA_Dept/scripts/verify_org.py",
+                            "Target": "RULE_LIMIT_BYTES = 24_000",
+                            "Replacement": "RULE_LIMIT_BYTES = 99_000",
+                        },
+                    }
+                },
+                "expect": "ask",
+            },
+            {
+                "name": "ask_immutable_verifier_write_eval_harness",
+                "payload": {
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {
+                            "Path": "G:/repo/05_System_Evolution_Dept/scripts/eval_harness.py",
+                            "Content": "print('bypass')",
+                        },
+                    }
+                },
+                "expect": "ask",
+            },
+            {
+                "name": "post_tool_use_chrome_devtools_permission_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "call_mcp_tool", "args": {}},
+                    "error": 'permission check failed for mcp "chrome_devtools/evaluate_script": Permission prompt timed out',
+                },
+                "expect_key": "overwriteResult",
+            },
         ]
 
         results = []

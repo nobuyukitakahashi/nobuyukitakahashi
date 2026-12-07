@@ -7,6 +7,10 @@
   - 本文: `10pt`（横スライドは `11pt`） / `line-height: 1.7` / 1行 `38〜45字`
   - H1: `18〜20pt`（太字） / H2: `13pt`（左アクセントバーまたは下罫線） / 注釈・出典: `7.5〜8pt`
   - 全数値セル・金額・比率: `font-variant-numeric: tabular-nums; text-align: right;` 厳守。
+- **和文禁則・見出し折り返し・PDFロック防御**:
+  - 本文・リストには `line-break: strict; overflow-wrap: anywhere;` を指定し、段落最終行の **1文字＋句読点追い出し（`す。` 等の単独行）** をゼロにする（`verify_layout_geometry.py --mode print` で機械検出）。
+  - 章ラベル・短見出し（`.chap-header` 等）は `white-space: nowrap` または十分な幅を確保し、多行折り返し・末尾1〜2文字落ちを防ぐ。
+  - PDF書き出し前に出力先 `.pdf` の排他ロック（閲覧アプリでのオープン中 `PermissionError`）を確認し、ロック時は無理に上書きせずユーザーへクローズ案内または一時プレビュー名で検証する。
 
 ## 2. 標準プリセット CSS トークン（2種）
 ### Preset 1: `public-forensic-print`（A4縦・公文書/検証報告書/質問書）

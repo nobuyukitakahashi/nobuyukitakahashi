@@ -373,7 +373,7 @@ if (-not (Test-Path $GlobalSkillsDir)) {
     New-Item -ItemType Directory -Path $GlobalSkillsDir -Force | Out-Null
 }
 
-foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept", "obsidian-cli", "obsidian-markdown", "obsidian-bases", "json-canvas", "knap")) {
+foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept", "obsidian-cli", "obsidian-markdown", "obsidian-bases", "json-canvas", "knap", "defuddle")) {
     $legacyPath = Join-Path $GlobalSkillsDir $legacySkill
     if (Test-Path $legacyPath) {
         Remove-Item -Path $legacyPath -Recurse -Force -ErrorAction SilentlyContinue

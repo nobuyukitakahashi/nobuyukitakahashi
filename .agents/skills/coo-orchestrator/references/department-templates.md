@@ -52,6 +52,8 @@
 
 ## 3. `04_Delivery_Dept` 統合納品フォーマット（`04_Delivery_Dept/outputs/<genre>/<案件サブフォルダ>/output_[YYYYMMDD]_[テーマ名]_full.md`）
 
+※納品台帳 `04_Delivery_Dept/outputs/INDEX.md` の備考欄は肥大化防止のため **2〜3行（300字以内）の要点要約** に留め、技術詳細・検証ログ・全ファイル構成は必ず以下の `output_*_full.md` 側へ記述する。
+
 ```markdown
 # 最終納品パッケージ：[テーマ名]
 - **納品日**: 2026年XX月XX日

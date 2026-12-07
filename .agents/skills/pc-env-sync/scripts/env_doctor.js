@@ -372,6 +372,8 @@ function runDoctor(opts = {}) {
     "gsheets",
   ];
   const recommendedOffPlugins = [
+    "canva",
+    "figma",
     "neon-db-plugin",
     "blender-live-plugin",
     "meshy",
@@ -834,6 +836,8 @@ function reconcilePlugins() {
     { name: "gsheets", id: "antigravity-plugins-official/plugin/gsheets" },
   ];
   const disableList = [
+    "canva",
+    "figma",
     "neon-db-plugin",
     "blender-live-plugin",
     "meshy",

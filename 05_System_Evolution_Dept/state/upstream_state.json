@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-06T02:20:10.345337+00:00",
+  "updated_at": "2026-12-07T06:55:59.853232+00:00",
   "local_agy_version": "1.5.25",
   "local_gwscli": {
     "installed": true,
@@ -33,32 +33,17 @@
     ]
   },
   "installed_plugins": [
-    "android-cli-plugin",
-    "chemistry",
-    "chrome-devtools-plugin",
+    "blender-live-plugin",
+    "canva",
     "data-agent-kit-plugin",
-    "firebase",
-    "flutter",
-    "gcalendar",
+    "figma",
     "gdocs",
     "gdrive",
-    "gemini-api",
-    "genomics",
     "global-master-rules",
-    "gmail",
     "google-antigravity-sdk",
-    "google-cloud-developer",
-    "google-developer-knowledge",
-    "google-health-developer",
-    "google-home-developer",
-    "google_maps_platform",
     "gsheets",
     "gslides",
-    "modern-web-guidance-plugin",
-    "robotics",
-    "science-overview",
-    "scientific-literature",
-    "structural-biology"
+    "neon-db-plugin"
   ],
   "changelog_latest": {
     "Antigravity App": {
@@ -122,7 +107,7 @@
     "gemini-pro-orchestrator-argon",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 158,
+  "llms_txt_count": 159,
   "llms_txt_urls": {
     "https://antigravity.google": "Homepage",
     "https://antigravity.google/download": "Download for macOS",
@@ -159,6 +144,7 @@
     "https://antigravity.google/docs/voice-mode": "Voice mode",
     "https://antigravity.google/docs/browser": "Browser use",
     "https://antigravity.google/docs/projects": "Projects",
+    "https://antigravity.google/docs/fork": "Fork conversations",
     "https://antigravity.google/docs/search": "Search and command palette",
     "https://antigravity.google/docs/side-panel": "Side panel and Overview panel",
     "https://antigravity.google/docs/remote-agents": "Remote Agents",

@@ -28,7 +28,7 @@ description: 統括COO「ジン」によるモデル判定・3レーン振分・
 - **Lane A**: `creative-dept` ➔ `[legal-dept ※該当時]` ➔ `qa-verifier` ➔ `delivery-dept`
 - **Lane B**: `research-dept` ➔ `creative-dept` ➔ `[marketing-dept ※該当時]` ➔ `[legal-dept ※該当時]` ➔ `qa-verifier` ➔ `delivery-dept`
 - **QA事前機械検査 ＆ コンテキスト予算分割**: 納品・複数ファイル検収時は `python 07_QA_Dept/scripts/verify_deliverables.py <対象パス>` を実行し、`qa_batch_plan` に従う。画像4枚以上・合計4MiB超（単体1.5MiB超は長辺1600px以下へ縮小またはコンタクトシート化）・600行超テキストは1回の `qa-verifier` に一括投入せず、**代表3枚以下＋`StartLine`/`EndLine` ピンポイント指定**に絞るか `run_workflow` の `parallel()` でバッチ並列検収する。
-- **ローカルHTML/WebGL検証の高速分離**: 非対話のローカル単一HTML/WebGL実描画・DOM確認は Chrome リモートデバッグ手動承認待ち（60秒ハング）を避け、Windows 標準 `msedge.exe --headless=new --disable-gpu-sandbox --enable-webgl --ignore-gpu-blocklist --virtual-time-budget=3500 --window-size=1440,900 --screenshot="<png>" "<url>"`（および `--dump-dom`）を第一選択とする。`browser` サブエージェントは対話UI操作・認証済みWebアプリ・DevTools Trace解析専用に分離する。
+- **ブラウザ3層ルーティング（承認待ちハング根絶）**: ①非対話のローカルHTML/SVG/WebGL実描画・DOM確認は承認待ちゼロの Windows 標準 `msedge.exe --headless=new --disable-gpu-sandbox --enable-webgl --ignore-gpu-blocklist --virtual-time-budget=3500 --window-size=1440,900 --screenshot="<png>" "<url>"`（＋`--dump-dom` / `verify_layout_geometry.py`）を第一選択とする。②対話UI操作・認証済みWebアプリ操作は AGY `v2.38.0+` 公式内蔵 **`browser` サブエージェント**（`chrome://inspect` 不要・フォーカス奪取修正済）へ委譲し、手動承認60秒ハングを起こす `chrome-devtools-plugin` 直接呼出を避ける（③CLI環境のみリモートデバッグへフォールバック）。
 - **単体部門稼働**: 特定部門のみ指名された場合も、対応部署 `AGENTS.md` に従い実行し、最終成果物がある場合は `qa-verifier` 検収後に `delivery-dept` で単一正本格納・`INDEX.md` 更新まで完了する。
 
 ## Step 4: オーナー完了報告

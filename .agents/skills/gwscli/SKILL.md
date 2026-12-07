@@ -26,7 +26,8 @@ description: 公式Google Workspace CLI（gwscli）によるCalendar予定登録
    - `gdocs` / `gsheets` 等のプラグイン CLI を呼ぶ前は `list_plugin_accounts` ツールでサインイン状態を確認する。
 2. **`auth setup` / `auth login` の自動実行禁止（デッドロック防止）**：
    対話・ブラウザ同意が必須のためスクリプトやバックグラウンドで絶対実行しない。未認証時は即中断し [`references/gwscli-commands-and-setup.md`](references/gwscli-commands-and-setup.md) §3 の人間用手順を案内する。
-3. **必須フラグ制約**：
+3. **動的スキーマ事前確認 ＆ 必須フラグ制約（フラグ推測禁止）**：
+   - 未確認アクション実行時はフラグ名（存在しない `--taskListId` 等）を推測せず、必ず `gwscli <service> <action> --schema` または `--help` で実機フラグ定義を確認してから呼び出す。
    - `calendar create_event` の `--startTime` / `--endTime` は **オフセット・末尾 `Z` なしのローカル ISO 8601（`YYYY-MM-DDTHH:MM:SS`）**。
    - `tasks create_task` の `--deadlineDate`（締切日） / `--scheduledDate`（実施予定日）には必ず **`--timeZone="Asia/Tokyo"`** を併記する。
 4. **HITL 標準入力応答 ＆ インジェクション防御**：
