@@ -10,8 +10,9 @@ os.environ["RESOLVE_SCRIPT_LIB"] = r"C:\Program Files\Blackmagic Design\DaVinci 
 sys.path.append(r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\Developer\Scripting\Modules")
 import DaVinciResolveScript as dvr_script
 
-PROJ_DIR = r"h:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op"
-OUT_DIR  = r"h:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\final_outputs\20261115_nagano_ekiden_iida_op"
+PROJ_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(PROJ_DIR, "..", "..", "..", ".."))
+OUT_DIR  = os.path.join(REPO_ROOT, "02_Creative_Dept", "davinci", "final_outputs", "20261115_nagano_ekiden_iida_op")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 with open(os.path.join(PROJ_DIR, "master_edl.json"), "r", encoding="utf-8") as f:
@@ -20,10 +21,11 @@ with open(os.path.join(PROJ_DIR, "v2_runs.json"), "r", encoding="utf-8") as f:
     V2_RUNS = json.load(f)
 
 PROJECT_NAME  = "20261115_NaganoEkiden75_IidaShimoina_OP"
-TIMELINE_NAME = "IidaShimoina_Championship_OP_7min"
+TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v2"
 MP4_BASENAME  = "20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD"
 
 CDL_PRESETS = {
+    "neutral":         {"NodeIndex": "1", "Slope": "1.00 1.00 1.00", "Offset": "0.00 0.00 0.00",    "Power": "1.00 1.00 1.00", "Saturation": "1.00"},
     "dark_op":         {"NodeIndex": "1", "Slope": "0.52 0.52 0.56", "Offset": "-0.02 -0.02 -0.01", "Power": "0.75 0.75 0.78", "Saturation": "0.75"},
     "warm_clean":      {"NodeIndex": "1", "Slope": "1.05 1.04 1.02", "Offset": "0.00 0.00 0.00",    "Power": "0.96 0.96 0.96", "Saturation": "1.10"},
     "crisp_day":       {"NodeIndex": "1", "Slope": "1.08 1.07 1.05", "Offset": "-0.01 -0.01 0.00",  "Power": "0.94 0.94 0.95", "Saturation": "1.14"},
@@ -49,7 +51,6 @@ def main():
     resolve = connect()
     pm = resolve.GetProjectManager()
 
-    # Recreate project cleanly
     existing = pm.GetProjectListInCurrentFolder() or []
     if PROJECT_NAME in existing:
         cur = pm.GetCurrentProject()
@@ -76,11 +77,11 @@ def main():
     mp = proj.GetMediaPool()
     root_folder = mp.GetRootFolder()
 
-    bin_mxf = mp.AddSubFolder(root_folder, "01_Source_MXF")
+    bin_mxf = mp.AddSubFolder(root_folder, "01_Source_MXF_and_Titles")
     bin_gfx = mp.AddSubFolder(root_folder, "02_V2_Alpha_Overlays")
     bin_aud = mp.AddSubFolder(root_folder, "03_Audio_Masters")
 
-    # 1. Import MXFs
+    # 1. Import MXFs & pure V1 title MOVs
     mp.SetCurrentFolder(bin_mxf)
     mxf_items = mp.ImportMedia([EDL["f1"], EDL["f2"]])
     assert mxf_items and len(mxf_items) == 2, f"MXF import failed: {mxf_items}"
@@ -92,9 +93,20 @@ def main():
             mxf_map["m1"] = item
         else:
             mxf_map["m2"] = item
-    print("Imported MXFs:", list(mxf_map.keys()))
 
-    # 2. Import 23 exact-frame RGBA alpha MOV overlays
+    t_op_path  = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_op.mov")
+    t_end_path = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_end.mov")
+    t_items = mp.ImportMedia([t_op_path, t_end_path])
+    assert t_items and len(t_items) == 2, f"Title MOV import failed: {t_items}"
+    for item in t_items:
+        nm = item.GetName()
+        if "title_op" in nm:
+            mxf_map["title_op"] = item
+        elif "title_end" in nm:
+            mxf_map["title_end"] = item
+    print("Imported V1 sources:", list(mxf_map.keys()))
+
+    # 2. Import exact-frame RGBA alpha MOV overlays
     mp.SetCurrentFolder(bin_gfx)
     mov_map = {}
     for run in V2_RUNS:
@@ -135,13 +147,13 @@ def main():
     tl_start = tl.GetStartFrame()
     total_f  = EDL["total_frames"]
 
-    # 5. Place V1 video-only subclips with EXCLUSIVE endFrame (in_frame + dur_frames) -> ZERO 1-frame gaps!
+    # 5. Place V1 video-only subclips with EXCLUSIVE endFrame -> ZERO gaps!
     v1_specs = []
     for c in EDL["clips"]:
         v1_specs.append({
             "mediaPoolItem": mxf_map[c["src"]],
             "startFrame": c["in_frame"],
-            "endFrame": c["in_frame"] + c["dur_frames"],  # exclusive end -> exact dur_frames!
+            "endFrame": c["in_frame"] + c["dur_frames"],
             "mediaType": 1,
             "trackIndex": 1,
             "recordFrame": tl_start + c["rec_start_frame"],
@@ -168,19 +180,22 @@ def main():
     graded_ok = 0
     for idx, item in enumerate(v1_items):
         if idx < len(EDL["clips"]):
-            cdl = CDL_PRESETS[EDL["clips"][idx]["grade"]]
+            grade_key = EDL["clips"][idx]["grade"]
+            if grade_key == "neutral":
+                continue
+            cdl = CDL_PRESETS[grade_key]
             if item.SetCDL(cdl):
                 graded_ok += 1
     print(f"Applied SetCDL grading to {graded_ok}/{len(v1_items)} V1 clips.")
 
-    # 6. Place 23 exact-frame V2 alpha MOV clips on Track 2!
+    # 6. Place V2 alpha MOV clips on Track 2!
     resolve.OpenPage("edit")
     v2_specs = []
     for run in V2_RUNS:
         v2_specs.append({
             "mediaPoolItem": mov_map[run["idx"]],
             "startFrame": 0,
-            "endFrame": run["dur_frames"],  # exclusive end -> exact dur_frames!
+            "endFrame": run["dur_frames"],
             "mediaType": 1,
             "trackIndex": 2,
             "recordFrame": tl_start + run["start"],
@@ -214,48 +229,11 @@ def main():
 
     pm.SaveProject()
 
-    # 8. Export 10 verification stills on v3!
-    audit_dir = os.path.join(PROJ_DIR, "resolve_stills_v3")
-    os.makedirs(audit_dir, exist_ok=True)
-    resolve.OpenPage("color")
-    time.sleep(0.5)
-
-    def frame_to_tc(abs_frame):
-        fps_i = 30
-        hh = abs_frame // (3600 * fps_i)
-        rem = abs_frame % (3600 * fps_i)
-        mm = rem // (60 * fps_i)
-        rem = rem % (60 * fps_i)
-        ss = rem // fps_i
-        ff = rem % fps_i
-        return f"{hh:02d}:{mm:02d}:{ss:02d}:{ff:02d}"
-
-    check_secs = [
-        ("01_op", 3.0),
-        ("02_vtr", 25.0),
-        ("03_start", 64.0),
-        ("04_leg2", 95.0),
-        ("05_leg7_ov", 170.0),
-        ("06_leg12", 260.0),
-        ("07_goal", 328.0),
-        ("08_doage", 356.0),
-        ("09_coach", 374.0),
-        ("10_endroll", 412.0),
-    ]
-    for label, sec in check_secs:
-        target_f = tl_start + int(round(sec * EDL["fps"]))
-        tc = frame_to_tc(target_f)
-        tl.SetCurrentTimecode(tc)
-        time.sleep(0.35)
-        still_path = os.path.join(audit_dir, f"{label}.jpg")
-        ok = proj.ExportCurrentFrameAsStill(still_path)
-        print(f"  Still {label} ({tc}) -> {ok}")
-
-    # Export .drp
+    # Export .drp before render
     drp_path = os.path.join(OUT_DIR, f"{PROJECT_NAME}.drp")
     print(f"Exported .drp -> {pm.ExportProject(PROJECT_NAME, drp_path, False)} ({drp_path})")
 
-    # 9. Render Full HD 1920x1080 29.97fps MP4 if --render passed!
+    # 8. Render Full HD 1920x1080 29.97fps MP4 if --render passed!
     if do_render:
         resolve.OpenPage("deliver")
         time.sleep(0.5)
@@ -274,7 +252,7 @@ def main():
             "FormatWidth": 1920,
             "FormatHeight": 1080,
             "FrameRate": 29.97,
-            "VideoQuality": 20000,  # 20 Mbps crisp Full HD for banquet hall large projection screen!
+            "VideoQuality": 20000,
             "AudioCodec": "aac",
             "AudioBitDepth": 16,
             "AudioSampleRate": 48000,

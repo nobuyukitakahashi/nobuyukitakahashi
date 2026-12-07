@@ -1,209 +1,200 @@
 [
   {
-    "overlay": "op_title",
-    "start": 0,
-    "end": 179,
-    "idx": 0,
-    "dur_frames": 180,
-    "mov_name": "v2_00_op_title.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_00_op_title.mov"
-  },
-  {
     "overlay": "ch_start",
-    "start": 1852,
-    "end": 2017,
-    "idx": 1,
+    "start": 1866,
+    "end": 2031,
+    "idx": 0,
     "dur_frames": 166,
-    "mov_name": "v2_01_ch_start.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_01_ch_start.mov"
+    "mov_name": "v2_00_ch_start.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_00_ch_start.mov"
   },
   {
     "overlay": "leg01",
-    "start": 2346,
-    "end": 2719,
-    "idx": 2,
-    "dur_frames": 374,
-    "mov_name": "v2_02_leg01.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_02_leg01.mov"
+    "start": 2330,
+    "end": 2829,
+    "idx": 1,
+    "dur_frames": 500,
+    "mov_name": "v2_01_leg01.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_01_leg01.mov"
   },
   {
     "overlay": "leg02",
-    "start": 2720,
-    "end": 3169,
-    "idx": 3,
-    "dur_frames": 450,
-    "mov_name": "v2_03_leg02.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_03_leg02.mov"
+    "start": 2830,
+    "end": 3399,
+    "idx": 2,
+    "dur_frames": 570,
+    "mov_name": "v2_02_leg02.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_02_leg02.mov"
   },
   {
     "overlay": "leg03",
-    "start": 3170,
-    "end": 3453,
-    "idx": 4,
-    "dur_frames": 284,
-    "mov_name": "v2_04_leg03.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_04_leg03.mov"
+    "start": 3400,
+    "end": 3885,
+    "idx": 3,
+    "dur_frames": 486,
+    "mov_name": "v2_03_leg03.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_03_leg03.mov"
   },
   {
     "overlay": "leg04",
-    "start": 3454,
-    "end": 3857,
-    "idx": 5,
-    "dur_frames": 404,
-    "mov_name": "v2_05_leg04.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_05_leg04.mov"
+    "start": 3886,
+    "end": 4441,
+    "idx": 4,
+    "dur_frames": 556,
+    "mov_name": "v2_04_leg04.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_04_leg04.mov"
   },
   {
     "overlay": "leg05",
-    "start": 3858,
-    "end": 4201,
-    "idx": 6,
-    "dur_frames": 344,
-    "mov_name": "v2_06_leg05.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_06_leg05.mov"
+    "start": 4442,
+    "end": 5005,
+    "idx": 5,
+    "dur_frames": 564,
+    "mov_name": "v2_05_leg05.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_05_leg05.mov"
   },
   {
     "overlay": "leg06",
-    "start": 4202,
-    "end": 4515,
-    "idx": 7,
-    "dur_frames": 314,
-    "mov_name": "v2_07_leg06.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_07_leg06.mov"
+    "start": 5006,
+    "end": 5527,
+    "idx": 6,
+    "dur_frames": 522,
+    "mov_name": "v2_06_leg06.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_06_leg06.mov"
   },
   {
     "overlay": "leg07_ov",
-    "start": 4516,
-    "end": 5967,
-    "idx": 8,
-    "dur_frames": 1452,
-    "mov_name": "v2_08_leg07_ov.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_08_leg07_ov.mov"
+    "start": 5528,
+    "end": 6351,
+    "idx": 7,
+    "dur_frames": 824,
+    "mov_name": "v2_07_leg07_ov.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_07_leg07_ov.mov"
   },
   {
     "overlay": "leg07",
-    "start": 5968,
-    "end": 6295,
-    "idx": 9,
-    "dur_frames": 328,
-    "mov_name": "v2_09_leg07.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_09_leg07.mov"
+    "start": 6352,
+    "end": 6649,
+    "idx": 8,
+    "dur_frames": 298,
+    "mov_name": "v2_08_leg07.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_08_leg07.mov"
   },
   {
     "overlay": "leg08",
-    "start": 6296,
-    "end": 6623,
-    "idx": 10,
-    "dur_frames": 328,
-    "mov_name": "v2_10_leg08.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_10_leg08.mov"
+    "start": 6650,
+    "end": 7223,
+    "idx": 9,
+    "dur_frames": 574,
+    "mov_name": "v2_09_leg08.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_09_leg08.mov"
   },
   {
     "overlay": "leg09",
-    "start": 6624,
-    "end": 6953,
-    "idx": 11,
-    "dur_frames": 330,
-    "mov_name": "v2_11_leg09.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_11_leg09.mov"
+    "start": 7224,
+    "end": 7793,
+    "idx": 10,
+    "dur_frames": 570,
+    "mov_name": "v2_10_leg09.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_10_leg09.mov"
   },
   {
     "overlay": "leg10",
-    "start": 6954,
-    "end": 7253,
-    "idx": 12,
-    "dur_frames": 300,
-    "mov_name": "v2_12_leg10.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_12_leg10.mov"
+    "start": 7794,
+    "end": 8377,
+    "idx": 11,
+    "dur_frames": 584,
+    "mov_name": "v2_11_leg10.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_11_leg10.mov"
   },
   {
     "overlay": "leg11",
-    "start": 7254,
-    "end": 7673,
-    "idx": 13,
-    "dur_frames": 420,
-    "mov_name": "v2_13_leg11.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_13_leg11.mov"
+    "start": 8378,
+    "end": 8947,
+    "idx": 12,
+    "dur_frames": 570,
+    "mov_name": "v2_12_leg11.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_12_leg11.mov"
   },
   {
     "overlay": "leg12",
-    "start": 7674,
-    "end": 8137,
-    "idx": 14,
-    "dur_frames": 464,
-    "mov_name": "v2_14_leg12.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_14_leg12.mov"
+    "start": 8948,
+    "end": 9545,
+    "idx": 13,
+    "dur_frames": 598,
+    "mov_name": "v2_13_leg12.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_13_leg12.mov"
   },
   {
     "overlay": "leg13",
-    "start": 8138,
-    "end": 8661,
-    "idx": 15,
-    "dur_frames": 524,
-    "mov_name": "v2_15_leg13.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_15_leg13.mov"
+    "start": 9546,
+    "end": 10121,
+    "idx": 14,
+    "dur_frames": 576,
+    "mov_name": "v2_14_leg13.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_14_leg13.mov"
   },
   {
     "overlay": "leg14",
-    "start": 8662,
-    "end": 9171,
-    "idx": 16,
-    "dur_frames": 510,
-    "mov_name": "v2_16_leg14.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_16_leg14.mov"
+    "start": 10122,
+    "end": 10705,
+    "idx": 15,
+    "dur_frames": 584,
+    "mov_name": "v2_15_leg14.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_15_leg14.mov"
   },
   {
     "overlay": "victory_goal",
-    "start": 9726,
-    "end": 10015,
-    "idx": 17,
+    "start": 11260,
+    "end": 11549,
+    "idx": 16,
     "dur_frames": 290,
-    "mov_name": "v2_17_victory_goal.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_17_victory_goal.mov"
+    "mov_name": "v2_16_victory_goal.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_16_victory_goal.mov"
   },
   {
     "overlay": "victory_doage",
-    "start": 10091,
-    "end": 10961,
-    "idx": 18,
+    "start": 11625,
+    "end": 12495,
+    "idx": 17,
     "dur_frames": 871,
-    "mov_name": "v2_18_victory_doage.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_18_victory_doage.mov"
+    "mov_name": "v2_17_victory_doage.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_17_victory_doage.mov"
   },
   {
     "overlay": "iv_coach",
-    "start": 11022,
-    "end": 11491,
-    "idx": 19,
+    "start": 12556,
+    "end": 13025,
+    "idx": 18,
     "dur_frames": 470,
-    "mov_name": "v2_19_iv_coach.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_19_iv_coach.mov"
+    "mov_name": "v2_18_iv_coach.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_18_iv_coach.mov"
   },
   {
     "overlay": "iv_captain",
-    "start": 11492,
-    "end": 11797,
-    "idx": 20,
+    "start": 13026,
+    "end": 13331,
+    "idx": 19,
     "dur_frames": 306,
-    "mov_name": "v2_20_iv_captain.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_20_iv_captain.mov"
+    "mov_name": "v2_19_iv_captain.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_19_iv_captain.mov"
   },
   {
     "overlay": "end_card1",
-    "start": 11798,
-    "end": 12127,
-    "idx": 21,
-    "dur_frames": 330,
-    "mov_name": "v2_21_end_card1.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_21_end_card1.mov"
+    "start": 13332,
+    "end": 13631,
+    "idx": 20,
+    "dur_frames": 300,
+    "mov_name": "v2_20_end_card1.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_20_end_card1.mov"
   },
   {
     "overlay": "end_roll",
-    "start": 12128,
-    "end": 12711,
-    "idx": 22,
-    "dur_frames": 584,
-    "mov_name": "v2_22_end_roll.mov",
-    "mov_path": "h:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_22_end_roll.mov"
+    "start": 13632,
+    "end": 14169,
+    "idx": 21,
+    "dur_frames": 538,
+    "mov_name": "v2_21_end_roll.mov",
+    "mov_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\graphics_mov\\v2_21_end_roll.mov"
   }
 ]
