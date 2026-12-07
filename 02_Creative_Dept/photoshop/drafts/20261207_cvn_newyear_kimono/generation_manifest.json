@@ -1,0 +1,38 @@
+{
+  "airin": {
+    "status": "SUCCESS",
+    "interaction_id": "v1_ChdYV0VXYV95UU1jeXkxZThQajhManNRcxIXWFdFV2FfeVFNY3l5MWU4UGo4TGpzUXM",
+    "model": "gemini-nano-banana-2.1",
+    "output_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\photoshop\\drafts\\20261207_cvn_newyear_kimono\\gen_airin_kimono.png",
+    "response_format": {
+      "type": "image",
+      "aspect_ratio": "3:4",
+      "image_size": "2K"
+    },
+    "size_bytes": 1746602
+  },
+  "kumagai": {
+    "status": "SUCCESS",
+    "interaction_id": "v1_ChdkbUVXYS1hLUhQR1dvc1VQa0tLM3dRSRIXZG1FV2EtYS1IUEdXb3NVUGtLSzN3UUk",
+    "model": "gemini-nano-banana-2.1",
+    "output_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\photoshop\\drafts\\20261207_cvn_newyear_kimono\\gen_kumagai_kimono.png",
+    "response_format": {
+      "type": "image",
+      "aspect_ratio": "3:4",
+      "image_size": "2K"
+    },
+    "size_bytes": 1711672
+  },
+  "kadomatsu": {
+    "status": "SUCCESS",
+    "interaction_id": "v1_ChdqMkVXYTlUQUE0RDkxZThQaklQQWdRTRIXajJFV2E5VEFBNEQ5MWU4UGpJUEFnUU0",
+    "model": "gemini-nano-banana-2.1",
+    "output_path": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\photoshop\\drafts\\20261207_cvn_newyear_kimono\\gen_kadomatsu.png",
+    "response_format": {
+      "type": "image",
+      "aspect_ratio": "3:4",
+      "image_size": "2K"
+    },
+    "size_bytes": 1528411
+  }
+}
