@@ -158,9 +158,9 @@ CLIPS = [
     {"id": "20b_iv_captain", "src": "m2", "in": 3765.0, "dur": 10.2, "audio": "voice", "grade": "interview_clean",
      "overlay": "iv_captain", "desc": "山本蒼天 主将 優勝インタビュー（右下枠）"},
 
-    # 21: Finale — Team Group Photo (m2 @ 5616.0s) & Pure Cinema Dark 14-Runner End Roll (ZERO time-rewind background!)
-    {"id": "21a_team_photo", "src": "m2", "in": 5616.0, "dur": 10.0, "audio": "mute", "grade": "victory_glow",
-     "overlay": "end_card1", "desc": "飯田下伊那チーム 優勝記念集合カット"},
+    # 21: Finale — Hayano Finish Tape Break Slow-Motion & Freeze (v4) & Pure Cinema Dark 14-Runner End Roll
+    {"id": "21a_finale_tape", "src": "finale_tape", "in": 0.0, "dur": 10.0, "audio": "mute", "grade": "victory_glow",
+     "overlay": "end_card1", "desc": "★ラストシーン：最終14区・早野吉信選手 ゴールテープ切断スローモーション＆フリーズ"},
     {"id": "21b_end_roll",   "src": "end_roll", "in": 0.0, "dur": 16.0, "audio": "mute", "grade": "neutral",
      "overlay": None, "desc": "全14選手エンドロール＆祝賀会開宴メッセージ（純粋シネマ背景）"},
 

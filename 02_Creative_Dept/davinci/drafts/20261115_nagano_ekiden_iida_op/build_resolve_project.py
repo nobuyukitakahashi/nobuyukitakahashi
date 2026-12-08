@@ -21,7 +21,7 @@ with open(os.path.join(PROJ_DIR, "v2_runs.json"), "r", encoding="utf-8") as f:
     V2_RUNS = json.load(f)
 
 PROJECT_NAME  = "20261115_NaganoEkiden75_IidaShimoina_OP"
-TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v3"
+TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v5"
 MP4_BASENAME  = "20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD"
 
 CDL_PRESETS = {
@@ -100,15 +100,18 @@ def main():
         else:
             mxf_map["m2"] = item
 
-    t_op_path   = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_op.mov")
-    t_roll_path = os.path.join(PROJ_DIR, "graphics_mov", "v1_end_roll.mov")
-    t_end_path  = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_end.mov")
-    t_items = mp.ImportMedia([t_op_path, t_roll_path, t_end_path])
-    assert t_items and len(t_items) == 3, f"Title MOV import failed: {t_items}"
+    t_op_path     = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_op.mov")
+    t_finale_path = os.path.join(PROJ_DIR, "graphics_mov", "v1_finale_tape_slowfreeze.mov")
+    t_roll_path   = os.path.join(PROJ_DIR, "graphics_mov", "v1_end_roll.mov")
+    t_end_path    = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_end.mov")
+    t_items = mp.ImportMedia([t_op_path, t_finale_path, t_roll_path, t_end_path])
+    assert t_items and len(t_items) == 4, f"Title/Finale MOV import failed: {t_items}"
     for item in t_items:
         nm = item.GetName()
         if "title_op" in nm:
             mxf_map["title_op"] = item
+        elif "finale_tape" in nm:
+            mxf_map["finale_tape"] = item
         elif "end_roll" in nm:
             mxf_map["end_roll"] = item
         elif "title_end" in nm:
