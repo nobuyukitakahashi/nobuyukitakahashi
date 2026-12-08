@@ -145,6 +145,13 @@ if [[ -f "$WORKSPACE_ROOT/.git/index.lock" ]]; then
   fail_and_exit "異常検知: .git/index.lock が残留しています。絶対にコミットせず復旧してください: rm -f \"$WORKSPACE_ROOT/.git/index.lock\" && git -C \"$WORKSPACE_ROOT\" reset"
 fi
 
+SCRIPT_DIR_FIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -n "$NODE_BIN" && -f "$SCRIPT_DIR_FIN/env_doctor.js" ]]; then
+  HEAL_FLAGS=(heal-git --workspace "$WORKSPACE_ROOT")
+  [[ "$DRY_RUN" -eq 1 ]] && HEAL_FLAGS+=(--dry-run)
+  "$NODE_BIN" "$SCRIPT_DIR_FIN/env_doctor.js" "${HEAL_FLAGS[@]}" || fail_and_exit "Git オブジェクト/HEAD 自動修復に失敗しました。状態を確認してください。"
+fi
+
 STATUS_ERR_FILE="$(mktemp)"
 set +e
 STATUS_OUT="$(git -C "$WORKSPACE_ROOT" status --porcelain -uall 2>"$STATUS_ERR_FILE")"

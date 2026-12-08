@@ -354,9 +354,13 @@ try {
         Write-Warning "Detected .git/index.lock at $gitIndexLock; skipped git pull. Do NOT commit. After closing other Git apps, run: Remove-Item .git\index.lock -Force; git reset"
     } else {
         $ErrorActionPreference = "Continue"
+        $DoctorJsPre = Join-Path $WorkspaceRoot ".agents\skills\pc-env-sync\scripts\env_doctor.js"
+        if (Test-Path $DoctorJsPre) {
+            node $DoctorJsPre heal-git --workspace $WorkspaceRoot 2>&1 | ForEach-Object { Write-Host $_ }
+        }
         $statusErr = (git status --porcelain 2>&1 | Out-String)
         if ($LASTEXITCODE -ne 0) {
-            Write-Warning "Git index health check failed ($($statusErr.Trim())); skipped git pull. Do NOT commit. Run: Remove-Item .git\index -Force -ErrorAction SilentlyContinue; git reset"
+            Write-Warning "Git index health check failed ($($statusErr.Trim())); skipped git pull. Do NOT commit. Run: node .agents\skills\pc-env-sync\scripts\env_doctor.js heal-git"
         } else {
             git pull origin main --ff-only 2>&1 | ForEach-Object { Write-Host "  $_" }
         }

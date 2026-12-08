@@ -1,6 +1,6 @@
 ---
 name: gemini-video
-description: Gemini API＋Google Flow（browser連携）＋FFmpegによる3層ハイブリッドAI動画企画・生成・音声MA・QAスキル（/gemini-video）。
+description: Gemini API＋Google Flow＋FFmpegによるAI動画企画・生成・音声MA・QA。
 ---
 
 # 🎬 Gemini API × Google Flow 動画制作スイート (`/gemini-video`)

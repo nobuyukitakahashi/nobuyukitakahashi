@@ -534,6 +534,17 @@ function runDoctor(opts = {}) {
 
   if (workspaceRoot && gitBin) {
     hasIndexLock = fs.existsSync(path.join(workspaceRoot, ".git", "index.lock"));
+    let objConflictCount = 0;
+    try {
+      const objDir = path.join(workspaceRoot, ".git", "objects");
+      if (fs.existsSync(objDir)) {
+        objConflictCount = fs.readdirSync(objDir).filter((n) => /\s\(\d+\)|conflicted/i.test(n)).length;
+      }
+    } catch (_) {}
+    if (objConflictCount > 0) {
+      addCheck("git_conflicts", "WARN", `${objConflictCount} Google Drive conflict item(s) in .git/objects (run: env_doctor.js heal-git)`);
+      syncReasons.push("git_drive_conflicts");
+    }
     if (hasIndexLock) {
       addCheck("git_health", "FAIL", ".git/index.lock detected! Do NOT commit; recover via git reset");
     } else {
@@ -802,6 +813,8 @@ function parseArgs(argv) {
     json: false,
     quiet: false,
     fetch: false,
+    dryRun: false,
+    fsck: false,
     workspace: "",
     event: "sync",
     mcpChanged: false,
@@ -813,6 +826,8 @@ function parseArgs(argv) {
     if (a === "--json") opts.json = true;
     else if (a === "--quiet") opts.quiet = true;
     else if (a === "--fetch") opts.fetch = true;
+    else if (a === "--dry-run") opts.dryRun = true;
+    else if (a === "--fsck") opts.fsck = true;
     else if (a === "--mcp-changed") opts.mcpChanged = true;
     else if (a === "--from-launcher") opts.fromLauncher = true;
     else if (a === "--bg-sync-triggered") opts.bgSyncTriggered = true;
@@ -820,6 +835,173 @@ function parseArgs(argv) {
     else if (a === "--event" && argv[i + 1]) opts.event = argv[++i];
   }
   return { cmd, opts };
+}
+
+function healGitRepo(opts = {}) {
+  const workspaceRoot = resolveWorkspaceRoot(opts.workspace);
+  const dryRun = Boolean(opts.dryRun);
+  const res = {
+    ok: true,
+    dryRun,
+    workspaceRoot,
+    restoredObjects: 0,
+    removedDuplicateObjects: 0,
+    removedConflictFiles: 0,
+    removedConflictDirs: 0,
+    repairedHead: false,
+    repairedRefs: 0,
+    rebuiltIndex: false,
+    head: null,
+    warnings: [],
+  };
+  if (!workspaceRoot || !fs.existsSync(path.join(workspaceRoot, ".git"))) {
+    res.ok = false;
+    res.warnings.push("Workspace or .git directory not found");
+    return res;
+  }
+  const gitDir = path.join(workspaceRoot, ".git");
+  if (fs.existsSync(path.join(gitDir, "index.lock"))) {
+    res.ok = false;
+    res.warnings.push(".git/index.lock exists; close active Git processes before healing");
+    return res;
+  }
+  const gitBin = whichBin(IS_WIN ? ["git.exe", "git"] : ["git"]) || "git";
+
+  function mergeLooseObjectFile(srcFile, hex2, cleanObjName) {
+    const targetDir = path.join(gitDir, "objects", hex2);
+    const dstFile = path.join(targetDir, cleanObjName);
+    if (!fs.existsSync(dstFile)) {
+      if (!dryRun) {
+        if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
+        fs.renameSync(srcFile, dstFile);
+      }
+      res.restoredObjects++;
+    } else {
+      const hSrc = sha256File(srcFile);
+      const hDst = sha256File(dstFile);
+      if (hSrc && hDst && hSrc === hDst) {
+        if (!dryRun) fs.unlinkSync(srcFile);
+        res.removedDuplicateObjects++;
+      } else {
+        res.warnings.push(`Hash mismatch on conflicted object ${hex2}/${cleanObjName}; left untouched`);
+      }
+    }
+  }
+
+  // 1. Heal .git/objects/?? (1) and conflicted loose files
+  const objectsDir = path.join(gitDir, "objects");
+  if (fs.existsSync(objectsDir)) {
+    for (const ent of fs.readdirSync(objectsDir, { withFileTypes: true })) {
+      const dirMatch = ent.name.match(/^([0-9a-f]{2})\s*\(\d+\)$/i);
+      if (ent.isDirectory() && dirMatch) {
+        const hex2 = dirMatch[1].toLowerCase();
+        const cDir = path.join(objectsDir, ent.name);
+        for (const f of fs.readdirSync(cDir, { withFileTypes: true })) {
+          if (!f.isFile()) continue;
+          const cleanName = f.name.replace(/\s*\(\d+\)$/, "");
+          if (/^[0-9a-f]{38}$/i.test(cleanName)) {
+            mergeLooseObjectFile(path.join(cDir, f.name), hex2, cleanName.toLowerCase());
+          }
+        }
+        try {
+          if (!dryRun && fs.readdirSync(cDir).length === 0) {
+            fs.rmdirSync(cDir);
+          }
+          if (dryRun || !fs.existsSync(cDir)) res.removedConflictDirs++;
+        } catch (_) {}
+      } else if (ent.isDirectory() && /^[0-9a-f]{2}$/i.test(ent.name)) {
+        const hex2 = ent.name.toLowerCase();
+        const subDir = path.join(objectsDir, ent.name);
+        for (const f of fs.readdirSync(subDir, { withFileTypes: true })) {
+          if (!f.isFile()) continue;
+          const m = f.name.match(/^([0-9a-f]{38})\s*\(\d+\)$/i);
+          if (m) {
+            mergeLooseObjectFile(path.join(subDir, f.name), hex2, m[1].toLowerCase());
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Heal .git/HEAD & conflicted HEAD (1) / refs/** (1)
+  const headPath = path.join(gitDir, "HEAD");
+  const headRaw = fs.existsSync(headPath) ? fs.readFileSync(headPath, "utf8").trim() : "";
+  const headValid = /^ref:\s+refs\/\S+$/.test(headRaw) || /^[0-9a-f]{40}$/i.test(headRaw);
+  if (!headValid) {
+    if (!dryRun) fs.writeFileSync(headPath, "ref: refs/heads/main\n", "utf8");
+    res.repairedHead = true;
+  }
+  for (const ent of fs.readdirSync(gitDir, { withFileTypes: true })) {
+    if (ent.isFile() && /^(?:HEAD|FETCH_HEAD|ORIG_HEAD|packed-refs)\s*\(\d+\)$/i.test(ent.name)) {
+      if (!dryRun) fs.unlinkSync(path.join(gitDir, ent.name));
+      res.removedConflictFiles++;
+    }
+  }
+
+  function healRefsDir(dir) {
+    if (!fs.existsSync(dir)) return;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        healRefsDir(full);
+        continue;
+      }
+      const m = ent.name.match(/^(.+?)\s*\(\d+\)$/);
+      if (!m) continue;
+      const baseRefPath = path.join(dir, m[1]);
+      const cSha = fs.readFileSync(full, "utf8").trim();
+      const bSha = fs.existsSync(baseRefPath) ? fs.readFileSync(baseRefPath, "utf8").trim() : "";
+      const bOk = /^[0-9a-f]{40}$/i.test(bSha) && runCmd(gitBin, ["-C", workspaceRoot, "cat-file", "-e", bSha], { env: ENV, timeout: 2500 }).ok;
+      const cOk = /^[0-9a-f]{40}$/i.test(cSha) && runCmd(gitBin, ["-C", workspaceRoot, "cat-file", "-e", cSha], { env: ENV, timeout: 2500 }).ok;
+      if (!bOk && cOk) {
+        if (!dryRun) fs.renameSync(full, baseRefPath);
+        res.repairedRefs++;
+      } else if (bOk) {
+        if (!dryRun) fs.unlinkSync(full);
+        res.removedConflictFiles++;
+      }
+    }
+  }
+  healRefsDir(path.join(gitDir, "refs"));
+
+  // 3. Verify HEAD object; fetch origin main if missing; rebuild corrupt .git/index if needed
+  let headVerify = runCmd(gitBin, ["-C", workspaceRoot, "rev-parse", "--verify", "HEAD"], { env: ENV, timeout: 3000 });
+  if (!headVerify.ok && !dryRun) {
+    runCmd(gitBin, ["-C", workspaceRoot, "fetch", "--quiet", "origin", "main"], { env: ENV, timeout: 15000 });
+    headVerify = runCmd(gitBin, ["-C", workspaceRoot, "rev-parse", "--verify", "HEAD"], { env: ENV, timeout: 3000 });
+  }
+  if (!headVerify.ok) {
+    res.ok = false;
+    res.warnings.push(`HEAD object still unresolvable: ${headVerify.stderr || "bad object HEAD"}`);
+    return res;
+  }
+  res.head = headVerify.stdout.slice(0, 7);
+
+  const st = runCmd(gitBin, ["-C", workspaceRoot, "status", "--porcelain"], { env: ENV, timeout: 8000 });
+  if (!st.ok) {
+    if (!dryRun) {
+      const idxPath = path.join(gitDir, "index");
+      if (fs.existsSync(idxPath)) fs.unlinkSync(idxPath);
+      const rst = runCmd(gitBin, ["-C", workspaceRoot, "reset", "--no-refresh"], { env: ENV, timeout: 20000 });
+      if (rst.ok) {
+        res.rebuiltIndex = true;
+      } else {
+        res.ok = false;
+        res.warnings.push(`git reset failed: ${rst.stderr}`);
+      }
+    } else {
+      res.warnings.push("Git index appears corrupt (would rebuild via git reset)");
+    }
+  }
+
+  if (opts.fsck || res.restoredObjects > 0 || res.repairedRefs > 0) {
+    const fsck = runCmd(gitBin, ["-C", workspaceRoot, "fsck", "--connectivity-only", "--no-dangling"], { env: ENV, timeout: 25000 });
+    if (!fsck.ok) {
+      res.ok = false;
+      res.warnings.push(`git fsck failed: ${fsck.stderr.slice(0, 200)}`);
+    }
+  }
+  return res;
 }
 
 function reconcilePlugins() {
@@ -926,8 +1108,33 @@ function main() {
     const out = buildHookOutput(report, opts.bgSyncTriggered);
     process.stdout.write(JSON.stringify(out) + "\n");
     process.exit(0);
+  } else if (cmd === "heal-git") {
+    const res = healGitRepo(opts);
+    if (opts.json) {
+      process.stdout.write(JSON.stringify(res, null, 2) + "\n");
+    } else if (!opts.quiet) {
+      const healedTotal =
+        res.restoredObjects +
+        res.removedDuplicateObjects +
+        res.removedConflictDirs +
+        res.removedConflictFiles +
+        res.repairedRefs +
+        (res.repairedHead ? 1 : 0) +
+        (res.rebuiltIndex ? 1 : 0);
+      if (healedTotal > 0) {
+        console.log(
+          `  [HEALED] Git Drive artifacts cleaned (restoredObj=${res.restoredObjects}, dupObj=${res.removedDuplicateObjects}, conflictDirs=${res.removedConflictDirs}, rebuiltIndex=${res.rebuiltIndex}, HEAD=${res.head || "?"})`
+        );
+      } else if (res.ok) {
+        console.log(`  [OK] Git repository objects & refs clean (HEAD=${res.head || "?"})`);
+      }
+      for (const w of res.warnings) {
+        console.warn(`  [WARN] ${w}`);
+      }
+    }
+    process.exit(res.ok ? 0 : 1);
   } else {
-    console.error(`Unknown subcommand: ${cmd} (expected: check | record | reconcile-plugins | hook-json)`);
+    console.error(`Unknown subcommand: ${cmd} (expected: check | record | reconcile-plugins | hook-json | heal-git)`);
     process.exit(2);
   }
 }

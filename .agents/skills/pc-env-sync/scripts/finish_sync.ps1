@@ -122,6 +122,19 @@ try {
         throw "ABORT: Stale/active .git\index.lock detected. Do NOT commit. Recover with: Remove-Item '$gitLock' -Force; git -C '$WorkspaceRoot' reset"
     }
 
+    $doctorJs = Join-Path $ScriptDir "env_doctor.js"
+    if ((Get-Command node -ErrorAction SilentlyContinue) -and (Test-Path $doctorJs)) {
+        $healArgs = @($doctorJs, "heal-git", "--workspace", $WorkspaceRoot)
+        if ($DryRun) { $healArgs += "--dry-run" }
+        $ErrorActionPreference = "Continue"
+        & node @healArgs 2>&1 | ForEach-Object { Write-Host $_ }
+        $healExit = $LASTEXITCODE
+        $ErrorActionPreference = "Stop"
+        if ($healExit -ne 0) {
+            throw "ABORT: Git repository health check / auto-heal failed. Resolve warnings before committing."
+        }
+    }
+
     $statusErrFile = [System.IO.Path]::GetTempFileName()
     try {
         $ErrorActionPreference = "Continue"

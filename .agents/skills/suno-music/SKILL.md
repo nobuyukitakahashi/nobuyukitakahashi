@@ -1,6 +1,6 @@
 ---
 name: suno-music
-description: Suno Pro（公式MCP＋AGY browser協調UI）＋FFmpeg 48kHz/24bitマスタリング・視覚QA・DaVinci/Premiere連携を行うハイブリッド音楽制作スキル（/suno-music）。
+description: Suno Pro（MCP＋browser協調）とFFmpeg 48kHz/24bitマスタリング・QAによる音楽制作。
 ---
 
 # 🎵 Suno × AGY ハイブリッド音楽制作スイート (`/suno-music`)

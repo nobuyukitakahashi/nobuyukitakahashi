@@ -214,10 +214,16 @@ echo "=== [2/7] Syncing Latest GitHub Repository (git pull) ==="
 pushd "$WORKSPACE_ROOT" > /dev/null
 if [[ -f "$WORKSPACE_ROOT/.git/index.lock" ]]; then
   echo "  [WARN] Detected .git/index.lock; skipped git pull. Do NOT commit. Run: rm -f .git/index.lock && git reset"
-elif ! git status --porcelain >/dev/null 2>&1; then
-  echo "  [WARN] Git index health check failed; skipped git pull. Do NOT commit. Run: rm -f .git/index .git/index.lock && git reset"
 else
-  git pull origin main --ff-only || echo "  [WARN] git pull skipped"
+  DOCTOR_JS_PRE="$WORKSPACE_ROOT/.agents/skills/pc-env-sync/scripts/env_doctor.js"
+  if [[ -f "$DOCTOR_JS_PRE" ]]; then
+    node "$DOCTOR_JS_PRE" heal-git --workspace "$WORKSPACE_ROOT" || true
+  fi
+  if ! git status --porcelain >/dev/null 2>&1; then
+    echo "  [WARN] Git index health check failed; skipped git pull. Do NOT commit. Run: node .agents/skills/pc-env-sync/scripts/env_doctor.js heal-git"
+  else
+    git pull origin main --ff-only || echo "  [WARN] git pull skipped"
+  fi
 fi
 popd > /dev/null
 

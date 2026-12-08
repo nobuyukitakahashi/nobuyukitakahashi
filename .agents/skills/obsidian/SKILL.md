@@ -1,6 +1,6 @@
 ---
 name: obsidian
-description: Obsidian Vault操作（3層外部記憶CLI/直読/Markdown/Bases/Canvas/Knap）統合スキル。ノート索引・確定知見還流・図表作成時に使用。
+description: Obsidian Vault（3層記憶CLI・Markdown・Bases・Canvas・Knap）操作と知見還流。
 ---
 
 # Obsidian 統合スキル (`/obsidian`)

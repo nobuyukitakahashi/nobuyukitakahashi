@@ -363,7 +363,7 @@ function checkRunCommand(rawCmd) {
         reason:
           "PowerShell 5.1 `python -c` 構文破損ガード: " +
           unsafeReason +
-          " が検出されました。`@'\\n...\\n'@ | python -`（単一引用ヒアストリング標準入力渡し）または `.py` スクリプト実行を使用してください。",
+          " が検出されました。`@'\\nimport sys\\n...\\n'@ | python -`（単一引用ヒアストリング標準入力渡し）または `.py` スクリプト実行を使用してください。",
       };
     }
   }
@@ -464,24 +464,6 @@ function checkInvokeSubagent(payload, args) {
     // Fail-safe: state write failure must not block tool execution
   }
 
-  // 5g. Block known invalid gwscli flags (e.g. `gwscli tasks complete_task --taskListId`)
-  if (/\bgwscli\s+tasks\s+complete_task\b/i.test(cmd) && /(?:^|\s)--taskListId(?:=|\s|$)/i.test(cmd)) {
-    return {
-      decision: "deny",
-      reason:
-        "gwscli無効フラグ防止ガード: `gwscli tasks complete_task` には `--taskListId` フラグは存在しません（`--taskId` のみ有効）。実行前に `gwscli tasks complete_task --schema` で定義を確認してください。",
-    };
-  }
-
-  // 5h. Block interactive `gwscli auth setup` / `gwscli auth login` in non-interactive run_command (browser consent deadlock)
-  if (/\bgwscli\s+auth\s+(?:setup|login)\b/i.test(bare)) {
-    return {
-      decision: "deny",
-      reason:
-        "gwscli対話認証デッドロック防止ガード: `gwscli auth setup` / `login` はブラウザ同意が必要なためエージェントの `run_command` から実行できません。未認証時は `gwscli/references/gwscli-commands-and-setup.md` §3 の人間用手順を案内してください。",
-    };
-  }
-
   return { decision: "allow" };
 }
 
@@ -490,16 +472,10 @@ const STATIC_SUBAGENT_NAMES = new Set([
   "research",
   "browser",
   "image-generator",
-  "planner",
   "research-dept",
   "creative-dept",
   "qa-verifier",
   "delivery-dept",
-  "evidence-investigator",
-  "engineering-cost-analyst",
-  "legal-analyst",
-  "document-drafter",
-  "forensic-auditor",
 ]);
 
 function checkDefineSubagent(payload, args) {
@@ -509,15 +485,19 @@ function checkDefineSubagent(payload, args) {
   }
   const lower = name.toLowerCase();
   let existsOnDisk = false;
+  const searchRoots = [path.resolve(__dirname, "..", "..", "..")];
   const cwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
   if (cwd) {
+    searchRoots.push(path.join(cwd, ".agents"));
+  }
+  for (const rootDir of searchRoots) {
     try {
-      const candidate = path.join(cwd, ".agents", "agents", `${name}.md`);
-      if (fs.existsSync(candidate)) {
+      if (fs.existsSync(path.join(rootDir, "agents", `${name}.md`))) {
         existsOnDisk = true;
+        break;
       }
     } catch (_) {
-      existsOnDisk = false;
+      // ignore stat errors
     }
   }
   if (STATIC_SUBAGENT_NAMES.has(lower) || existsOnDisk) {
@@ -529,23 +509,6 @@ function checkDefineSubagent(payload, args) {
         "` は既に静的宣言済みのため `define_subagent` は不要です。直接 `invoke_subagent(TypeName=\"" +
         name +
         "\")` を呼び出してください。",
-    };
-  }
-  // 5g. Block known invalid gwscli flags (e.g. `gwscli tasks complete_task --taskListId`)
-  if (/\bgwscli\s+tasks\s+complete_task\b/i.test(cmd) && /(?:^|\s)--taskListId(?:=|\s|$)/i.test(cmd)) {
-    return {
-      decision: "deny",
-      reason:
-        "gwscli無効フラグ防止ガード: `gwscli tasks complete_task` には `--taskListId` フラグは存在しません（`--taskId` のみ有効）。実行前に `gwscli tasks complete_task --schema` で定義を確認してください。",
-    };
-  }
-
-  // 5h. Block interactive `gwscli auth setup` / `gwscli auth login` in non-interactive run_command (browser consent deadlock)
-  if (/\bgwscli\s+auth\s+(?:setup|login)\b/i.test(bare)) {
-    return {
-      decision: "deny",
-      reason:
-        "gwscli対話認証デッドロック防止ガード: `gwscli auth setup` / `login` はブラウザ同意が必要なためエージェントの `run_command` から実行できません。未認証時は `gwscli/references/gwscli-commands-and-setup.md` §3 の人間用手順を案内してください。",
     };
   }
 
@@ -615,7 +578,55 @@ function handlePostToolUse(payload) {
         "）。同一モデルでの並列再試行を即時中止し、単発順次実行または `Model: 'flash'` / `Gemini 4 Neon・Hydrogen` 系へ縮退してください。",
     };
   }
+  if (/subagent\s+"[^"]+"\s+not found or not allowed to be invoked/i.test(errStr)) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] 未定義サブエージェント呼び出しエラーを検知しました（" +
+        errStr.slice(0, 140) +
+        "）。常設エージェント（`self`, `research`, `browser`, `image-generator`, `research-dept`, `creative-dept`, `qa-verifier`, `delivery-dept`）を使用するか、カスタム役職は先に `define_subagent` で定義してから `invoke_subagent` を呼び出してください。",
+    };
+  }
   return {};
+}
+
+function handlePreInvocation(payload) {
+  const numSteps = Number(payload.initialNumSteps);
+  if (!Number.isFinite(numSteps) || numSteps < 25) {
+    return {};
+  }
+  const convKey = sanitizeId(payload.conversationId || "global");
+  const stateDir = getGuardStateDir();
+  const stateFile = path.join(stateDir, `preinv_${convKey}.json`);
+  let lastInjected = -999;
+  try {
+    if (fs.existsSync(stateFile)) {
+      const prev = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+      if (typeof prev.lastInjectedSteps === "number") {
+        lastInjected = prev.lastInjectedSteps;
+      }
+    }
+  } catch (_) {
+    lastInjected = -999;
+  }
+  if (numSteps >= lastInjected && numSteps - lastInjected < 25) {
+    return {};
+  }
+  try {
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(stateFile, JSON.stringify({ lastInjectedSteps: numSteps }) + "\n", "utf8");
+  } catch (_) {
+    // Fail-safe
+  }
+  return {
+    injectSteps: [
+      {
+        systemMessage: {
+          systemMessage:
+            "[長期会話 Context Rot 防御] 会話が長期化しています。推測編集を控え、要件・対象パス・00_COO/task_logs 等のディスク正本を再確認してください（独立作業は /fork または invoke_subagent(Workspace='share') への分離を推奨）。",
+        },
+      },
+    ],
+  };
 }
 
 function checkSingleFileSyntax(filePath) {
@@ -719,6 +730,9 @@ process.stdin.on("end", () => {
     }
     const payload = JSON.parse(raw);
     const hookEvent = String(payload.hookEventName || "PreToolUse");
+    if (hookEvent === "PreInvocation") {
+      return respond(handlePreInvocation(payload));
+    }
     if (hookEvent === "PostToolUse") {
       return respond(handlePostToolUse(payload));
     }

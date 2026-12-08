@@ -1,5 +1,20 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-08 (v54): `/system-evolution` Deep監査・EVO-54-01〜05全実施 — `org_guard.js` バグ修正＆`PreInvocation`（`eval_harness` 96/96 PASS）・Drive `.git` 自動修復 `heal-git`・Illustrator TAC/スパイク自動プリフライト・スキル段階的開示（Frontmatter `-502 B`）＆ Map & Gates 型 `AGENTS.md` 純減（`-3,092 B`）
+
+### 変更理由
+1. 直近14日（186会話・21,536ステップ）の軌跡分析と実コード監査で特定された①`org_guard.js` の未定義変数混入バグおよび未登録サブエージェント（`planner` 等）による `define_subagent` デッドロック（36件）、②Google Drive 同期競合による `.git/objects/?? (1)`・`bad object HEAD` 破損（60フォルダ）、③`qa-verifier` 初回合格率 52.3% の主因（Illustrator CMYK TAC超過・Pathfinder 針状スパイク・原本無断追記）を決定論的なフック・自動修復・機械プリフライトで根絶するため。
+2. AGY `v2.39.0`（`/fork`・粒度別プラグイン権限・`update_steps`）および Google Developers Blog RSS 監視を取り込みつつ、Zero-Net-Bloat 原則に基づき 4KB超スキルの `references/` 分離と Map & Gates 型 `AGENTS.md` 重複剪定で常時コンテキスト予算を大幅削減するため。
+
+### Before / After
+- **EVO-54-01 ＆ 05-Hook（`org_guard.js` 修正・`PreInvocation` 長期会話防御・回帰テスト96件化）**: [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) の未定義変数混入35行と未登録 `STATIC_SUBAGENT_NAMES` 6種を削除し、`PostToolUse` 未定義 subagent 回復ガイドおよび [`hooks.json`](.agents/plugins/global-master-rules/hooks.json) の `PreInvocation`（25ステップ閾値デバウンス Context Rot 防御・平常時 `0 B`）を実装。[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) を **89 ➔ 96/96 ケース PASS** へ拡充。
+- **EVO-54-02（Google Drive `.git` 競合破損 自動修復 `heal-git`）**: [`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js) に `heal-git`（`objects/?? (1)` 安全統合・重複削除・`HEAD`/`refs` 修復・`index` 再構築・`fsck`）を新設し、[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)・[`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)・[`finish_sync.ps1`](.agents/skills/pc-env-sync/scripts/finish_sync.ps1)・[`finish_sync.sh`](.agents/skills/pc-env-sync/scripts/finish_sync.sh)・[`auto-git-sync/SKILL.md`](.agents/skills/auto-git-sync/SKILL.md) へ統合。
+- **EVO-54-03（QA初回合格率改善：Illustrator `preflight` ＆ `--source-doc` 原本差分検査）**: [`illustrator-mcp/server.js`](.agents/mcp/illustrator-mcp/server.js) / [`cli.js`](.agents/mcp/illustrator-mcp/cli.js) に `preflight`（CMYK・`TAC <= 300%`・`< 6°` 針状スパイク・孤立点検査）を追加し、[`verify_deliverables.py`](07_QA_Dept/scripts/verify_deliverables.py) に `--source-doc` 無断追記/新規数値検出を実装（[`illustrator/SKILL.md`](.agents/skills/illustrator/SKILL.md)・[`qa_and_autofix.md`](.agents/skills/coo-orchestrator/references/qa_and_autofix.md) 更新）。
+- **EVO-54-04（4KB超スキルの `references/` 分離 ＆ Frontmatter 圧縮）**: [`remote-agents`](.agents/skills/remote-agents/SKILL.md)・[`system-evolution`](.agents/skills/system-evolution/SKILL.md)・[`colab-api-gpu`](.agents/skills/colab-api-gpu/SKILL.md)・[`google-ads`](.agents/skills/google-ads/SKILL.md) の詳細を各 `references/*.md` へ分離し、[`coo-orchestrator`](.agents/skills/coo-orchestrator/SKILL.md)・[`gwscli`](.agents/skills/gwscli/SKILL.md) を `v2.39.0` 準拠へ更新。組織スキル Frontmatter `4,786 B` ➔ **`4,284 B`（`-502 B` 純減）**。
+- **EVO-54-05 ＆ Tier 0（Map & Gates 型 `AGENTS.md` 純減・Google Developers Blog RSS 統合）**: [`AGENTS.md`](AGENTS.md)・[`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md)・[`00_COO/AGENTS.md`](00_COO/AGENTS.md)・[`02_Creative_Dept/AGENTS.md`](02_Creative_Dept/AGENTS.md)・[`04_Delivery_Dept/AGENTS.md`](04_Delivery_Dept/AGENTS.md) の重複記述を剪定し、常時ルール合計 `23,484 B` ➔ **`20,392 B`（`-3,092 B` / `-839 tokens` 純減）**。[`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py) に Google Developers Blog RSS を統合・[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json) 更新・監査ログ [`evolution_20261208_v54.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261208_v54.md) 記録。
+
+---
+
 ## 2026-12-08 (v53): Suno × AGY ハイブリッド音楽制作スイート（`/suno-music` ＆ `suno-mcp-plugin`）新設（常時ルール増 `±0 B`・独立QA PASS）
 
 ### 変更理由

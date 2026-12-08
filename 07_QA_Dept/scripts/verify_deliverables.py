@@ -37,6 +37,8 @@ HTML_ID_RE = re.compile(r"""\b(?:id|name)\s*=\s*["']([^"']+)["']""", re.IGNORECA
 PLACEHOLDER_RE = re.compile(r"(?:\bTODO\b|\bFIXME\b|\bTBD\b|\[要記入\]|\[要確認箇所\]|〇〇〇)")
 UNDEFINED_TIER_RE = re.compile(r"\bTier\s*([5-9]|\d{2,})\b", re.IGNORECASE)
 DOC_PREFIX_TIER_RE = re.compile(r"\b(\d{2}_[^\s`、。()（）]{0,24})[^\n]{0,40}?\bTier\s*([1-4])\b", re.IGNORECASE)
+SIG_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*(?:\s*(?:%|％|ch|CH|mm|cm|pt|px|円|万円|億円|年|月|日|時|分|秒|名|人|件|社|回|倍|号))|\b\d{2,}(?:[.,]\d+)+\b|\b\d{3,}\b")
+HTML_TAG_STRIP_RE = re.compile(r"<[^>]+>")
 
 HOMOPHONE_PAIRS = [
     ("電気学園", "電機学園"),
@@ -169,11 +171,64 @@ def check_links_and_content(fpath: Path, html_id_cache: dict[Path, set[str]]) ->
     return errors, warnings
 
 
+def extract_clean_prose(fpath: Path) -> str:
+    ext = fpath.suffix.lower()
+    raw = fpath.read_text(encoding="utf-8", errors="replace")
+    if ext == ".md":
+        return MD_INLINE_RE.sub(" ", MD_FENCE_RE.sub(" ", raw))
+    if ext in (".html", ".htm", ".svg", ".xml"):
+        return HTML_TAG_STRIP_RE.sub(" ", HTML_NON_PROSE_RE.sub(" ", raw))
+    return raw
+
+
+def compare_against_source_doc(source_path: Path, target_files: list[Path]) -> tuple[dict, list[str]]:
+    diff_warnings: list[str] = []
+    if not source_path.exists() or not source_path.is_file():
+        return {"error": f"Source document not found: {source_path.as_posix()}"}, [
+            f"--source-doc file not found: {source_path.as_posix()}"
+        ]
+    src_text = extract_clean_prose(source_path)
+    src_norm = re.sub(r"\s+", "", src_text)
+    src_nums = {re.sub(r"\s+", "", m.group(0)) for m in SIG_NUMBER_RE.finditer(src_text)}
+
+    per_file: list[dict] = []
+    for tf in target_files:
+        if tf.resolve() == source_path.resolve() or tf.suffix.lower() not in DOC_PROSE_EXTS:
+            continue
+        t_text = extract_clean_prose(tf)
+        t_nums = sorted({re.sub(r"\s+", "", m.group(0)) for m in SIG_NUMBER_RE.finditer(t_text)})
+        unverified_nums = [n for n in t_nums if n not in src_nums and n not in src_norm]
+        unverified_claims = []
+        for claim_kw in ("アナウンサー一同", "スタッフ一同", "公式認定", "No.1", "日本一", "世界初", "業界初"):
+            if claim_kw in t_text and claim_kw not in src_text:
+                unverified_claims.append(claim_kw)
+        if unverified_nums or unverified_claims:
+            per_file.append({
+                "file": tf.name,
+                "novel_numeric_tokens": unverified_nums[:25],
+                "novel_claim_keywords": unverified_claims,
+            })
+            parts = []
+            if unverified_nums:
+                parts.append(f"novel numbers={unverified_nums[:8]}")
+            if unverified_claims:
+                parts.append(f"novel claims={unverified_claims}")
+            diff_warnings.append(
+                f"{tf.name}: unverified additions vs source '{source_path.name}' ({'; '.join(parts)}) — verify fidelity"
+            )
+    return {
+        "source_doc": source_path.as_posix(),
+        "source_numeric_tokens_count": len(src_nums),
+        "flagged_files": per_file,
+    }, diff_warnings
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Read-only deliverable preflight verifier (07_QA_Dept)")
     parser.add_argument("targets", nargs="+", help="Target files or directories to inspect")
     parser.add_argument("--json", action="store_true", help="Print full JSON to stdout")
     parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
+    parser.add_argument("--source-doc", default="", help="Optional reference/original text document to flag unverified numeric/claim additions")
     args = parser.parse_args()
 
     files, missing = collect_files(args.targets)
@@ -260,6 +315,11 @@ def main() -> int:
         "long_text_files": long_text_files,
     }
 
+    source_doc_diff = None
+    if args.source_doc:
+        source_doc_diff, src_warns = compare_against_source_doc(Path(args.source_doc), files)
+        warnings.extend(src_warns)
+
     report = {
         "status": "PASS" if not errors else "FAIL",
         "summary": {
@@ -270,6 +330,7 @@ def main() -> int:
             "warnings_count": len(warnings),
         },
         "qa_batch_plan": qa_batch_plan,
+        "source_doc_diff": source_doc_diff,
         "errors": errors,
         "warnings": warnings,
         "files": inventory,

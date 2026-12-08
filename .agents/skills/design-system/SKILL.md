@@ -1,6 +1,6 @@
 ---
 name: design-system
-description: 印刷(A4 PDF)・Web・独立SVG図版を分離したトークン基盤＋Carbon設計批評/Neon幾何計測量産パイプライン（/design-system）。
+description: 印刷(A4 PDF)・Web・SVG図版分離トークン基盤と幾何計測組版パイプライン。
 ---
 
 # ジャンル別デザインシステム ＆ Gemini 3段制作パイプライン (`/design-system`)

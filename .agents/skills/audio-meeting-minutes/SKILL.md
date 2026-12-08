@@ -1,6 +1,6 @@
 ---
 name: audio-meeting-minutes
-description: 音声・動画録音をffmpeg分割し、構造化要約＋発言者別逐語記録をMarkdownとGoogle Docsで出力する議事録スキル。
+description: 音声・動画録音のffmpeg分割と話者別逐語＋構造化要約議事録（MD/Google Docs）作成。
 ---
 
 # Audio Meeting Minutes Generator v2 (`/audio-meeting-minutes`)

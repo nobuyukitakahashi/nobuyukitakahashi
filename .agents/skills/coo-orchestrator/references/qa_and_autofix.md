@@ -8,7 +8,7 @@
 
 `qa-verifier` へ回付する前に、制作役は以下の機械チェックを必ず通す（初回差し戻し削減）：
 1. **構文・テスト**: JS は `node --check`、Python は `python3 -m py_compile`＋単体テスト、PowerShell `.ps1` は純粋 ASCII・BOMなし、JSON/YAML はパース成功を確認。
-2. **組織・メディア・組版機械監査**: ルール/スキル/台帳変更時は `python3 07_QA_Dept/scripts/verify_org.py`、映像/音声は `verify_media.py`、複数ファイル納品時は `verify_deliverables.py` を事前実行。HTML/PDF/SVG 量産時は **`python3 07_QA_Dept/scripts/verify_layout_geometry.py --input <file> --mode print|web|diagram`** で **A4ページあふれ・横スクロール・SVG BBox衝突/はみ出し・AIスロップ違反・絶対パス依存ゼロ** を `0 errors` まで自律修正してから `qa-verifier` へ提出する。
+2. **組織・メディア・組版・DTP機械監査**: ルール/スキル/台帳変更時は `python3 07_QA_Dept/scripts/verify_org.py`、映像/音声は `verify_media.py`、複数ファイル納品時は `verify_deliverables.py`（原本テキストあり時は `--source-doc <原本>` で無断追記・数値乖離を自動検出）を事前実行。Illustrator 入稿データは **`node .agents/mcp/illustrator-mcp/cli.js preflight`**（CMYK・`TAC <= 300%`・`< 6°` 針状スパイクゼロ）、HTML/PDF/SVG 量産時は **`python3 07_QA_Dept/scripts/verify_layout_geometry.py --input <file> --mode print|web|diagram`** を `0 errors` まで自律修正してから `qa-verifier` へ提出する。
 3. **原本忠実性・体裁**: 参考原本（PC/SP派生含む）との直接比較、挨拶文・表揃え・Callout 直後の空行など公開文書の基本体裁を確認。
 
 ---

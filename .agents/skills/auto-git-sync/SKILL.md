@@ -16,9 +16,8 @@ description: 着手前git pull・完了後commit/push・作業終了時のfinish
 ### フェーズ 1: 着手前チェック（Pre-Execution Check & Pull）
 1. **Google Drive 上リポジトリの安全確認（1台限定・4防御ルール）**:
    - **同時間帯は 1 台のみ稼働**とし、開始前に Google Drive の同期完了を確認する（別端末起動中は `agy remote-control` を優先併用）。
-   - `.git/index.lock` 残留や `fatal: index file corrupt`、あるいは全ファイルが `D `（削除）と `??`（未追跡）になる異常を検知した場合は**絶対にコミットせず**、以下の 5 秒安全復旧（ワークツリー実ファイル無影響）を実行する：
-     - Windows：`Remove-Item .git\index.lock, .git\index -Force -ErrorAction SilentlyContinue; git reset`
-     - macOS：`rm -f .git/index.lock .git/index && git reset`
+   - `.git/index.lock` 残留、`.git/objects/?? (1)` 競合、`bad object HEAD`、`index file corrupt`、または全ファイル `D `/`??` 異常を検知した場合は**絶対にコミットせず**、Win/Mac共通の自動修復を実行する（ワークツリー実ファイル無影響）：
+     - `node .agents/skills/pc-env-sync/scripts/env_doctor.js heal-git`（`index.lock` 残留時はプロセス終了後に削除してから実行）
 2. **軽量ステータス確認（Google Drive 同期遅延時は短時間再試行）**:
    ```bash
    git status -s

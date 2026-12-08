@@ -999,6 +999,71 @@ def main() -> int:
                 "extra_env": {"ORG_GUARD_FORCE_DEVTOOLS": "1"},
                 "expect": "allow",
             },
+            {
+                "name": "allow_define_subagent_unregistered_planner",
+                "payload": {
+                    "toolCall": {
+                        "name": "define_subagent",
+                        "args": {"Name": "planner", "Description": "custom planner", "SystemPrompt": "plan"},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_define_subagent_builtin_browser",
+                "payload": {
+                    "toolCall": {
+                        "name": "define_subagent",
+                        "args": {"Name": "browser", "Description": "dup", "SystemPrompt": "dup"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "post_tool_use_subagent_not_found_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "planner"}},
+                    "error": 'subagent "planner" not found or not allowed to be invoked',
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "pre_invocation_short_conversation_noop",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-preinv-test",
+                    "initialNumSteps": 12,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "pre_invocation_long_conversation_injects_reminder",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-preinv-test",
+                    "initialNumSteps": 26,
+                },
+                "expect_list_key": "injectSteps",
+            },
+            {
+                "name": "pre_invocation_debounced_within_25_steps",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-preinv-test",
+                    "initialNumSteps": 38,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "pre_invocation_reinjects_after_25_more_steps",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-preinv-test",
+                    "initialNumSteps": 52,
+                },
+                "expect_list_key": "injectSteps",
+            },
         ]
 
         results = []
@@ -1014,6 +1079,11 @@ def main() -> int:
                 k = c["expect_key"]
                 ok = isinstance(out.get(k), str) and len(out.get(k, "")) > 0
                 expected_lbl = f"non-empty:{k}"
+                got = k if ok else out
+            elif "expect_list_key" in c:
+                k = c["expect_list_key"]
+                ok = isinstance(out.get(k), list) and len(out.get(k, [])) > 0
+                expected_lbl = f"non-empty-list:{k}"
                 got = k if ok else out
             else:
                 got = out.get("decision")

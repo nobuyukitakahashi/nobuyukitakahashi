@@ -752,6 +752,28 @@ function saveIllustratorDocument(args = {}) {
     });
   `;
 
+  if (args.preflight === true) {
+    if (cmykConvert) {
+      const convRes = runExtendScript(
+        'if (app.documents.length === 0) { throw new Error("No active document is open in Adobe Illustrator."); } try { app.executeMenuCommand("doc-color-cmyk"); } catch (ce) {} return "ok";',
+        { wrap_try_catch: true }
+      );
+      if (!convRes.ok) return convRes;
+    }
+    const pf = preflightIllustratorDocument({
+      max_tac: args.max_tac,
+      min_angle_deg: args.min_angle_deg
+    });
+    if (!pf.ok) return pf;
+    if (pf.data && pf.data.passed === false) {
+      return {
+        ok: false,
+        error: `Illustrator preflight blocked save (${ pf.data.errorCount } issue(s) found)`,
+        preflight: pf.data
+      };
+    }
+  }
+
   const res = runExtendScript(jsx, { wrap_try_catch: true });
   if (!res.ok) return res;
 
@@ -771,6 +793,206 @@ function saveIllustratorDocument(args = {}) {
   } catch (e) {
     return { ok: false, error: String(e.message || e) };
   }
+}
+
+/**
+ * Tool 6: preflight_illustrator_document
+ * Deterministic preflight check for CMYK colorSpace, TAC (Total Area Coverage <= max_tac%),
+ * stray single-anchor points, and needle-like acute Pathfinder spikes (< min_angle_deg).
+ */
+function preflightIllustratorDocument(args = {}) {
+  const filePath = args.file_path ? path.resolve(String(args.file_path)) : null;
+  if (filePath && !fs.existsSync(filePath)) {
+    return { ok: false, error: `File not found: ${ filePath }` };
+  }
+  const maxTac = typeof args.max_tac === "number" && isFinite(args.max_tac) ? args.max_tac : 300;
+  const minAngleDeg = typeof args.min_angle_deg === "number" && isFinite(args.min_angle_deg) ? args.min_angle_deg : 6.0;
+  const requireCmyk = args.require_cmyk !== false;
+  const openSnippet = filePath
+    ? `var __pfFile = new File(${ toAsciiJsString(filePath.replace(/\\/g, "/")) }); app.open(__pfFile);`
+    : "";
+
+  const jsx = `
+    ${ openSnippet }
+    if (app.documents.length === 0) {
+      throw new Error("No open document in Illustrator for preflight.");
+    }
+    var doc = app.activeDocument;
+    var maxTac = ${ Number(maxTac) };
+    var minAngle = ${ Number(minAngleDeg) };
+    var requireCmyk = ${ requireCmyk ? "true" : "false" };
+    var cs = String(doc.documentColorSpace).indexOf("CMYK") >= 0 ? "CMYK" : "RGB";
+    var errors = [];
+    var warnings = [];
+    var highTacItems = [];
+    var rgbColorItems = [];
+    var needleSpikes = [];
+    var strayPoints = [];
+
+    if (requireCmyk && cs !== "CMYK") {
+      errors.push("Document colorSpace is " + cs + " (expected CMYK)");
+    }
+
+    function checkColorObj(col, role, itemLabel, pos) {
+      if (!col || !col.typename) return;
+      var tn = String(col.typename);
+      if (tn === "NoColor") return;
+      if (tn === "SpotColor" && col.spot && col.spot.color) {
+        checkColorObj(col.spot.color, role + "(Spot)", itemLabel, pos);
+        return;
+      }
+      if (tn === "GradientColor" && col.gradient && col.gradient.gradientStops) {
+        var gStops = col.gradient.gradientStops;
+        for (var gsIdx = 0; gsIdx < gStops.length; gsIdx++) {
+          checkColorObj(gStops[gsIdx].color, role + "(GradStop#" + gsIdx + ")", itemLabel, pos);
+        }
+        return;
+      }
+      if (requireCmyk && tn === "RGBColor") {
+        if (rgbColorItems.length < 25) {
+          rgbColorItems.push({ item: itemLabel, role: role, pos: pos });
+        }
+      } else if (tn === "CMYKColor") {
+        var tac = Math.round((col.cyan + col.magenta + col.yellow + col.black) * 10) / 10;
+        if (tac > maxTac) {
+          if (highTacItems.length < 25) {
+            highTacItems.push({
+              item: itemLabel,
+              role: role,
+              tac: tac,
+              cmyk: [
+                Math.round(col.cyan * 10) / 10,
+                Math.round(col.magenta * 10) / 10,
+                Math.round(col.yellow * 10) / 10,
+                Math.round(col.black * 10) / 10
+              ],
+              pos: pos
+            });
+          }
+        }
+      }
+    }
+
+    var pItems = doc.pathItems;
+    var inspectedPaths = 0;
+    for (var i = 0; i < pItems.length; i++) {
+      var pi = pItems[i];
+      if (pi.hidden || pi.guides) continue;
+      if (pi.layer && !pi.layer.visible) continue;
+      inspectedPaths++;
+      var layerName = pi.layer ? String(pi.layer.name) : "";
+      var itemLabel = (layerName ? layerName + "/" : "") + (pi.name ? String(pi.name) : ("Path#" + i));
+      var pos = [Math.round(pi.left * 100) / 100, Math.round(pi.top * 100) / 100];
+
+      if (pi.filled) checkColorObj(pi.fillColor, "fill", itemLabel, pos);
+      if (pi.stroked) checkColorObj(pi.strokeColor, "stroke", itemLabel, pos);
+
+      var pts = pi.pathPoints;
+      var n = pts ? pts.length : 0;
+      if (n === 1 && !pi.clipping) {
+        if (strayPoints.length < 25) {
+          strayPoints.push({
+            item: itemLabel,
+            anchor: [Math.round(pts[0].anchor[0] * 100) / 100, Math.round(pts[0].anchor[1] * 100) / 100]
+          });
+        }
+        continue;
+      }
+      if (n >= 3 && !pi.clipping) {
+        var limit = pi.closed ? n : n - 1;
+        var startIdx = pi.closed ? 0 : 1;
+        for (var j = startIdx; j < limit; j++) {
+          var prevPt = pts[(j - 1 + n) % n];
+          var currPt = pts[j];
+          var nextPt = pts[(j + 1) % n];
+          var ax = currPt.anchor[0], ay = currPt.anchor[1];
+          // Use incoming/outgoing control direction if handle length >= 0.15pt, else chord vector
+          var inDx = currPt.leftDirection[0] - ax;
+          var inDy = currPt.leftDirection[1] - ay;
+          if (inDx * inDx + inDy * inDy < 0.0225) {
+            inDx = prevPt.anchor[0] - ax;
+            inDy = prevPt.anchor[1] - ay;
+          }
+          var outDx = currPt.rightDirection[0] - ax;
+          var outDy = currPt.rightDirection[1] - ay;
+          if (outDx * outDx + outDy * outDy < 0.0225) {
+            outDx = nextPt.anchor[0] - ax;
+            outDy = nextPt.anchor[1] - ay;
+          }
+          var len1 = Math.sqrt(inDx * inDx + inDy * inDy);
+          var len2 = Math.sqrt(outDx * outDx + outDy * outDy);
+          if (len1 >= 0.2 && len2 >= 0.2) {
+            var cosA = (inDx * outDx + inDy * outDy) / (len1 * len2);
+            if (cosA > 1) cosA = 1;
+            if (cosA < -1) cosA = -1;
+            var angleDeg = Math.acos(cosA) * 180.0 / Math.PI;
+            if (angleDeg < minAngle) {
+              if (needleSpikes.length < 25) {
+                needleSpikes.push({
+                  item: itemLabel,
+                  pointIndex: j,
+                  angleDeg: Math.round(angleDeg * 100) / 100,
+                  anchor: [Math.round(ax * 100) / 100, Math.round(ay * 100) / 100]
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    var tFrames = doc.textFrames;
+    var inspectedTextFrames = 0;
+    for (var ti = 0; ti < tFrames.length; ti++) {
+      var tf = tFrames[ti];
+      if (tf.hidden) continue;
+      if (tf.layer && !tf.layer.visible) continue;
+      inspectedTextFrames++;
+      var tfLayer = tf.layer ? String(tf.layer.name) : "";
+      var tfLabel = (tfLayer ? tfLayer + "/" : "") + (tf.name ? String(tf.name) : ("Text#" + ti));
+      var tfPos = [Math.round(tf.left * 100) / 100, Math.round(tf.top * 100) / 100];
+      try {
+        var ca = tf.textRange ? tf.textRange.characterAttributes : null;
+        if (ca) {
+          if (ca.fillColor) checkColorObj(ca.fillColor, "textFill", tfLabel, tfPos);
+          if (ca.strokeColor) checkColorObj(ca.strokeColor, "textStroke", tfLabel, tfPos);
+        }
+      } catch (tfe) {}
+    }
+
+    if (rgbColorItems.length > 0) {
+      errors.push("Found " + rgbColorItems.length + "+ RGB-colored item(s) in CMYK print check");
+    }
+    if (highTacItems.length > 0) {
+      errors.push("Found " + highTacItems.length + "+ item(s) exceeding max TAC " + maxTac + "%");
+    }
+    if (needleSpikes.length > 0) {
+      errors.push("Found " + needleSpikes.length + "+ acute needle spike(s) (< " + minAngle + " deg)");
+    }
+    if (strayPoints.length > 0) {
+      warnings.push("Found " + strayPoints.length + "+ stray single-anchor point(s)");
+    }
+
+    return JSON.stringify({
+      passed: errors.length === 0,
+      documentName: String(doc.name),
+      colorSpace: cs,
+      inspectedPaths: inspectedPaths,
+      inspectedTextFrames: inspectedTextFrames,
+      maxTacLimit: maxTac,
+      minAngleLimitDeg: minAngle,
+      errorCount: errors.length,
+      warningCount: warnings.length,
+      errors: errors,
+      warnings: warnings,
+      highTacItems: highTacItems,
+      rgbColorItems: rgbColorItems,
+      needleSpikes: needleSpikes,
+      strayPoints: strayPoints
+    });
+  `;
+
+  return runExtendScript(jsx, { wrap_try_catch: true });
 }
 
 const TOOLS_DEFINITION = [
@@ -868,9 +1090,48 @@ const TOOLS_DEFINITION = [
         cmyk_convert: {
           type: "boolean",
           description: "If true, convert document color space to CMYK before saving (default: false)."
+        },
+        preflight: {
+          type: "boolean",
+          description: "If true, run CMYK TAC & needle-spike preflight (after cmyk_convert if enabled) and block saving on errors (default: false)."
+        },
+        max_tac: {
+          type: "number",
+          description: "Maximum allowed CMYK Total Area Coverage percentage when preflight is true (default: 300)."
+        },
+        min_angle_deg: {
+          type: "number",
+          description: "Minimum allowed interior vertex angle in degrees when preflight is true (default: 6)."
         }
       },
       required: ["output_path"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "preflight_illustrator_document",
+    description:
+      "Run deterministic print/vector preflight on the active (or specified) Illustrator document: verifies CMYK colorSpace, Total Area Coverage (TAC <= max_tac%), RGB remnants, stray anchor points, and acute Pathfinder needle spikes (< min_angle_deg).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file_path: {
+          type: "string",
+          description: "Optional .ai/.pdf/.eps/.svg file path to open before running preflight."
+        },
+        max_tac: {
+          type: "number",
+          description: "Maximum allowed CMYK Total Area Coverage percentage (default: 300)."
+        },
+        min_angle_deg: {
+          type: "number",
+          description: "Minimum allowed interior vertex angle in degrees before flagging a needle spike (default: 6)."
+        },
+        require_cmyk: {
+          type: "boolean",
+          description: "Whether to require CMYK document colorSpace and zero RGB swatches (default: true)."
+        }
+      },
       additionalProperties: false
     }
   }
@@ -888,6 +1149,8 @@ function handleToolCall(name, args) {
       return exportArtboardPng(args);
     case "save_illustrator_document":
       return saveIllustratorDocument(args);
+    case "preflight_illustrator_document":
+      return preflightIllustratorDocument(args);
     default:
       return { ok: false, error: `Unknown tool: ${ name }` };
   }
@@ -1094,5 +1357,6 @@ module.exports = {
   getDocumentSummary,
   exportArtboardPng,
   saveIllustratorDocument,
+  preflightIllustratorDocument,
   TOOLS_DEFINITION
 };
