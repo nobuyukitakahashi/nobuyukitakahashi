@@ -1,5 +1,19 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-08 (v52): `/system-evolution` Deep監査・P1〜P5全実施 — `PreToolUse` Chrome DevTools/gwscli事前遮断（`eval_harness` 89/89 PASS）・スキル段階的開示・503フォールバック・`AGENTS.md` 純減（`-1,952 B`）
+
+### 変更理由
+1. 過去30日（136会話・8,994ステップ）のログ集計で上位を占めた `chrome_devtools` 接続・権限プロンプトハング（96回）、`gemini-3.1-flash-image` 503混雑（19回）、`gwscli` フラグ誤記（7回）を決定論的な `PreToolUse` 事前遮断・フォールバック規定により根絶するため。
+2. Zero-Net-Bloat 原則に基づき、肥大化スキル（`pc-env-sync` / `gemini-video` / `adsense`）の `references/` 分離と、`global-master-rules/rules/AGENTS.md`・ルート `AGENTS.md` の重複圧縮によって常時ルールを純減させるため。
+
+### Before / After
+- **P1・P4（`PreToolUse` 事前遮断 ＆ 回帰テスト89件化）**: [`hooks.json`](.agents/plugins/global-master-rules/hooks.json) に `call_mcp_tool|mcp_.*` を追加し、[`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) にて `DevToolsActivePort` 未接続時の `chrome_devtools` 事前 `deny`、`gwscli tasks complete_task --taskListId` 無効フラグ `deny`、`gwscli auth setup/login` 非対話 `deny` を実装。[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) を **84 ➔ 89/89 ケース PASS** へ拡充。
+- **P2（`gwscli` `--schema` 徹底 ＆ Radar ノイズ除去）**: [`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py) から `gwscli` 一本化済みの `gcalendar`/`gmail` を分離し、[`gwscli-commands-and-setup.md`](.agents/skills/gwscli/references/gwscli-commands-and-setup.md) へ全9サービス `--schema` 確認を明記。
+- **P3（肥大化スキル段階的開示 ＆ 503フォールバック）**: [`pc-env-sync/SKILL.md`](.agents/skills/pc-env-sync/SKILL.md)・[`gemini-video/SKILL.md`](.agents/skills/gemini-video/SKILL.md)・[`adsense/SKILL.md`](.agents/skills/adsense/SKILL.md) の詳細を各 `references/` へ分離し、`gemini-video` へ `503` 時 `gemini-nano-banana-2.1` 切替を明記。
+- **P5 ＆ Tier 0（`AGENTS.md` 圧縮・状態更新）**: [`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md)・[`AGENTS.md`](AGENTS.md) の重複表現を圧縮し、常時ルール合計 `25,436 B` ➔ **`23,484 B`（`-1,952 B` / `-538 tokens` 純減）**。[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json) 更新・監査ログ [`evolution_20261208_v52.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261208_v52.md) 記録。
+
+---
+
 ## 2026-12-07 (v51): `/system-evolution` Deep監査・EVO-01〜05全実施 — Canva/Figma JIT統制化（Frontmatter `-12,492 B`）・Hooks強化（`eval_harness` 84/84 PASS）・組版1文字追い出し機械検知・休眠スキル廃止＆常時ルール純減（`-634 B`）
 
 ### 変更理由

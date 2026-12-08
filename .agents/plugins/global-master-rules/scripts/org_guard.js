@@ -368,6 +368,24 @@ function checkRunCommand(rawCmd) {
     }
   }
 
+  // 5g. Block known invalid gwscli flags (e.g. `gwscli tasks complete_task --taskListId`)
+  if (/\bgwscli\s+tasks\s+complete_task\b/i.test(cmd) && /(?:^|\s)--taskListId(?:=|\s|$)/i.test(cmd)) {
+    return {
+      decision: "deny",
+      reason:
+        "gwscli無効フラグ防止ガード: `gwscli tasks complete_task` には `--taskListId` フラグは存在しません（`--taskId` のみ有効）。実行前に `gwscli tasks complete_task --schema` で定義を確認してください。",
+    };
+  }
+
+  // 5h. Block interactive `gwscli auth setup` / `gwscli auth login` in non-interactive run_command (browser consent deadlock)
+  if (/\bgwscli\s+auth\s+(?:setup|login)\b/i.test(bare)) {
+    return {
+      decision: "deny",
+      reason:
+        "gwscli対話認証デッドロック防止ガード: `gwscli auth setup` / `login` はブラウザ同意が必要なためエージェントの `run_command` から実行できません。未認証時は `gwscli/references/gwscli-commands-and-setup.md` §3 の人間用手順を案内してください。",
+    };
+  }
+
   return { decision: "allow" };
 }
 
@@ -446,6 +464,24 @@ function checkInvokeSubagent(payload, args) {
     // Fail-safe: state write failure must not block tool execution
   }
 
+  // 5g. Block known invalid gwscli flags (e.g. `gwscli tasks complete_task --taskListId`)
+  if (/\bgwscli\s+tasks\s+complete_task\b/i.test(cmd) && /(?:^|\s)--taskListId(?:=|\s|$)/i.test(cmd)) {
+    return {
+      decision: "deny",
+      reason:
+        "gwscli無効フラグ防止ガード: `gwscli tasks complete_task` には `--taskListId` フラグは存在しません（`--taskId` のみ有効）。実行前に `gwscli tasks complete_task --schema` で定義を確認してください。",
+    };
+  }
+
+  // 5h. Block interactive `gwscli auth setup` / `gwscli auth login` in non-interactive run_command (browser consent deadlock)
+  if (/\bgwscli\s+auth\s+(?:setup|login)\b/i.test(bare)) {
+    return {
+      decision: "deny",
+      reason:
+        "gwscli対話認証デッドロック防止ガード: `gwscli auth setup` / `login` はブラウザ同意が必要なためエージェントの `run_command` から実行できません。未認証時は `gwscli/references/gwscli-commands-and-setup.md` §3 の人間用手順を案内してください。",
+    };
+  }
+
   return { decision: "allow" };
 }
 
@@ -493,6 +529,66 @@ function checkDefineSubagent(payload, args) {
         "` は既に静的宣言済みのため `define_subagent` は不要です。直接 `invoke_subagent(TypeName=\"" +
         name +
         "\")` を呼び出してください。",
+    };
+  }
+  // 5g. Block known invalid gwscli flags (e.g. `gwscli tasks complete_task --taskListId`)
+  if (/\bgwscli\s+tasks\s+complete_task\b/i.test(cmd) && /(?:^|\s)--taskListId(?:=|\s|$)/i.test(cmd)) {
+    return {
+      decision: "deny",
+      reason:
+        "gwscli無効フラグ防止ガード: `gwscli tasks complete_task` には `--taskListId` フラグは存在しません（`--taskId` のみ有効）。実行前に `gwscli tasks complete_task --schema` で定義を確認してください。",
+    };
+  }
+
+  // 5h. Block interactive `gwscli auth setup` / `gwscli auth login` in non-interactive run_command (browser consent deadlock)
+  if (/\bgwscli\s+auth\s+(?:setup|login)\b/i.test(bare)) {
+    return {
+      decision: "deny",
+      reason:
+        "gwscli対話認証デッドロック防止ガード: `gwscli auth setup` / `login` はブラウザ同意が必要なためエージェントの `run_command` から実行できません。未認証時は `gwscli/references/gwscli-commands-and-setup.md` §3 の人間用手順を案内してください。",
+    };
+  }
+
+  return { decision: "allow" };
+}
+
+function hasActiveDevToolsPort() {
+  if (process.env.ORG_GUARD_FORCE_NO_DEVTOOLS === "1") return false;
+  if (process.env.ORG_GUARD_FORCE_DEVTOOLS === "1") return true;
+  const candidates = [];
+  if (process.platform === "win32") {
+    const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
+    candidates.push(
+      path.join(localAppData, "Google", "Chrome", "User Data", "DevToolsActivePort"),
+      path.join(localAppData, "Microsoft", "Edge", "User Data", "DevToolsActivePort")
+    );
+  } else if (process.platform === "darwin") {
+    candidates.push(
+      path.join(os.homedir(), "Library", "Application Support", "Google", "Chrome", "DevToolsActivePort"),
+      path.join(os.homedir(), "Library", "Application Support", "Microsoft Edge", "DevToolsActivePort")
+    );
+  } else {
+    candidates.push(path.join(os.homedir(), ".config", "google-chrome", "DevToolsActivePort"));
+  }
+  return candidates.some((p) => {
+    try {
+      return fs.existsSync(p);
+    } catch (_) {
+      return false;
+    }
+  });
+}
+
+function checkMcpTool(toolName, args) {
+  const serverName = String(args.ServerName || args.serverName || "").trim();
+  const isChromeDevTools =
+    /^mcp_chrome_devtools_/i.test(toolName) ||
+    (toolName === "call_mcp_tool" && /^chrome[-_]devtools(?:-plugin)?$/i.test(serverName));
+  if (isChromeDevTools && !hasActiveDevToolsPort()) {
+    return {
+      decision: "deny",
+      reason:
+        "Chrome DevTools 事前遮断ガード: DevToolsActivePort が未接続です（権限プロンプト・接続ハング防止）。非対話ローカル確認は `msedge --headless=new`（Macは Chrome --headless）、対話Web操作は公式内蔵 `browser` サブエージェントを使用してください。",
     };
   }
   return { decision: "allow" };
@@ -639,6 +735,10 @@ process.stdin.on("end", () => {
 
     if (toolName === "define_subagent") {
       return respond(checkDefineSubagent(payload, args));
+    }
+
+    if (toolName === "call_mcp_tool" || /^mcp_/i.test(toolName)) {
+      return respond(checkMcpTool(toolName, args));
     }
 
     if (toolName === "run_command") {

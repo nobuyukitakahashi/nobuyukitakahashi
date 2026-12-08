@@ -32,9 +32,11 @@ OFFICIAL_WORKSPACE_PLUGINS = [
     "gsheets",
     "gdrive",
     "gslides",
+    "gemini-api",
+]
+SUPERSEDED_BY_GWSCLI_PLUGINS = [
     "gcalendar",
     "gmail",
-    "gemini-api",
 ]
 
 PRODUCT_HEADINGS = [
@@ -401,6 +403,7 @@ def main() -> int:
         "gwscli_mcp_endpoints_added": sorted(curr_mcp_eps - prev_mcp_eps),
         "installed_plugins": installed_plugins,
         "uninstalled_official_workspace_plugins": sorted(set(OFFICIAL_WORKSPACE_PLUGINS) - set(installed_plugins)),
+        "superseded_by_gwscli_plugins": SUPERSEDED_BY_GWSCLI_PLUGINS,
     }
 
     next_state = {

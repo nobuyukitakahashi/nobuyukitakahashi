@@ -1,6 +1,6 @@
 # 公式 Google Workspace CLI (`gwscli`): コマンド実機リファレンス ＆ 初回OAuth手順
 
-[`SKILL.md`](../SKILL.md) から分離した主要コマンド例（`gwscli` v1.0.6+）および人間ユーザー用 Personal Mode 初回セットアップ手順。未知のフラグは推測せず `gwscli <service> <action> --help` / `--schema` で確認すること。
+[`SKILL.md`](../SKILL.md) から分離した主要コマンド例（`gwscli` v1.0.6+）および人間ユーザー用 Personal Mode 初回セットアップ手順。未知のフラグは推測せず **`gwscli <service> <action> --schema`**（対応9サービス: `calendar`, `chat`, `docs`, `drive`, `gmail`, `people`, `sheets`, `slides`, `tasks`）で必ず実機確認すること。
 
 ---
 

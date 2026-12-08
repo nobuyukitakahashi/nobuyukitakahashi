@@ -14,12 +14,14 @@ import tempfile
 from pathlib import Path
 
 
-def run_guard(guard_js: Path, stdin_str: str, state_dir: str | None = None) -> dict:
+def run_guard(guard_js: Path, stdin_str: str, state_dir: str | None = None, extra_env: dict[str, str] | None = None) -> dict:
     import os
     env = dict(os.environ)
     env["ORG_GUARD_FORCE_WIN"] = "1"
     if state_dir:
         env["ORG_GUARD_STATE_DIR"] = state_dir
+    if extra_env:
+        env.update(extra_env)
     proc = subprocess.run(
         ["node", str(guard_js)],
         input=stdin_str,
@@ -945,13 +947,65 @@ def main() -> int:
                 },
                 "expect_key": "overwriteResult",
             },
+            {
+                "name": "deny_gwscli_tasks_complete_invalid_flag",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'gwscli tasks complete_task --taskId="t1" --taskListId="l1"'},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_gwscli_tasks_complete_valid",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'gwscli tasks complete_task --taskId="t1"'},
+                    }
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_gwscli_auth_login_noninteractive",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "gwscli auth login calendar tasks"},
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_chrome_devtools_pretool_without_port",
+                "payload": {
+                    "toolCall": {
+                        "name": "call_mcp_tool",
+                        "args": {"ServerName": "chrome-devtools", "ToolName": "evaluate_script"},
+                    }
+                },
+                "extra_env": {"ORG_GUARD_FORCE_NO_DEVTOOLS": "1"},
+                "expect": "deny",
+            },
+            {
+                "name": "allow_chrome_devtools_pretool_with_port",
+                "payload": {
+                    "toolCall": {
+                        "name": "call_mcp_tool",
+                        "args": {"ServerName": "chrome-devtools", "ToolName": "evaluate_script"},
+                    }
+                },
+                "extra_env": {"ORG_GUARD_FORCE_DEVTOOLS": "1"},
+                "expect": "allow",
+            },
         ]
 
         results = []
         passed = 0
         for c in cases:
             stdin_str = c["raw_stdin"] if "raw_stdin" in c else json.dumps(c["payload"], ensure_ascii=False)
-            out = run_guard(guard_js, stdin_str, state_dir=str(tmp_guard_state))
+            out = run_guard(guard_js, stdin_str, state_dir=str(tmp_guard_state), extra_env=c.get("extra_env"))
             if c.get("expect_empty"):
                 ok = out == {}
                 expected_lbl = "{}"
