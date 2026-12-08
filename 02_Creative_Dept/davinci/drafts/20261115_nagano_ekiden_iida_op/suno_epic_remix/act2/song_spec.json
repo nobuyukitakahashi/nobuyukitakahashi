@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-08T21:25:42",
+  "project": "Ekiden_Act2_Overtake_and_Storm",
+  "genre": "davinci",
+  "preset": "cm_30s_cinematic",
+  "title": "Ekiden_Act2_Overtake_and_Storm",
+  "theme_ja": "第7区首位奪取と雨の大門峠・独走劇",
+  "suno_plan": "Pro",
+  "suno_model": "v5.5",
+  "instrumental": true,
+  "target_duration_sec": 165.0,
+  "bpm": 126,
+  "key": "D Minor to D Major",
+  "loudness_profile": "master_clean",
+  "persona_name": "",
+  "style_tags": "grand epic heroic orchestral film score instrumental, thrilling dramatic overtake momentum, urgent rapid string ostinato, thundering cinematic drums and resonant Japanese taiko, powerful French horn and brass fanfare, soaring triumphant violin melody, mountain pass storm intensity, cinematic sports documentary climax, ultra wide concert hall soundstage, D minor to D major",
+  "exclude_styles": "vocals, singing, choir, spoken word, humming, voice, heavy metal guitar, dubstep, lo-fi static, sluggish",
+  "structure_notes": [
+    "[Intro - Tense Low Strings & Rising Percussion Swell, The Overtake]",
+    "[Drop - Urgent Rapid String Ostinato & Thundering Taiko Drums, Taking First Place]",
+    "[Section B - Powerful Brass Fanfare & Soaring Heroic Theme, Solo Lead Through Mist]",
+    "[Climax - Full Orchestra Unstoppable Surge, Record-Breaking Final Legs]",
+    "[Outro - Grand Crescendo Transition Into Anchor Leg]"
+  ],
+  "lyrics_display": "",
+  "lyrics_phonetic_suno": "[Intro - Warm Felt Piano Solo, Gentle & Inviting]\n[Build - Soft Strings Swell & Subtle Pulse, Space for Narration]\n[Climax - Inspiring Orchestral Lift & Warm Cymbal Swell]\n[Outro - Peaceful Piano Resolution, Clean Fade Out, End]",
+  "nle_export": {
+    "sample_rate": 48000,
+    "bit_depth": 24,
+    "stems_requested": false,
+    "fade_out_sec": 1.8
+  }
+}

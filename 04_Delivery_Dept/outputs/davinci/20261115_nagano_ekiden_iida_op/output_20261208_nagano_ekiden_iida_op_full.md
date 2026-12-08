@@ -80,3 +80,28 @@
 - OP / ラストシーン / エンドロール / ED フルスクリーン動画（`V1`）：`02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op\graphics_mov\v1_title_op.mov` / `v1_finale_tape_slowfreeze.mov` / `v1_end_roll.mov` / `v1_title_end.mov`
 - 右下統一・フレーム同期透過テロップ（`V2`）：`02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op\graphics_mov\v2_*.mov`
 - 整音音声マスター（`A1`/`A2`）：`02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op\audio\A1_live_voice_master.wav` / `A2_bgm_3act_master.wav`
+
+---
+
+## 6. 別バージョン：v6 Suno Epic Orchestral Remix（Suno Pro `v6` 3幕完全同期BGM版）
+
+v5（`20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD.mp4`）の映像ストリーム（1920×1080p, 29.97fps, H.264）を無劣化継承（`-c:v copy`・映像SHA256完全一致）し、既存の5段DSP整音済み実況・歓声・VTR・インタビュー（`A1_live_voice_master.wav`）を維持しつつ、BGMを **Suno Pro 最新 `v6` 生成の壮大シネマティック・オーケストラ3幕楽曲** へフレーム単位で完全同期リミックスした別バージョン（v5原本非破壊・並列格納）。
+
+- **独立QA判定**: `07_QA_Dept`（`qa-verifier`）**PASS**（映像ストリームSHA256一致、実測 Integrated `-14.0 LUFS` / LRA `4.8 LU` / True Peak `-1.6 dBFS`、無音異常0件、区間別RMSダッキング＆ラスト自然終止・視覚監査ボード確認済み）
+
+### 納品ファイル一覧（v6 追加分・単一正本）
+
+| ファイル名 | 形式・仕様 | サイズ | 用途 |
+| :--- | :--- | :---: | :--- |
+| `20261115_NaganoEkiden75_IidaShimoina_OP_v6_SunoEpicRemix_FHD.mp4` | `1920×1080p` 無劣化 `-c:v copy` / 29.97fps / AAC 320kbps 48kHz 2ch / **尺 08:23.04**（503.04秒・15,076f） / 実測 **`-14.0 LUFS`**・True Peak **`-1.6 dBFS`** | 約 944.2 MB (`990,115,735 bytes`) | Suno v6 壮大シネマティックBGM別バージョンマスター動画（v6） |
+| `v6_full_mix_audio_audit_board.png` | 1200×706 PNG（全編フルミックス波形・スペクトログラム・LUFS/True Peak監査ボード） | 約 504 KB (`516,395 bytes`) | v6 音響ミキシング・QA検証エビデンス |
+| `v6_sync_report.json` | JSON（3幕BGMタイムコード同期・ソースマッピング・Suno 楽曲URLメタデータ） | 約 2.0 KB (`1,954 bytes`) | v6 同期仕様・再現メタデータ |
+
+### 3幕同期ポイント ＆ Suno Pro `v6` 使用楽曲
+
+| セクション | 本編タイムライン（秒 / MM:SS） | ソース楽曲・使用区間（秒） | Suno 楽曲URL |
+| :--- | :---: | :---: | :--- |
+| OPタイトル (`op_title`) | `0.00s 〜 7.80s` (`00:00.00 〜 00:07.80`) | Act 1 (`0.00s 〜 7.80s` 静謐ピアノ序奏) | https://suno.com/song/921d6077-8563-47bd-8445-bd18f512e49a |
+| Act 1（1区スタート〜6区終盤） | `60.76s 〜 204.77s` (`01:00.76 〜 03:24.77`) | Act 1 (`44.00s 〜 188.01s`) | https://suno.com/song/921d6077-8563-47bd-8445-bd18f512e49a |
+| Act 2（7区首位奪取〜13区区間新） | `200.77s 〜 366.20s` (`03:20.77 〜 06:06.20`) | Act 2 (`0.00s 〜 165.43s`) | https://suno.com/song/02a1f949-8e00-4e2f-aaa7-2fe87df0f33c |
+| Act 3（14区〜ゴール/胴上げ/インタビュー/9倍超スロー＆フリーズ/エンドロール） | `362.20s 〜 503.04s` (`06:02.20 〜 08:23.04`) | Act 3 (`15.96s 〜 156.80s` 末尾自然解決) | https://suno.com/song/e4427fc6-9454-49e2-bbb5-cfb666f851e0 |

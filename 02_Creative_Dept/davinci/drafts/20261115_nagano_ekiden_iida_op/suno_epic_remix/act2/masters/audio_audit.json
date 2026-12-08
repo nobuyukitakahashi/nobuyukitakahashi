@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "verdict": "PASS",
+  "issues": [],
+  "audio_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act2\\masters\\Ekiden_Act2_Overtake_and_Storm_master_48k24b.wav",
+  "audit_board_png": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act2\\masters\\audio_audit_board.png",
+  "audit_board_bytes": 535533,
+  "probe": {
+    "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act2\\masters\\Ekiden_Act2_Overtake_and_Storm_master_48k24b.wav",
+    "duration_sec": 167.6,
+    "codec_name": "pcm_s24le",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 24,
+    "bit_rate": 2304009,
+    "size_bytes": 48268996
+  },
+  "loudness": {
+    "ok": true,
+    "input_i": -16.0,
+    "input_tp": -2.99,
+    "input_lra": 3.9,
+    "input_thresh": -26.11,
+    "target_offset": -0.9
+  },
+  "expected_profile": "master_clean"
+}

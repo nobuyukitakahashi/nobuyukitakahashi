@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "verdict": "PASS",
+  "issues": [],
+  "audio_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\FullMix_v6_SunoEpicRemix_48k24b.wav",
+  "audit_board_png": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\v6_full_mix_audio_audit_board.png",
+  "audit_board_bytes": 516395,
+  "probe": {
+    "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\FullMix_v6_SunoEpicRemix_48k24b.wav",
+    "duration_sec": 503.036,
+    "codec_name": "pcm_s24le",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 24,
+    "bit_rate": 2304001,
+    "size_bytes": 144874434
+  },
+  "loudness": {
+    "ok": true,
+    "input_i": -13.99,
+    "input_tp": -1.69,
+    "input_lra": 4.8,
+    "input_thresh": -24.11,
+    "target_offset": -0.93
+  },
+  "expected_profile": "mv_streaming"
+}

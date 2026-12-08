@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "verdict": "PASS",
+  "issues": [],
+  "audio_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act3\\masters\\Ekiden_Act3_Victory_Tape_Glory_master_48k24b.wav",
+  "audit_board_png": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act3\\masters\\audio_audit_board.png",
+  "audit_board_bytes": 528133,
+  "probe": {
+    "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act3\\masters\\Ekiden_Act3_Victory_Tape_Glory_master_48k24b.wav",
+    "duration_sec": 156.8,
+    "codec_name": "pcm_s24le",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 24,
+    "bit_rate": 2304010,
+    "size_bytes": 45158596
+  },
+  "loudness": {
+    "ok": true,
+    "input_i": -16.0,
+    "input_tp": -3.99,
+    "input_lra": 4.2,
+    "input_thresh": -26.17,
+    "target_offset": -1.17
+  },
+  "expected_profile": "master_clean"
+}

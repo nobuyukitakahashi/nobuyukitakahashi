@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "verdict": "PASS",
+  "issues": [],
+  "audio_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act1\\masters\\Ekiden_Act1_Dawn_of_Tasuki_master_48k24b.wav",
+  "audit_board_png": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act1\\masters\\audio_audit_board.png",
+  "audit_board_bytes": 528003,
+  "probe": {
+    "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\act1\\masters\\Ekiden_Act1_Dawn_of_Tasuki_master_48k24b.wav",
+    "duration_sec": 191.32,
+    "codec_name": "pcm_s24le",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 24,
+    "bit_rate": 2304008,
+    "size_bytes": 55100356
+  },
+  "loudness": {
+    "ok": true,
+    "input_i": -16.0,
+    "input_tp": -4.75,
+    "input_lra": 5.5,
+    "input_thresh": -26.17,
+    "target_offset": -1.16
+  },
+  "expected_profile": "master_clean"
+}

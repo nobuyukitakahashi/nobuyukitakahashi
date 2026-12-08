@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-08T21:25:42",
+  "project": "Ekiden_Act3_Victory_Tape_Glory",
+  "genre": "davinci",
+  "preset": "cm_30s_cinematic",
+  "title": "Ekiden_Act3_Victory_Tape_Glory",
+  "theme_ja": "最終14区優勝ゴール・胴上げ・テープ切断超スロー＆栄光のエンドロール",
+  "suno_plan": "Pro",
+  "suno_model": "v5.5",
+  "instrumental": true,
+  "target_duration_sec": 145.0,
+  "bpm": 94,
+  "key": "D Major",
+  "loudness_profile": "master_clean",
+  "persona_name": "",
+  "style_tags": "monumental triumphant orchestral finale instrumental, tear-jerking emotional victory anthem, majestic sweeping symphony strings, radiant soaring French horns and noble brass fanfare, grand cinematic tympani rolls and cymbal swells, tender heartfelt piano interlude, ultimate glory climax, luminous peaceful piano and high strings resolution, wide cinema hall acoustics, D major",
+  "exclude_styles": "vocals, singing, choir, spoken word, humming, voice, dark sad ending, electronic trap, distortion, abrupt cut",
+  "structure_notes": [
+    "[Intro - Majestic Strings & Radiant Horn Call, Anchor Approaching Stadium]",
+    "[Climax 1 - Triumphant Full Orchestra Victory Fanfare, Breaking the Finish Tape]",
+    "[Interlude - Tender Warm Felt Piano & Soft Strings, Heartfelt Reflection]",
+    "[Grand Finale - Monumental Orchestral Swell, Cymbal Crash & Ultimate Glory Chord]",
+    "[Outro - Luminous Piano Motif & Ethereal High Strings, Clean Natural Decay, End]"
+  ],
+  "lyrics_display": "",
+  "lyrics_phonetic_suno": "[Intro - Warm Felt Piano Solo, Gentle & Inviting]\n[Build - Soft Strings Swell & Subtle Pulse, Space for Narration]\n[Climax - Inspiring Orchestral Lift & Warm Cymbal Swell]\n[Outro - Peaceful Piano Resolution, Clean Fade Out, End]",
+  "nle_export": {
+    "sample_rate": 48000,
+    "bit_depth": 24,
+    "stems_requested": false,
+    "fade_out_sec": 1.8
+  }
+}

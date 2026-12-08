@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-08T21:26:00",
+  "created_epoch": 1796732760.320166,
+  "project": "Ekiden_Act1_Dawn_of_Tasuki",
+  "genre": "davinci",
+  "downloads_dir": "C:\\Users\\nobuy\\Downloads",
+  "baseline_files": {},
+  "ingested_hashes": [
+    "1fc4facff84b79994b27b0be7a26b621537e13d00a02d69046a2fff054e5e99c"
+  ],
+  "last_ingest_at": "2026-12-08T21:49:59"
+}
