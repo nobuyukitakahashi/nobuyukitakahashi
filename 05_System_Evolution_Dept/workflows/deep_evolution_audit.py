@@ -15,7 +15,7 @@ research_tasks = [
             "Analyze the latest Google Antigravity AND Google Workspace official AI/CLI/MCP ecosystem updates "
             "based on this sensor diff:\n"
             f"{sensor_summary}\n\n"
-            "Search antigravity.google docs and official Google Workspace / Google Cloud developer announcements. Identify:\n"
+            "Search antigravity.google docs, developers.googleblog.com (Google Developers Blog), and official Google Workspace / Google Cloud developer announcements. Identify:\n"
             "1) New official Antigravity features/commands/hooks/SDK capabilities and Marketplace official plugins.\n"
             "2) New Google Workspace official integrations (gwscli updates, *mcp.googleapis.com official MCP servers, "
             "Docs/Sheets/Slides/Drive/Calendar/Tasks/Gmail/Meet/Forms/Apps Script/NotebookLM AI capabilities) worth adopting proactively.\n"

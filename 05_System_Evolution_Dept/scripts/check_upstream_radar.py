@@ -19,10 +19,12 @@ import ssl
 import subprocess
 import sys
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 LLMS_TXT_URL = "https://antigravity.google/llms.txt"
 CHANGELOG_MD_URL = "https://antigravity.google/docs/changelog.md"
+GOOGLE_DEV_BLOG_RSS_URL = "https://developers.googleblog.com/rss/"
 GWSCLI_WIN_URL = "https://dl.google.com/workspace-cli/windows/gwscli.exe"
 GWSCLI_README_URL = "https://dl.google.com/workspace-cli/README.md"
 USER_AGENT = "JIN-System-Evolution-Radar/2.1"
@@ -123,6 +125,19 @@ def parse_changelog_latest(text: str) -> dict[str, dict[str, str]]:
             "headline": headline,
         }
     return latest
+
+
+def parse_google_dev_blog_rss(text: str, limit: int = 15) -> list[dict[str, str]]:
+    """Parse latest posts from the official Google Developers Blog RSS feed."""
+    posts: list[dict[str, str]] = []
+    root = ET.fromstring(text)
+    for item in root.findall("./channel/item")[:limit]:
+        title = (item.findtext("title") or "").strip()
+        link = (item.findtext("link") or "").strip()
+        pub_date = (item.findtext("pubDate") or "").strip()
+        if title and link:
+            posts.append({"title": title, "link": link, "pubDate": pub_date})
+    return posts
 
 
 def detect_local_agy_version() -> str | None:
@@ -339,6 +354,7 @@ def main() -> int:
     llms_urls: dict[str, str] = prev_state.get("llms_txt_urls", {})
     changelog_latest: dict[str, dict[str, str]] = prev_state.get("changelog_latest", {})
     gws_upstream: dict[str, object] = prev_state.get("gwscli_upstream", {})
+    gdev_posts: list[dict[str, str]] = prev_state.get("google_dev_blog_posts", [])
 
     if not args.offline:
         try:
@@ -353,6 +369,10 @@ def main() -> int:
             gws_upstream = fetch_gwscli_upstream_meta()
         except Exception as exc:
             network_errors.append(f"gwscli upstream fetch failed: {exc}")
+        try:
+            gdev_posts = parse_google_dev_blog_rss(fetch_text(GOOGLE_DEV_BLOG_RSS_URL))
+        except Exception as exc:
+            network_errors.append(f"google_dev_blog_rss fetch failed: {exc}")
 
     prev_urls: dict[str, str] = prev_state.get("llms_txt_urls", {})
     added_urls = [{"url": u, "title": llms_urls[u]} for u in sorted(set(llms_urls) - set(prev_urls))]
@@ -406,6 +426,9 @@ def main() -> int:
         "superseded_by_gwscli_plugins": SUPERSEDED_BY_GWSCLI_PLUGINS,
     }
 
+    prev_gdev_links = {p.get("link") for p in prev_state.get("google_dev_blog_posts", []) if isinstance(p, dict)}
+    gdev_added = [p for p in gdev_posts if p.get("link") not in prev_gdev_links]
+
     next_state = {
         "schema_version": 2,
         "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -418,6 +441,7 @@ def main() -> int:
         "models": models_now if models_now is not None else prev_models,
         "llms_txt_count": len(llms_urls),
         "llms_txt_urls": llms_urls,
+        "google_dev_blog_posts": gdev_posts,
     }
 
     if args.update_state:
@@ -437,6 +461,8 @@ def main() -> int:
         "llms_txt_total_urls": len(llms_urls),
         "llms_txt_added_urls": added_urls,
         "llms_txt_removed_urls": removed_urls,
+        "google_dev_blog_latest": gdev_posts[:5],
+        "google_dev_blog_added": gdev_added,
         "builtin_skills_count": len(builtin_skills),
         "builtin_skills_added": added_builtins,
         "builtin_skills_removed": removed_builtins,
