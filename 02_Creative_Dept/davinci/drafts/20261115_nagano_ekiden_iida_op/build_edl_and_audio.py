@@ -17,147 +17,154 @@ SR = 48000
 def sec_to_frames(s):
     return int(round(s * FPS))
 
-# Master EDL v2 (7m48s — ALL 14 runners evenly expanded, ZERO other-team handoffs,
-# Leg 7 real overtake + expert commentary, title-only OP & text-only ending!)
-# src:
-#   "m1" / "m2"      -> Broadcast MXF live/highlight footage
-#   "title_op"       -> Pure title-only OP screen (no live footage behind)
-#   "title_end"      -> Pure text-only ending screen "To the Next Road" (no live footage behind)
-# audio:
-#   "vtr"     -> Intro VTR with its own clean audio (BGM silent during VTR)
-#   "voice"   -> Live commentary + expert analyst / interview (5-stage DSP voice polish + BGM ducked)
-#   "cheers"  -> Goal / Doage (live commentary + stadium crowd + BGM soaring with gentle duck)
-#   "mute"    -> Clean BGM only
+# Master EDL v3:
+# - 100% LIVE broadcast footage (strictly monotonic timestamps: m1 ascending -> m2 ascending, ZERO highlight clips!)
+# - 100% verified Bib 6 (飯田下伊那) across all 14 runners & all 13 relay handoffs (ZERO Bib 8 / other team!)
+# - Exact frame-accurate `overlay_split: [before_ov, handoff_offset_sec, after_ov]` on every handoff clip so
+#   the bottom-right runner nameplate switches at the EXACT instant the tasuki passes from runner N to runner N+1!
 CLIPS = [
-    # 01: OP Title ONLY (pure cinematic title screen, NO footage behind!)
+    # 01: OP Title ONLY
     {"id": "01_op_title", "src": "title_op", "in": 0.0, "dur": 6.5, "audio": "mute", "grade": "neutral",
      "overlay": None, "desc": "OPタイトルのみ（第75回長野県縦断駅伝競走大会 / 飯田下伊那チーム / VICTORY ROAD）"},
 
-    # 02: Team Intro VTR (山本主将 -> 寺西 -> 早野 -> 松山監督 -> 円陣「優勝するぞー！おーっ！」)
+    # 02: Team Intro VTR (m1 @ 1658.0s)
     {"id": "02_intro_vtr", "src": "m1", "in": 1658.0, "dur": 55.8, "audio": "vtr", "grade": "warm_clean",
      "overlay": None, "desc": "飯田下伊那チーム紹介VTR（決意表明・円陣）"},
 
-    # 03: 1区 Start Gun & Live Commentary
+    # 03: Leg 1 Start Gun & Live Commentary (m1 @ 2704.0s = Race Time 00:00:00)
     {"id": "03_start_gun", "src": "m1", "in": 2704.0, "dur": 15.5, "audio": "voice", "grade": "crisp_day",
      "overlay": "ch_start", "desc": "第1区スタート号砲＆飛び出し（ライブ実況）"},
 
-    # 04: Leg 1 砂場りた (pack run + final stretch 2nd-place chase + ultra-tight Iida-only 1->2 handoff!)
-    {"id": "04a_leg1_pack", "src": "m2", "in": 4958.0, "dur": 6.0, "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg01", "desc": "第1区 砂場りた 集団力走"},
-    {"id": "04b_leg1_run2", "src": "m1", "in": 3106.0, "dur": 8.5, "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg01", "desc": "第1区 砂場りた 終盤2位激走"},
-    {"id": "04c_leg1_ho",   "src": "m1", "in": 3126.6, "dur": 2.2, "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg01", "desc": "第1区→第2区 タスキリレー（砂場りた→山内悠良・飯田下伊那のみ）"},
+    # 04: Leg 1 砂場りた (Bib 6-1, 100% monotonic live shots: 00:02:22 -> 00:05:24 -> 00:06:38 -> 00:06:57 handoff!)
+    {"id": "04a_leg1_early", "src": "m1", "in": 2850.0, "dur": 6.2, "audio": "mute", "grade": "crisp_day",
+     "overlay": "leg01", "desc": "第1区 砂場りた 序盤集団力走（00:02:22）"},
+    {"id": "04b_leg1_mid",   "src": "m1", "in": 3032.5, "dur": 6.5, "audio": "mute", "grade": "crisp_day",
+     "overlay": "leg01", "desc": "第1区 砂場りた 白バイ直後で先頭集団牽引（00:05:24）"},
+    {"id": "04c_leg1_chase", "src": "m1", "in": 3106.0, "dur": 6.2, "audio": "mute", "grade": "crisp_day",
+     "overlay": "leg01", "desc": "第1区 砂場りた 終盤2位猛追（00:06:38）"},
+    {"id": "04d_ho_1to2",    "src": "m1", "in": 3123.9, "dur": 3.2, "audio": "mute", "grade": "crisp_day",
+     "overlay": None, "overlay_split": ["leg01", 1.4, "leg02"],
+     "desc": "第1中継所 タスキ渡し（砂場りた6-1→山内悠良6-2 水色タスキ m1@3125.3s切替・後続8番前カット）"},
 
-    # 05: Leg 2 山内悠良 (solo bridge lead + front duel + clean 2->3 handoff, zero overlap with 06a!)
+    # 05: Leg 2 山内悠良 (Bib 6-2: 00:10:24 bridge lead -> 00:14:55 front duel -> 00:34:44 handoff to Toriumi!)
     {"id": "05a_leg2_bridge", "src": "m1", "in": 3332.0, "dur": 8.0, "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg02", "desc": "第2区 山内悠良 橋上トップ激走"},
+     "overlay": "leg02", "desc": "第2区 山内悠良 橋上単独トップ激走（00:10:24）"},
     {"id": "05b_leg2_duel",   "src": "m1", "in": 3603.0, "dur": 6.8, "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg02", "desc": "第2区 山内悠良 熾烈な先頭争い"},
-    {"id": "05c_leg2_ho",     "src": "m1", "in": 4789.8, "dur": 4.2, "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg02", "desc": "第2区→第3区 タスキリレー（山内悠良→鳥海宏陽・飯田下伊那のみ）"},
+     "overlay": "leg02", "desc": "第2区 山内悠良 先頭デッドヒート（00:14:55）"},
+    {"id": "05c_ho_2to3",     "src": "m1", "in": 4788.5, "dur": 8.0, "audio": "mute", "grade": "crisp_day",
+     "overlay": None, "overlay_split": ["leg02", 3.7, "leg03"],
+     "desc": "第2中継所 タスキ渡し＆3区発走（山内悠良→鳥海宏陽 m1@4792.2s切替）"},
 
-    # 06: Leg 3 鳥海宏陽 (fresh launch after 4794.0 + 3rd-place chase run + clean 3->4 handoff!)
-    {"id": "06a_leg3_start", "src": "m1", "in": 4794.2, "dur": 2.4,  "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg03", "desc": "第3区 鳥海宏陽 力強い駆け出し"},
-    {"id": "06b_leg3_run",   "src": "m1", "in": 5363.5, "dur": 10.8, "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg03", "desc": "第3区 鳥海宏陽 終盤3位追走激走"},
-    {"id": "06c_leg3_ho",    "src": "m1", "in": 5384.0, "dur": 3.0,  "audio": "mute", "grade": "crisp_day",
-     "overlay": "leg03", "desc": "第3区→第4区 タスキリレー（鳥海宏陽→代田真司・飯田下伊那のみ）"},
+    # 06: Leg 3 鳥海宏陽 (Bib 6-3: 00:44:18 chase run -> GENUINE 6-3->6-4 light-blue tasuki handoff at m1@5383.0s & Shirota 6-4 stride out to 5386.9s!)
+    {"id": "06a_leg3_and_ho_3to4", "src": "m1", "in": 5365.5, "dur": 21.4, "audio": "mute", "grade": "crisp_day",
+     "overlay": None, "overlay_split": ["leg03", 17.5, "leg04"],
+     "desc": "第3区 鳥海宏陽 終盤追走→第3中継所 タスキ渡し＆4区代田発走（鳥海6-3→代田6-4 水色タスキ m1@5383.0s切替）"},
 
-    # 07: Leg 4 代田真司 (expanded crisp solo closeup run + tight 4->5 handoff cutting before trailing team!)
-    {"id": "07a_leg4_run", "src": "m1", "in": 6694.0, "dur": 14.5, "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg04", "desc": "第4区 代田真司 雨中の正面激走"},
-    {"id": "07b_leg4_ho",  "src": "m1", "in": 6819.5, "dur": 4.1,  "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg04", "desc": "第4区→第5区 タスキリレー（代田真司→山本蒼天・飯田下伊那のみ）"},
+    # 07: Leg 4 代田真司 (GENUINE Bib 6-4 bridge run m1@6231.0s + 4->5 handoff to Captain Yamamoto at m1@6822.2s!)
+    {"id": "07a_leg4_run", "src": "m1", "in": 6231.0, "dur": 13.6, "audio": "mute", "grade": "rain_boost",
+     "overlay": "leg04", "desc": "第4区 代田真司（ゼッケン6-4）千曲川橋上力走（00:58:43）"},
+    {"id": "07b_ho_4to5",  "src": "m1", "in": 6818.5, "dur": 5.2,  "audio": "mute", "grade": "rain_boost",
+     "overlay": None, "overlay_split": ["leg04", 3.7, "leg05"],
+     "desc": "第4中継所 タスキ渡し（代田真司→山本蒼天 m1@6822.2s切替）"},
 
-    # 08: Leg 5 山本蒼天 主将 (15.68km longest stage: official nameplate run + clean 5->6 handoff, zero overlap with 09a!)
-    {"id": "08a_leg5_run", "src": "m1", "in": 8080.0, "dur": 13.0, "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg05", "desc": "第5区 山本蒼天（主将）最長区間15.68km激走"},
-    {"id": "08b_leg5_ho",  "src": "m1", "in": 9825.8, "dur": 5.8,  "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg05", "desc": "第5区→第6区 タスキリレー（山本蒼天→下嶋優菜・飯田下伊那のみ）"},
+    # 08: Leg 5 山本蒼天 主将 (Bib 6-5: 15.68km run m1@8080.0s + 5->6 handoff & Shimojima fist-pump start!)
+    {"id": "08a_leg5_run", "src": "m1", "in": 8080.0, "dur": 15.0, "audio": "mute", "grade": "rain_boost",
+     "overlay": "leg05", "desc": "第5区 山本蒼天（主将・ゼッケン6-5）最長区間15.68km力走（01:29:32）"},
+    {"id": "08b_ho_5to6",  "src": "m1", "in": 9825.0, "dur": 11.4, "audio": "mute", "grade": "rain_boost",
+     "overlay": None, "overlay_split": ["leg05", 2.3, "leg06"],
+     "desc": "第5中継所 タスキ渡し＆6区ガッツポーズ発走（山本蒼天→下嶋優菜 m1@9827.3s切替）"},
 
-    # 09: Leg 6 下嶋優菜 (launch stride + final sprint & clean 6->7 handoff to Teranishi!)
-    {"id": "09a_leg6_start", "src": "m1", "in": 9831.8,  "dur": 4.4,  "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg06", "desc": "第6区 下嶋優菜 雨中力走スタート"},
-    {"id": "09b_leg6_ho",    "src": "m1", "in": 10474.0, "dur": 13.0, "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg06", "desc": "第6区 下嶋優菜 終盤激走→第7区 寺西諒祐 逆転へのタスキリレー"},
+    # 09: Leg 6 下嶋優菜 (Bib 6-6: solo final sprint into Station 6 + 6->7 handoff to Teranishi at m1@10480.5s!)
+    {"id": "09a_leg6_and_ho_6to7", "src": "m1", "in": 10471.5, "dur": 13.0, "audio": "mute", "grade": "rain_boost",
+     "overlay": None, "overlay_split": ["leg06", 9.0, "leg07"],
+     "desc": "第6区 下嶋優菜 終盤力走→第6中継所 タスキ渡し（下嶋優菜→寺西諒祐 m1@10480.5s切替）"},
 
-    # 10: ★ Leg 7 寺西諒祐 (Balanced Hero Highlight ~37s: real overtake WITH expert commentary + solo lead + 7->8 handoff!)
-    {"id": "10a_leg7_pass_comm", "src": "m1", "in": 10990.0, "dur": 27.5, "audio": "voice", "grade": "rain_hero",
-     "overlay": "leg07_ov", "desc": "★第7区 寺西諒祐 先頭を抜き去り首位奪取！（実況＆解説者・白佐氏コメント入り）"},
-    {"id": "10b_leg7_solo",      "src": "m2", "in": 5211.0,  "dur": 4.5,  "audio": "mute",  "grade": "rain_hero",
-     "overlay": "leg07",    "desc": "第7区 寺西諒祐 単独首位独走"},
-    {"id": "10c_leg7_ho",        "src": "m2", "in": 5220.0,  "dur": 5.5,  "audio": "mute",  "grade": "rain_hero",
-     "overlay": "leg07",    "desc": "第7区→第8区 首位タスキリレー（寺西諒祐→城田陸斗・飯田下伊那のみ）"},
+    # 10: ★ Leg 7 寺西諒祐 (Bib 6-7: live overtake with commentary + GENUINE live solo lead + GENUINE live 7->8 handoff!)
+    {"id": "10a_leg7_overtake", "src": "m1", "in": 10990.0, "dur": 27.5, "audio": "voice", "grade": "rain_hero",
+     "overlay": "leg07_ov", "desc": "★第7区 寺西諒祐 先頭を抜き去り首位奪取！（実況＆白佐氏解説入り・右下枠）"},
+    {"id": "10b_leg7_solo",     "src": "m1", "in": 12581.0, "dur": 7.6,  "audio": "mute",  "grade": "rain_hero",
+     "overlay": "leg07",    "desc": "第7区 寺西諒祐（ゼッケン6-7）単独首位独走生中継（02:44:33）"},
+    {"id": "10c_ho_7to8",       "src": "m1", "in": 12858.8, "dur": 6.4,  "audio": "mute",  "grade": "rain_hero",
+     "overlay": None, "overlay_split": ["leg07", 1.5, "leg08"],
+     "desc": "第7中継所 首位タスキ渡し生中継（寺西諒祐→城田陸斗 m1@12860.3s切替）"},
 
-    # 11: Leg 8 城田陸斗 (live closeup solo lead + late stage run + clean 8->9 handoff!)
-    {"id": "11a_leg8_run1", "src": "m1", "in": 13552.0, "dur": 8.5, "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg08", "desc": "第8区 城田陸斗 総合1位正面激走"},
-    {"id": "11b_leg8_run2", "src": "m1", "in": 14422.5, "dur": 5.5, "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg08", "desc": "第8区 城田陸斗 首位独走の力走"},
-    {"id": "11c_leg8_ho",   "src": "m2", "in": 5258.5,  "dur": 5.2, "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg08", "desc": "第8区→第9区 タスキリレー（城田陸斗→松島和哉・飯田下伊那のみ）"},
+    # 11: Leg 8 城田陸斗 (Bib 6-8: live runs + GENUINE live 8->9 handoff at m1@14485.3s!)
+    {"id": "11a_leg8_run1", "src": "m1", "in": 13552.0, "dur": 7.0, "audio": "mute", "grade": "rain_boost",
+     "overlay": "leg08", "desc": "第8区 城田陸斗（ゼッケン6-8）総合1位正面激走（03:00:44）"},
+    {"id": "11b_leg8_run2", "src": "m1", "in": 14422.5, "dur": 5.0, "audio": "mute", "grade": "rain_boost",
+     "overlay": "leg08", "desc": "第8区 城田陸斗 終盤首位独走（03:15:15）"},
+    {"id": "11c_ho_8to9",   "src": "m1", "in": 14481.5, "dur": 8.0, "audio": "mute", "grade": "rain_boost",
+     "overlay": None, "overlay_split": ["leg08", 3.8, "leg09"],
+     "desc": "第8中継所 タスキ渡し生中継（城田陸斗→松島和哉 m1@14485.3s切替）"},
 
-    # 12: Leg 9 松島和哉 (crisp live closeup solo lead + clean 9->10 handoff!)
-    {"id": "12a_leg9_run", "src": "m1", "in": 14571.0, "dur": 13.0, "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg09", "desc": "第9区 松島和哉 総合1位クローズアップ激走"},
-    {"id": "12b_leg9_ho",  "src": "m1", "in": 15075.0, "dur": 6.0,  "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg09", "desc": "第9区→第10区 タスキリレー（松島和哉→筒井崇文・飯田下伊那のみ）"},
+    # 12: Leg 9 松島和哉 (Bib 6-9: live closeup + live 9->10 handoff at m1@15076.8s!)
+    {"id": "12a_leg9_run", "src": "m1", "in": 14571.0, "dur": 12.6, "audio": "mute", "grade": "rain_boost",
+     "overlay": "leg09", "desc": "第9区 松島和哉（ゼッケン6-9）首位クローズアップ激走（右下枠・頭部隠れゼロ）"},
+    {"id": "12b_ho_9to10", "src": "m1", "in": 15074.0, "dur": 6.4,  "audio": "mute", "grade": "rain_boost",
+     "overlay": None, "overlay_split": ["leg09", 2.8, "leg10"],
+     "desc": "第9中継所 タスキ渡し生中継（松島和哉→筒井崇文 m1@15076.8s切替）"},
 
-    # 13: Leg 10 筒井崇文 (police-escorted solo lead + force run & clean 10->11 handoff!)
-    {"id": "13a_leg10_run",    "src": "m1", "in": 15642.0, "dur": 9.5,  "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg10", "desc": "第10区 筒井崇文 雨中タフ区間正面激走"},
-    {"id": "13b_leg10_run_ho", "src": "m2", "in": 5274.0,  "dur": 10.0, "audio": "mute", "grade": "rain_boost",
-     "overlay": "leg10", "desc": "第10区 筒井崇文 力走→第11区 原謙二郎 タスキリレー"},
+    # 13: Leg 10 筒井崇文 (Bib 6-10: mid & late climb runs + GENUINE live 10->11 handoff at m1@16649.0s!)
+    {"id": "13a_leg10_run1", "src": "m1", "in": 15642.0, "dur": 7.6, "audio": "mute", "grade": "rain_boost",
+     "overlay": "leg10", "desc": "第10区 筒井崇文（ゼッケン6-10）雨中タフ区間正面激走（03:35:34）"},
+    {"id": "13b_leg10_run2", "src": "m1", "in": 16600.0, "dur": 4.6, "audio": "mute", "grade": "rain_boost",
+     "overlay": "leg10", "desc": "第10区 筒井崇文 終盤霧の上り坂力走（03:51:32）"},
+    {"id": "13c_ho_10to11",  "src": "m1", "in": 16643.5, "dur": 9.0, "audio": "mute", "grade": "rain_boost",
+     "overlay": None, "overlay_split": ["leg10", 5.5, "leg11"],
+     "desc": "第10中継所 タスキ渡し生中継（筒井崇文→原謙二郎 m1@16649.0s切替）"},
 
-    # 14: Leg 11 原謙二郎 (Daimon Pass closeup Bib 6-11 + clean 11->12 handoff!)
-    {"id": "14a_leg11_run", "src": "m1", "in": 18200.0, "dur": 12.0, "audio": "mute", "grade": "mist_hero",
-     "overlay": "leg11", "desc": "第11区 原謙二郎 大門峠越えクローズアップ激走"},
-    {"id": "14b_leg11_ho",  "src": "m2", "in": 5301.0,  "dur": 7.0,  "audio": "mute", "grade": "mist_hero",
-     "overlay": "leg11", "desc": "第11区→第12区 タスキリレー（原謙二郎→熊谷駿汰・飯田下伊那のみ）"},
+    # 14: Leg 11 原謙二郎 (Bib 6-11: Daimon Pass run + GENUINE live 11->12 handoff at m1@18934.3s — ZERO Bib 8!)
+    {"id": "14a_leg11_run", "src": "m1", "in": 18200.0, "dur": 12.4, "audio": "mute", "grade": "mist_hero",
+     "overlay": "leg11", "desc": "第11区 原謙二郎（ゼッケン6-11）大門峠越えクローズアップ激走（04:18:12）"},
+    {"id": "14b_ho_11to12", "src": "m1", "in": 18930.5, "dur": 7.0,  "audio": "mute", "grade": "mist_hero",
+     "overlay": None, "overlay_split": ["leg11", 3.8, "leg12"],
+     "desc": "第11中継所 本物タスキ渡し生中継（原謙二郎→熊谷駿汰 m1@18934.3s切替）"},
 
-    # 15: Leg 12 熊谷駿汰 (Stage Win & NEW RECORD! — crisp live closeup + clean 12->13 handoff!)
-    {"id": "15a_leg12_run1", "src": "m1", "in": 19899.5, "dur": 4.5, "audio": "mute", "grade": "rain_hero",
-     "overlay": "leg12", "desc": "第12区 熊谷駿汰 区間賞・区間新の快走"},
+    # 15: Leg 12 熊谷駿汰 (Bib 6-12: Stage Win & Record runs + live 12->13 handoff at m1@20165.3s!)
+    {"id": "15a_leg12_run1", "src": "m1", "in": 19899.5, "dur": 4.8, "audio": "mute", "grade": "rain_hero",
+     "overlay": "leg12", "desc": "第12区 熊谷駿汰（ゼッケン6-12）区間賞・区間新の快走（04:46:33）"},
     {"id": "15b_leg12_run2", "src": "m1", "in": 20063.0, "dur": 8.0, "audio": "mute", "grade": "rain_hero",
-     "overlay": "leg12", "desc": "第12区 熊谷駿汰 渾身の正面クローズアップ激走"},
-    {"id": "15c_leg12_ho",   "src": "m1", "in": 20162.5, "dur": 7.5, "audio": "mute", "grade": "rain_hero",
-     "overlay": "leg12", "desc": "第12区→第13区 タスキリレー（熊谷駿汰→仁科利弥・飯田下伊那のみ）"},
+     "overlay": "leg12", "desc": "第12区 熊谷駿汰 渾身の正面クローズアップ激走（04:49:16）"},
+    {"id": "15c_ho_12to13",  "src": "m1", "in": 20162.0, "dur": 8.0, "audio": "mute", "grade": "rain_hero",
+     "overlay": None, "overlay_split": ["leg12", 3.3, "leg13"],
+     "desc": "第12中継所 タスキ渡し生中継（熊谷駿汰→仁科利弥 m1@20165.3s切替）"},
 
-    # 16: Leg 13 仁科利弥 (NEW RECORD! + LIVE 13->14 final handoff — 100% Iida-Shimoina ONLY, ZERO 2nd-place team!)
-    {"id": "16a_leg13_run", "src": "m2", "in": 5338.0, "dur": 12.0, "audio": "mute", "grade": "rain_hero",
-     "overlay": "leg13", "desc": "第13区 仁科利弥 区間新の激走"},
-    {"id": "16b_leg13_ho",  "src": "m2", "in": 82.0,   "dur": 7.2,  "audio": "mute", "grade": "rain_hero",
-     "overlay": "leg13", "desc": "第13区→最終14区 魂のラストタスキリレー（仁科利弥→早野吉信・飯田下伊那のみ）"},
+    # 16: Leg 13 仁科利弥 (Bib 6-13: LIVE closeup & late sprint + LIVE 13->14 final handoff at m2@86.8s!)
+    {"id": "16a_leg13_run1", "src": "m1", "in": 21125.0, "dur": 7.6, "audio": "mute", "grade": "rain_hero",
+     "overlay": "leg13", "desc": "第13区 仁科利弥（ゼッケン6-13）区間新正面クローズアップ生中継（05:06:58）"},
+    {"id": "16b_leg13_run2", "src": "m1", "in": 21574.5, "dur": 4.6, "audio": "mute", "grade": "rain_hero",
+     "overlay": "leg13", "desc": "第13区 仁科利弥 終盤ラストスパート生中継（05:14:27）"},
+    {"id": "16c_ho_13to14",  "src": "m2", "in": 82.0,    "dur": 7.2, "audio": "mute", "grade": "rain_hero",
+     "overlay": None, "overlay_split": ["leg13", 4.8, "leg14"],
+     "desc": "第13中継所 ラストタスキ渡し生中継（仁科利弥→早野吉信 m2@86.8s切替）"},
 
-    # 17: Leg 14 Anchor 早野吉信 (crisp live closeup + police-escorted last run!)
-    {"id": "17a_leg14_cu",  "src": "m2", "in": 236.0,  "dur": 10.5, "audio": "mute", "grade": "rain_hero",
-     "overlay": "leg14", "desc": "最終14区 早野吉信 堂々の正面クローズアップ激走"},
-    {"id": "17b_leg14_run", "src": "m2", "in": 5374.0, "dur": 9.0,  "audio": "mute", "grade": "rain_hero",
-     "overlay": "leg14", "desc": "最終14区 早野吉信 歓喜のゴールへ向けたラストラン"},
+    # 17: Leg 14 Anchor 早野吉信 (Bib 6-14: LIVE early closeup m2@236s + LIVE pre-stadium smiling final run m2@2472s!)
+    {"id": "17a_leg14_cu",   "src": "m2", "in": 236.0,  "dur": 9.6, "audio": "mute", "grade": "rain_hero",
+     "overlay": "leg14", "desc": "最終14区 早野吉信（ゼッケン6-14）正面クローズアップ激走生中継（05:17:49）"},
+    {"id": "17b_leg14_late", "src": "m2", "in": 2472.0, "dur": 9.6, "audio": "mute", "grade": "rain_hero",
+     "overlay": "leg14", "desc": "最終14区 早野吉信 スタジアム直前・歓喜のラストラン生中継（05:55:05）"},
 
-    # 18: ★ Climax — Finish Tape & Victory Embrace
+    # 18: ★ Climax — Finish Tape & Victory Embrace (m2 @ 2507.0s -> Finish 05:56:05!)
     {"id": "18_goal_tape", "src": "m2", "in": 2507.0, "dur": 28.2, "audio": "cheers", "grade": "victory_glow",
-     "overlay": "victory_goal", "desc": "★歓喜のゴールテープ＆仲間との抱擁（ライブ実況・早野コール）"},
+     "overlay": "victory_goal", "desc": "★歓喜のゴールテープ＆仲間との抱擁（ライブ実況・早野コール・右下枠）"},
 
-    # 19: ★ Climax — Doage
+    # 19: ★ Climax — Doage (m2 @ 2571.4s)
     {"id": "19_doage", "src": "m2", "in": 2571.4, "dur": 33.6, "audio": "cheers", "grade": "victory_glow",
-     "overlay": "victory_doage", "desc": "★早野選手＆松山監督の歓喜の胴上げ（ライブ実況・歓声）"},
+     "overlay": "victory_doage", "desc": "★早野選手＆松山監督の歓喜の胴上げ（ライブ実況・歓声・右下枠）"},
 
-    # 20: Championship Interviews (Coach Matsuyama -> Captain Yamamoto)
+    # 20: Championship Interviews (m2 @ 3692.8s -> 3765.0s)
     {"id": "20a_iv_coach",   "src": "m2", "in": 3692.8, "dur": 15.7, "audio": "voice", "grade": "interview_clean",
-     "overlay": "iv_coach", "desc": "松山克敏 監督 優勝インタビュー"},
+     "overlay": "iv_coach", "desc": "松山克敏 監督 優勝インタビュー（右下枠）"},
     {"id": "20b_iv_captain", "src": "m2", "in": 3765.0, "dur": 10.2, "audio": "voice", "grade": "interview_clean",
-     "overlay": "iv_captain", "desc": "山本蒼天 主将 優勝インタビュー"},
+     "overlay": "iv_captain", "desc": "山本蒼天 主将 優勝インタビュー（右下枠）"},
 
-    # 21: Emotional Finale — Team Group Photo & Full 14-Runner End Roll
+    # 21: Finale — Team Group Photo (m2 @ 5616.0s) & Pure Cinema Dark 14-Runner End Roll (ZERO time-rewind background!)
     {"id": "21a_team_photo", "src": "m2", "in": 5616.0, "dur": 10.0, "audio": "mute", "grade": "victory_glow",
      "overlay": "end_card1", "desc": "飯田下伊那チーム 優勝記念集合カット"},
-    {"id": "21b_end_roll",   "src": "m2", "in": 2336.0, "dur": 18.0, "audio": "mute", "grade": "dark_endroll",
-     "overlay": "end_roll", "desc": "全14選手エンドロール＆祝賀会開宴メッセージ"},
+    {"id": "21b_end_roll",   "src": "end_roll", "in": 0.0, "dur": 16.0, "audio": "mute", "grade": "neutral",
+     "overlay": None, "desc": "全14選手エンドロール＆祝賀会開宴メッセージ（純粋シネマ背景）"},
 
-    # 22: Closing Text-Only Card (pure text screen "To the Next Road", NO footage behind!)
+    # 22: Closing Text-Only Card ("To the Next Road")
     {"id": "22_next_road", "src": "title_end", "in": 0.0, "dur": 6.5, "audio": "mute", "grade": "neutral",
      "overlay": None, "desc": "締めテキストのみ（To the Next Road — 栄光のタスキは、次なる道へ —）"},
 ]
@@ -183,23 +190,42 @@ TOTAL_SEC = TOTAL_FRAMES / FPS
 TOTAL_SAMPLES = int(round(TOTAL_SEC * SR))
 print(f"Total clips: {len(CLIPS)} | Total frames: {TOTAL_FRAMES} | Total duration: {TOTAL_SEC:.2f}s ({int(TOTAL_SEC//60)}:{TOTAL_SEC%60:05.2f})")
 
-# Verify ZERO adjacent same-source frame overlaps (no time-rewind!)
-for prev_c, cur_c in zip(CLIPS, CLIPS[1:]):
-    if prev_c["src"] == cur_c["src"] and prev_c["src"] in ("m1", "m2"):
-        if cur_c["in_frame"] <= prev_c["out_frame"] and cur_c["out_frame"] >= prev_c["in_frame"]:
-            raise AssertionError(
-                f"Overlap detected between {prev_c['id']} ({prev_c['in_frame']}..{prev_c['out_frame']}) "
-                f"and {cur_c['id']} ({cur_c['in_frame']}..{cur_c['out_frame']})"
-            )
-print("Adjacent source frame overlap check: 0 overlaps (PASS)")
+# STRICT CHRONOLOGICAL MONOTONICITY ASSERTION:
+# Every live clip MUST move strictly forward in time (m1 -> m2, and strictly increasing frame number within m1 and within m2!)
+seen_m2 = False
+last_out = {"m1": -1, "m2": -1}
+for c in CLIPS:
+    s = c["src"]
+    if s not in ("m1", "m2"):
+        continue
+    if s == "m2":
+        seen_m2 = True
+    if s == "m1" and seen_m2:
+        raise AssertionError(f"Chronological violation: {c['id']} reverted from m2 back to m1!")
+    if c["in_frame"] <= last_out[s]:
+        raise AssertionError(
+            f"Chronological violation on {s} at {c['id']}: in_frame={c['in_frame']} <= previous out_frame={last_out[s]}"
+        )
+    last_out[s] = c["out_frame"]
+print("STRICT CHRONOLOGICAL MONOTONICITY CHECK: 100% PASS (0 time-rewinds, 0 overlaps, 0 highlight inserts!)")
 
-# Print per-leg summary for balance check
+# Compute per-leg active screen time (based on exact handoff switches!)
 leg_secs = {}
 for c in CLIPS:
-    ov = c.get("overlay") or c["id"]
-    if ov.startswith("leg"):
-        k = ov[:5]
-        leg_secs[k] = leg_secs.get(k, 0.0) + c["rec_dur_sec"]
+    if c.get("overlay_split"):
+        ov_b, split_s, ov_a = c["overlay_split"]
+        b_s = min(c["rec_dur_sec"], max(0.0, split_s))
+        a_s = max(0.0, c["rec_dur_sec"] - b_s)
+        if ov_b.startswith("leg"):
+            leg_secs[ov_b[:5]] = leg_secs.get(ov_b[:5], 0.0) + b_s
+        if ov_a.startswith("leg"):
+            leg_secs[ov_a[:5]] = leg_secs.get(ov_a[:5], 0.0) + a_s
+    else:
+        ov = c.get("overlay") or ""
+        if ov.startswith("leg"):
+            leg_secs[ov[:5]] = leg_secs.get(ov[:5], 0.0) + c["rec_dur_sec"]
+
+print("Exact runner active screen & nameplate durations:")
 for k in sorted(leg_secs):
     print(f"  {k}: {leg_secs[k]:.1f}s")
 
@@ -246,7 +272,6 @@ def load_bgm_stereo(mp3_path):
     return arr
 
 def polish_voice(arr, mode="voice"):
-    # Broadcast DSP chain: HPF 95Hz + LPF 11.5kHz + vocal presence + soft-knee comp + true-peak ceiling
     b_hp, a_hp = butter(3, 95.0 / (SR / 2), btype="high")
     b_lp, a_lp = butter(3, 11500.0 / (SR / 2), btype="low")
     out = np.zeros_like(arr)
@@ -263,8 +288,7 @@ def polish_voice(arr, mode="voice"):
 
     rms = np.sqrt(np.mean(out**2) + 1e-12)
     target_db = -17.5 if mode == "vtr" else (-16.2 if mode == "voice" else -15.5)
-    gain = (10 ** (target_db / 20.0)) / rms
-    gain = min(gain, 4.5)
+    gain = min((10 ** (target_db / 20.0)) / rms, 4.5)
     out = out * gain
 
     peak = np.max(np.abs(out))
@@ -314,21 +338,19 @@ for c in CLIPS:
     if c["audio"] == "vtr":
         bgm_duck_env[start_smp:max(start_smp, end_smp - int(1.5 * SR))] = 0.0
     elif c["audio"] == "voice":
-        # Commentary / Expert analyst / Interviews -> duck BGM cleanly (-15 dB = 0.18) so voice is crystal clear!
         bgm_duck_env[start_smp:end_smp] = np.minimum(bgm_duck_env[start_smp:end_smp], 0.18)
     elif c["audio"] == "cheers":
         bgm_duck_env[start_smp:end_smp] = np.minimum(bgm_duck_env[start_smp:end_smp], 0.42)
 
-# Smooth ducking envelope (0.8s moving average)
 win = int(0.8 * SR)
 cs = np.cumsum(np.pad(bgm_duck_env, (win // 2, win - win // 2), mode="edge"))
 bgm_duck_smooth = (cs[win:] - cs[:-win]) / win
 
 # 2. Build A2_bgm_3act_master.wav
 print("Loading Scott Buckley 3-Act Orchestral BGM tracks...")
-bgm1 = load_bgm_stereo(os.path.join(BGM_DIR, "a_kind_of_hope.mp3"))    # 342.6s (Act 0/1: OP & Legs 1-6)
-bgm2 = load_bgm_stereo(os.path.join(BGM_DIR, "bring_me_the_sky.mp3"))  # 232.2s (Act 2: Leg 7 Overtake -> Leg 13)
-bgm3 = load_bgm_stereo(os.path.join(BGM_DIR, "clear_skies.mp3"))       # 195.0s (Act 3/4: Leg 14 -> Goal -> To the Next Road)
+bgm1 = load_bgm_stereo(os.path.join(BGM_DIR, "a_kind_of_hope.mp3"))    # 342.6s
+bgm2 = load_bgm_stereo(os.path.join(BGM_DIR, "bring_me_the_sky.mp3"))  # 232.2s
+bgm3 = load_bgm_stereo(os.path.join(BGM_DIR, "clear_skies.mp3"))       # 195.0s
 
 def norm_track(arr, target_db=-16.0):
     rms = np.sqrt(np.mean(arr**2) + 1e-12)
@@ -341,7 +363,7 @@ bgm3 = norm_track(bgm3, -15.0)
 a2 = np.zeros((TOTAL_SAMPLES, 2), dtype=np.float32)
 
 t_vtr_end = [c for c in CLIPS if c["id"] == "02_intro_vtr"][0]["rec_start_sec"] + [c for c in CLIPS if c["id"] == "02_intro_vtr"][0]["rec_dur_sec"]
-t_leg7    = [c for c in CLIPS if c["id"] == "10a_leg7_pass_comm"][0]["rec_start_sec"]
+t_leg7    = [c for c in CLIPS if c["id"] == "10a_leg7_overtake"][0]["rec_start_sec"]
 t_leg14   = [c for c in CLIPS if c["id"] == "17a_leg14_cu"][0]["rec_start_sec"]
 t_goal    = [c for c in CLIPS if c["id"] == "18_goal_tape"][0]["rec_start_sec"]
 print(f"Musical landmarks -> VTR_end: {t_vtr_end:.1f}s | Leg7: {t_leg7:.1f}s | Leg14: {t_leg14:.1f}s | Goal: {t_goal:.1f}s | End: {TOTAL_SEC:.1f}s")
@@ -362,27 +384,22 @@ def place_bgm(dst, src, dst_start_s, src_start_s, dur_s, fi_s=2.0, fo_s=3.0):
         seg[-fo:] *= np.linspace(1.0, 0.0, fo)[:, None]
     dst[ds:ds+n] += seg
 
-# OP Title (0..7.5s): noble piano opening of a_kind_of_hope
 place_bgm(a2, bgm1, 0.0, 0.0, 7.8, fi_s=0.6, fo_s=1.8)
 
-# Act 1 (VTR_end - 1.5s .. Leg7 + 2.5s): a_kind_of_hope (~130s needed, track is 342s!)
 act1_start = t_vtr_end - 1.5
 act1_dur = (t_leg7 + 2.5) - act1_start
 place_bgm(a2, bgm1, act1_start, 45.0, act1_dur, fi_s=2.0, fo_s=3.5)
 
-# Act 2 (Leg7 - 1.5s .. Leg14 + 2.5s): bring_me_the_sky (~155s needed, track is 232s!)
 act2_start = t_leg7 - 1.5
 act2_dur = (t_leg14 + 2.5) - act2_start
 src2_start = max(0.0, min(42.0, len(bgm2)/SR - act2_dur - 2.0))
 place_bgm(a2, bgm2, act2_start, src2_start, act2_dur, fi_s=3.5, fo_s=3.5)
 
-# Act 3 & 4 (Leg14 - 1.5s .. End): clear_skies (~144s needed, track is 195s -> graceful orchestral finish right on "To the Next Road"!)
 act3_start = t_leg14 - 1.5
 act3_dur = TOTAL_SEC - act3_start
 src3_start = max(0.0, len(bgm3)/SR - act3_dur - 0.5)
 place_bgm(a2, bgm3, act3_start, src3_start, act3_dur, fi_s=3.5, fo_s=5.0)
 
-# Apply smooth ducking envelope + gentle overall gain & true-peak ceiling
 a2 = a2 * bgm_duck_smooth[:, None] * 0.85
 a2 = np.tanh(a2 / 0.90) * 0.86
 

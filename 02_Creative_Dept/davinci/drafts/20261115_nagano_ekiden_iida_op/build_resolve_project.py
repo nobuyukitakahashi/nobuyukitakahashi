@@ -2,13 +2,13 @@ import os
 import sys
 import json
 import time
+import subprocess
 
 sys.stdout.reconfigure(line_buffering=True)
 
 os.environ["RESOLVE_SCRIPT_API"] = r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\Developer\Scripting"
 os.environ["RESOLVE_SCRIPT_LIB"] = r"C:\Program Files\Blackmagic Design\DaVinci Resolve\fusionscript.dll"
 sys.path.append(r"C:\ProgramData\Blackmagic Design\DaVinci Resolve\Support\Developer\Scripting\Modules")
-import DaVinciResolveScript as dvr_script
 
 PROJ_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(PROJ_DIR, "..", "..", "..", ".."))
@@ -21,7 +21,7 @@ with open(os.path.join(PROJ_DIR, "v2_runs.json"), "r", encoding="utf-8") as f:
     V2_RUNS = json.load(f)
 
 PROJECT_NAME  = "20261115_NaganoEkiden75_IidaShimoina_OP"
-TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v2"
+TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v3"
 MP4_BASENAME  = "20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD"
 
 CDL_PRESETS = {
@@ -37,18 +37,24 @@ CDL_PRESETS = {
     "dark_endroll":    {"NodeIndex": "1", "Slope": "0.42 0.44 0.48", "Offset": "-0.02 -0.02 -0.01", "Power": "0.78 0.78 0.82", "Saturation": "0.72"},
 }
 
-def connect():
+def connect(boot_wait_sec=0):
+    if boot_wait_sec > 0:
+        print(f"Waiting {boot_wait_sec}s for Resolve Script Server initialization...", flush=True)
+        time.sleep(boot_wait_sec)
+    import DaVinciResolveScript as dvr_script
     for attempt in range(45):
         r = dvr_script.scriptapp("Resolve")
         if r is not None:
-            print(f"Connected after {(attempt+1)*2}s! Version: {r.GetVersionString()}", flush=True)
+            print(f"Connected on attempt {attempt+1}! Version: {r.GetVersionString()}", flush=True)
             return r
         time.sleep(2)
     raise RuntimeError("Could not connect to DaVinci Resolve Studio")
 
 def main():
     do_render = "--render" in sys.argv
-    resolve = connect()
+    do_quit   = "--quit" in sys.argv
+    wait_boot = 24 if "--wait-boot" in sys.argv else 0
+    resolve = connect(wait_boot)
     pm = resolve.GetProjectManager()
 
     existing = pm.GetProjectListInCurrentFolder() or []
@@ -81,7 +87,7 @@ def main():
     bin_gfx = mp.AddSubFolder(root_folder, "02_V2_Alpha_Overlays")
     bin_aud = mp.AddSubFolder(root_folder, "03_Audio_Masters")
 
-    # 1. Import MXFs & pure V1 title MOVs
+    # 1. Import MXFs & pure V1 title/endroll MOVs
     mp.SetCurrentFolder(bin_mxf)
     mxf_items = mp.ImportMedia([EDL["f1"], EDL["f2"]])
     assert mxf_items and len(mxf_items) == 2, f"MXF import failed: {mxf_items}"
@@ -94,14 +100,17 @@ def main():
         else:
             mxf_map["m2"] = item
 
-    t_op_path  = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_op.mov")
-    t_end_path = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_end.mov")
-    t_items = mp.ImportMedia([t_op_path, t_end_path])
-    assert t_items and len(t_items) == 2, f"Title MOV import failed: {t_items}"
+    t_op_path   = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_op.mov")
+    t_roll_path = os.path.join(PROJ_DIR, "graphics_mov", "v1_end_roll.mov")
+    t_end_path  = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_end.mov")
+    t_items = mp.ImportMedia([t_op_path, t_roll_path, t_end_path])
+    assert t_items and len(t_items) == 3, f"Title MOV import failed: {t_items}"
     for item in t_items:
         nm = item.GetName()
         if "title_op" in nm:
             mxf_map["title_op"] = item
+        elif "end_roll" in nm:
+            mxf_map["end_roll"] = item
         elif "title_end" in nm:
             mxf_map["title_end"] = item
     print("Imported V1 sources:", list(mxf_map.keys()))
@@ -229,11 +238,9 @@ def main():
 
     pm.SaveProject()
 
-    # Export .drp before render
     drp_path = os.path.join(OUT_DIR, f"{PROJECT_NAME}.drp")
     print(f"Exported .drp -> {pm.ExportProject(PROJECT_NAME, drp_path, False)} ({drp_path})")
 
-    # 8. Render Full HD 1920x1080 29.97fps MP4 if --render passed!
     if do_render:
         resolve.OpenPage("deliver")
         time.sleep(0.5)
@@ -278,6 +285,11 @@ def main():
         print("Render finished status:", st)
         pm.SaveProject()
         pm.ExportProject(PROJECT_NAME, drp_path, False)
+
+    if do_quit:
+        print("Closing DaVinci Resolve cleanly...", flush=True)
+        resolve.Quit()
+        time.sleep(2)
 
 if __name__ == "__main__":
     main()
