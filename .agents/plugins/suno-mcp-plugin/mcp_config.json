@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "suno": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://api.suno.com/mcp"
+      ]
+    }
+  }
+}

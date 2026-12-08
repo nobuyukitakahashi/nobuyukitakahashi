@@ -445,7 +445,7 @@ if (Test-Path $GlobalMasterPluginSrc) {
     }
     Write-Host "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 }
-foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin")) {
+foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin", "suno-mcp-plugin")) {
     $optSrc = Join-Path $WorkspaceRoot ".agents\plugins\$optPlugin"
     if (Test-Path $optSrc) {
         $optDst = Join-Path $GlobalPluginsDir $optPlugin

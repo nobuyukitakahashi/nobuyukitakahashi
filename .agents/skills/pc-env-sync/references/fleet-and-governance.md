@@ -29,7 +29,7 @@
 
 ## 3. プラグイン常駐ガバナンス ＆ JIT MCP 統制（`<skills>` / `<mcp_servers>` 予算保護）
 - **常時有効コアプラグイン（3種）**: `global-master-rules`, `gdocs`, `gsheets`
-- **オンデマンド切替プラグイン（普段 `disabled`・必要時のみUI 1クリックまたは `agy plugin enable` でライブON）**: `canva`（7スキル/31ツール）, `figma`（18スキル/51ツール）, `neon-db-plugin`（143ツール）, `blender-live-plugin`（26ツール）, `meshy`, `chrome-devtools-plugin`, `gemini-api`, `google-developer-knowledge`, `google-antigravity-sdk`
+- **オンデマンド切替プラグイン（普段 `disabled`・必要時のみUI 1クリックまたは `agy plugin enable` でライブON）**: `canva`（7スキル/31ツール）, `figma`（18スキル/51ツール）, `neon-db-plugin`（143ツール）, `blender-live-plugin`（26ツール）, `suno-mcp-plugin`（公式SunoリモートMCP）, `meshy`, `chrome-devtools-plugin`, `gemini-api`, `google-developer-knowledge`, `google-antigravity-sdk`
 - **常駐MCP Core プロファイル（デフォルト `-McpProfile core`）**: `notebooklm-research` のみ（`disabledTools` で厳選6ツール公開）。自作10種（Adobe/Moho/PTGui/GA4/AdSense/Google Ads/Gemini Notebook）＋`m365-personal` は `cli.js` オンデマンド実行、Obsidian は直接ファイル操作＋`memory_ctl.py` へ統一（全MCP再展開が必要なメンテ時のみ `-McpProfile full` / `--mcp-profile full` を使用）。
 - **既定OFF・案件別有効化（7種）**:
   - 重量専門プラグイン3種（`robotics` 26・`cloudflare` 24・`data-agent-kit-plugin` 22）は `<skills>` コンテキスト上限超過を防ぐため既定 `agy plugin disable <name>` とし、該当案件時のみ一時 `enable` する。

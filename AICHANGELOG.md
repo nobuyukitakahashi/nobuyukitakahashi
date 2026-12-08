@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-08 (v53): Suno × AGY ハイブリッド音楽制作スイート（`/suno-music` ＆ `suno-mcp-plugin`）新設（常時ルール増 `±0 B`・独立QA PASS）
+
+### 変更理由
+1. Suno Pro（v5 / v5.5）の高品質音楽生成を Antigravity から安全かつ高品質に制御するため、即日稼働の AGY 内蔵 `browser` 協調制御と、公式リモート MCP（`https://api.suno.com/mcp` / OAuth 2.1）へのワンクリック昇格を両立するハイブリッド基盤を構築するため。
+2. 優先用途（①CM/映像用インストBGM ➔ ②日本語ボーカル曲 ➔ ③DaVinci/Premiere・`/gemini-video` 連携）に直結する 48kHz/24bit PCM WAV マスタリング・EBU R128 ラウドネス正規化・視覚QAボード（`audio_audit_board.png`）を標準装備するため。
+
+### Before / After
+- **新規スキル（[`.agents/skills/suno-music/`](.agents/skills/suno-music/SKILL.md)）**: Win/Mac 共通ゼロ依存 CLI [`suno_studio.py`](.agents/skills/suno-music/scripts/suno_studio.py)（`doctor` / `plan` / `validate` / `prep` / `ingest` / `audit` / `export-nle`）、CM/ボーカル8プリセット＆4ラウドネス基準 [`presets.json`](.agents/skills/suno-music/references/presets.json)、v5.5 メタタグ＆日本語発音ガイド [`suno-v5-metatags-guide.md`](.agents/skills/suno-music/references/suno-v5-metatags-guide.md)、自動テスト [`test_suno_studio.py`](.agents/skills/suno-music/scripts/test_suno_studio.py)（4/4 PASS）を新設。Pro 月間DL枠保護の2段階ゲートと CAPTCHA Human-in-the-Loop 原則を明文化。
+- **新規オンデマンドプラグイン（[`.agents/plugins/suno-mcp-plugin/`](.agents/plugins/suno-mcp-plugin/plugin.json)）**: 既定 `"disabled": true` で `https://api.suno.com/mcp` 接続定義を配備し、[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)・[`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)・[`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js)・[`fleet-and-governance.md`](.agents/skills/pc-env-sync/references/fleet-and-governance.md) へ登録。
+- **検証・QA**: `eval_harness.py` 89/89 PASS、`verify_org.py` PASS（常時ルール増 `±0 B`・`repo_plugins_validated: 4`）、独立 `qa-verifier` PASS。進化ログ [`evolution_20261208_suno_hybrid.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261208_suno_hybrid.md) 記録。
+
+---
+
 ## 2026-12-08 (v52): `/system-evolution` Deep監査・P1〜P5全実施 — `PreToolUse` Chrome DevTools/gwscli事前遮断（`eval_harness` 89/89 PASS）・スキル段階的開示・503フォールバック・`AGENTS.md` 純減（`-1,952 B`）
 
 ### 変更理由

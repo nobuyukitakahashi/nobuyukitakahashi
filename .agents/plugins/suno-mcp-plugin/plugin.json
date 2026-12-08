@@ -1,0 +1,6 @@
+{
+  "name": "suno-mcp-plugin",
+  "version": "1.0.0",
+  "description": "On-demand official Suno Remote MCP server (https://api.suno.com/mcp via OAuth 2.1). Shipped disabled by default; enable after Suno Early Access approval (https://suno.com/mcp).",
+  "disabled": true
+}

@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-08",
+  "loudness_profiles": {
+    "bgm_under_narration": {
+      "label": "CM・企業VP ナレーション背景BGM",
+      "target_i": -22.0,
+      "target_tp": -2.0,
+      "target_lra": 7.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "ナレーション音声（-16〜-18 LUFS）の後ろで明瞭度を邪魔しない放送・Web映像向けBGM基準"
+    },
+    "cm_broadcast": {
+      "label": "TVCM・放送納品マスター基準",
+      "target_i": -24.0,
+      "target_tp": -1.0,
+      "target_lra": 7.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "ARIB TR-B32 / ITU-R BS.1770 準拠の放送CMラウドネス基準"
+    },
+    "mv_streaming": {
+      "label": "YouTube・MV・楽曲配信マスター",
+      "target_i": -14.0,
+      "target_tp": -1.0,
+      "target_lra": 9.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "YouTube・Spotify等のストリーミングおよびMV主題歌向けラウドネス基準"
+    },
+    "master_clean": {
+      "label": "汎用48kHz/24bit映像素材マスター",
+      "target_i": -16.0,
+      "target_tp": -1.0,
+      "target_lra": 8.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "DaVinci / Premiere 編集で柔軟にレベル調整できる汎用マスター"
+    }
+  },
+  "presets": {
+    "cm_15s_upbeat": {
+      "category": "cm_bgm",
+      "label": "15秒CM・爽快アップビートBGM",
+      "instrumental": true,
+      "default_duration_sec": 15,
+      "bpm": 122,
+      "key": "C Major",
+      "suno_model": "v5.5",
+      "loudness_profile": "bgm_under_narration",
+      "style_tags": "bright modern commercial pop instrumental, crisp acoustic guitar, light marimba, tight clean drums, warm upright bass, open midrange for voiceover, polished studio mix, uplifting energy",
+      "exclude_styles": "vocals, singing, spoken word, choir, humming, voice, harsh distortion, heavy metal, muddy bass, abrupt cut",
+      "structure_template": [
+        "[Intro - Bright Acoustic Guitar & Sparkle Bell, 2 bars]",
+        "[Main Groove - Uplifting Light Drums & Clean Bass, Open Midrange]",
+        "[Climax - Joyful Chord Lift & Handclaps]",
+        "[Outro - Clean Resolved Chord, Natural Decay, End]"
+      ]
+    },
+    "cm_30s_cinematic": {
+      "category": "cm_bgm",
+      "label": "30秒CM・シネマティック感動BGM",
+      "instrumental": true,
+      "default_duration_sec": 30,
+      "bpm": 96,
+      "key": "G Major",
+      "suno_model": "v5.5",
+      "loudness_profile": "bgm_under_narration",
+      "style_tags": "cinematic commercial soundtrack instrumental, warm felt piano, lush orchestral strings, subtle soft percussion, emotional hopeful build, wide stereo space, clean midrange for narration, high-fidelity studio mastering",
+      "exclude_styles": "vocals, singing, choir, spoken word, humming, lo-fi noise, vinyl crackle, harsh synth lead, dissonance",
+      "structure_template": [
+        "[Intro - Warm Felt Piano Solo, Gentle & Inviting]",
+        "[Build - Soft Strings Swell & Subtle Pulse, Space for Narration]",
+        "[Climax - Inspiring Orchestral Lift & Warm Cymbal Swell]",
+        "[Outro - Peaceful Piano Resolution, Clean Fade Out, End]"
+      ]
+    },
+    "corporate_vp_clean": {
+      "category": "cm_bgm",
+      "label": "企業VP・信頼感モダンアンビエントBGM",
+      "instrumental": true,
+      "default_duration_sec": 60,
+      "bpm": 108,
+      "key": "D Major",
+      "suno_model": "v5.5",
+      "loudness_profile": "bgm_under_narration",
+      "style_tags": "modern corporate background instrumental, clean electric piano, muted plucked guitar, subtle atmospheric synth pads, steady soft electronic pulse, transparent mix, trustworthy innovative mood, narration friendly",
+      "exclude_styles": "vocals, singing, voice, aggressive drums, heavy distortion, chaotic solo, dramatic brass hits",
+      "structure_template": [
+        "[Intro - Clean Electric Piano & Airy Pad]",
+        "[Section A - Steady Soft Pulse & Muted Guitar Groove]",
+        "[Section B - Brighter Harmonic Lift, Confident Flow]",
+        "[Outro - Soft Pad & Piano Final Chord, Clean End]"
+      ]
+    },
+    "tech_promo_pulse": {
+      "category": "cm_bgm",
+      "label": "テック・製品プロモ 洗練エレクトロニックBGM",
+      "instrumental": true,
+      "default_duration_sec": 30,
+      "bpm": 118,
+      "key": "A Minor",
+      "suno_model": "v5.5",
+      "loudness_profile": "master_clean",
+      "style_tags": "sleek futuristic tech promo instrumental, crisp analog synth arpeggio, tight minimal electronic beat, deep clean sub bass, modern UI design commercial vibe, ultra clean studio production",
+      "exclude_styles": "vocals, singing, robotic voice, dubstep wobble, harsh screeching lead, muddy reverb",
+      "structure_template": [
+        "[Intro - Crisp Synth Arpeggio & Subtle Clicks]",
+        "[Drop - Tight Minimal Electronic Beat & Clean Sub Bass]",
+        "[Break - Futuristic Glassy Pad Swell]",
+        "[Outro - Precision Bass Hit & Clean Digital Decay, End]"
+      ]
+    },
+    "emotional_documentary": {
+      "category": "cm_bgm",
+      "label": "ドキュメンタリー・余韻ピアノ＆チェロBGM",
+      "instrumental": true,
+      "default_duration_sec": 60,
+      "bpm": 76,
+      "key": "F Major",
+      "suno_model": "v5.5",
+      "loudness_profile": "bgm_under_narration",
+      "style_tags": "intimate documentary film score instrumental, expressive solo felt piano, warm solo cello, delicate ambient string pad, natural concert hall reverb, heartfelt human warmth, uncluttered midrange",
+      "exclude_styles": "vocals, singing, drums, percussion, electronic synth, pop beat, loud brass",
+      "structure_template": [
+        "[Intro - Delicate Felt Piano Motif]",
+        "[Section A - Warm Solo Cello Enters Gently]",
+        "[Section B - Quiet Emotional Swell with Soft Strings]",
+        "[Outro - Lingering Piano Note, Natural Silence, End]"
+      ]
+    },
+    "jpop_mv_anthemic": {
+      "category": "jp_vocal",
+      "label": "日本語ボーカル MV・王道エモーショナルJ-POP",
+      "instrumental": false,
+      "default_duration_sec": 180,
+      "bpm": 128,
+      "key": "E Major",
+      "suno_model": "v5.5",
+      "loudness_profile": "mv_streaming",
+      "style_tags": "modern Japanese pop, clear expressive female vocal, crystalline piano, soaring orchestral strings, punchy live band drums, warm electric guitar, emotional anthemic chorus, crisp Tokyo studio mix, natural Japanese pronunciation",
+      "exclude_styles": "mumbled vocal, heavy autotune, lo-fi static, harsh clipping, English accent distortion",
+      "structure_template": [
+        "[Intro - Crystalline Piano & Strings, 4 bars]",
+        "[Verse 1 - Intimate Clear Female Vocal, Soft Piano & Light Beat]",
+        "[Pre-Chorus - Rising Drums & Emotional Strings Build]",
+        "[Chorus - Anthemic Soaring Vocal, Full Band & Catchy Hook]",
+        "[Instrumental Interlude - Melodic Piano & Guitar]",
+        "[Verse 2 - Warm Groovy Band Backing]",
+        "[Bridge - Quiet Piano Breakdown, Heartfelt Vocal]",
+        "[Final Chorus - Explosive Emotional Climax, Harmonized Backing]",
+        "[Outro - Piano Motif Echo, Clean Natural End]"
+      ]
+    },
+    "anime_theme_rock": {
+      "category": "jp_vocal",
+      "label": "日本語ボーカル 主題歌・疾走ギターロック",
+      "instrumental": false,
+      "default_duration_sec": 90,
+      "bpm": 168,
+      "key": "B Minor",
+      "suno_model": "v5.5",
+      "loudness_profile": "mv_streaming",
+      "style_tags": "high-energy Japanese anime opening rock, powerful clear vocal, driving crunchy electric guitars, fast tight drums, melodic bassline, dramatic strings accent, explosive chorus hook, crystal clear studio mix",
+      "exclude_styles": "growl, death metal scream, muddy mix, sluggish tempo, heavy autotune",
+      "structure_template": [
+        "[Intro - High-Energy Guitar Riff & Fast Drum Fill]",
+        "[Verse 1 - Driving Bass & Clear Energetic Vocal]",
+        "[Pre-Chorus - Dramatic Chord Ascent & Snare Build]",
+        "[Chorus - Explosive Catchy Anime Theme Hook, Full Band]",
+        "[Outro - Fast Guitar Lead & Tight Final Crash, End]"
+      ]
+    },
+    "citypop_vocal_groove": {
+      "category": "jp_vocal",
+      "label": "日本語ボーカル・洗練シティポップ",
+      "instrumental": false,
+      "default_duration_sec": 180,
+      "bpm": 112,
+      "key": "Ab Major",
+      "suno_model": "v5.5",
+      "loudness_profile": "mv_streaming",
+      "style_tags": "modern Japanese city pop, smooth silky vocal, Rhodes electric piano, funky slap bass, crisp clean rhythm guitar, subtle brass hits, nocturnal Tokyo neon atmosphere, lush analog studio warmth",
+      "exclude_styles": "heavy distortion, harsh EDM drop, screaming, lo-fi vinyl hiss",
+      "structure_template": [
+        "[Intro - Rhodes Electric Piano & Smooth Funk Bass]",
+        "[Verse 1 - Silky Relaxed Vocal, Crisp Rhythm Guitar]",
+        "[Pre-Chorus - Shimmering Synth & Brass Accent]",
+        "[Chorus - Catchy Nostalgic Groove, Layered Backing Harmonies]",
+        "[Instrumental Solo - Warm Electric Piano & Saxophone]",
+        "[Outro - Smooth Chord Progression, Clean Fade Out, End]"
+      ]
+    }
+  }
+}

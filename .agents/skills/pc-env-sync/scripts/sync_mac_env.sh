@@ -262,7 +262,7 @@ if [ -d "$WORKSPACE_ROOT/.agents/plugins/global-master-rules" ]; then
   rm -f "$HOME/.gemini/config/AGENTS.md" "$HOME/.gemini/config/rules/AGENTS.md"
   echo "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 fi
-for opt_plugin in neon-db-plugin blender-live-plugin; do
+for opt_plugin in neon-db-plugin blender-live-plugin suno-mcp-plugin; do
   if [ -d "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" ]; then
     rm -rf "$GLOBAL_PLUGINS_DIR/$opt_plugin"
     cp -R "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" "$GLOBAL_PLUGINS_DIR/"
