@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-09 (v55): AI画像・イラスト生成マスター仕様確立（最新 Nano Banana 3+ 動的解決 × GPT-Image 2.6+ 緻密性基準）＆ ルール・スキル最適化（常時ルール `-1,342 B` 純減・`eval_harness` 97/97 PASS）
+
+### 変更理由
+1. 明示指定なしでも常に最新の Nano Banana モデル（現行 `gemini-nano-banana-3`、将来の上位版へ自動追従・廃止 `2.5` 系排除）を動的選択しつつ、ピクセル解像度拡大ではなく **「GPT-Image 2.6 以上の描き込み緻密性（線画・エッジ・多層陰影・材質テクスチャ・背景小物密度＋`thinking_level: high`）」** と **「日本語テキスト崩れゼロ（文字分離後乗せ合成 / レイヤーSVG＋拡大視覚QA）」** を全ワークスペース共通のデフォルト動作として強制するため。
+2. Zero-Net-Bloat 原則に基づき、`gemini-video` 内の旧 `2.1` 固定・`wordpress-avada-maintenance` の廃止サブエージェント残骸・`writing` のパス矛盾・部門 `AGENTS.md` および 4KB超スキルの重複記述を一掃して常時コンテキスト予算をさらに純減させるため。
+
+### Before / After
+- **共通マスターCLI ＆ リファレンス新設**: ゼロ依存クロスプラットフォーム CLI [`banana_image.py`](.agents/scripts/banana_image.py)（[`test_banana_image.py`](.agents/scripts/test_banana_image.py) 4/4 PASS）および [`image_generation_master.md`](.agents/skills/coo-orchestrator/references/image_generation_master.md) を新設し、[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh) で全PC `~/.local/bin/` へ自動配布化。`1.5 MiB` 超出力時の自動監査JPEGプレビュー生成と `OPENAI_API_KEY` 設定時の `gpt-image-2.6` エンジン呼び出しにも対応。
+- **マスタールール §7 ＆ Hook 機械誘導**: [`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md) §7・[`qa_and_autofix.md`](.agents/skills/coo-orchestrator/references/qa_and_autofix.md) に緻密イラスト＆日本語文字基準を統合し、[`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) にてモデル固定不可の内蔵 `image-generator` 直呼出を `banana_image.py` へ一貫誘導（[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) **96 ➔ 97/97 PASS**）。
+- **既存スキル刷新 ＆ ルール純減**: [`gemini-video`](.agents/skills/gemini-video/SKILL.md)（[`gemini_video.py`](.agents/skills/gemini-video/scripts/gemini_video.py)・[`obsidian_bridge.py`](.agents/skills/gemini-video/scripts/obsidian_bridge.py)・リファレンス・単体テスト 14/14 PASS）を最新 Nano Banana 動的解決へ統一。部門 `AGENTS.md`（`01`/`03`/`05`/`06`/`07`）と [`audio-meeting-minutes`](.agents/skills/audio-meeting-minutes/SKILL.md)・[`wordpress-avada-maintenance`](.agents/skills/wordpress-avada-maintenance/SKILL.md)・[`writing`](.agents/skills/writing/SKILL.md) を最適化し、常時ルール合計 `20,392 B` ➔ **`19,050 B`（`-1,342 B` / `-384 tokens` 純減）**。実描画監査＆独立 `qa-verifier` PASS。監査ログ [`evolution_20261209_v55.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261209_v55.md) 記録。
+
+---
+
 ## 2026-12-08 (v54): `/system-evolution` Deep監査・EVO-54-01〜05全実施 — `org_guard.js` バグ修正＆`PreInvocation`（`eval_harness` 96/96 PASS）・Drive `.git` 自動修復 `heal-git`・Illustrator TAC/スパイク自動プリフライト・スキル段階的開示（Frontmatter `-502 B`）＆ Map & Gates 型 `AGENTS.md` 純減（`-3,092 B`）
 
 ### 変更理由

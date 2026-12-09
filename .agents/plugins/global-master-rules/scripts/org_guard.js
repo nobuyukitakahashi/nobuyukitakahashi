@@ -398,6 +398,14 @@ function sanitizeId(raw) {
 }
 
 function checkInvokeSubagent(payload, args) {
+  const subTypeName = String(args.TypeName || args.typeName || "").trim().toLowerCase();
+  if (subTypeName === "image-generator") {
+    return {
+      decision: "deny",
+      reason:
+        "画像生成マスター仕様ガード: 内蔵 `image-generator` は最新 Nano Banana 動的固定および GPT-Image 2.6+ 緻密性プロファイル（`gpt26-dense` + `thinking_level: high`）が適用されません。`python \"$HOME/.local/bin/banana_image.py\" generate \"<prompt>\" -o \"<out.png>\"`（または `.agents/scripts/banana_image.py`）を使用してください。",
+    };
+  }
   const modelName = String(payload.modelName || "");
   const isClaude = /claude/i.test(modelName);
   const argModel = String(args.Model || args.model || "").trim().toLowerCase();
@@ -500,6 +508,13 @@ function checkDefineSubagent(payload, args) {
       // ignore stat errors
     }
   }
+  if (lower === "image-generator") {
+    return {
+      decision: "deny",
+      reason:
+        "画像生成マスター仕様ガード: `image-generator` は内蔵定義済みですがマスター仕様では使用しません。画像生成は `python \"$HOME/.local/bin/banana_image.py\" generate \"<prompt>\" -o \"<out.png>\"`（または `.agents/scripts/banana_image.py`）を使用してください。",
+    };
+  }
   if (STATIC_SUBAGENT_NAMES.has(lower) || existsOnDisk) {
     return {
       decision: "deny",
@@ -583,7 +598,7 @@ function handlePostToolUse(payload) {
       overwriteResult:
         "[Hook回復ガイド] 未定義サブエージェント呼び出しエラーを検知しました（" +
         errStr.slice(0, 140) +
-        "）。常設エージェント（`self`, `research`, `browser`, `image-generator`, `research-dept`, `creative-dept`, `qa-verifier`, `delivery-dept`）を使用するか、カスタム役職は先に `define_subagent` で定義してから `invoke_subagent` を呼び出してください。",
+        "）。常設エージェント（`self`, `research`, `browser`, `research-dept`, `creative-dept`, `qa-verifier`, `delivery-dept`）を使用するか、カスタム役職は先に `define_subagent` で定義してから `invoke_subagent` を呼び出してください（画像生成は `banana_image.py` を使用）。",
     };
   }
   return {};

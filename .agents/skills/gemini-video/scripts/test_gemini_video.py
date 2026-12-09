@@ -167,7 +167,9 @@ class TestDryRunCLI(unittest.TestCase):
         self.assertEqual(bgm["model"], "lyria-3.5")
 
         kf = self._run_cli("keyframe", "Clean product shot", "--aspect-ratio", "9:16", "--image-size", "2K", "--dry-run")
-        self.assertEqual(kf["model"], "gemini-nano-banana-2.1")
+        self.assertTrue(kf["model"].startswith("gemini-nano-banana-"))
+        self.assertEqual(kf["generation_config"]["thinking_level"], "high")
+        self.assertIn("GPT-Image 2.6+ Detail Density", kf["prompt"])
         self.assertEqual(
             kf["response_format"],
             {"type": "image", "aspect_ratio": "9:16", "image_size": "2K"},

@@ -1064,6 +1064,18 @@ def main() -> int:
                 },
                 "expect_list_key": "injectSteps",
             },
+            {
+                "name": "deny_builtin_image_generator_subagent",
+                "payload": {
+                    "conversationId": "conv-img-master",
+                    "modelName": "gemini-4-carbon-high",
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "image-generator", "Role": "Illustrator", "Prompt": "draw cat"},
+                    },
+                },
+                "expect": "deny",
+            },
         ]
 
         results = []

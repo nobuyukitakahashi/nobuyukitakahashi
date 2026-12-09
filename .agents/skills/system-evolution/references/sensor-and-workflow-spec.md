@@ -24,3 +24,13 @@ python 07_QA_Dept/scripts/verify_all_projects.py --json
 
 ## 3. Unattended Radar モード仕様
 `/automation` 定期バックグラウンド起動時（App `v2.38.0+` は `Same conversation each run` 推奨）は完全読み取り専用とし、コード・ルール編集や `git push` を一切行わず `05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md` のみ出力して終了する。
+
+## 4. 進化ログ標準フォーマット（`05_System_Evolution_Dept/evolution_logs/`）
+```markdown
+# 組織自律進化・監査レポート（[YYYYMMDD]）
+- **監査対象**: 4軸センサー（AGY公式・競合・内部軌跡・容量/回帰テスト）
+- **判定ステータス**: `[UPDATED: 改善実施]` / `[PROPOSED: 承認待ち]` / `[OPTIMAL: 変更なし]`
+### 1. 外部差分 ＆ 内部軌跡マイニング結果
+### 2. 機械監査（`verify_org.py` / `eval_harness.py`）・コンテキスト予算結果
+### 3. 改善アクション / 減算候補（Tier分類・変更ファイル・トークン増減）
+```

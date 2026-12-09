@@ -5,7 +5,7 @@ Gemini API Complete Video Production Suite for nobuyukitakahashi
 Uses the official `google-genai` SDK (Interactions API + Files API) and FFmpeg:
 - Video generation / editing / extension: gemini-omni-1.2-flash
 - Storyboard planning: gemini-4-neon (or gemini-4-hydrogen)
-- Keyframe / reference image generation: gemini-nano-banana-2.1 (or gemini-3-pro-image)
+- Keyframe / reference image generation: dynamic latest gemini-nano-banana-* (currently gemini-nano-banana-3)
 - Narration TTS: gemini-3.8-flash-tts (v1beta)
 - Original BGM: lyria-3.5
 - Post-production & QA: FFmpeg concat/xfade/ducking/loudnorm, audit_board.png, 07_QA_Dept/scripts/verify_media.py
@@ -76,7 +76,74 @@ from obsidian_bridge import (
 # Current Gemini API models (2026-12 verified)
 DEFAULT_VIDEO_MODEL = "gemini-omni-1.2-flash"
 DEFAULT_PLAN_MODEL = "gemini-4-neon"
-DEFAULT_IMAGE_MODEL = "gemini-nano-banana-2.1"
+DEFAULT_IMAGE_MODEL = "auto"
+FALLBACK_IMAGE_MODEL = "gemini-nano-banana-3"
+KEYFRAME_DENSE_DIRECTIVE = (
+    "[Master Visual Quality Standard — GPT-Image 2.6+ Detail Density]: "
+    "Prioritize intricate drawing density, crisp linework and micro-edge precision, rich material micro-textures, "
+    "nuanced multi-layered lighting, and coherent spatial depth across foreground and background sub-details; "
+    "avoid flat generic AI shading or simplified backgrounds."
+)
+
+
+def resolve_latest_image_model(requested_model: str = "auto", dry_run: bool = False) -> str:
+    """Dynamically resolves the latest `gemini-nano-banana-*` model (24h cache + live v1beta/models fallback)."""
+    req = (requested_model or "auto").strip()
+    if req.startswith("models/"):
+        req = req[len("models/"):]
+    deprecated = {"gemini-2.5-flash-image", "gemini-3.1-flash-image", "gemini-3.1-flash-image-preview"}
+    if req and req.lower() != "auto" and req not in deprecated:
+        return req
+
+    cache_file = Path.home() / ".gemini" / "cache" / "banana_model_cache.json"
+    now = time.time()
+    if cache_file.is_file():
+        try:
+            cached = json.loads(cache_file.read_text(encoding="utf-8"))
+            primary = str(cached.get("primary_model") or "").strip()
+            ts = float(cached.get("timestamp") or 0)
+            if primary and (dry_run or (now - ts) < 86400):
+                return primary
+        except Exception:
+            pass
+
+    if dry_run:
+        return FALLBACK_IMAGE_MODEL
+
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if key:
+        try:
+            import urllib.request
+
+            http_req = urllib.request.Request(
+                "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                headers={"x-goog-api-key": key, "Accept": "application/json"},
+            )
+            with urllib.request.urlopen(http_req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            ranked: list[tuple[tuple[int, int, int, int], str]] = []
+            for item in data.get("models") or []:
+                mid = str((item or {}).get("name") or "").replace("models/", "")
+                m = re.match(r"^gemini-nano-banana-(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-(.+))?$", mid)
+                if m and mid not in deprecated:
+                    suf = m.group(4) or ""
+                    is_ga = 1 if not suf else 0
+                    ranked.append(((int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0), is_ga), mid))
+            if ranked:
+                ranked.sort(key=lambda x: x[0], reverse=True)
+                best = ranked[0][1]
+                try:
+                    cache_file.parent.mkdir(parents=True, exist_ok=True)
+                    cache_file.write_text(
+                        json.dumps({"timestamp": now, "primary_model": best, "models": [x[1] for x in ranked]}, indent=2) + "\n",
+                        encoding="utf-8",
+                    )
+                except OSError:
+                    pass
+                return best
+        except Exception:
+            pass
+    return FALLBACK_IMAGE_MODEL
 DEFAULT_TTS_MODEL = "gemini-3.8-flash-tts"
 DEFAULT_BGM_MODEL = "lyria-3.5"
 
@@ -692,12 +759,15 @@ def generate_keyframe_image(
     reference_images: list[str] | None = None,
     aspect_ratio: str = "16:9",
     image_size: str | None = None,
+    raw_prompt: bool = False,
     timeout_sec: int = 180,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Generates a keyframe or character reference image using Nano Banana 2.1 / 3 Pro Image."""
+    """Generates a keyframe or character reference image using the latest Nano Banana + GPT-Image 2.6+ detail density."""
     dst = Path(output_path)
-    full_prompt = prompt.strip()
+    resolved_model = resolve_latest_image_model(model, dry_run=dry_run)
+    base_prompt = prompt.strip()
+    full_prompt = base_prompt if raw_prompt else f"{base_prompt}\n\n{KEYFRAME_DENSE_DIRECTIVE}"
 
     input_parts: list[dict[str, Any]] = []
     for ref in _as_list(reference_images):
@@ -717,24 +787,28 @@ def generate_keyframe_image(
     if image_size:
         response_format["image_size"] = image_size
 
+    generation_config: dict[str, Any] = {"thinking_level": "high"}
+
     if dry_run:
         return {
             "status": "DRY_RUN",
-            "model": model,
+            "model": resolved_model,
             "output_path": str(dst),
             "input_parts_count": len(input_parts),
             "prompt": full_prompt,
+            "generation_config": generation_config,
             "response_format": response_format,
         }
 
     client = build_client(timeout_sec=timeout_sec)
     _, _, errors = _import_genai()
     dst.parent.mkdir(parents=True, exist_ok=True)
-    print(f"[Keyframe] Generating image ({model}, ar={aspect_ratio}) -> {dst.name}")
+    print(f"[Keyframe] Generating image ({resolved_model}, ar={aspect_ratio}) -> {dst.name}")
     try:
         interaction = client.interactions.create(
-            model=model,
+            model=resolved_model,
             input=input_parts,
+            generation_config=generation_config,
             response_format=response_format,
         )
     except errors.APIError as exc:
@@ -748,7 +822,7 @@ def generate_keyframe_image(
     return {
         "status": "SUCCESS",
         "interaction_id": getattr(interaction, "id", None),
-        "model": model,
+        "model": resolved_model,
         "output_path": str(dst),
         "response_format": response_format,
         "size_bytes": dst.stat().st_size,
@@ -1068,7 +1142,7 @@ def build_usage_guide(topic: str = "all") -> str:
         ),
         "audio": (
             "## 5. 単体素材（キーフレーム画像・ナレーション・BGM）＆結合MA・QA監査\n"
-            "- **キーフレーム画像生成（Nano Banana 2.1）**:\n"
+            "- **キーフレーム画像生成（最新 Nano Banana 動的解決 ＋ 緻密性基準）**:\n"
             "  `python $GV keyframe \"Studio product shot of green tea\" --aspect-ratio 16:9 --image-size 2K -o start.png`\n"
             "- **ナレーション音声生成（Gemini 3.8 TTS）**:\n"
             "  `python $GV tts \"ようこそ、南信州飯田市へ。\" --voice Kore --style \"warm clear Japanese announcer\" -o narration.wav`\n"
@@ -2256,7 +2330,7 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="gemini_video.py",
-        description="Gemini API Complete Video Production CLI (Omni 1.2 Flash + Nano Banana 2.1 + 3.8 TTS + Lyria 3.5 + FFmpeg)",
+        description="Gemini API Complete Video Production CLI (Omni 1.2 Flash + Latest Nano Banana + 3.8 TTS + Lyria 3.5 + FFmpeg)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

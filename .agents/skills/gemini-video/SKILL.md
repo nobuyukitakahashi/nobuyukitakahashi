@@ -19,8 +19,8 @@ description: Gemini API＋Google Flow＋FFmpegによるAI動画企画・生成�
 - **動画生成（APIモード）**: `gemini-omni-1.2-flash`（`3s`–`15s` / `360p`–`4k` / 延長最大30s）
 - **動画生成（Flowハイブリッド）**: Google Flow Web Studio（`flow.google.com` / サブスク枠）
 - **絵コンテ企画**: `gemini-4-neon`
-- **キーフレーム・静止画生成正本**: **`gemini-nano-banana-2.1`**（次点フォールバック：`gemini-3-pro-image` / `gemini-2.5-flash-image`）
-  - **503混雑対策（過去エラー教訓）**: 内蔵画像生成ツール（`gemini-3.1-flash-image`）で `HTTP 503 UNAVAILABLE` を検知した場合は無益な連打リトライをせず、即座に **`gemini_video.py keyframe`（`gemini-nano-banana-2.1`）** へ切り替える。
+- **キーフレーム・静止画生成正本**: **最新 `gemini-nano-banana-*` 動的解決**（現行 `gemini-nano-banana-3`、次点フォールバック：`gemini-nano-banana-2.1` ➔ `gemini-3-pro-image`、廃止 `2.5` 系禁止。GPT-Image 2.6+ 緻密性プロファイル＋`thinking_level: high` 既定適用）
+  - **単体画像・透過/レイヤーSVG生成**: 静止画・イラスト単体制作は共通マスターCLI [`banana_image.py`](../../scripts/banana_image.py)（`~/.local/bin/banana_image.py`）を使用する。
 - **ナレーションTTS**: `gemini-3.8-flash-tts` ／ **オリジナルBGM**: `lyria-3.5`
 - **必須環境変数**: `GEMINI_API_KEY`（コード・ログ・マニフェストへ絶対出力しない）
 

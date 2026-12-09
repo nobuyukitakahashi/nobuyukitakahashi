@@ -36,7 +36,7 @@
 | :--- | :--- | :--- |
 | **組織・ルール・台帳** | 全ルール `24,000 B` 以下、UTF-8（BOMなし）、YAML Frontmatter 正常、`INDEX.md` 相対リンク実在・直置きゼロ、JSON/JS/PS1/PY 構文エラーゼロ | `python3 07_QA_Dept/scripts/verify_org.py` |
 | **映像・音声（DaVinci / Premiere / AE / Moho / Flow）** | 解像度・fps・尺・コーデック一致、黒画面/無音異常なし、ラウドネス基準適合、テロップ誤字・見切れ・透過破綻なし（代表フレーム目視） | `python3 07_QA_Dept/scripts/verify_media.py` ＋ `read_file` |
-| **3D・画像・印刷（Blender / Illustrator / Photoshop）** | シルエット・隙間・破綻ゼロ、CMYK/RGB・解像度・容量制限適合、テキストアウトライン化/文字崩れなし、余白・安全領域適合、**参考原本・派生間（PC/SP等）の処置一致（人物・要素の早期フェード/欠落・左右非対称なし）** | `read_file`（実画像・原本比較・拡大監査ボード目視） |
+| **3D・画像・印刷（Blender / Illustrator / Photoshop / AI画像）** | シルエット・隙間・破綻ゼロ、CMYK/RGB・解像度・容量制限適合、**AIイラストの GPT-Image 2.6+ 基準の描画緻密性（平坦ベタ塗り・細部省略なし）＆日本語文字崩れゼロ（文字後乗せ合成またはレイヤーSVG整合）**、余白・安全領域適合、**参考原本・派生間（PC/SP等）の処置一致（要素欠落・左右非対称なし）** | `banana_image.py` ＋ `read_file`（実画像・原本比較・拡大目視） |
 | **360°VR（Pano2VR / krpano / PTGui）** | ブラウザ実機描画エラーゼロ、ホットスポット遷移・座標/方位整合、スティッチ破綻ゼロ | 実機スクショ `read_file` ＋ コンソール確認 |
 | **Web全般（静的HTML / WordPress・Avada）** | ①文書レイアウト・体裁常識（挨拶文・結び署名右寄せ、既存CSS活用、テーブル列幅揃え、PDF別タブ/`noopener`、全角/半角統一）、②WordPress/Avada は `wordpress-avada-maintenance` §2 の4大検証義務、③PC/SP 実描画目視（HTTP 200・HTML文字列のみの PASS 禁止） | ヘッドレス描画 / ブラウザ監査 ＋ `read_file` |
 | **文書・組版・図版（Writing / Design-System）** | ①`verify_layout_geometry.py` 0エラー通過、②出典裏付け（捏造ゼロ）・数値整合・法務修正反映、③`Carbon High` 4軸審美ルーブリック（Hierarchy / Whitespace / Precision / Fitness：各5点・全項目4点以上かつ合計17点以上で `PASS`） | `verify_layout_geometry.py` ＋ `read_file` |

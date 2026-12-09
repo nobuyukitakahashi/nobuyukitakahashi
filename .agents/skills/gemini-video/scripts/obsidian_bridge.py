@@ -508,7 +508,7 @@ tags:
 > - `engine`: `flow`（Google Flow / Veo ヒーローカット） または `api`（Gemini Omni 高速補助カット）
 > - `duration`: `3`〜`15`（秒）
 > - **英語動画プロンプト**: ` ```prompt ` コードブロック内をそのまま Google Flow / Gemini API へ渡します。
-> - **キーフレーム画像プロンプト**: ` ```keyframe ` コードブロック内を Nano Banana 2.1 へ渡します（省略時は動画プロンプトを流用）。
+> - **キーフレーム画像プロンプト**: ` ```keyframe ` コードブロック内を最新 Nano Banana（動的解決）へ渡します（省略時は動画プロンプトを流用）。
 
 ### Cut 01: オープニング（ヒーローカット）
 - engine: flow

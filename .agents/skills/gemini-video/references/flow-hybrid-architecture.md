@@ -11,7 +11,7 @@ flowchart TD
     U["ユーザー依頼（テーマ / 尺 / 用途）"] --> L1
     subgraph L1["Layer 1: 司令塔 ＆ Gemini API 素材生成（gemini_video.py plan / flow-prep）"]
         P1["絵コンテ設計 JSON（gemini-4-neon）"]
-        P2["参照キーフレーム生成（gemini-nano-banana-2.1）"]
+        P2["参照キーフレーム生成（最新 gemini-nano-banana-* 動的解決）"]
         P3["ナレーション TTS（gemini-3.8-flash-tts）＆ BGM（lyria-3.5）"]
         P4["補助カット API 動画生成（engine='api': gemini-omni-1.2-flash）"]
         P5["flow_session.json（Downloads ベースライン記録）＋ flow_agent_brief.md 出力"]

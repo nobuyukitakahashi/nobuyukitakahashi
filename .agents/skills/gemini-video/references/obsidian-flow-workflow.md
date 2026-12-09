@@ -130,7 +130,7 @@ GV="$HOME/.gemini/config/skills/gemini-video/scripts/gemini_video.py"
   - `- visual_ja:` / `- narration_ja:`（日本語演出・ナレーションメモ）
 - **プロンプトブロック**:
   - ```` ```prompt ````：必須。動画生成プロンプト（Google Flow / Gemini Omni 入力用）。
-  - ```` ```keyframe ````：任意。参照キーフレーム画像プロンプト（Nano Banana 2.1 入力用）。
+  - ```` ```keyframe ````：任意。参照キーフレーム画像プロンプト（最新 Nano Banana 動的解決入力用）。
 - **ナレーション統合優先度**: `02_シナリオ案.md` の `## ナレーション原稿` 内コードブロックを優先抽出し、未記入時は各カットの `narration_ja` を結合する。
 
 ---
