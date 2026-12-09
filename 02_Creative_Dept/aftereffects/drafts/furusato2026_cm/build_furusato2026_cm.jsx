@@ -430,7 +430,7 @@ var __buildResult = (function () {
     addStarSparkle(mainComp, "S1_Star2", 24, 9, 4, COL.white, [1585, 645], 0.85, s1Out, 2.2);
 
     // ==================================================================
-    // SCENE 2: TITLE LOGO & 100社以上 (103社) IMPACT (2.2s .. 6.0s — punchy 3.8s!)
+    // SCENE 2: TITLE LOGO & 100社以上 (104社) IMPACT (2.2s .. 6.0s — punchy 3.8s!)
     // ==================================================================
     var s2In = 2.2, s2Out = 6.05;
     addGradientBg(mainComp, "S2_BG", s2In, s2Out, COL.white, COL.blueLight, [960, 0], [960, H]);
@@ -467,7 +467,7 @@ var __buildResult = (function () {
     addStarSparkle(mainComp, "S2_Star1", 26, 10, 4, COL.orangeVivid, [400, 250], 2.50, s2Out, 0.0);
     addStarSparkle(mainComp, "S2_Star2", 22, 8, 4, COL.blueMain, [1525, 255], 2.55, s2Out, 1.5);
 
-    // Bottom Impact Card: "参加予定企業 100社以上" + "103社参加予定!" count-up badge
+    // Bottom Impact Card: "参加予定企業 100社以上" + "104社参加予定!" count-up badge
     var s2Card = addRectShape(mainComp, "S2_CompanyCard", 1560, 252, 28, COL.white, COL.blueMain, 4, [960, 770], 2.95, s2Out);
     addDropShadow(s2Card, 55, 14, 30, 140);
     slideIn(s2Card, 2.95, 0.38, [960, 770], 0, 120, true);
@@ -476,21 +476,21 @@ var __buildResult = (function () {
     var s2Comp100 = addFootage(mainComp, "companies100", "S2_Companies100", [675, 770], 47, 3.10, s2Out);
     popScale(s2Comp100, 3.10, 47, 0.36, 1.09);
 
-    // Right inside card: Vibrant Orange Badge for "103社"
-    var s2Badge = addRectShape(mainComp, "S2_Badge103", 500, 184, 24, COL.orangeVivid, null, 0, [1435, 770], 3.22, s2Out);
+    // Right inside card: Vibrant Orange Badge for "104社"
+    var s2Badge = addRectShape(mainComp, "S2_Badge104", 500, 184, 24, COL.orangeVivid, null, 0, [1435, 770], 3.22, s2Out);
     popScale(s2Badge, 3.22, 100, 0.36, 1.10);
     addDropShadow(s2Badge, 65, 10, 20, 140);
 
-    var s2BadgeTop = addTextLayer(mainComp, "S2_Badge103_Label", "最新 参加予定", FONT_BOLD, 28, COL.white, [1435, 718], 3.28, s2Out, 35);
+    var s2BadgeTop = addTextLayer(mainComp, "S2_Badge104_Label", "最新 参加予定", FONT_BOLD, 28, COL.white, [1435, 718], 3.28, s2Out, 35);
     fadeOpacity(s2BadgeTop, 3.28, 3.45, 0, 100);
 
-    // Animated Count-up 0 -> 103社 (3.28s .. 4.18s)
-    var s2CountTxt = addTextLayer(mainComp, "S2_Count103", "103社", FONT_BLACK, 84, COL.yellowSoft, [1435, 792], 3.28, s2Out, 10);
+    // Animated Count-up 0 -> 104社 (3.28s .. 4.18s)
+    var s2CountTxt = addTextLayer(mainComp, "S2_Count104", "104社", FONT_BLACK, 84, COL.yellowSoft, [1435, 792], 3.28, s2Out, 10);
     s2CountTxt.property("ADBE Text Properties").property("ADBE Text Document").expression =
         "var t0 = 3.28; var t1 = 4.18;\n" +
         "var p = Math.max(0, Math.min(1, (time - t0) / (t1 - t0)));\n" +
         "var e = 1 - Math.pow(1 - p, 3);\n" +
-        "Math.round(e * 103) + '社';";
+        "Math.round(e * 104) + '社';";
     var s2CntSc = s2CountTxt.property("ADBE Transform Group").property("ADBE Scale");
     s2CntSc.setValueAtTime(3.28, [92, 92]);
     s2CntSc.setValueAtTime(4.16, [100, 100]);
@@ -971,7 +971,7 @@ var __buildResult = (function () {
     var s6RemBg = addRectShape(mainComp, "S6_RemPill", 1580, 62, 31, COL.blueMain, null, 0, [960, 98], 25.12, s6Out);
     addDropShadow(s6RemBg, 40, 8, 16, 140);
     slideIn(s6RemBg, 25.12, 0.38, [960, 98], 0, -50, true);
-    var s6RemTxt = addTextLayer(mainComp, "S6_RemTxt", "12.27(日) 13:00〜16:00 エス・バード  ｜  参加予定企業 100社以上（103社）  ｜  事前申込み不要・服装自由", FONT_BOLD, 28, COL.white, [960, 98], 25.16, s6Out, 15);
+    var s6RemTxt = addTextLayer(mainComp, "S6_RemTxt", "12.27(日) 13:00〜16:00 エス・バード  ｜  参加予定企業 100社以上（104社）  ｜  事前申込み不要・服装自由", FONT_BOLD, 28, COL.white, [960, 98], 25.16, s6Out, 15);
     slideIn(s6RemTxt, 25.16, 0.38, [960, 98], 0, -50, true);
 
     // Organization & Single Hero Search Bar

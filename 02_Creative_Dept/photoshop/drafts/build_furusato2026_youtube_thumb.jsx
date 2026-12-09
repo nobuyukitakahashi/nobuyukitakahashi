@@ -327,23 +327,23 @@ return (function () {
     applyEffects(topPill, { strokePx: 5, strokeCol: C.white });
     addCenteredText(grpHero, "TopHook_Txt", "飯田・下伊那 最大級！ 2026年12月27日(日)開催", 626, 98, 43, FONT_BLACK, C.white, 10, -1.4);
 
-    // ROW 2: MONSTER EYE-CATCH — 「参加予定企業」＋「103社 大集結!!」
+    // ROW 2: MONSTER EYE-CATCH — 「参加予定企業」＋「104社 大集結!!」
     // Stacked left badge: 参加予定企業 (100社以上)
-    addPolyLayer(grpHero, "Tag103_Shadow", roundedRectPts(208, 244, 272, 118, 18, 8), C.navyDark, 95, -3.0);
-    var tag103 = addPolyLayer(grpHero, "Tag103_Bg", roundedRectPts(200, 236, 272, 118, 18, 8), C.navy, 100, -3.0);
-    applyEffects(tag103, { strokePx: 5, strokeCol: C.yellowVivid });
-    addCenteredText(grpHero, "Tag103_Line1", "参加予定企業", 200, 212, 36, FONT_BLACK, C.white, 10, -3.0);
-    addCenteredText(grpHero, "Tag103_Line2", "100社以上!", 200, 262, 38, FONT_BLACK, C.yellowVivid, 10, -3.0);
+    addPolyLayer(grpHero, "Tag104_Shadow", roundedRectPts(208, 244, 272, 118, 18, 8), C.navyDark, 95, -3.0);
+    var tag104 = addPolyLayer(grpHero, "Tag104_Bg", roundedRectPts(200, 236, 272, 118, 18, 8), C.navy, 100, -3.0);
+    applyEffects(tag104, { strokePx: 5, strokeCol: C.yellowVivid });
+    addCenteredText(grpHero, "Tag104_Line1", "参加予定企業", 200, 212, 36, FONT_BLACK, C.white, 10, -3.0);
+    addCenteredText(grpHero, "Tag104_Line2", "100社以上!", 200, 262, 38, FONT_BLACK, C.yellowVivid, 10, -3.0);
 
-    // MONSTER "103" (246px Yellow + thick Navy stroke + radiant White outer pop + hard shadow!)
-    var txt103 = addCenteredText(grpHero, "Hero_103", "103", 566, 304, 246, FONT_BLACK, C.yellowVivid, -35, -2.5);
-    applyEffects(txt103, {
+    // MONSTER "104" (246px Yellow + thick Navy stroke + radiant White outer pop + hard shadow!)
+    var txt104 = addCenteredText(grpHero, "Hero_104", "104", 566, 304, 246, FONT_BLACK, C.yellowVivid, -35, -2.5);
+    applyEffects(txt104, {
         strokePx: 16, strokeCol: C.navyDark,
         glowSize: 28, glowSpread: 65, glowCol: C.white, glowOp: 95,
         shadowDist: 16, shadowBlur: 6, shadowOp: 90, shadowCol: C.navyDark
     });
 
-    // "社" (134px Yellow — crisp spacing between 103 and 大集結!)
+    // "社" (134px Yellow — crisp spacing between 104 and 大集結!)
     var txtSha = addCenteredText(grpHero, "Hero_Sha", "社", 836, 342, 134, FONT_BLACK, C.yellowVivid, 0, -2.5);
     applyEffects(txtSha, {
         strokePx: 14, strokeCol: C.navyDark,

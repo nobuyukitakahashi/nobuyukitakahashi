@@ -327,23 +327,23 @@ return (function () {
     applyEffects(topPill, { strokePx: 5, strokeCol: C.white });
     addCenteredText(grpHero, "TopHook_Txt", "\u98ef\u7530\u30fb\u4e0b\u4f0a\u90a3 \u6700\u5927\u7d1a\uff01 2026\u5e7412\u670827\u65e5(\u65e5)\u958b\u50ac", 626, 98, 43, FONT_BLACK, C.white, 10, -1.4);
 
-    // ROW 2: MONSTER EYE-CATCH  103 !!
+    // ROW 2: MONSTER EYE-CATCH  104 !!
     // Stacked left badge:  (100)
-    addPolyLayer(grpHero, "Tag103_Shadow", roundedRectPts(208, 244, 272, 118, 18, 8), C.navyDark, 95, -3.0);
-    var tag103 = addPolyLayer(grpHero, "Tag103_Bg", roundedRectPts(200, 236, 272, 118, 18, 8), C.navy, 100, -3.0);
-    applyEffects(tag103, { strokePx: 5, strokeCol: C.yellowVivid });
-    addCenteredText(grpHero, "Tag103_Line1", "\u53c2\u52a0\u4e88\u5b9a\u4f01\u696d", 200, 212, 36, FONT_BLACK, C.white, 10, -3.0);
-    addCenteredText(grpHero, "Tag103_Line2", "100\u793e\u4ee5\u4e0a!", 200, 262, 38, FONT_BLACK, C.yellowVivid, 10, -3.0);
+    addPolyLayer(grpHero, "Tag104_Shadow", roundedRectPts(208, 244, 272, 118, 18, 8), C.navyDark, 95, -3.0);
+    var tag104 = addPolyLayer(grpHero, "Tag104_Bg", roundedRectPts(200, 236, 272, 118, 18, 8), C.navy, 100, -3.0);
+    applyEffects(tag104, { strokePx: 5, strokeCol: C.yellowVivid });
+    addCenteredText(grpHero, "Tag104_Line1", "\u53c2\u52a0\u4e88\u5b9a\u4f01\u696d", 200, 212, 36, FONT_BLACK, C.white, 10, -3.0);
+    addCenteredText(grpHero, "Tag104_Line2", "100\u793e\u4ee5\u4e0a!", 200, 262, 38, FONT_BLACK, C.yellowVivid, 10, -3.0);
 
-    // MONSTER "103" (246px Yellow + thick Navy stroke + radiant White outer pop + hard shadow!)
-    var txt103 = addCenteredText(grpHero, "Hero_103", "103", 566, 304, 246, FONT_BLACK, C.yellowVivid, -35, -2.5);
-    applyEffects(txt103, {
+    // MONSTER "104" (246px Yellow + thick Navy stroke + radiant White outer pop + hard shadow!)
+    var txt104 = addCenteredText(grpHero, "Hero_104", "104", 566, 304, 246, FONT_BLACK, C.yellowVivid, -35, -2.5);
+    applyEffects(txt104, {
         strokePx: 16, strokeCol: C.navyDark,
         glowSize: 28, glowSpread: 65, glowCol: C.white, glowOp: 95,
         shadowDist: 16, shadowBlur: 6, shadowOp: 90, shadowCol: C.navyDark
     });
 
-    // "" (134px Yellow  crisp spacing between 103 and !)
+    // "" (134px Yellow  crisp spacing between 104 and !)
     var txtSha = addCenteredText(grpHero, "Hero_Sha", "\u793e", 836, 342, 134, FONT_BLACK, C.yellowVivid, 0, -2.5);
     applyEffects(txtSha, {
         strokePx: 14, strokeCol: C.navyDark,
