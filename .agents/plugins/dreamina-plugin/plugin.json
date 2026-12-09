@@ -1,0 +1,13 @@
+{
+  "name": "dreamina-plugin",
+  "displayName": "Dreamina Hybrid Video & NLE Suite",
+  "version": "1.0.0",
+  "description": "On-demand ByteDance Dreamina (Seedance 2.0/2.5 & Seedream) hybrid production skill with AGY browser brief, BytePlus ModelArk API bridge, FFmpeg CFR/ProRes mastering, and DaVinci/Premiere FCPXML/EDL export. Disabled by default for zero idle token usage.",
+  "homepage": "https://dreamina.capcut.com/ai-tool/home",
+  "disabled": true,
+  "suggestedPrompts": [
+    "/dreamina 朝霧を抜ける次世代EVの15秒シネマティックCMを3カットで企画して",
+    "/dreamina 開始フレームと終了フレームを繋ぐ製品トランジション動画を準備して",
+    "/dreamina ダウンロードしたクリップを24fpsマスタリングしてDaVinci用FCPXMLを書き出して"
+  ]
+}

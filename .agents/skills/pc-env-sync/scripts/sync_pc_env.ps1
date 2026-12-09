@@ -377,7 +377,7 @@ if (-not (Test-Path $GlobalSkillsDir)) {
     New-Item -ItemType Directory -Path $GlobalSkillsDir -Force | Out-Null
 }
 
-foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept", "obsidian-cli", "obsidian-markdown", "obsidian-bases", "json-canvas", "knap", "defuddle")) {
+foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept", "obsidian-cli", "obsidian-markdown", "obsidian-bases", "json-canvas", "knap", "defuddle", "dreamina")) {
     $legacyPath = Join-Path $GlobalSkillsDir $legacySkill
     if (Test-Path $legacyPath) {
         Remove-Item -Path $legacyPath -Recurse -Force -ErrorAction SilentlyContinue
@@ -449,7 +449,7 @@ if (Test-Path $GlobalMasterPluginSrc) {
     }
     Write-Host "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 }
-foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin", "suno-mcp-plugin")) {
+foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin", "suno-mcp-plugin", "dreamina-plugin")) {
     $optSrc = Join-Path $WorkspaceRoot ".agents\plugins\$optPlugin"
     if (Test-Path $optSrc) {
         $optDst = Join-Path $GlobalPluginsDir $optPlugin

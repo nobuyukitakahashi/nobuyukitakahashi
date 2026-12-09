@@ -232,7 +232,7 @@ echo "=== [3/7] Syncing Global Skills (~/.gemini/config/skills) ==="
 GLOBAL_SKILLS_DIR="$HOME/.gemini/config/skills"
 mkdir -p "$GLOBAL_SKILLS_DIR"
 
-for legacy_skill in adobe-illustrator adobe-photoshop adobe-premiere adobe-aftereffects research-dept creative-dept marketing-dept delivery-dept obsidian-cli obsidian-markdown obsidian-bases json-canvas knap defuddle; do
+for legacy_skill in adobe-illustrator adobe-photoshop adobe-premiere adobe-aftereffects research-dept creative-dept marketing-dept delivery-dept obsidian-cli obsidian-markdown obsidian-bases json-canvas knap defuddle dreamina; do
   rm -rf "$GLOBAL_SKILLS_DIR/$legacy_skill"
 done
 
@@ -268,7 +268,7 @@ if [ -d "$WORKSPACE_ROOT/.agents/plugins/global-master-rules" ]; then
   rm -f "$HOME/.gemini/config/AGENTS.md" "$HOME/.gemini/config/rules/AGENTS.md"
   echo "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 fi
-for opt_plugin in neon-db-plugin blender-live-plugin suno-mcp-plugin; do
+for opt_plugin in neon-db-plugin blender-live-plugin suno-mcp-plugin dreamina-plugin; do
   if [ -d "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" ]; then
     rm -rf "$GLOBAL_PLUGINS_DIR/$opt_plugin"
     cp -R "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" "$GLOBAL_PLUGINS_DIR/"

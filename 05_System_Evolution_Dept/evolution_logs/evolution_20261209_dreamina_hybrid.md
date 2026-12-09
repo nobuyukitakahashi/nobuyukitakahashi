@@ -1,27 +1,29 @@
-# 組織自律進化・基盤構築ログ（2026-12-09 v56：Dreamina × AGY ハイブリッド映像・画像制作スイート `/dreamina` 新設）
+# 組織自律進化・基盤構築ログ（2026-12-09 v56：Dreamina × AGY ハイブリッド制作スイート `dreamina-plugin` 新設 ＆ 普段0トークン隔離）
 
-- **対象フェーズ**: Lane C（基盤・組織進化・ハイブリッド動画制作スキル新設）
-- **判定ステータス**: `[UPDATED: 新規スキル /dreamina 実装完了]`
+- **対象フェーズ**: Lane C（基盤・組織進化・オンデマンドプラグイン隔離スキル新設）
+- **判定ステータス**: `[UPDATED: オンデマンドプラグイン dreamina-plugin 実装・普段 0 B 隔離完了]`
 
 ## 1. 背景 ＆ 実証調査結果
-- ByteDance **Dreamina (`https://dreamina.capcut.com/ai-tool/home`)** との Antigravity 連携可能性を実測調査した結果、① Antigravity Marketplace に公式プラグインは未提供、② Dreamina 個人サブスク版には公式パブリック REST API / 公式 MCP サーバーは未提供、③ エンタープライズ正規 API は **BytePlus ModelArk**（`/api/v3/contents/generations/tasks`［Seedance 2.0/2.5］および `/api/v3/images/generations`［Seedream］）で提供されていることを確認。
-- また実機 `browser` サブエージェント接続テストにより、Chrome `DevToolsActivePort` 未有効化時の接続失敗（`chrome://inspect/#remote-debugging` 未設定）が主要ボトルネックであることを実証確認した。
-- 非公式 Cookie 抜き取りラッパーやサードパーティ製 MCP を排除し、**① AGY 内蔵 `browser` サブエージェント協調＋Chrome CDP 事前診断**、**② BytePlus ModelArk 公式 REST API ブリッジ**、**③ FFmpeg CFR/ProRes/48kHz マスタリング・視覚QA・DaVinci Resolve (FCPXML v1.10) / Premiere Pro (CMX3600 EDL) / `/gemini-video` 連携**を統合したゼロ依存ハイブリッドスキル `/dreamina` を構築した。
+- ByteDance **Dreamina (`https://dreamina.capcut.com/ai-tool/home`)** は公式 Marketplace プラグインや個人向けパブリック REST API が未提供であり、エンタープライズ正規 API は **BytePlus ModelArk**（`/api/v3/contents/generations/tasks`［Seedance 2.0/2.5］および `/api/v3/images/generations`［Seedream］）で提供されていることを確認。
+- またオーナー運用方針（「普段は使用しないため、スキルの無駄を省いてトークンの無駄な消費を避ける」）に基づき、通常の `.agents/skills/`（毎ターン `<skills>` に Frontmatter 117 B が常時注入される）ではなく、**既定 OFF（`"disabled": true`）のオンデマンド・プラグイン `.agents/plugins/dreamina-plugin/`** にパッケージ化し、`env_doctor.js` の自動 OFF 復帰ガバナンス（`reconcile-plugins`）へ組み込むことで、**非使用時の常時トークン消費を完全ゼロ（ルール `±0 B`・Frontmatter `±0 B`・MCP `±0`）** に設計した。
 
-## 2. 新設ファイル ＆ Zero-Net-Bloat 実測収支
-- **新規スキル**: `.agents/skills/dreamina/`
-  - `SKILL.md`（Frontmatter `+117 B` のみ）
-  - `scripts/dreamina_studio.py`（Win/Mac 共通・標準ライブラリ＋FFmpegのみ、全9サブコマンド：`doctor`, `open-browser`, `plan`, `validate`, `prep`, `api-run`, `ingest`, `audit`, `export-nle`）
-  - `scripts/test_dreamina_studio.py`（Zip Slip 防御・ModelArk ドライラン・実 FFmpeg CFR/48kHz 無音補完・視覚監査ボード生成・FCPXML v1.10 / EDL 検証を含む E2E 自動テスト 4件）
-  - `references/presets.json`（Seedance CM 16:9 / SNS 9:16 / First-Last Morph / Multi-Ref / Avatar Lip-Sync / Seedream 2K の6プリセット）
-  - `references/seedance-prompt-and-api-guide.md`（Seedance 6要素プロンプト構文・First/Last Frame `adaptive` ロック規約・ModelArk 公式 API 仕様）
+## 2. 新設・更新ファイル ＆ Zero-Net-Bloat 実測収支
+- **新規オンデマンドプラグイン**: `.agents/plugins/dreamina-plugin/`
+  - `plugin.json`（`"disabled": true`、`agy plugin validate` 準拠）＆ `README.md`
+  - `skills/dreamina/SKILL.md`
+  - `skills/dreamina/scripts/dreamina_studio.py`（Win/Mac 共通・標準ライブラリ＋FFmpegのみ、全9サブコマンド：`doctor`, `open-browser`, `plan`, `validate`, `prep`, `api-run`, `ingest`, `audit`, `export-nle`）
+  - `skills/dreamina/scripts/test_dreamina_studio.py`（E2E 自動テスト 4/4 PASS）
+  - `skills/dreamina/references/presets.json` ＆ `seedance-prompt-and-api-guide.md`
+- **4台マルチPC自動OFF統制（切り忘れ防止仕掛け）**:
+  - `sync_pc_env.ps1`（純粋ASCII）・`sync_mac_env.sh`（純粋LF）：旧 `~/.gemini/config/skills/dreamina` の自動パージ＋`~/.gemini/config/plugins/dreamina-plugin` 同期を追加。
+  - `env_doctor.js`・`fleet-and-governance.md`：`recommendedOffPlugins` / `disableList` に `dreamina-plugin` を登録し、起動ランチャーや `/pc-env-sync` 実行時に自動で `disabled` へ戻す省トークン機構を統合。
 - **コンテキスト予算（`verify_org.py --json` 実測）**:
   - **常時有効ルール合算（11ファイル）**: **`19,050 B`（`5,142 tokens`）［増減 `±0 B`］**
-  - **組織スキル数 / Frontmatter**: `30` ➔ **`31` スキル**（`4,284 B` ➔ **`4,401 B`［`+117 B`］**、有効33スキル合計 `5,455 B`）
-  - **常駐 MCP サーバー**: **`1` サーバー維持**（アイドル MCP 増加ゼロ）
+  - **常時ロード組織スキル / Frontmatter（30スキル）**: **`4,284 B`［増減 `±0 B`・普段の追加トークン完全ゼロ］**（有効32スキル合計 `5,338 B`）
+  - **検証済みリポジトリプラグイン**: `4` ➔ **`5` 件**（`agy_plugin_valid: true`）
+  - **常駐 MCP サーバー**: **`1` サーバー維持**
 
 ## 3. 検証結果
 - `test_dreamina_studio.py`: **4/4 PASS**
 - `eval_harness.py`: **97/97 PASS**
-- `verify_org.py --json`: **`PASS`（`errors: 0 / warnings: 0`）**
-- 視覚監査ボード実描画確認：`dreamina_audit_board.png`（3×2 タイルコンタクトシート・`177,955 B` ≦ 1.5 MiB ガード内）を `read_file` で目視確認済み。
+- `verify_org.py --json`: **`PASS`（`errors: 0 / warnings: 0`, `agy_plugin_valid: true`, `repo_plugins_validated: 5`）**

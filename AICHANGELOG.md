@@ -1,14 +1,15 @@
 # AI変更履歴 (AICHANGELOG)
 
-## 2026-12-09 (v56): Dreamina × AGY ハイブリッド映像・画像制作スイート（`/dreamina`）新設 — Seedance/Seedream `browser` 協調＋ModelArk 公式API＋DaVinci FCPXML/Premiere EDL 連携（常時ルール増 `±0 B`）
+## 2026-12-09 (v56): Dreamina × AGY ハイブリッド映像・画像制作スイート（`dreamina-plugin`）新設 ＆ 普段0トークン自動OFF隔離（常時ルール `±0 B`・常時Frontmatter `±0 B`）
 
 ### 変更理由
-1. ByteDance Dreamina（`dreamina.capcut.com`：Seedance 2.0/2.5 動画・Seedream 画像・Avatar リップシンク）には公式プラグインや個人向けパブリック API が存在しないため、非公式ラッパーを排除しつつ、即日利用可能な **AGY 内蔵 `browser` サブエージェント協調（Chrome `DevToolsActivePort` 事前診断付き）** とエンタープライズ正規 **BytePlus ModelArk 公式 REST API** の双方を単一ワークフローで扱えるようにするため。
-2. 生成クリップの VFR（可変フレームレート）や音声トラック欠落による NLE 編集事故を防ぎ、DaVinci Resolve（FCPXML v1.10）・Premiere Pro（CMX3600 EDL）・`/gemini-video`（`storyboard.json`）へワンコマンドで受け渡すため。
+1. ByteDance Dreamina（`dreamina.capcut.com`：Seedance 2.0/2.5 動画・Seedream 画像・Avatar リップシンク）を、非公式ラッパー不使用で **AGY 内蔵 `browser` サブエージェント協調（Chrome `DevToolsActivePort` 事前診断付き）** と **BytePlus ModelArk 公式 REST API**、および DaVinci Resolve（FCPXML v1.10）/ Premiere Pro（CMX3600 EDL）/ `/gemini-video` 連携まで一気通貫で扱えるようにするため。
+2. 普段は使用しない機能による毎ターンの `<skills>` Frontmatter トークン消費すら完全にゼロ（`0 B`）に抑え、一時的に有効化した後も切り忘れでクォータを消費しない自動OFF復帰機構を組み込むため。
 
 ### Before / After
-- **新規スキル（[`.agents/skills/dreamina/`](.agents/skills/dreamina/SKILL.md)）**: Win/Mac 共通ゼロ依存 CLI [`dreamina_studio.py`](.agents/skills/dreamina/scripts/dreamina_studio.py)（`doctor` / `open-browser` / `plan` / `validate` / `prep` / `api-run` / `ingest` / `audit` / `export-nle`）、6種プリセット [`presets.json`](.agents/skills/dreamina/references/presets.json)、Seedance 6要素プロンプト＆ModelArk API ガイド [`seedance-prompt-and-api-guide.md`](.agents/skills/dreamina/references/seedance-prompt-and-api-guide.md)、E2E 自動テスト [`test_dreamina_studio.py`](.agents/skills/dreamina/scripts/test_dreamina_studio.py)（4/4 PASS）を新設。CAPTCHA Human-in-the-Loop 原則・2段階クレジット保護ゲート・Zip Slip 防御・1.5MiB以下視覚監査ボード（`dreamina_audit_board.png`）を標準装備。
-- **Zero-Net-Bloat ＆ 検証**: 常時有効ルール増減 **`±0 B`**（`19,050 B` / `5,142 tokens` 維持）、組織スキル `31`件（Frontmatter `4,401 B`［`+117 B`］）、常駐 MCP `1` サーバー維持。`verify_org.py` PASS（`errors: 0 / warnings: 0`）、`eval_harness.py` 97/97 PASS。進化ログ [`evolution_20261209_dreamina_hybrid.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261209_dreamina_hybrid.md) 記録。
+- **オンデマンドプラグイン隔離（[`.agents/plugins/dreamina-plugin/`](.agents/plugins/dreamina-plugin/plugin.json)）**: 既定 `"disabled": true` のプラグインバンドルとして [`SKILL.md`](.agents/plugins/dreamina-plugin/skills/dreamina/SKILL.md)、Win/Mac 共通ゼロ依存 CLI [`dreamina_studio.py`](.agents/plugins/dreamina-plugin/skills/dreamina/scripts/dreamina_studio.py)（全9サブコマンド）、6種プリセット [`presets.json`](.agents/plugins/dreamina-plugin/skills/dreamina/references/presets.json)、Seedance/ModelArk ガイド [`seedance-prompt-and-api-guide.md`](.agents/plugins/dreamina-plugin/skills/dreamina/references/seedance-prompt-and-api-guide.md)、E2E 自動テスト [`test_dreamina_studio.py`](.agents/plugins/dreamina-plugin/skills/dreamina/scripts/test_dreamina_studio.py)（4/4 PASS）を配備。
+- **自動OFF復帰ガバナンス（切り忘れ防止仕掛け）**: [`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)・[`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)・[`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js)・[`fleet-and-governance.md`](.agents/skills/pc-env-sync/references/fleet-and-governance.md) に `dreamina-plugin` の同期・旧 `skills/dreamina` 自動削除・`reconcile-plugins` 自動 `disable` 統制を登録（使う時だけ `agy plugin enable dreamina-plugin` または UI でライブON、次回同期で自動OFF復帰）。
+- **Zero-Net-Bloat 実測 ＆ 検証**: 常時有効ルール増減 **`±0 B`**（`19,050 B` / `5,142 tokens`）、常時組織スキル `30`件・Frontmatter **`4,284 B`（増減 `±0 B`＝普段の追加消費完全ゼロ）**、常駐 MCP `1` サーバー維持、`repo_plugins_validated: 5`（`agy_plugin_valid: true`）。`verify_org.py` PASS（`errors: 0 / warnings: 0`）、`eval_harness.py` 97/97 PASS。進化ログ [`evolution_20261209_dreamina_hybrid.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261209_dreamina_hybrid.md) 記録。
 
 ---
 
