@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "platform_urls": {
+    "home": "https://dreamina.capcut.com/ai-tool/home",
+    "modelark_base_url": "https://ark.ap-southeast.bytepluses.com/api/v3"
+  },
+  "presets": {
+    "cm_16_9_seedance": {
+      "description": "TVCM・WebCM向け 16:9 シネマティック動画（Seedance 2.5 / 24fps NLE編集前提）",
+      "tool_mode": "video",
+      "web_model_hint": "Video 3.0 Pro / Seedance 2.5",
+      "api_model": "dreamina-seedance-2-5-260628",
+      "aspect_ratio": "16:9",
+      "resolution": "1080p",
+      "clip_duration_sec": 5,
+      "target_fps": 24,
+      "camera_default": "Slow push-in over 5 seconds at eye level, smooth gimbal stabilization",
+      "aesthetics_default": "Cinematic natural lighting, shallow depth of field, rich micro-textures, subtle film grain, 4K commercial grade",
+      "nle_codec": "h264",
+      "target_lufs": -14.0
+    },
+    "sns_9_16_vertical": {
+      "description": "YouTube Shorts / Reels / TikTok 向け 9:16 縦型ショート動画（30fps）",
+      "tool_mode": "video",
+      "web_model_hint": "Video 3.0 / Seedance 2.5 Flash",
+      "api_model": "dreamina-seedance-2-5-flash-261115",
+      "aspect_ratio": "9:16",
+      "resolution": "1080p",
+      "clip_duration_sec": 5,
+      "target_fps": 30,
+      "camera_default": "Medium vertical tracking shot following subject smoothly, keeping subject centered",
+      "aesthetics_default": "Crisp vibrant lighting, sharp subject separation, high dynamic range",
+      "nle_codec": "h264",
+      "target_lufs": -14.0
+    },
+    "product_first_last_morph": {
+      "description": "開始フレーム（First Frame）と終了フレーム（Last Frame）を厳密補間する製品・トランジション演出",
+      "tool_mode": "video_first_last",
+      "web_model_hint": "Video 3.0 Pro / Seedance 2.5 (First & Last Frame)",
+      "api_model": "dreamina-seedance-2-5-260628",
+      "aspect_ratio": "adaptive",
+      "resolution": "1080p",
+      "clip_duration_sec": 5,
+      "target_fps": 24,
+      "camera_default": "Smooth controlled dolly transition connecting <Image 1> first frame to <Image 2> last frame",
+      "aesthetics_default": "Studio commercial lighting, consistent specular highlights, seamless material continuity",
+      "nle_codec": "prores",
+      "target_lufs": -14.0
+    },
+    "character_multi_ref_story": {
+      "description": "キャラクター・商品一貫性（@Image 1 / @Image 2 マルチリファレンス）重視のストーリーカット",
+      "tool_mode": "video_multi_ref",
+      "web_model_hint": "Video 3.0 Pro / Seedance 2.5 (Subject Reference)",
+      "api_model": "dreamina-seedance-2-5-260628",
+      "aspect_ratio": "16:9",
+      "resolution": "1080p",
+      "clip_duration_sec": 5,
+      "target_fps": 24,
+      "camera_default": "Parallel tracking shot at waist height maintaining constant distance",
+      "aesthetics_default": "Consistent character identity and wardrobe textures, cohesive cinematic color palette",
+      "nle_codec": "h264",
+      "target_lufs": -14.0
+    },
+    "avatar_lipsync_presenter": {
+      "description": "人物画像＋ナレーション音声（WAV/MP3）による自然なリップシンク・AIプレゼンター動画",
+      "tool_mode": "avatar_lipsync",
+      "web_model_hint": "AI Avatar / Lip Sync",
+      "api_model": "dreamina-seedance-2-5-260628",
+      "aspect_ratio": "16:9",
+      "resolution": "1080p",
+      "clip_duration_sec": 10,
+      "target_fps": 30,
+      "camera_default": "Locked-off medium close-up portrait framing with natural subtle head motion",
+      "aesthetics_default": "Clean broadcast studio key and rim lighting, natural skin texture, accurate lip sync",
+      "nle_codec": "h264",
+      "target_lufs": -16.0
+    },
+    "seedream_keyframe_board": {
+      "description": "Seedream 高精細キーフレーム・ポスター静止画生成（動画用 First/Last Frame 素材兼務）",
+      "tool_mode": "image",
+      "web_model_hint": "Image 4.5 / Seedream",
+      "api_model": "seedream-4-5-260901",
+      "aspect_ratio": "16:9",
+      "resolution": "2K",
+      "clip_duration_sec": 0,
+      "target_fps": 24,
+      "camera_default": "35mm cinema prime lens composition, balanced rule-of-thirds framing",
+      "aesthetics_default": "Intricate micro-detail density, rich material textures, multi-layered lighting, zero embedded gibberish text",
+      "nle_codec": "h264",
+      "target_lufs": -14.0
+    }
+  },
+  "camera_verbs": [
+    "Slow push-in",
+    "Dolly in",
+    "Pull-out",
+    "Parallel tracking shot",
+    "Medium tracking shot",
+    "Crane shot rising smoothly",
+    "Gentle orbit (<120 deg)",
+    "Handheld with subtle realistic motion",
+    "Locked-off static tripod shot"
+  ]
+}

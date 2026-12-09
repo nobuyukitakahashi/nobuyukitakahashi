@@ -1,5 +1,17 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-09 (v56): Dreamina × AGY ハイブリッド映像・画像制作スイート（`/dreamina`）新設 — Seedance/Seedream `browser` 協調＋ModelArk 公式API＋DaVinci FCPXML/Premiere EDL 連携（常時ルール増 `±0 B`）
+
+### 変更理由
+1. ByteDance Dreamina（`dreamina.capcut.com`：Seedance 2.0/2.5 動画・Seedream 画像・Avatar リップシンク）には公式プラグインや個人向けパブリック API が存在しないため、非公式ラッパーを排除しつつ、即日利用可能な **AGY 内蔵 `browser` サブエージェント協調（Chrome `DevToolsActivePort` 事前診断付き）** とエンタープライズ正規 **BytePlus ModelArk 公式 REST API** の双方を単一ワークフローで扱えるようにするため。
+2. 生成クリップの VFR（可変フレームレート）や音声トラック欠落による NLE 編集事故を防ぎ、DaVinci Resolve（FCPXML v1.10）・Premiere Pro（CMX3600 EDL）・`/gemini-video`（`storyboard.json`）へワンコマンドで受け渡すため。
+
+### Before / After
+- **新規スキル（[`.agents/skills/dreamina/`](.agents/skills/dreamina/SKILL.md)）**: Win/Mac 共通ゼロ依存 CLI [`dreamina_studio.py`](.agents/skills/dreamina/scripts/dreamina_studio.py)（`doctor` / `open-browser` / `plan` / `validate` / `prep` / `api-run` / `ingest` / `audit` / `export-nle`）、6種プリセット [`presets.json`](.agents/skills/dreamina/references/presets.json)、Seedance 6要素プロンプト＆ModelArk API ガイド [`seedance-prompt-and-api-guide.md`](.agents/skills/dreamina/references/seedance-prompt-and-api-guide.md)、E2E 自動テスト [`test_dreamina_studio.py`](.agents/skills/dreamina/scripts/test_dreamina_studio.py)（4/4 PASS）を新設。CAPTCHA Human-in-the-Loop 原則・2段階クレジット保護ゲート・Zip Slip 防御・1.5MiB以下視覚監査ボード（`dreamina_audit_board.png`）を標準装備。
+- **Zero-Net-Bloat ＆ 検証**: 常時有効ルール増減 **`±0 B`**（`19,050 B` / `5,142 tokens` 維持）、組織スキル `31`件（Frontmatter `4,401 B`［`+117 B`］）、常駐 MCP `1` サーバー維持。`verify_org.py` PASS（`errors: 0 / warnings: 0`）、`eval_harness.py` 97/97 PASS。進化ログ [`evolution_20261209_dreamina_hybrid.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261209_dreamina_hybrid.md) 記録。
+
+---
+
 ## 2026-12-09 (v55): AI画像・イラスト生成マスター仕様確立（最新 Nano Banana 3+ 動的解決 × GPT-Image 2.6+ 緻密性基準）＆ ルール・スキル最適化（常時ルール `-1,342 B` 純減・`eval_harness` 97/97 PASS）
 
 ### 変更理由
