@@ -1,0 +1,13 @@
+{
+  "name": "adobe-express-plugin",
+  "displayName": "Adobe Express 3-Layer Hybrid Bridge",
+  "version": "1.0.0",
+  "description": "On-demand Adobe Express 3-layer hybrid control skill combining AGY browser subagent (paid templates & Firefly AI), local HTTPS/WSS Document SDK Add-on bridge (text/layer/image precision), and Nano Banana / createRenditions QA export. Disabled by default for zero idle token usage.",
+  "homepage": "https://new.express.adobe.com/",
+  "disabled": true,
+  "suggestedPrompts": [
+    "/adobe-express 有料テンプレートから春の新作SNSバナーを選び、コピーとNano Banana画像を流し込んで書き出して",
+    "/adobe-express 現在開いているキャンバスの全テキスト要素を取得して日本語コピーへ一括差し替えして",
+    "/adobe-express 現在のページをPNG書き出しして視覚QAを実行して"
+  ]
+}

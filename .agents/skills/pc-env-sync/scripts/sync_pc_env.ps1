@@ -377,7 +377,7 @@ if (-not (Test-Path $GlobalSkillsDir)) {
     New-Item -ItemType Directory -Path $GlobalSkillsDir -Force | Out-Null
 }
 
-foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept", "obsidian-cli", "obsidian-markdown", "obsidian-bases", "json-canvas", "knap", "defuddle", "dreamina")) {
+foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept", "obsidian-cli", "obsidian-markdown", "obsidian-bases", "json-canvas", "knap", "defuddle", "dreamina", "adobe-express")) {
     $legacyPath = Join-Path $GlobalSkillsDir $legacySkill
     if (Test-Path $legacyPath) {
         Remove-Item -Path $legacyPath -Recurse -Force -ErrorAction SilentlyContinue
@@ -449,7 +449,7 @@ if (Test-Path $GlobalMasterPluginSrc) {
     }
     Write-Host "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 }
-foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin", "suno-mcp-plugin", "dreamina-plugin")) {
+foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin", "suno-mcp-plugin", "dreamina-plugin", "adobe-express-plugin")) {
     $optSrc = Join-Path $WorkspaceRoot ".agents\plugins\$optPlugin"
     if (Test-Path $optSrc) {
         $optDst = Join-Path $GlobalPluginsDir $optPlugin
@@ -671,6 +671,7 @@ $IllustratorMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\illustrator-mcp\se
 $PhotoshopMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\photoshop-mcp\server.js"
 $PremiereMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\premiere-mcp\server.js"
 $AfterEffectsMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\aftereffects-mcp\server.js"
+$AdobeExpressMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\adobe-express-mcp\server.js"
 $PtguiMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\ptgui-mcp\server.js"
 $MohoMcpScript = Join-Path $WorkspaceRoot ".agents\mcp\moho-mcp\server.js"
 $MohoInstallBridgeScript = Join-Path $WorkspaceRoot ".agents\mcp\moho-mcp\install-bridge.js"
@@ -789,6 +790,7 @@ foreach ($cfgPath in $McpConfigPaths) {
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "photoshop" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($PhotoshopMcpScript) }) -Force
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "premiere" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($PremiereMcpScript) }) -Force
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "aftereffects" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($AfterEffectsMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "adobe-express" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($AdobeExpressMcpScript) }) -Force
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ptgui" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($PtguiMcpScript) }) -Force
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "moho" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($MohoMcpScript) }) -Force
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ga4" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($Ga4McpScript) }) -Force
@@ -817,6 +819,7 @@ if ($McpProfile -eq "core" -and (Test-Path $AntigravityMcpCacheDir)) {
         "photoshop",
         "premiere",
         "aftereffects",
+        "adobe-express",
         "ptgui",
         "moho",
         "ga4",

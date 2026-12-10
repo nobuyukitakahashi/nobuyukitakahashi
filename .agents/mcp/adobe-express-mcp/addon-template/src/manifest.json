@@ -1,0 +1,28 @@
+{
+  "testId": "c6f4b8e2-91d4-4c3a-8e2f-7a19d5b0e311",
+  "name": "AGY Express Hybrid Bridge",
+  "version": "1.0.0",
+  "manifestVersion": 2,
+  "requirements": {
+    "apps": [
+      {
+        "name": "Express",
+        "apiVersion": 1
+      }
+    ]
+  },
+  "entryPoints": [
+    {
+      "type": "panel",
+      "id": "panel1",
+      "main": "index.html",
+      "documentSandbox": "sandbox/code.js",
+      "permissions": {
+        "sandbox": [
+          "allow-downloads",
+          "allow-popups"
+        ]
+      }
+    }
+  ]
+}

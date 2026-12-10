@@ -232,7 +232,7 @@ echo "=== [3/7] Syncing Global Skills (~/.gemini/config/skills) ==="
 GLOBAL_SKILLS_DIR="$HOME/.gemini/config/skills"
 mkdir -p "$GLOBAL_SKILLS_DIR"
 
-for legacy_skill in adobe-illustrator adobe-photoshop adobe-premiere adobe-aftereffects research-dept creative-dept marketing-dept delivery-dept obsidian-cli obsidian-markdown obsidian-bases json-canvas knap defuddle dreamina; do
+for legacy_skill in adobe-illustrator adobe-photoshop adobe-premiere adobe-aftereffects research-dept creative-dept marketing-dept delivery-dept obsidian-cli obsidian-markdown obsidian-bases json-canvas knap defuddle dreamina adobe-express; do
   rm -rf "$GLOBAL_SKILLS_DIR/$legacy_skill"
 done
 
@@ -268,7 +268,7 @@ if [ -d "$WORKSPACE_ROOT/.agents/plugins/global-master-rules" ]; then
   rm -f "$HOME/.gemini/config/AGENTS.md" "$HOME/.gemini/config/rules/AGENTS.md"
   echo "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 fi
-for opt_plugin in neon-db-plugin blender-live-plugin suno-mcp-plugin dreamina-plugin; do
+for opt_plugin in neon-db-plugin blender-live-plugin suno-mcp-plugin dreamina-plugin adobe-express-plugin; do
   if [ -d "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" ]; then
     rm -rf "$GLOBAL_PLUGINS_DIR/$opt_plugin"
     cp -R "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" "$GLOBAL_PLUGINS_DIR/"
@@ -442,7 +442,7 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
     const blenderMcpBin = process.argv[8];
     const uvxBin = process.argv[9] || "uvx";
     const blenderBin = process.argv[10];
-    const profile = process.argv[21] || "core";
+    const profile = process.argv[22] || "core";
     const nlmDisabled = [
       "add_notebook", "add_source", "cleanup_data", "close_session",
       "download_audio", "get_audio_status", "get_library_stats", "list_sessions",
@@ -482,15 +482,16 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
       json.mcpServers["ga4"] = { command: nodeBin, args: [process.argv[18]] };
       json.mcpServers["adsense"] = { command: nodeBin, args: [process.argv[19]] };
       json.mcpServers["google-ads"] = { command: nodeBin, args: [process.argv[20]] };
+      json.mcpServers["adobe-express"] = { command: nodeBin, args: [process.argv[21]] };
     }
 
     fs.writeFileSync(cfgPath, JSON.stringify(json, null, 2) + "\n", "utf8");
-  ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ga4-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/adsense-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/google-ads-mcp/server.js" "$MCP_PROFILE"
+  ' "$cfg_path" "$NODE_BIN" "$MCP_VAULT_SCRIPT" "$OBSIDIAN_VAULT_PATH" "$NOTEBOOKLM_SCRIPT" "$DAVINCI_MCP_DIR" "$IS_OFFICIAL_BLENDER_MCP" "$BLENDER_MCP_BIN" "${UVX_BIN:-uvx}" "$DETECTED_BLENDER_BIN" "$WORKSPACE_ROOT/.agents/mcp/illustrator-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/photoshop-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/premiere-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/aftereffects-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ptgui-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/gemini-notebook-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/moho-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/ga4-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/adsense-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/google-ads-mcp/server.js" "$WORKSPACE_ROOT/.agents/mcp/adobe-express-mcp/server.js" "$MCP_PROFILE"
   echo "  [OK] Updated MCP config ($MCP_PROFILE): $cfg_path"
 done
 
 if [ "$MCP_PROFILE" = "core" ] && [ -d "$HOME/.gemini/antigravity/mcp" ]; then
-  for stale_mcp in GitKraken mcp-server-neon chrome_devtools cloudflare_cloudflare data-agent-kit-plugin_dak-notebook data-agent-kit-plugin_dak-data-agent-kit obsidian blender davinci-resolve m365-personal gemini-notebook illustrator photoshop premiere aftereffects ptgui moho ga4 adsense google-ads; do
+  for stale_mcp in GitKraken mcp-server-neon chrome_devtools cloudflare_cloudflare data-agent-kit-plugin_dak-notebook data-agent-kit-plugin_dak-data-agent-kit obsidian blender davinci-resolve m365-personal gemini-notebook illustrator photoshop premiere aftereffects adobe-express ptgui moho ga4 adsense google-ads; do
     rm -rf "$HOME/.gemini/antigravity/mcp/$stale_mcp"
   done
   echo "  [OK] Purged stale/migrated MCP schema cache directories"

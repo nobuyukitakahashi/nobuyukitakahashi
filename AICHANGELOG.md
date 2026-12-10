@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-10 (v58): Adobe Express × AGY 3層ハイブリッド制御基盤（`adobe-express-mcp` ＋ 普段0トークン隔離 `adobe-express-plugin`）新設（常時ルール `±0 B`・常時Frontmatter `±0 B`・常駐MCP `1` 維持）
+
+### 変更理由
+1. 有料契約中の Adobe Express（`new.express.adobe.com`）の公式テンプレート・内蔵 Firefly AI（Layer 1: `browser` サブエージェント）と、キャンバス内の精密テキスト/座標/画像制御・直接書き出し（Layer 2: Add-on Document SDK ローカルブリッジ、Layer 3: `banana_image.py` ＆ `createRenditions` 視覚QA）を統合制御するため。
+2. Google Drive 同期下に `node_modules` を置かないローカルSSDステージング設計（`~/.gemini/runtime/adobe-express-addon/`）と、既定 OFF オンデマンドプラグイン隔離により、普段のトークン消費増減を完全ゼロ（`±0 B`）に保つため。
+
+### Before / After
+- **ローカル HTTPS/WSS ブリッジ ＆ CLI/MCP（[`.agents/mcp/adobe-express-mcp/`](.agents/mcp/adobe-express-mcp/README.md)）**: 外部 npm 依存ゼロで [`ssl-manager.js`](.agents/mcp/adobe-express-mcp/lib/ssl-manager.js)（OpenSSL 397日 SAN 証明書＋`add-on-preferences.json` 連携）、[`bridge-daemon.js`](.agents/mcp/adobe-express-mcp/lib/bridge-daemon.js)（`:5242` WSS＋HTTPS Long-Poll自動フォールバック・COEP/Chrome LNAヘッダー対応、`:5243` CSRF遮断コントロールプレーン）、[`addon-template/`](.agents/mcp/adobe-express-mcp/addon-template/src/manifest.json)（`hasUnavailableFonts()` 日本語フォント自動回復・精密 Bitmap 配置・`createRenditions` PNG/JPG/PDF/MP4 直接書き出し）、[`server.js`](.agents/mcp/adobe-express-mcp/server.js)・[`cli.js`](.agents/mcp/adobe-express-mcp/cli.js)・[`test-e2e.js`](.agents/mcp/adobe-express-mcp/test-e2e.js)（5/5 PASS）を新設。
+- **オンデマンドプラグイン隔離 ＆ 4台マルチPC自動OFF統制（[`.agents/plugins/adobe-express-plugin/`](.agents/plugins/adobe-express-plugin/plugin.json)）**: [`SKILL.md`](.agents/plugins/adobe-express-plugin/skills/adobe-express/SKILL.md)（`3,679 B`・既存12ジャンル単一正本格納）と [`hybrid-bridge-guide.md`](.agents/plugins/adobe-express-plugin/skills/adobe-express/references/hybrid-bridge-guide.md) を配備し、[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)・[`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)・[`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js)・[`fleet-and-governance.md`](.agents/skills/pc-env-sync/references/fleet-and-governance.md) へ自動同期・`reconcile-plugins` 自動OFF復帰を登録。
+- **Zero-Net-Bloat 実測 ＆ 検証**: 常時有効ルール `18,691 B`（`±0 B`）、常時組織スキル Frontmatter `4,284 B`（`±0 B`）、常駐 MCP `1` 維持、`repo_plugins_validated: 6`（`agy_plugin_valid: true`）、`verify_org.py` PASS（`errors: 0 / warnings: 0`）、進化ログ [`evolution_20261210_adobe_express_hybrid.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261210_adobe_express_hybrid.md) 記録。
+
+---
+
 ## 2026-12-10 (v57.1): 長期会話時の回答末尾「自動リセット（外部記憶バトンタッチ）提案」強制化（常時ルール `±0 B`・`coo-orchestrator` `-1 B`）
 
 ### 変更理由
