@@ -435,6 +435,7 @@ function addDark3DStadiumSpace(comp, dur, watermarkWord) {
 var cvnAiItem = importAsset("assets/cvn_logo_ver8.ai");
 var faAiItem  = importAsset("assets/freeAccess_logo.ai");
 var masterAudioItem = importAsset("masters/cm_master_audio_30s_48k24b.wav");
+var colorBarsItem   = importAsset("assets/smpte_hd_colorbars_1920x1080.png");
 
 // PreComp_CVN_Logo: extract ONLY top row main green logo from cvn_logo_ver8.ai (272x404)
 var pcCvn = proj.items.addComp("PreComp_CVN_Logo", 1200, 300, 1.0, 30.0, FPS);
@@ -828,12 +829,13 @@ animProp(c4UrgRig.rig.property("X Rotation"), [3.25, 3.82], [88, 0], 86, 18);
 revealSubtree(cut4, c4UrgRig.rig, 3.22, 0.16);
 
 // ============================================================================
-// 6. CUT 5 (0:27 - 0:30 / 3.0s): 純白背景センター固定 [cvnロゴ] + [フリーアクセスロゴ] のみ
+// 6. CUT 5 (0:27 - 0:30 / 3.0s+hold): 純白背景センター固定 [cvnロゴ] + [フリーアクセスロゴ] のみ
+//    duration=4.0s so 900th frame of mainComp & post-leader 10f hold reuse identical static frame
 // ============================================================================
-var cut5 = proj.items.addComp("CUT05_Closing_CVN", W, H, 1.0, 3.0, FPS);
+var cut5 = proj.items.addComp("CUT05_Closing_CVN", W, H, 1.0, 4.0, FPS);
 cut5.parentFolder = fCuts;
 
-cut5.layers.addSolid(COL_WHITE, "BG_PureWhite", W, H, 1.0, 3.0);
+cut5.layers.addSolid(COL_WHITE, "BG_PureWhite", W, H, 1.0, 4.0);
 
 var c5Cvn = cut5.layers.add(pcCvn);
 c5Cvn.name = "CVN_MainColor_Logo";
@@ -852,9 +854,12 @@ animProp(c5Fa.property("Scale"),   [0.08, 0.52], [[77.0, 77.0], [82.06, 82.06]],
 animProp(c5Fa.property("Opacity"), [0.08, 0.42], [0, 100], 60, 35);
 
 // ============================================================================
-// 7. MAIN MASTER COMPOSITION (30.00s / 29.97fps / 1920x1080) + TRANSITIONS + MASTER AUDIO
+// 7. MAIN CM BODY COMPOSITION (30s00f = 900 frames @ 29.97fps / 1920x1080) + TRANSITIONS + MASTER AUDIO
 // ============================================================================
-var mainComp = proj.items.addComp("CVN_Iida_Rugby_CM_30s", W, H, 1.0, 30.0, FPS);
+var FD_EXACT = 1001.0 / 30000.0;
+var mainComp = proj.items.addComp("CVN_Iida_Rugby_CM_30s", W, H, 1.0, 900 * FD_EXACT, FPS);
+var fd = mainComp.frameDuration;
+mainComp.duration = 900 * fd;
 mainComp.motionBlur = true;
 mainComp.shutterAngle = 180;
 
@@ -885,6 +890,57 @@ var audioLayer = mainComp.layers.add(masterAudioItem);
 audioLayer.name = "Master_Audio_30s_48k24b";
 audioLayer.startTime = 0.0;
 
+// ============================================================================
+// 8. BROADCAST MASTER WITH PRE/POST 3s LEADER FRAMES (36s00f = 1080 frames @ 29.97fps)
+//    - Pre  3s (90f):  0..79  (80f) HD Color Bars + 80..89 (10f) CM Body First Frame (f90) Hold [Silent]
+//    - Body 30s (900f): 90..989 (900f) CVN_Iida_Rugby_CM_30s [Master Audio Synced]
+//    - Post 3s (90f):  990..999 (10f) CUT05 Logo+FreeAccess Hold + 1000..1079 (80f) HD Color Bars [Silent]
+// ============================================================================
+var masterComp = proj.items.addComp("CVN_Iida_Rugby_CM_30s_Master36s", W, H, 1.0, 1080 * fd, FPS);
+masterComp.duration = 1080 * fd;
+masterComp.displayStartTime = 0;
+masterComp.motionBlur = true;
+masterComp.shutterAngle = 180;
+
+var mPostBars = masterComp.layers.add(colorBarsItem);
+mPostBars.name = "Post_ColorBars_80f";
+mPostBars.startTime = 0;
+mPostBars.inPoint   = 1000 * fd;
+mPostBars.outPoint  = 1080 * fd;
+
+var mPostHold = masterComp.layers.add(cut5);
+mPostHold.name = "Post_Cut5_LogoHold_10f";
+mPostHold.audioEnabled = false;
+mPostHold.startTime = 990 * fd - 2.0; // static fully settled CUT5 logo+freeAccess frame (t=2.0s..2.33s)
+mPostHold.inPoint   = 990 * fd;
+mPostHold.outPoint  = 1000 * fd;
+
+var mMainBody = masterComp.layers.add(mainComp);
+mMainBody.name = "CM_Main_30s_900f";
+mMainBody.startTime = 90 * fd;
+mMainBody.inPoint   = 90 * fd;
+mMainBody.outPoint  = 990 * fd;
+
+var mPreHold = masterComp.layers.add(mainComp);
+mPreHold.name = "Pre_CM_FirstFrameHold_10f";
+mPreHold.audioEnabled = false;
+mPreHold.startTime = 80 * fd;
+mPreHold.timeRemapEnabled = true;
+var trPreHold = mPreHold.property("ADBE Time Remapping");
+while (trPreHold.numKeys > 1) {
+    trPreHold.removeKey(trPreHold.numKeys);
+}
+trPreHold.setValueAtKey(1, 0.0);
+trPreHold.setInterpolationTypeAtKey(1, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
+mPreHold.inPoint   = 80 * fd;
+mPreHold.outPoint  = 90 * fd;
+
+var mPreBars = masterComp.layers.add(colorBarsItem);
+mPreBars.name = "Pre_ColorBars_80f";
+mPreBars.startTime = 0;
+mPreBars.inPoint   = 0;
+mPreBars.outPoint  = 80 * fd;
+
 var finalFolder = new Folder(FINAL_DIR);
 if (!finalFolder.exists) {
     finalFolder.create();
@@ -892,28 +948,32 @@ if (!finalFolder.exists) {
 var aepFile = new File(FINAL_DIR + "/CVN_Iida_Rugby_CM_30s.aep");
 proj.save(aepFile);
 
-mainComp.openInViewer();
+try { masterComp.openInViewer(); } catch (_e) {}
 
 app.endUndoGroup();
 
 return JSON.stringify({
     ok: true,
-    version: "v4",
+    version: "v6_with_3s_leaders_pre_firstframe_hold",
     aeVersion: app.version,
     mainComp: mainComp.name,
-    width: mainComp.width,
-    height: mainComp.height,
-    fps: mainComp.frameRate,
-    duration: mainComp.duration,
+    mainFrames: Math.round(mainComp.duration / fd),
+    masterComp: masterComp.name,
+    masterFrames: Math.round(masterComp.duration / fd),
+    width: masterComp.width,
+    height: masterComp.height,
+    fps: masterComp.frameRate,
+    frameDuration: fd,
+    duration: masterComp.duration,
+    leaderTimelineFrames: {
+        preBars:  [Math.round(mPreBars.inPoint / fd),  Math.round(mPreBars.outPoint / fd)],
+        preHold:  [Math.round(mPreHold.inPoint / fd),  Math.round(mPreHold.outPoint / fd)],
+        cmBody:   [Math.round(mMainBody.inPoint / fd), Math.round(mMainBody.outPoint / fd)],
+        postHold: [Math.round(mPostHold.inPoint / fd), Math.round(mPostHold.outPoint / fd)],
+        postBars: [Math.round(mPostBars.inPoint / fd), Math.round(mPostBars.outPoint / fd)]
+    },
     numItems: proj.numItems,
     aepSaved: aepFile.exists,
     aepPath: aepFile.fsName,
-    cut3HeaderMetrics: {
-        mainSize: c3HdrMainSize,
-        cvnSize: c3CvnScaledSize,
-        mainH: Math.round(rC3Main.height * 10) / 10,
-        cvnH: Math.round(rC3Cvn.height * 10) / 10,
-        totalW: Math.round(c3HdrTotalW * 10) / 10
-    },
     effectWarnings: effectLog
 });

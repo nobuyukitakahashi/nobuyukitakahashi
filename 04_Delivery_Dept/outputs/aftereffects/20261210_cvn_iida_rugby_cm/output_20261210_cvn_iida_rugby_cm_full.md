@@ -1,15 +1,16 @@
 # 最終納品パッケージ：全国高校ラグビー長野県代表・飯田高校応援「サテライトコース切替訴求」30秒CM
 
-- **納品日**: 2026年12月10日
+- **更新納品日**: 2026年12月11日（初回納品: 2026年12月10日）
 - **ジャンル**: `aftereffects`
 - **格納場所**: `04_Delivery_Dept/outputs/aftereffects/20261210_cvn_iida_rugby_cm/`
-- **QA検証**: `PASS`（独立読取専用 `qa-verifier` 検証済・v4改修版：1920×1080 / 29.97fps / 29.997s / H.264 12.93 Mbps / AAC 48kHz Stereo / 統合ラウドネス -16.08 LUFS（ebur128: -16.0 LUFS）/ True Peak -4.91 dBTP / 音声相互相関 0.9987 / 監査9フレーム MAE=0.0000 / 黒フレーム 0件 / CUT5純白 `#FFFFFF` 両ロゴ幅1060px・1058px（差2px）完全ホールド75/75フレーム / CUT5効果音SE5完全削除）
+- **QA検証**: `PASS`（独立読取専用 `qa-verifier` 検証済・v6 前後3秒捨てフレーム／前本編1stフレームホールド対応版：1920×1080 / 29.97fps `30000/1001` / 36.036s・1080フレーム `00:00:36:00` NDF / H.264 10.83 Mbps / AAC 48kHz Stereo / 前3s無音・後3s無音・本編30s統合ラウドネス -16.0 LUFS / True Peak -5.0 dBTP / 音声相互相関 0.99795 / 前カラーバー80f・前CM本編1stフレームホールド10f 対f90 MAE≤0.0129・CM本編900f・後CUT5ロゴホールド10f MAE≤0.0001・後カラーバー80f / 黒フレーム 0件）
 - **法務審査**: `SKIPPED（通常案件・J SPORTS公式ロゴ不使用／支給ロゴ規定準拠／QRコードなし確認済）`
 - **同梱ファイル**:
   - `output_20261210_cvn_iida_rugby_cm_full.md`（本納品仕様書）
-  - `CVN_Iida_Rugby_CM_30s.mp4`（完パケ本編 30秒・49,221,835 bytes）
-  - `CVN_Iida_Rugby_CM_30s.aep`（Adobe After Effects 2027 編集可能マスター・7,960,273 bytes）
-  - `audit_board_v4.png`（全5カット 9ショット視覚監査ボード・90%タイトルセーフガイド付）
+  - `CVN_Iida_Rugby_CM_30s.mp4`（前後3秒捨てフレーム付き送出完パケ・36秒00f / 1080フレーム・49,675,134 bytes）
+  - `CVN_Iida_Rugby_CM_30s.aep`（Adobe After Effects 2027 編集可能マスター・本編 `CVN_Iida_Rugby_CM_30s` 900f ＋ マスター `CVN_Iida_Rugby_CM_30s_Master36s` 1080f 同梱・8,075,455 bytes）
+  - `audit_board_v6_leaders.png`（前後3秒捨てフレーム境界10フレーム視覚監査ボード）
+  - `audit_board_v4.png`（CM本編 全5カット 9ショット視覚監査ボード・90%タイトルセーフガイド付）
 
 ## Part 1. 完成コンテンツ本編・制作仕様
 
@@ -17,12 +18,21 @@
 | 項目 | 実測値 |
 | :--- | :--- |
 | 映像コーデック / 解像度 | H.264 (`avc1`, Main@L4.1, `yuv420p`) / 1920×1080 Full HD (16:9) |
-| フレームレート / 尺 | 29.97fps (`30000/1001`) / 29.996633s（899フレーム） |
-| 映像ビットレート | 12.93 Mbps（`aerender` テンプレート: `最良設定` / `H.264 - レンダリング設定を一致 - 15 Mbps`） |
-| 音声コーデック / 規格 | AAC-LC (`mp4a`) / 48,000 Hz / 2ch Stereo / 189.1 kbps |
-| ラウドネス実測（MP4） | Integrated `-16.08 LUFS` / True Peak `-4.91 dBTP` / LRA `2.20 LU` |
+| フレームレート / 尺 | 29.97fps (`30000/1001`) / 36.036s（1080フレーム = `00:00:36:00` NDF：前3s 90f ＋ 本編30s 900f ＋ 後3s 90f） |
+| 映像ビットレート | 10.83 Mbps（`aerender` テンプレート: `最良設定` / `H.264 - レンダリング設定を一致 - 15 Mbps`） |
+| 音声コーデック / 規格 | AAC-LC (`mp4a`) / 48,000 Hz / 2ch Stereo / 189.1 kbps（前後3s捨てフレーム区間は完全無音） |
+| ラウドネス実測（本編30s区間） | Integrated `-16.0 LUFS` / True Peak `-5.0 dBTP` / LRA `2.1 LU`（参照WAV相互相関 `0.99795`） |
 | マスター音声正本（参照元） | `02_Creative_Dept/aftereffects/drafts/20261210_cvn_iida_rugby_cm/masters/cm_master_audio_30s_48k24b.wav`（48kHz / 24bit PCM / 30.000s / -16.00 LUFS / TP -5.24 dBTP） |
 | BGM / MCナレーション / SE | Suno v6 Pro WAV原盤（`take02`）＋ Google TTS（`gemini-3.8-flash-tts` 男性MC `Fenrir`）＋ カスタムSE 4点同期MA（CUT5ジングルSE5削除済） |
+
+### 1.5. 送出マスター・タイムライン構成（`CVN_Iida_Rugby_CM_30s_Master36s` / 29.97fps NDF）
+| 区間 | タイムコード (NDF) | フレーム番号（枚数） | 映像内容 | 音声 |
+| :--- | :---: | :---: | :--- | :---: |
+| **前捨てフレーム（前半）** | `00:00:00:00` 〜 `00:00:02:19` | `f0` 〜 `f79`（80f） | HDカラーバー（ARIB STD-B28 / SMPTE RP 219準拠） | 無音 |
+| **前捨てフレーム（最後10f）** | `00:00:02:20` 〜 `00:00:02:29` | `f80` 〜 `f89`（10f） | CM本編（本番）最初のフレーム（`f90` / `t=0.0`）そのまま静止ホールド（`Pre_CM_FirstFrameHold_10f`） | 無音 |
+| **CM本編（30秒00f）** | `00:00:03:00` 〜 `00:00:32:29` | `f90` 〜 `f989`（900f） | `CVN_Iida_Rugby_CM_30s`（全5カット） | 本編マスター同期 |
+| **後捨てフレーム（直後10f）** | `00:00:33:00` 〜 `00:00:33:09` | `f990` 〜 `f999`（10f） | CM本編ラスト（CUT 5：純白＋`cvn`ロゴ＋フリーアクセス `0800-800-2794`）そのままホールド | 無音 |
+| **後捨てフレーム（後半）** | `00:00:33:10` 〜 `00:00:35:29` | `f1000` 〜 `f1079`（80f） | HDカラーバー（ARIB STD-B28 / SMPTE RP 219準拠） | 無音 |
 
 ### 2. 全5カット構成（実写なし・J SPORTS風 3Dモーショングラフィックス）
 | カット | 時間 | 構成・表示テロップ |
@@ -36,7 +46,7 @@
 ### 3. 再編集用リソース参照先（作業正本）
 `.aep` プロジェクトから参照する元アセット・スクリプト類は以下に保持しています。
 - 作業ディレクトリ: `02_Creative_Dept/aftereffects/drafts/20261210_cvn_iida_rugby_cm/`
-  - AE構築スクリプト: `build_cvn_rugby_cm.jsx`（v4、`effectWarnings: []`）
+  - AE構築スクリプト: `build_cvn_rugby_cm.jsx`（v6、`effectWarnings: []`）
   - 確定仕様書: `CM_SPEC_CONFIRMED.md`
-  - 支給ロゴ: `assets/cvn_logo_ver8.ai`, `assets/freeAccess_logo.ai`
+  - 支給ロゴ・カラーバー素材: `assets/cvn_logo_ver8.ai`, `assets/freeAccess_logo.ai`, `assets/smpte_hd_colorbars_1920x1080.png`
   - 音声マスター: `masters/cm_master_audio_30s_48k24b.wav`
