@@ -67,7 +67,7 @@ async function main() {
   node .agents/mcp/adobe-express-mcp/cli.js doctor
   node .agents/mcp/adobe-express-mcp/cli.js ssl-setup [--trust] [--force]
   node .agents/mcp/adobe-express-mcp/cli.js setup [--force-install]
-  node .agents/mcp/adobe-express-mcp/cli.js start [--no-addon-server]
+  node .agents/mcp/adobe-express-mcp/cli.js start [--foreground] [--no-addon-server]
   node .agents/mcp/adobe-express-mcp/cli.js status
   node .agents/mcp/adobe-express-mcp/cli.js stop
   node .agents/mcp/adobe-express-mcp/cli.js inspect [--max-depth 8]
@@ -211,6 +211,27 @@ async function main() {
   }
 
   console.log(JSON.stringify(res, null, 2));
+  if (subcmd === "start" && res && res.ok && parseBool(parsed.foreground, false)) {
+    const cleanup = async () => {
+      try {
+        await stopBridge();
+      } catch (_) {}
+      process.exit(0);
+    };
+    process.on("SIGINT", cleanup);
+    process.on("SIGTERM", cleanup);
+    setInterval(async () => {
+      try {
+        const st = await getBridgeStatus();
+        if (!st || !st.daemonRunning) {
+          process.exit(0);
+        }
+      } catch (_) {
+        process.exit(0);
+      }
+    }, 2000);
+    return;
+  }
   process.exit(res && res.ok === false ? 1 : 0);
 }
 

@@ -415,55 +415,64 @@ function start() {
     placeBitmapImage: async (params = {}) => {
       const blob = params.blob;
       if (!blob) throw new Error("Missing image Blob for placeBitmapImage.");
-      const parent = editor.context.insertionParent;
       let placed = null;
 
-      await editor.keepContentActiveDuringAsync(
-        parent,
-        async () => {
-          return await editor.loadBitmapImage(blob);
-        },
-        (bitmapImage) => {
-          const bmpW = Number(bitmapImage.width || 512);
-          const bmpH = Number(bitmapImage.height || 512);
-          const aspect = bmpH / (bmpW || 1);
-          const opts = {};
-          if (params.width !== undefined) {
-            const targetW = Number(params.width);
-            opts.initialSize = {
-              width: targetW,
-              height: Math.max(1, Math.round(targetW * aspect * 100) / 100)
-            };
-          } else if (params.height !== undefined) {
-            const targetH = Number(params.height);
-            opts.initialSize = {
-              width: Math.max(1, Math.round((targetH / (aspect || 1)) * 100) / 100),
-              height: targetH
-            };
-          }
-
-          const mediaContainer = editor.createImageContainer(bitmapImage, opts);
-          if (params.x !== undefined || params.y !== undefined) {
-            mediaContainer.translation = {
-              x: Number(params.x ?? 0),
-              y: Number(params.y ?? 0)
-            };
-          }
-          if (params.opacity !== undefined) {
-            mediaContainer.opacity = Number(params.opacity);
-          }
-          if (params.tag) {
-            safeRead(() => mediaContainer.addOnData.setItem("agyTag", String(params.tag)));
-          }
-          parent.children.append(mediaContainer);
-          placed = {
-            id: mediaContainer.id,
-            type: String(mediaContainer.type),
-            naturalSize: { width: bmpW, height: bmpH },
-            bounds: serializeRect(safeRead(() => mediaContainer.boundsInParent, null))
+      const applyPlacement = (bitmapImage) => {
+        const parent = editor.context.insertionParent;
+        const bmpW = Number(bitmapImage.width || 512);
+        const bmpH = Number(bitmapImage.height || 512);
+        const aspect = bmpH / (bmpW || 1);
+        const opts = {};
+        if (params.width !== undefined) {
+          const targetW = Number(params.width);
+          opts.initialSize = {
+            width: targetW,
+            height: Math.max(1, Math.round(targetW * aspect * 100) / 100)
+          };
+        } else if (params.height !== undefined) {
+          const targetH = Number(params.height);
+          opts.initialSize = {
+            width: Math.max(1, Math.round((targetH / (aspect || 1)) * 100) / 100),
+            height: targetH
           };
         }
-      );
+
+        const mediaContainer = editor.createImageContainer(bitmapImage, opts);
+        if (params.x !== undefined || params.y !== undefined) {
+          mediaContainer.translation = {
+            x: Number(params.x ?? 0),
+            y: Number(params.y ?? 0)
+          };
+        }
+        if (params.opacity !== undefined) {
+          mediaContainer.opacity = Number(params.opacity);
+        }
+        if (params.tag) {
+          safeRead(() => mediaContainer.addOnData.setItem("agyTag", String(params.tag)));
+        }
+        parent.children.append(mediaContainer);
+        placed = {
+          id: mediaContainer.id,
+          type: String(mediaContainer.type),
+          naturalSize: { width: bmpW, height: bmpH },
+          bounds: serializeRect(safeRead(() => mediaContainer.boundsInParent, null))
+        };
+      };
+
+      const pagesObj = safeRead(() => editor.documentRoot && editor.documentRoot.pages, null);
+      if (pagesObj && typeof pagesObj.visitPages === "function") {
+        await pagesObj.visitPages([editor.context.currentPage], async () => {
+          const bitmapImage = await editor.loadBitmapImage(blob);
+          applyPlacement(bitmapImage);
+        });
+      } else {
+        const bitmapImage = await editor.loadBitmapImage(blob);
+        if (typeof editor.queueAsyncEdit === "function") {
+          await editor.queueAsyncEdit(() => applyPlacement(bitmapImage));
+        } else {
+          applyPlacement(bitmapImage);
+        }
+      }
 
       return { ok: true, placedVia: "documentSandbox", node: placed };
     },

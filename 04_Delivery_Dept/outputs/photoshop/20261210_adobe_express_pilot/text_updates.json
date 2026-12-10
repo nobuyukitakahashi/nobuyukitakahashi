@@ -1,0 +1,47 @@
+[
+  {
+    "matchText": "SLOT_0",
+    "text": "ARCHITECTURAL & EDITORIAL DESIGN 2026",
+    "fontPostscriptName": "SourceHanSansJP-Bold",
+    "fontSize": 22,
+    "colorHex": "#8C6D3F",
+    "x": 80,
+    "y": 64
+  },
+  {
+    "matchText": "SLOT_1",
+    "text": "空間と幾何学の設計美学",
+    "fontPostscriptName": "SourceHanSansJP-Bold",
+    "fontSize": 56,
+    "colorHex": "#0F172A",
+    "x": 80,
+    "y": 108
+  },
+  {
+    "matchText": "SLOT_2",
+    "text": "四季の庭園と木造モダニズムを紐解く特別企画展",
+    "fontPostscriptName": "SourceHanSansJP-Bold",
+    "fontSize": 30,
+    "colorHex": "#1E293B",
+    "x": 80,
+    "y": 782
+  },
+  {
+    "matchText": "SLOT_3",
+    "text": "2026 SPRING EXHIBITION  |  TOKYO DESIGN GALLERY",
+    "fontPostscriptName": "SourceHanSansJP-Bold",
+    "fontSize": 25,
+    "colorHex": "#F8FAFC",
+    "x": 116,
+    "y": 892
+  },
+  {
+    "matchText": "SLOT_4",
+    "text": "Adobe Express × AGY 3-Layer Hybrid Bridge 実機パイロット制作",
+    "fontPostscriptName": "SourceHanSansJP-Regular",
+    "fontSize": 21,
+    "colorHex": "#CBD5E1",
+    "x": 116,
+    "y": 942
+  }
+]

@@ -19,9 +19,9 @@ description: Adobe Express 3層ハイブリッド制御（browserテンプレ/AI
 ```powershell
 $EX = "node .agents/mcp/adobe-express-mcp/cli.js"
 
-# Step 0: 環境・SSL・Chrome DevToolsActivePort 診断（初回のみ ssl-setup --trust / setup）
+# Step 0: 環境・SSL・Chrome DevToolsActivePort 診断（初回のみ ssl-setup --trust / AGY run_command は IsDaemon=true で start --foreground）
 Invoke-Expression "$EX doctor"
-Invoke-Expression "$EX start"
+Invoke-Expression "$EX start --foreground"
 
 # Step 1 [Layer 1: Browser]: テンプレ選択・リサイズ・Firefly AI実行・localhost:5241 接続
 Invoke-Expression "$EX browser-brief --template '春の新作セール' --resize '1080x1080' --out 02_Creative_Dept/photoshop/drafts/<案件>/express_brief.md"

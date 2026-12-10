@@ -13,8 +13,10 @@
    node .agents/mcp/adobe-express-mcp/cli.js ssl-setup --trust
    node .agents/mcp/adobe-express-mcp/cli.js setup
    ```
-2. Adobe Express（`https://new.express.adobe.com`）右上のアカウント設定で **アドオン開発（Add-on Development）** を ON にする。
-3. エディタ左メニュー **アドオン（Add-ons） > 自分のアドオン > アドオンのテスト** に `https://localhost:5241` を入力し、Chrome のローカルネットワーク接続確認（`Look for and connect to any device on your local network`）で **許可（Allow）** を押す。
+   ※ AGY の `run_command` から常駐起動する際は Job Object 終了による子プロセス停止を防ぐため、`IsDaemon=true` で `node .agents/mcp/adobe-express-mcp/cli.js start --foreground` を使用する（`dual-stack-preload.js` により `:5241` は IPv4 `127.0.0.1` と IPv6 `::1` の双方で自動待受）。
+2. Adobe Express（`https://express.adobe.com` / `https://new.express.adobe.com`）右上のアカウント設定で **アドオン開発（Add-on Development）** を ON にする。
+3. エディタ左メニュー **アドオン（Add-ons） > 自分のアドオン > アドオンのテスト** に `https://localhost:5241` を入力し、一覧に追加された **AGY Express Hybrid Bridge** アイコンをクリックしてパネルを開く。
+   ※「ポート番号を確認してください」と出る場合は Chrome の `chrome://settings/content/siteDetails?site=https%3A%2F%2Fexpress.adobe.com`（および `new.express.adobe.com`）で **ローカル ネットワーク アクセス（Local network access）** を **許可（Allow）** にしてタブを `F5` 再読み込みする。
 
 ## 3. 一括 JSON テキスト更新例（`set-text --updates`）
 `inspect` で取得した `textIndex`（上から下・左から右の読み順）または `id`・`matchText` を使って複数箇所を1コマンドで更新できます。

@@ -29,6 +29,7 @@ const {
 const NPM_BIN = process.platform === "win32" ? "npm.cmd" : "npm";
 const TEMPLATE_DIR = path.join(__dirname, "addon-template");
 const DAEMON_SCRIPT = path.join(__dirname, "lib", "bridge-daemon.js");
+const DUAL_STACK_PRELOAD = path.join(__dirname, "lib", "dual-stack-preload.js");
 
 const MIME_BY_EXT = {
   ".png": "image/png",
@@ -462,7 +463,7 @@ async function startBridge(options = {}) {
     const addonLogFd = fs.openSync(addonLogPath, "a");
     const addonChild = spawn(
       process.execPath,
-      [getCcwebScriptsBin(runtimeDir), "start", "-a", "off", "--port", String(session.addonPort)],
+      ["-r", DUAL_STACK_PRELOAD, getCcwebScriptsBin(runtimeDir), "start", "-a", "off", "--port", String(session.addonPort)],
       {
         cwd: runtimeDir,
         detached: true,
