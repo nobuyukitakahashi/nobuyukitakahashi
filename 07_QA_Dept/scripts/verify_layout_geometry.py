@@ -76,7 +76,8 @@ MEASURE_JS = r"""
     horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
     pageOverflows: [],
     svgIssues: [],
-    typographyIssues: []
+    typographyIssues: [],
+    footerIssues: []
   };
 
   const pages = document.querySelectorAll('.page, section.page, [data-page]');
@@ -170,11 +171,26 @@ MEASURE_JS = r"""
     return lines;
   }
 
+  function hasOverlayOrPhotoBg(node) {
+    let cur = node;
+    for (let depth = 0; cur && cur !== document.body && depth < 4; depth++) {
+      if (cur.matches && cur.matches('.hero, .cover, .on-photo, [class*="overlay"], [class*="hero"], [class*="cover"], [class*="on-photo"]')) {
+        return true;
+      }
+      try {
+        const bg = window.getComputedStyle(cur).backgroundImage || '';
+        if (bg && bg !== 'none' && bg.indexOf('url(') !== -1) return true;
+      } catch (e) {}
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
   const typoTargets = document.querySelectorAll('h1, h2, h3, .chap-header, p, li');
   typoTargets.forEach((el) => {
     if (el.querySelector('br') || el.closest('svg, code, pre')) return;
     const rawTxt = (el.textContent || '').replace(/\s+/g, '');
-    if (rawTxt.length < 6 || rawTxt.length > 600) return;
+    if (rawTxt.length < 4 || rawTxt.length > 600) return;
     const tag = el.tagName.toLowerCase();
     const isHeading = tag === 'h1' || tag === 'h2' || tag === 'h3' || el.classList.contains('chap-header');
     if (!isHeading && rawTxt.length < 16) return;
@@ -182,11 +198,12 @@ MEASURE_JS = r"""
     if (lines.length < 2) return;
     const lastLine = lines[lines.length - 1];
     if (isHeading) {
-      if (el.classList.contains('chap-header') || lastLine.length <= 3) {
+      const onOverlay = hasOverlayOrPhotoBg(el);
+      if (el.classList.contains('chap-header') || onOverlay || lastLine.length <= 3) {
         result.typographyIssues.push({
-          type: 'heading_runt_wrap',
-          severity: (el.classList.contains('chap-header') || lastLine.length <= 2) ? 'error' : 'warn',
-          tag: el.classList.contains('chap-header') ? tag + '.chap-header' : tag,
+          type: onOverlay ? 'overlay_heading_wrap' : 'heading_runt_wrap',
+          severity: (el.classList.contains('chap-header') || onOverlay || lastLine.length <= 2) ? 'error' : 'warn',
+          tag: el.classList.contains('chap-header') ? tag + '.chap-header' : (onOverlay ? tag + '[overlay]' : tag),
           lineCount: lines.length,
           lastLine: lastLine,
           sample: rawTxt.slice(0, 32)
@@ -203,6 +220,40 @@ MEASURE_JS = r"""
       });
     }
   });
+
+  // Cross-page footer consistency check (detects stale titles / entity typos across multi-page print decks)
+  if (pages.length >= 2) {
+    const normFooters = [];
+    pages.forEach((pEl, idx) => {
+      const fEl = pEl.querySelector('footer, .footer, .page-footer, [class*="footer"]');
+      if (!fEl) return;
+      const cleaned = (fEl.textContent || '')
+        .replace(/\s+/g, ' ')
+        .replace(/(?:Page|P\.?)\s*\d+(?:\s*\/\s*\d+)?/gi, '')
+        .replace(/\b\d+\s*\/\s*\d+\b/g, '')
+        .replace(/[-—–]\s*\d+\s*[-—–]/g, '')
+        .trim();
+      if (cleaned.length >= 6) {
+        normFooters.push({ page: idx + 1, text: cleaned });
+      }
+    });
+    if (normFooters.length >= 2) {
+      const baseText = normFooters[0].text;
+      normFooters.slice(1).forEach((item) => {
+        // Ignore pure trailing page-number differences
+        const a = baseText.replace(/\d+$/g, '').trim();
+        const b = item.text.replace(/\d+$/g, '').trim();
+        if (a && b && a !== b) {
+          result.footerIssues.push({
+            pageA: normFooters[0].page,
+            pageB: item.page,
+            footerA: baseText.slice(0, 60),
+            footerB: item.text.slice(0, 60)
+          });
+        }
+      });
+    }
+  }
 
   const pre = document.createElement('script');
   pre.id = '__AGY_GEOMETRY_REPORT__';
@@ -334,7 +385,7 @@ def main() -> int:
                         errors.append(
                             f"Print 1-char widow line in <{ti['tag']}>: lastLine='{ti['lastLine']}' (...{ti['sample']})"
                         )
-                    elif ti["type"] == "heading_runt_wrap":
+                    elif ti["type"] in ("heading_runt_wrap", "overlay_heading_wrap"):
                         msg = (
                             f"Print heading wrap in <{ti['tag']}> ({ti['lineCount']} lines): "
                             f"lastLine='{ti['lastLine']}' ('{ti['sample']}')"
@@ -343,6 +394,11 @@ def main() -> int:
                             errors.append(msg)
                         else:
                             warnings.append(msg)
+                for fi in rep.get("footerIssues", []):
+                    errors.append(
+                        f"Print cross-page footer mismatch (Page {fi['pageA']} vs Page {fi['pageB']}): "
+                        f"'{fi['footerA']}' != '{fi['footerB']}'"
+                    )
 
     result = {
         "status": "PASS" if not errors else "FAIL",

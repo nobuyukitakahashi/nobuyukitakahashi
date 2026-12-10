@@ -1,5 +1,20 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-10 (v57): `/system-evolution` Deep監査・EVO-01〜05全実施 — Google Drive チャット外部記憶化＆新チャット自動バトンタッチ（`memory_ctl.py handoff`）・AE `aerender` 標準化・`org_guard.js` 大画像透過縮小/ハング遮断（`eval_harness` 105/105 PASS）・組版/横断SSOT検収強化 ＆ 4KB超スキルゼロ化・常時ルール純減（`-359 B`）
+
+### 変更理由
+1. 直近14日（103会話・10,230ステップ）の実測で判明した①長期会話の再送トークン膨張（累積入力 `1.3〜1.57億 tokens`）、②After Effects JSX 同期 `renderQueue.render()` の60秒タイムアウトと孤立 `.m4v`/`.aac` 残置、③`>1.5 MiB` 画像 `read_file` 拒否リトライ・`chrome_devtools` 権限ハング（31件）・スクリプト不在（53件）、④QA FAIL 主因（オーバーレイ見出し折り返し・フッター不整合・複数成果物間の数値/同音異字ゆれ）を決定論的に解消するため。
+2. Zero-Net-Bloat 原則に基づき、残存していた 4KB 超組織スキル3件の `references/` 分離とコア `AGENTS.md` §7 の重複フラグ記述一元化により、常時・起動時コンテキスト予算をさらに純減させるため。
+
+### Before / After
+- **EVO-01（Google Drive 案件フォルダ外部記憶化 ＆ 履歴ゼロ新チャット自動バトンタッチ）**: [`memory_ctl.py`](.agents/scripts/memory_ctl.py) に `snapshot` / `handoff` を追加（`HANDOFF_latest.md <= 3KB` ＋ 軽量検索ログ `sessions/chat_*.md` を Google Drive 該当案件フォルダへ自動保存し、AGY 公式 `ConversationService/CreateConversation` で新チャット作成＋旧チャット `archived: true` 化）。[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh) で全PC `~/.local/bin/` 配布化、[`obsidian/SKILL.md`](.agents/skills/obsidian/SKILL.md) 追記、[`test_memory_handoff.py`](.agents/scripts/test_memory_handoff.py)（4/4 PASS）新設。
+- **EVO-02（After Effects `aerender` ヘッドレス標準化 ＆ 残骸自動清掃）**: [`aftereffects-mcp/server.js`](.agents/mcp/aftereffects-mcp/server.js) / [`cli.js`](.agents/mcp/aftereffects-mcp/cli.js) に `render`（Win/Mac `aerender` 自動検出・異常時 `.m4v`/`.aac` 清掃）を追加し、`save --render-out` もヘッドレス委譲化（[`aftereffects/SKILL.md`](.agents/skills/aftereffects/SKILL.md) 更新）。
+- **EVO-03（`org_guard.js` 自己修復・ハング遮断 ＆ 回帰テスト105件化）**: [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) に①`>1.5 MiB` 実画像の長辺 `1600px` JPEG 自動生成＋`PreToolUse overwrite` 1ターン透過読込、②`chrome_devtools` 既定遮断、③AE JSX 同期レンダー遮断、④`python`/`node` スクリプト不在事前検査、⑤子エージェントの `browser` 誤呼出回復＆`PreInvocation` バトンタッチ案内を追加（[`creative-dept.md`](.agents/agents/creative-dept.md)・[`research-dept.md`](.agents/agents/research-dept.md) 追記、[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) **97 ➔ 105/105 PASS**）。
+- **EVO-04（4KB超組織スキル完全ゼロ化 ＆ `model_routing.md` 最新化）**: [`suno-music/SKILL.md`](.agents/skills/suno-music/SKILL.md)（[`cli-workflows.md`](.agents/skills/suno-music/references/cli-workflows.md) 分離）・[`audio-meeting-minutes/SKILL.md`](.agents/skills/audio-meeting-minutes/SKILL.md)（[`pipeline-and-gdoc-spec.md`](.agents/skills/audio-meeting-minutes/references/pipeline-and-gdoc-spec.md) 移管）・[`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md)（[`qa_and_autofix.md`](.agents/skills/coo-orchestrator/references/qa_and_autofix.md) 集約）・[`design-system/SKILL.md`](.agents/skills/design-system/SKILL.md) をスリム化し、[`model_routing.md`](.agents/skills/coo-orchestrator/references/model_routing.md) に `Orchestrator (Argon)` 反映＆重複4択統合圧縮。
+- **EVO-05 ＆ Tier 0（組版・横断SSOT検収強化 ＆ 常時ルール純減）**: [`verify_layout_geometry.py`](07_QA_Dept/scripts/verify_layout_geometry.py)・[`verify_deliverables.py`](07_QA_Dept/scripts/verify_deliverables.py)・[`writing/SKILL.md`](.agents/skills/writing/SKILL.md) を強化（[`test_verifiers_evo57.py`](05_System_Evolution_Dept/scripts/test_verifiers_evo57.py) 3/3 PASS）。[`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md) §7 を最適化し、常時ルール合計 `19,050 B` ➔ **`18,691 B`（`-359 B` / `-100 tokens` 純減）**。[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json) 更新・監査ログ [`evolution_20261210_v57.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261210_v57.md) 記録。
+
+---
+
 ## 2026-12-09 (v56): Dreamina × AGY ハイブリッド映像・画像制作スイート（`dreamina-plugin`）新設 ＆ 普段0トークン自動OFF隔離（常時ルール `±0 B`・常時Frontmatter `±0 B`）
 
 ### 変更理由

@@ -43,7 +43,17 @@ HTML_TAG_STRIP_RE = re.compile(r"<[^>]+>")
 HOMOPHONE_PAIRS = [
     ("電気学園", "電機学園"),
     ("名古屋電気", "名古屋電機"),
+    ("電気工業", "電機工業"),
+    ("制作委員会", "製作委員会"),
+    ("附属高校", "付属高校"),
+    ("附属大学", "付属大学"),
 ]
+
+LABELED_METRIC_RE = re.compile(
+    r"(肩高|頭頂|目線|身長|全高|全幅|奥行|定員|参加(?:予定)?企業(?:数)?|出展企業(?:数)?)"
+    r"[\s:：＝=は約およそ(（\[]*"
+    r"(\d+(?:\.\d+)?\s*(?:cm|mm|m|社|名|人|件|%))"
+)
 
 
 def human_size(n: int) -> str:
@@ -179,6 +189,74 @@ def extract_clean_prose(fpath: Path) -> str:
     if ext in (".html", ".htm", ".svg", ".xml"):
         return HTML_TAG_STRIP_RE.sub(" ", HTML_NON_PROSE_RE.sub(" ", raw))
     return raw
+
+
+def check_cross_file_consistency(target_files: list[Path]) -> tuple[list[str], list[str]]:
+    """Detect cross-document / summary-table vs SVG-figure entity & metric drift across a deliverable set."""
+    cross_errors: list[str] = []
+    cross_warnings: list[str] = []
+    prose_by_file: dict[str, str] = {}
+
+    for tf in target_files:
+        if tf.suffix.lower() not in DOC_PROSE_EXTS:
+            continue
+        try:
+            prose_by_file[tf.name] = extract_clean_prose(tf)
+        except OSError:
+            continue
+
+    if not prose_by_file:
+        return cross_errors, cross_warnings
+
+    # 1. Cross-file homophone / entity spelling drift across the deliverable folder
+    for left_term, right_term in HOMOPHONE_PAIRS:
+        left_files = sorted([fn for fn, txt in prose_by_file.items() if left_term in txt])
+        right_files = sorted([fn for fn, txt in prose_by_file.items() if right_term in txt])
+        if left_files and right_files and set(left_files) != set(right_files):
+            cross_errors.append(
+                f"Cross-file entity spelling conflict: '{left_term}' in {left_files} vs '{right_term}' in {right_files}"
+            )
+
+    # 2. Cross-file & intra-HTML (<table> summary vs <svg> diagram) labeled unit-metric drift
+    metric_sources: dict[str, dict[str, list[str]]] = {}
+    for tf in target_files:
+        ext = tf.suffix.lower()
+        if ext not in DOC_PROSE_EXTS:
+            continue
+        try:
+            raw = tf.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        segments: list[tuple[str, str]] = []
+        if ext in (".html", ".htm"):
+            tables = re.findall(r"<table\b[^>]*>[\s\S]*?</table>", raw, flags=re.IGNORECASE)
+            svgs = re.findall(r"<svg\b[^>]*>[\s\S]*?</svg>", raw, flags=re.IGNORECASE)
+            if tables:
+                segments.append((f"{tf.name}[table]", HTML_TAG_STRIP_RE.sub(" ", " ".join(tables))))
+            if svgs:
+                segments.append((f"{tf.name}[svg]", HTML_TAG_STRIP_RE.sub(" ", " ".join(svgs))))
+        segments.append((tf.name, prose_by_file.get(tf.name, "")))
+
+        for seg_label, seg_txt in segments:
+            for lbl, val in LABELED_METRIC_RE.findall(seg_txt):
+                norm_val = re.sub(r"\s+", "", val)
+                by_val = metric_sources.setdefault(lbl, {})
+                locs = by_val.setdefault(norm_val, [])
+                if seg_label not in locs:
+                    locs.append(seg_label)
+
+    for lbl, by_val in sorted(metric_sources.items()):
+        # Flag when table vs svg or MD vs HTML disagree on a single-valued metric
+        distinct_vals = sorted(by_val.keys())
+        if len(distinct_vals) >= 2:
+            has_multi_source = len({loc for locs in by_val.values() for loc in locs}) >= 2
+            if has_multi_source:
+                detail = ", ".join(f"{v} ({'/'.join(by_val[v][:2])})" for v in distinct_vals[:4])
+                cross_warnings.append(
+                    f"Cross-document / table-vs-figure metric check for '{lbl}': multiple values detected [{detail}] — verify intentionality"
+                )
+
+    return cross_errors, cross_warnings
 
 
 def compare_against_source_doc(source_path: Path, target_files: list[Path]) -> tuple[dict, list[str]]:
@@ -319,6 +397,10 @@ def main() -> int:
     if args.source_doc:
         source_doc_diff, src_warns = compare_against_source_doc(Path(args.source_doc), files)
         warnings.extend(src_warns)
+
+    c_errs, c_warns = check_cross_file_consistency(files)
+    errors.extend(c_errs)
+    warnings.extend(c_warns)
 
     report = {
         "status": "PASS" if not errors else "FAIL",

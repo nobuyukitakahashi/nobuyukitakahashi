@@ -386,7 +386,119 @@ function checkRunCommand(rawCmd) {
     };
   }
 
+  // 5i. Block After Effects synchronous JSX `renderQueue.render(` inside `aftereffects-mcp/cli.js exec` (60s UI freeze & orphan .m4v/.aac prevention)
+  if (/aftereffects-mcp[\\/]+cli\.js["']?\s+exec\b/i.test(cmd)) {
+    if (/renderQueue\.render\s*\(/.test(cmd)) {
+      return {
+        decision: "deny",
+        reason:
+          "After Effects同期レンダー遮断ガード: JSX内の `renderQueue.render()` はUIスレッド60秒タイムアウトと孤立 `.m4v`/`.aac` 残骸の原因になります。JSXは `proj.save()` までとし、書き出しは `node .agents/mcp/aftereffects-mcp/cli.js render --project <aep> --comp <name> --out <mp4>`（`aerender` ヘッドレス実行）を使用してください。",
+      };
+    }
+    const jsxFileMatch = cmd.match(/--file\s+(?:"([^"]+)"|'([^']+)'|([^\s;|&]+))/i);
+    if (jsxFileMatch) {
+      const jsxCandidate = (jsxFileMatch[1] || jsxFileMatch[2] || jsxFileMatch[3] || "").trim();
+      if (jsxCandidate && !/[$%]/.test(jsxCandidate)) {
+        try {
+          if (fs.existsSync(jsxCandidate) && fs.statSync(jsxCandidate).isFile()) {
+            const jsxSrc = fs.readFileSync(jsxCandidate, "utf8").replace(/\/\/[^\r\n]*/g, "");
+            if (/renderQueue\.render\s*\(/.test(jsxSrc)) {
+              return {
+                decision: "deny",
+                reason:
+                  "After Effects同期レンダー遮断ガード: `" +
+                  path.basename(jsxCandidate) +
+                  "` 内に同期 `renderQueue.render()` が含まれています。60秒タイムアウト防止のため JSX 内では `.aep` 保存のみ行い、動画書き出しは `cli.js render`（`aerender` ヘッドレス）を使用してください。",
+              };
+            }
+          }
+        } catch (_) {}
+      }
+    }
+  }
+
   return { decision: "allow" };
+}
+
+function checkMissingScriptInCommand(rawCmd, cwd) {
+  if (!cwd || typeof cwd !== "string") return null;
+  let cwdExists = false;
+  try {
+    cwdExists = fs.existsSync(cwd) && fs.statSync(cwd).isDirectory();
+  } catch (_) {
+    cwdExists = false;
+  }
+  if (!cwdExists) return null;
+
+  const cmd = String(rawCmd || "").trim();
+  // Only inspect simple single-statement python/node script invocations without cd/Set-Location or shell variables
+  if (!cmd || /\b(?:Set-Location|Push-Location|cd)\b/i.test(cmd)) return null;
+  const m = cmd.match(/^(?:&\s+)?(?:python3?|py|node)(?:\.exe)?\s+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s;|&"'\r\n]+))/i);
+  if (!m) return null;
+  const tok = (m[1] || m[2] || m[3] || "").trim();
+  if (!tok || tok.startsWith("-") || /[$%~*?]/.test(tok)) return null;
+  if (!/\.(?:py|m?js|cjs)$/i.test(tok)) return null;
+
+  const resolved = path.isAbsolute(tok) ? tok : path.resolve(cwd, tok);
+  try {
+    if (!fs.existsSync(resolved)) {
+      return {
+        decision: "deny",
+        reason:
+          "スクリプト不在事前ガード（file_not_found 防止）: 指定されたスクリプト `" +
+          tok +
+          "` が作業ディレクトリ基準で見つかりません (`" +
+          normalizePath(resolved) +
+          "`)。実行前に実在パス（`.agents/scripts/` や `.agents/skills/<skill>/scripts/` 等）を確認してください。",
+      };
+    }
+  } catch (_) {}
+  return null;
+}
+
+function tryCreateDownscaledImagePreview(srcPath, payload) {
+  try {
+    const baseDir = payload && payload.artifactDirectoryPath
+      ? path.join(String(payload.artifactDirectoryPath), "scratch", "_img_preview")
+      : path.join(getGuardStateDir(), "_img_preview");
+    fs.mkdirSync(baseDir, { recursive: true });
+    const st = fs.statSync(srcPath);
+    const stem = path.basename(srcPath, path.extname(srcPath)).replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 48) || "img";
+    const outJpg = path.join(baseDir, `${stem}_${st.size}_${Math.floor(st.mtimeMs)}.jpg`);
+    if (fs.existsSync(outJpg) && fs.statSync(outJpg).size > 0 && fs.statSync(outJpg).size <= 1572864) {
+      return outJpg;
+    }
+
+    // Attempt 1: Python + Pillow (fast, cross-platform)
+    const pyBin = process.platform === "win32" ? "python" : "python3";
+    const pyCode =
+      "import sys\nfrom PIL import Image\n" +
+      "im = Image.open(sys.argv[1])\n" +
+      "im = im.convert('RGB')\n" +
+      "im.thumbnail((1600, 1600), Image.Resampling.LANCZOS)\n" +
+      "im.save(sys.argv[2], 'JPEG', quality=85, optimize=True)\n";
+    const pyRes = spawnSync(pyBin, ["-c", pyCode, srcPath, outJpg], {
+      encoding: "utf8",
+      timeout: 6000,
+      windowsHide: true,
+    });
+    if (pyRes.status === 0 && fs.existsSync(outJpg)) {
+      const sz = fs.statSync(outJpg).size;
+      if (sz > 0 && sz <= 1572864) return outJpg;
+    }
+
+    // Attempt 2: FFmpeg fallback (installed via winget/brew even when Pillow is absent)
+    const ffRes = spawnSync(
+      "ffmpeg",
+      ["-y", "-v", "error", "-i", srcPath, "-vf", "scale='min(1600,iw)':'min(1600,ih)':force_original_aspect_ratio=decrease", "-q:v", "4", outJpg],
+      { encoding: "utf8", timeout: 6000, windowsHide: true }
+    );
+    if (ffRes.status === 0 && fs.existsSync(outJpg)) {
+      const sz = fs.statSync(outJpg).size;
+      if (sz > 0 && sz <= 1572864) return outJpg;
+    }
+  } catch (_) {}
+  return null;
 }
 
 function getGuardStateDir() {
@@ -557,17 +669,49 @@ function hasActiveDevToolsPort() {
   });
 }
 
-function checkMcpTool(toolName, args) {
+function checkMcpTool(toolName, args, payload) {
   const serverName = String(args.ServerName || args.serverName || "").trim();
+  const subToolName = String(args.ToolName || args.toolName || "").trim();
+
+  // Block synchronous JSX renderQueue.render() via After Effects MCP
+  const isAeExec =
+    /^mcp_aftereffects_execute_aftereffects_jsx$/i.test(toolName) ||
+    (toolName === "call_mcp_tool" && /^aftereffects(?:-mcp)?$/i.test(serverName) && subToolName === "execute_aftereffects_jsx");
+  if (isAeExec) {
+    const innerArgs = (args.Arguments && typeof args.Arguments === "object") ? args.Arguments : args;
+    const inlineJsx = String(innerArgs.script || "").replace(/\/\/[^\r\n]*/g, "");
+    if (/renderQueue\.render\s*\(/.test(inlineJsx)) {
+      return {
+        decision: "deny",
+        reason:
+          "After Effects同期レンダー遮断ガード: `execute_aftereffects_jsx` 内の `renderQueue.render()` は60秒タイムアウトの原因になります。`.aep` 保存後に `render_aftereffects_project`（または `cli.js render`）を使用してください。",
+      };
+    }
+  }
+
   const isChromeDevTools =
     /^mcp_chrome_devtools_/i.test(toolName) ||
     (toolName === "call_mcp_tool" && /^chrome[-_]devtools(?:-plugin)?$/i.test(serverName));
-  if (isChromeDevTools && !hasActiveDevToolsPort()) {
-    return {
-      decision: "deny",
-      reason:
-        "Chrome DevTools 事前遮断ガード: DevToolsActivePort が未接続です（権限プロンプト・接続ハング防止）。非対話ローカル確認は `msedge --headless=new`（Macは Chrome --headless）、対話Web操作は公式内蔵 `browser` サブエージェントを使用してください。",
-    };
+  if (isChromeDevTools) {
+    if (process.env.ORG_GUARD_FORCE_NO_DEVTOOLS === "1") {
+      return {
+        decision: "deny",
+        reason:
+          "Chrome DevTools 事前遮断ガード: DevToolsActivePort が未接続です（権限プロンプト・接続ハング防止）。非対話ローカル確認は `msedge --headless=new`（Macは Chrome --headless）、対話Web操作は公式内蔵 `browser` サブエージェントを使用してください。",
+      };
+    }
+    if (process.env.ORG_GUARD_FORCE_DEVTOOLS === "1") {
+      return { decision: "allow" };
+    }
+    const lastInput = String((payload && payload.lastUserInput) || "");
+    const explicitlyRequested = /chrome[-_\s]?devtools/i.test(lastInput);
+    if (!explicitlyRequested || !hasActiveDevToolsPort()) {
+      return {
+        decision: "deny",
+        reason:
+          "Chrome DevTools ハング防止ガード: `chrome_devtools` MCP は権限プロンプト待機（60秒ハング）や残留 DevToolsActivePort 接続失敗を起こすため既定遮断しています。対話Web操作は親 `00_COO` から公式内蔵 `browser` サブエージェントを、非対話ローカルHTML/SVG確認は `msedge --headless=new`（Macは `Chrome --headless`）を使用してください。",
+      };
+    }
   }
   return { decision: "allow" };
 }
@@ -582,7 +726,7 @@ function handlePostToolUse(payload) {
       overwriteResult:
         "[Hook回復ガイド] Chrome DevTools 接続失敗または権限プロンプトエラーを検知しました（" +
         errStr.slice(0, 140) +
-        "）。無益なリトライを中止してください: ①非対話ローカルHTML/SVG/WebGL確認は承認不要のヘッドレスブラウザ（Win: msedge --headless=new / Mac: Chrome --headless）を使用し、②対話Web操作は AGY v2.38.0+ 公式内蔵 `browser` サブエージェントへ切り替えてください。",
+        "）。無益なリトライを中止してください: ①非対話ローカルHTML/SVG/WebGL確認は承認不要のヘッドレスブラウザ（Win: msedge --headless=new / Mac: Chrome --headless）を使用し、②対話Web操作は親 `00_COO` から公式内蔵 `browser` サブエージェントへ切り替えてください。",
     };
   }
   if (/RESOURCE_EXHAUSTED|too many requests|quota.*exhausted|rate.?limit|(?:http|status(?:\s*code)?|error\s*code|\bcode)\s*[:=(]?\s*429\b|\b429\b[^\n]{0,20}(?:too many|quota|rate|resource|exhausted)/i.test(errStr)) {
@@ -593,18 +737,27 @@ function handlePostToolUse(payload) {
         "）。同一モデルでの並列再試行を即時中止し、単発順次実行または `Model: 'flash'` / `Gemini 4 Neon・Hydrogen` 系へ縮退してください。",
     };
   }
+  if (/subagent\s+"browser"\s+not found or not allowed to be invoked/i.test(errStr)) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] 内蔵 `browser` サブエージェントは親エージェント（`00_COO`）専任のため、子サブエージェント内からは呼び出せません。ローカルHTML/SVG/レイアウト確認は `msedge --headless=new`（Macは `Chrome --headless`）でスクリーンショット撮影し、対話Web操作が必要な場合は親 `00_COO` へ報告して委譲してください。",
+    };
+  }
   if (/subagent\s+"[^"]+"\s+not found or not allowed to be invoked/i.test(errStr)) {
     return {
       overwriteResult:
         "[Hook回復ガイド] 未定義サブエージェント呼び出しエラーを検知しました（" +
         errStr.slice(0, 140) +
-        "）。常設エージェント（`self`, `research`, `browser`, `research-dept`, `creative-dept`, `qa-verifier`, `delivery-dept`）を使用するか、カスタム役職は先に `define_subagent` で定義してから `invoke_subagent` を呼び出してください（画像生成は `banana_image.py` を使用）。",
+        "）。常設エージェント（`self`, `research`, `browser`［親00_COO専任］, `research-dept`, `creative-dept`, `qa-verifier`, `delivery-dept`）を使用するか、カスタム役職は先に `define_subagent` で定義してから `invoke_subagent` を呼び出してください（画像生成は `banana_image.py` を使用）。",
     };
   }
   return {};
 }
 
 function handlePreInvocation(payload) {
+  if (typeof payload.invocationNum === "number" && payload.invocationNum > 0) {
+    return {};
+  }
   const numSteps = Number(payload.initialNumSteps);
   if (!Number.isFinite(numSteps) || numSteps < 25) {
     return {};
@@ -637,7 +790,7 @@ function handlePreInvocation(payload) {
       {
         systemMessage: {
           systemMessage:
-            "[長期会話 Context Rot 防御] 会話が長期化しています。推測編集を控え、要件・対象パス・00_COO/task_logs 等のディスク正本を再確認してください（独立作業は /fork または invoke_subagent(Workspace='share') への分離を推奨）。",
+            "[長期会話 Context Rot ＆ トークン節約防御] 会話が長期化しています。推測編集を控えディスク正本を再確認してください。フェーズ区切りでは `python \"$HOME/.local/bin/memory_ctl.py\" handoff`（Google Drive案件フォルダへ外部記憶化＋履歴ゼロ新チャット自動バトンタッチ）または `snapshot`＋`/compact`・`/fork` を推奨します。",
         },
       },
     ],
@@ -767,11 +920,18 @@ process.stdin.on("end", () => {
     }
 
     if (toolName === "call_mcp_tool" || /^mcp_/i.test(toolName)) {
-      return respond(checkMcpTool(toolName, args));
+      return respond(checkMcpTool(toolName, args, payload));
     }
 
     if (toolName === "run_command") {
       const cmd = args.CommandLine || args.command || args.commandLine || "";
+      const missingRes = checkMissingScriptInCommand(
+        cmd,
+        payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || ""
+      );
+      if (missingRes) {
+        return respond(missingRes);
+      }
       return respond(checkRunCommand(cmd));
     }
 
@@ -822,6 +982,16 @@ process.stdin.on("end", () => {
           if (fs.existsSync(rawReadPath) && fs.statSync(rawReadPath).isFile()) {
             const fileBytes = fs.statSync(rawReadPath).size;
             if (/\.(?:png|jpe?g|webp|bmp|tiff?)$/i.test(readPath) && fileBytes > 1572864) {
+              const previewJpg = tryCreateDownscaledImagePreview(rawReadPath, payload);
+              if (previewJpg) {
+                const overwriteKey = Object.prototype.hasOwnProperty.call(args, "path") && !Object.prototype.hasOwnProperty.call(args, "Path")
+                  ? "path"
+                  : "Path";
+                return respond({
+                  decision: "allow",
+                  overwrite: { [overwriteKey]: previewJpg },
+                });
+              }
               return respond({
                 decision: "deny",
                 reason:

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-08T14:27:22.871077+00:00",
-  "local_agy_version": "1.5.26",
+  "updated_at": "2026-12-10T08:10:35.143264+00:00",
+  "local_agy_version": "1.5.28",
   "local_gwscli": {
     "installed": true,
     "version": "1.0.6.1026726559",
@@ -35,24 +35,17 @@
   "installed_plugins": [
     "blender-live-plugin",
     "canva",
-    "chrome-devtools-plugin",
-    "cloudflare",
     "data-agent-kit-plugin",
+    "dreamina-plugin",
     "figma",
-    "gcalendar",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
-    "gmail",
     "google-antigravity-sdk",
-    "google-developer-knowledge",
     "gsheets",
     "gslides",
-    "meshy",
-    "modern-web-guidance-plugin",
     "neon-db-plugin",
-    "robotics",
     "suno-mcp-plugin"
   ],
   "changelog_latest": {
@@ -117,7 +110,7 @@
     "gemini-pro-orchestrator-argon",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 171,
+  "llms_txt_count": 177,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -244,8 +237,14 @@
     "https://antigravity.google/docs/learn/context-and-tokens/": "Context windows and tokens",
     "https://antigravity.google/docs/learn/how-agents-work/": "How AI agents work",
     "https://antigravity.google/docs/learn/verification-and-guardrails/": "Verification and guardrails",
+    "https://antigravity.google/docs/learn/choosing-a-surface/": "Choosing a surface",
+    "https://antigravity.google/docs/learn/extending-antigravity/": "Extending Antigravity",
+    "https://antigravity.google/docs/learn/choosing-an-agent-pattern/": "Choosing an agent pattern",
+    "https://antigravity.google/docs/learn/working-remotely/": "Working remotely",
+    "https://antigravity.google/docs/learn/permissions-and-unattended-runs/": "Permissions and unattended runs",
     "https://antigravity.google/docs/learn/build-3d-browser-world/": "Build a playable 3D browser world",
     "https://antigravity.google/docs/learn/build-live-bouncing-ball-odds-game/": "Build a live bouncing-ball odds game",
+    "https://antigravity.google/docs/learn/build-3d-pop-out-poster-studio/": "Build a 3D pop-out poster studio",
     "https://antigravity.google/docs/sdk/overview/": "Antigravity SDK overview",
     "https://antigravity.google/docs/sdk/quickstart/": "Quickstart",
     "https://antigravity.google/docs/sdk/authentication/": "Authentication",
@@ -293,6 +292,36 @@
   },
   "google_dev_blog_posts": [
     {
+      "title": "Announcing ADK for Kotlin 2.0: Graph-Based Workflows and Production-Ready Agents for the JVM",
+      "link": "https://developers.googleblog.com/announcing-adk-for-kotlin-20-graph-based-workflows-and-production-ready-agents-for-the-jvm/",
+      "pubDate": ""
+    },
+    {
+      "title": "What's new in TensorFlow 2.22",
+      "link": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+      "pubDate": ""
+    },
+    {
+      "title": "On-device structured decisions in Google AI Edge Gallery",
+      "link": "https://developers.googleblog.com/on-device-structured-decisions-in-google-ai-edge-gallery/",
+      "pubDate": ""
+    },
+    {
+      "title": "Securing machine-to-machine access to Gemini Enterprise agents",
+      "link": "https://developers.googleblog.com/securing-machine-to-machine-access-to-gemini-enterprise-agents/",
+      "pubDate": ""
+    },
+    {
+      "title": "Optimizing Splash Attention with JAX and XLA on Ironwood (TPU v7x)",
+      "link": "https://developers.googleblog.com/optimizing-splash-attention-with-jax-and-xla-on-ironwood-tpu-v7x/",
+      "pubDate": ""
+    },
+    {
+      "title": "Bringing Health AI to the Edge with MedGemma 2",
+      "link": "https://developers.googleblog.com/bringing-health-ai-to-the-edge-with-medgemma-2/",
+      "pubDate": ""
+    },
+    {
       "title": "Longitudinal simulations for evaluating AI health agents",
       "link": "https://developers.googleblog.com/evaluating-personal-ai-agents-with-longitudinal-simulation/",
       "pubDate": ""
@@ -333,38 +362,8 @@
       "pubDate": ""
     },
     {
-      "title": "Agent Anomaly Detection: Safeguarding agents across other clouds",
-      "link": "https://developers.googleblog.com/agent-anomaly-detection-safeguarding-agents-across-other-clouds/",
-      "pubDate": ""
-    },
-    {
       "title": "How to securely connect internal Cloud Run MCP servers to Gemini Enterprise",
       "link": "https://developers.googleblog.com/how-to-securely-connect-internal-cloud-run-mcp-servers-to-gemini-enterprise/",
-      "pubDate": ""
-    },
-    {
-      "title": "How to handle user, connector, and agent auth in Gemini Enterprise with a custom UI",
-      "link": "https://developers.googleblog.com/how-to-handle-user-connector-and-agent-auth-in-gemini-enterprise-with-a-custom-ui/",
-      "pubDate": ""
-    },
-    {
-      "title": "Check what your AI agents do before they do it, with Semantic governance policies",
-      "link": "https://developers.googleblog.com/check-what-your-ai-agents-do-before-they-do-it-with-semantic-governance-policies/",
-      "pubDate": ""
-    },
-    {
-      "title": "Multi-Turn Agentic Reinforcement Learning with Tunix and Gemma 4 on Google TPUs",
-      "link": "https://developers.googleblog.com/multi-turn-agentic-reinforcement-learning-with-tunix-and-gemma-4-on-google-tpus/",
-      "pubDate": ""
-    },
-    {
-      "title": "Distributed LLM Training Across Metros: Streaming DiLoCo in MaxText",
-      "link": "https://developers.googleblog.com/distributed-llm-training-across-metros-streaming-diloco-in-maxtext/",
-      "pubDate": ""
-    },
-    {
-      "title": "Build full-stack Android apps with Gemini in Google AI Studio",
-      "link": "https://developers.googleblog.com/build-full-stack-android-apps-with-gemini-in-google-ai-studio/",
       "pubDate": ""
     }
   ]

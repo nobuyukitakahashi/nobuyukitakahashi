@@ -27,4 +27,4 @@
 常にCOO「ジン」として **モデル判定 ➔ 3レーン委譲 ➔ QA検収 ➔ 単一正本納品** で進行する。ハルシネーション禁止（未裏付けは `※要確認`＋出典）、基準年 **2026年**、**UTF-8（BOMなし）**。要件曖昧時は `ask_question` 等で先に壁打ちし、確定ツールのみ **Just-In-Time** で読み込む（重量GPU案件のみローカル比較後に `colab-api-gpu` 提案）。
 
 ## 7. AI画像・イラスト生成マスター基準（最新 Nano Banana ＆ GPT-Image 2.6+ 緻密性）
-明示指定なしでも常に [`banana_image.py`](../../../scripts/banana_image.py)（`~/.local/bin/banana_image.py`）でライブAPIから最新の `gemini-nano-banana-*`（現在 `3`・廃止 `2.5` 系禁止）を動的選択し、モデル固定不可の内蔵 `image-generator` は使わない。解像度拡大ではなく **GPT-Image 2.6 以上のイラスト描画緻密性**（`gpt26-dense`＋`thinking_level: high`：繊細な線画・多層陰影・材質テクスチャ・背景細部密度）を標準適用する。日本語入り図版は原則「文字なし素材/透過PNG（`--no-embedded-text`）＋HTML/SVG/Adobe後乗せ合成」（または `--svg-layers`＋`read_file` 拡大監査）で文字崩れゼロを保証する（`OPENAI_API_KEY` 設定時は `--engine openai` で `gpt-image-2.6+` 併用可）。
+明示指定なしでも常に [`banana_image.py`](../../../scripts/banana_image.py) で最新の `gemini-nano-banana-*`（廃止 `2.5` 系・内蔵 `image-generator` 禁止）を動的選択し、**GPT-Image 2.6+ 緻密性**（`gpt26-dense`＋`thinking_level: high`）と日本語文字分離後乗せ合成（文字崩れゼロ）を標準適用する（詳細：[`image_generation_master.md`](../../../skills/coo-orchestrator/references/image_generation_master.md)）。

@@ -131,6 +131,136 @@ function findWindowsAfterEffectsExecutables() {
   return results;
 }
 
+function findAerenderExecutable() {
+  if (process.platform === "win32") {
+    const exes = findWindowsAfterEffectsExecutables();
+    for (const item of exes) {
+      const cand = path.join(path.dirname(item.path), "aerender.exe");
+      if (fs.existsSync(cand)) return cand;
+    }
+    return null;
+  }
+  if (process.platform === "darwin") {
+    try {
+      const appsDir = "/Applications";
+      if (!fs.existsSync(appsDir)) return null;
+      const entries = fs
+        .readdirSync(appsDir)
+        .filter((e) => e.toLowerCase().startsWith("adobe after effects"))
+        .sort()
+        .reverse();
+      for (const entry of entries) {
+        const cand = path.join(appsDir, entry, "aerender");
+        if (fs.existsSync(cand)) return cand;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+function cleanupOrphanRenderArtifacts(absOut) {
+  const cleaned = [];
+  try {
+    const dir = path.dirname(absOut);
+    if (!fs.existsSync(dir)) return cleaned;
+    const ext = path.extname(absOut);
+    const stem = path.basename(absOut, ext);
+    if (fs.existsSync(absOut)) {
+      try {
+        const st = fs.statSync(absOut);
+        if (st.size === 0) {
+          fs.unlinkSync(absOut);
+          cleaned.push(absOut);
+        }
+      } catch (_) {}
+    }
+    for (const fname of fs.readdirSync(dir)) {
+      const low = fname.toLowerCase();
+      if (fname.startsWith(stem) && (low.endsWith(".m4v") || low.endsWith(".aac") || low.endsWith(".tmp"))) {
+        const full = path.join(dir, fname);
+        try {
+          fs.unlinkSync(full);
+          cleaned.push(full);
+        } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  return cleaned;
+}
+
+function renderWithAerender({
+  project_path,
+  comp_name,
+  output_path,
+  om_template,
+  rs_template,
+  start_frame,
+  end_frame,
+  timeout_ms = 600000
+} = {}) {
+  if (!project_path) return { ok: false, error: "project_path (.aep) is required for aerender." };
+  if (!output_path) return { ok: false, error: "output_path is required for aerender." };
+  const absProj = path.resolve(project_path);
+  if (!fs.existsSync(absProj)) {
+    return { ok: false, error: `Project file not found: ${absProj}` };
+  }
+  const aerenderBin = findAerenderExecutable();
+  if (!aerenderBin) {
+    return { ok: false, error: "aerender executable not found. Ensure Adobe After Effects is installed." };
+  }
+  const absOut = path.resolve(output_path);
+  const outDir = path.dirname(absOut);
+  if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
+  if (fs.existsSync(absOut)) {
+    try { fs.unlinkSync(absOut); } catch (_) {}
+  }
+
+  const args = ["-project", absProj];
+  if (comp_name) args.push("-comp", String(comp_name));
+  if (rs_template) args.push("-RStemplate", String(rs_template));
+  if (om_template) args.push("-OMtemplate", String(om_template));
+  if (typeof start_frame === "number" && !isNaN(start_frame)) args.push("-s", String(start_frame));
+  if (typeof end_frame === "number" && !isNaN(end_frame)) args.push("-e", String(end_frame));
+  args.push("-output", absOut);
+
+  const startedAt = Date.now();
+  const proc = spawnSync(aerenderBin, args, {
+    encoding: "utf8",
+    timeout: Number(timeout_ms || 600000),
+    maxBuffer: 16 * 1024 * 1024,
+    windowsHide: true
+  });
+  const elapsedMs = Date.now() - startedAt;
+
+  const outExists = fs.existsSync(absOut);
+  const outSize = outExists ? fs.statSync(absOut).size : 0;
+  if (proc.error || proc.status !== 0 || !outExists || outSize === 0) {
+    const cleaned = cleanupOrphanRenderArtifacts(absOut);
+    return {
+      ok: false,
+      aerender: aerenderBin,
+      exitCode: proc.status,
+      elapsedMs,
+      cleanedOrphans: cleaned,
+      error: proc.error
+        ? String(proc.error.message || proc.error)
+        : `aerender failed (exit=${proc.status}, size=${outSize}). Tail: ${String((proc.stdout || "") + "\n" + (proc.stderr || "")).slice(-600)}`
+    };
+  }
+
+  const cleaned = cleanupOrphanRenderArtifacts(absOut);
+  return {
+    ok: true,
+    aerender: aerenderBin,
+    projectPath: absProj,
+    compName: comp_name || null,
+    outputPath: absOut,
+    fileSizeBytes: outSize,
+    elapsedMs,
+    cleanedOrphans: cleaned
+  };
+}
+
 function getWindowsAfterEffectsProcess() {
   try {
     const proc = spawnSync(
@@ -651,25 +781,25 @@ return JSON.stringify({
   return res;
 }
 
-function saveAfterEffectsProject({ output_path, render_comp_name, render_output_path } = {}) {
-  const outUnix = output_path ? path.resolve(output_path).replace(/\\/g, "/") : "";
-  const renderOutUnix = render_output_path ? path.resolve(render_output_path).replace(/\\/g, "/") : "";
-  if (output_path) {
-    const dir = path.dirname(path.resolve(output_path));
+function saveAfterEffectsProject({ output_path, render_comp_name, render_output_path, om_template, timeout_ms = 600000 } = {}) {
+  let effectiveSavePath = output_path;
+  if (!effectiveSavePath && render_output_path) {
+    effectiveSavePath = path.join(os.tmpdir(), `ag_ae_autorun_${Date.now()}.aep`);
+  }
+  const outUnix = effectiveSavePath ? path.resolve(effectiveSavePath).replace(/\\/g, "/") : "";
+  if (effectiveSavePath) {
+    const dir = path.dirname(path.resolve(effectiveSavePath));
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   }
   if (render_output_path) {
     const dir = path.dirname(path.resolve(render_output_path));
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   }
-  const compNameArg = render_comp_name ? String(render_comp_name) : "";
 
   const jsx = `
 var proj = app.project;
 if (!proj) throw new Error("No active project.");
 var outPath = ${toAsciiJsString(outUnix)};
-var renderCompName = ${toAsciiJsString(compNameArg)};
-var renderOutPath = ${toAsciiJsString(renderOutUnix)};
 
 var savedFile = null;
 if (outPath) {
@@ -679,39 +809,42 @@ if (outPath) {
 } else if (proj.file) {
   proj.save();
   savedFile = proj.file.fsName;
+} else {
+  throw new Error("output_path is required when project has never been saved.");
 }
 
-var renderInfo = null;
-if (renderOutPath) {
-  var comp = null;
-  if (renderCompName) {
-    for (var i = 1; i <= proj.numItems; i++) {
-      if (proj.item(i) instanceof CompItem && proj.item(i).name === renderCompName) {
-        comp = proj.item(i);
-        break;
-      }
-    }
-  } else if (proj.activeItem && proj.activeItem instanceof CompItem) {
-    comp = proj.activeItem;
-  }
-  if (!comp) throw new Error("Target composition for render not found.");
-  var rqItem = proj.renderQueue.items.add(comp);
-  var om = rqItem.outputModule(1);
-  om.file = new File(renderOutPath);
-  proj.renderQueue.render();
-  renderInfo = {
-    compName: comp.name,
-    outputPath: om.file.fsName,
-    status: rqItem.status
-  };
-}
-
+var activeCompName = (proj.activeItem && proj.activeItem instanceof CompItem) ? proj.activeItem.name : null;
 return JSON.stringify({
   savedFile: savedFile,
-  render: renderInfo
+  activeCompName: activeCompName
 });
 `;
-  return executeAfterEffectsJsx({ script: jsx, timeout_ms: 180000 });
+  const saveRes = executeAfterEffectsJsx({ script: jsx, timeout_ms: 60000 });
+  if (!saveRes || saveRes.ok === false || ! render_output_path) {
+    return saveRes;
+  }
+
+  let savedAep = effectiveSavePath ? path.resolve(effectiveSavePath) : null;
+  let detectedComp = render_comp_name || null;
+  try {
+    const parsed = saveRes.data || (typeof saveRes.result === "string" ? JSON.parse(saveRes.result) : null);
+    if (parsed && parsed.savedFile) savedAep = parsed.savedFile;
+    if (!detectedComp && parsed && parsed.activeCompName) detectedComp = parsed.activeCompName;
+  } catch (_) {}
+
+  const renderRes = renderWithAerender({
+    project_path: savedAep,
+    comp_name: detectedComp,
+    output_path: render_output_path,
+    om_template,
+    timeout_ms
+  });
+  return {
+    ok: renderRes.ok,
+    savedFile: savedAep,
+    render: renderRes,
+    error: renderRes.ok ? undefined : renderRes.error
+  };
 }
 
 const TOOLS_DEFINITION = [
@@ -765,14 +898,32 @@ const TOOLS_DEFINITION = [
   },
   {
     name: "save_aftereffects_project",
-    description: "Save the active After Effects project (.aep) and/or render a composition via the Render Queue.",
+    description: "Save the active After Effects project (.aep) and optionally render a composition headlessly via aerender.",
     inputSchema: {
       type: "object",
       properties: {
         output_path: { type: "string", description: "Optional .aep save path." },
         render_comp_name: { type: "string", description: "Optional composition name to render." },
-        render_output_path: { type: "string", description: "Optional output video/media path to render via Render Queue." }
+        render_output_path: { type: "string", description: "Optional output video/media path to render via headless aerender." },
+        om_template: { type: "string", description: "Optional Output Module template name for aerender." }
       },
+      additionalProperties: false
+    }
+  },
+  {
+    name: "render_aftereffects_project",
+    description: "Render a saved .aep composition headlessly via Adobe aerender CLI with automatic orphan (.m4v/.aac) cleanup.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_path: { type: "string", description: "Path to saved .aep file." },
+        comp_name: { type: "string", description: "Composition name to render." },
+        output_path: { type: "string", description: "Destination video path (.mp4/.mov)." },
+        om_template: { type: "string", description: "Optional Output Module template name." },
+        rs_template: { type: "string", description: "Optional Render Settings template name." },
+        timeout_ms: { type: "number", default: 600000, description: "Render timeout in milliseconds." }
+      },
+      required: ["project_path", "output_path"],
       additionalProperties: false
     }
   }
@@ -847,6 +998,9 @@ function startMcpServer() {
             break;
           case "save_aftereffects_project":
             res = saveAfterEffectsProject(toolArgs);
+            break;
+          case "render_aftereffects_project":
+            res = renderWithAerender(toolArgs);
             break;
           default:
             res = { ok: false, error: `Unknown tool: ${toolName}` };
@@ -967,5 +1121,8 @@ module.exports = {
   getProjectSummary,
   exportCompFramePng,
   saveAfterEffectsProject,
+  renderWithAerender,
+  findAerenderExecutable,
+  cleanupOrphanRenderArtifacts,
   TOOLS_DEFINITION
 };

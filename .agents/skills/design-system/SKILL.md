@@ -20,7 +20,7 @@ description: 印刷(A4 PDF)・Web・SVG図版分離トークン基盤と幾何�
 2. **Phase 2：高速量産 ＆ 機械幾何ゲート（`Gemini 4 Neon (High)`）**
    - 確定した1号機トークンで全頁・全図版を高速生成し、提出前に必ず機械監査を実行して **`errors: 0`** まで自律修正する：
      ```powershell
-     python G:\マイドライブ\git\nobuyukitakahashi\07_QA_Dept\scripts\verify_layout_geometry.py --input <target.html_or_svg> --mode print
+     python 07_QA_Dept/scripts/verify_layout_geometry.py --input <target.html_or_svg> --mode print
      ```
 3. **Phase 3：独立マルチモーダル審美批評（`qa-verifier` on `Gemini 4 Carbon (High)`）**
    - 機械計測 `0 errors` 通過後の代表レンダリング画像のみを `qa-verifier` へ渡し、4軸ルーブリック（Hierarchy / Whitespace / Precision / Fitness：各5点・全項目4点以上かつ合計17点以上で `PASS`）で検収する。

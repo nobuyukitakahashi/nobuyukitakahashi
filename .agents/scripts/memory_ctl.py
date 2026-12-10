@@ -16,6 +16,8 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -456,6 +458,442 @@ def cmd_writeback(
     return 0
 
 
+def detect_brain_dir() -> Path:
+    env_brain = os.environ.get("AGY_BRAIN_DIR", "").strip()
+    if env_brain:
+        return Path(env_brain).expanduser().resolve()
+    return (Path.home() / ".gemini" / "antigravity" / "brain").resolve()
+
+
+def resolve_transcript_path(conversation_id: str = "", transcript_arg: str = "") -> tuple[str, Path]:
+    if transcript_arg:
+        tp = Path(transcript_arg).expanduser().resolve()
+        cid = conversation_id or tp.parent.parent.parent.name
+        return cid, tp
+    brain = detect_brain_dir()
+    cid = conversation_id.strip() or os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
+    if cid:
+        return cid, brain / cid / ".system_generated" / "logs" / "transcript.jsonl"
+    # Fallback: most recently modified transcript.jsonl in brain
+    candidates = sorted(
+        brain.glob("*/.system_generated/logs/transcript.jsonl"),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    if candidates:
+        latest = candidates[0]
+        return latest.parent.parent.parent.name, latest
+    return "unknown", brain / "unknown" / ".system_generated" / "logs" / "transcript.jsonl"
+
+
+def extract_user_request_text(raw: str) -> str:
+    m = re.search(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", raw, flags=re.DOTALL)
+    text = m.group(1).strip() if m else raw.strip()
+    # Strip injected system reminders if no USER_REQUEST tag was present
+    if "<SYSTEM_MESSAGE>" in text and not m:
+        text = text.split("<SYSTEM_MESSAGE>", 1)[0].strip()
+    return text
+
+
+def parse_transcript_summary(transcript_path: Path) -> dict[str, Any]:
+    user_turns: list[dict[str, Any]] = []
+    assistant_replies: list[dict[str, Any]] = []
+    touched_files: list[str] = []
+    read_files: list[str] = []
+    latest_model = ""
+    total_steps = 0
+    cumulative_prompt_tokens = 0
+    latest_turn_prompt_tokens = 0
+    cumulative_output_tokens = 0
+
+    for raw_line in transcript_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except Exception:
+            continue
+        total_steps += 1
+        stype = str(obj.get("type", ""))
+        created_at = str(obj.get("created_at", ""))
+
+        if stype == "USER_INPUT":
+            raw_c = str(obj.get("content", ""))
+            req_txt = extract_user_request_text(raw_c)
+            m_set = re.search(r"changed setting `Model Selection` from .*? to ([^\.\n]+)", raw_c)
+            if m_set:
+                latest_model = m_set.group(1).strip()
+            if req_txt:
+                user_turns.append({"step": obj.get("step_index", total_steps), "at": created_at, "text": req_txt})
+
+        elif stype == "PLANNER_RESPONSE":
+            mdl = str(obj.get("model", "")).strip()
+            if mdl:
+                latest_model = mdl
+            in_tok = int(obj.get("input_tokens", 0) or 0)
+            ca_tok = int(obj.get("cache_read_tokens", 0) or 0)
+            out_tok = int(obj.get("output_tokens", 0) or 0)
+            if in_tok or ca_tok:
+                latest_turn_prompt_tokens = in_tok + ca_tok
+                cumulative_prompt_tokens += latest_turn_prompt_tokens
+            cumulative_output_tokens += out_tok
+
+            content = str(obj.get("content", "")).strip()
+            if content:
+                assistant_replies.append({"step": obj.get("step_index", total_steps), "at": created_at, "text": content})
+
+            for tc in obj.get("tool_calls", []) or []:
+                if not isinstance(tc, dict):
+                    continue
+                tname = str(tc.get("name", ""))
+                targs = tc.get("args", {}) or {}
+                if not isinstance(targs, dict):
+                    continue
+                raw_p = str(targs.get("Path", "")).strip().strip('"').replace("\\\\", "\\")
+                if not raw_p:
+                    continue
+                if tname in ("write_file", "edit_file"):
+                    if raw_p not in touched_files:
+                        touched_files.append(raw_p)
+                elif tname == "read_file":
+                    if raw_p not in read_files:
+                        read_files.append(raw_p)
+
+    return {
+        "total_steps": total_steps,
+        "latest_model": latest_model or "gemini-4-neon-high",
+        "latest_turn_prompt_tokens": latest_turn_prompt_tokens,
+        "cumulative_prompt_tokens": cumulative_prompt_tokens,
+        "cumulative_output_tokens": cumulative_output_tokens,
+        "user_turns": user_turns,
+        "assistant_replies": assistant_replies,
+        "touched_files": touched_files,
+        "read_files": read_files,
+    }
+
+
+def infer_project_session_dir(
+    vault: Path,
+    project: str,
+    project_dir_arg: str,
+    touched_files: list[str],
+    read_files: list[str],
+) -> tuple[str, Path]:
+    repo_root = detect_repo_root()
+    if project_dir_arg:
+        p = Path(project_dir_arg).expanduser()
+        if not p.is_absolute():
+            p = (repo_root / p).resolve()
+        else:
+            p = p.resolve()
+        slug = project.strip() or p.name
+        return slug, (p if p.name == "sessions" else p / "sessions")
+
+    if project.strip():
+        slug = project.strip()
+        hub_proj = vault / "00_System_Hub" / "projects" / f"{slug}.md"
+        if hub_proj.exists():
+            fm, _ = read_note_frontmatter(hub_proj)
+            dr = str(fm.get("drive_root", "")).strip()
+            if dr:
+                dp = Path(dr).expanduser()
+                if not dp.is_absolute():
+                    dp = (repo_root / dp).resolve()
+                if dp.exists():
+                    return slug, dp / "sessions"
+        cand_research = repo_root / "01_Research_Dept" / "projects" / slug
+        if cand_research.exists():
+            return slug, cand_research / "sessions"
+        return slug, repo_root / "01_Research_Dept" / "projects" / slug / "sessions"
+
+    # Auto-infer from touched/read project folders inside workspace
+    patterns = [
+        re.compile(r"01_Research_Dept/projects/([^/\\]+)", re.IGNORECASE),
+        re.compile(r"02_Creative_Dept/([^/\\]+)/drafts/([^/\\]+)", re.IGNORECASE),
+        re.compile(r"04_Delivery_Dept/outputs/([^/\\]+)/([^/\\]+)", re.IGNORECASE),
+    ]
+    for path_str in touched_files + read_files:
+        norm = path_str.replace("\\", "/")
+        m0 = patterns[0].search(norm)
+        if m0:
+            slug = m0.group(1)
+            return slug, repo_root / "01_Research_Dept" / "projects" / slug / "sessions"
+        m1 = patterns[1].search(norm)
+        if m1:
+            genre, slug = m1.group(1), m1.group(2)
+            if not slug.endswith((".jsx", ".py", ".md", ".png", ".jpg")):
+                return slug, repo_root / "02_Creative_Dept" / genre / "drafts" / slug / "sessions"
+        m2 = patterns[2].search(norm)
+        if m2:
+            genre, slug = m2.group(1), m2.group(2)
+            if not slug.endswith(".md"):
+                return slug, repo_root / "04_Delivery_Dept" / "outputs" / genre / slug / "sessions"
+
+    return "general", repo_root / "00_COO" / "task_logs" / "sessions"
+
+
+def build_external_memory_files(
+    conv_id: str,
+    project_slug: str,
+    sessions_dir: Path,
+    summary: dict[str, Any],
+    note: str = "",
+    next_steps: str = "",
+    max_handoff_bytes: int = 3000,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    now = dt.datetime.now()
+    ts_slug = now.strftime("%Y%m%d_%H%M%S")
+    conv_short = re.sub(r"[^a-zA-Z0-9_-]", "", conv_id)[:8] or "session"
+    archive_path = sessions_dir / f"chat_{ts_slug}_{conv_short}.md"
+    handoff_path = sessions_dir / "HANDOFF_latest.md"
+
+    # 1. Lightweight searchable conversation log (excludes bulky raw tool outputs)
+    log_lines = [
+        "---",
+        f'conversation_id: "{conv_id}"',
+        f'project: "{project_slug}"',
+        f'exported_at: "{now.isoformat(timespec="seconds")}"',
+        f'total_steps: {summary["total_steps"]}',
+        f'latest_model: "{summary["latest_model"]}"',
+        f'latest_turn_prompt_tokens: {summary["latest_turn_prompt_tokens"]}',
+        f'cumulative_prompt_tokens: {summary["cumulative_prompt_tokens"]}',
+        "---",
+        "",
+        f"# チャット外部記憶アーカイブ（`{project_slug}` / `{conv_short}`）",
+        "",
+        "## 1. ユーザー指示履歴",
+    ]
+    for idx, ut in enumerate(summary["user_turns"], 1):
+        clean_u = ut["text"].replace("\r\n", "\n").strip()
+        log_lines.append(f"### [{idx}] Step {ut['step']} ({ut['at']})\n{clean_u}\n")
+
+    log_lines.append("## 2. エージェント主要応答（ツール生ログ除外）")
+    for idx, ar in enumerate(summary["assistant_replies"][-15:], 1):
+        clean_a = ar["text"].replace("\r\n", "\n").strip()
+        if len(clean_a) > 1200:
+            clean_a = clean_a[:1200] + "\n...(省略)..."
+        log_lines.append(f"### [Reply {idx}] Step {ar['step']} ({ar['at']})\n{clean_a}\n")
+
+    if summary["touched_files"]:
+        log_lines.append("## 3. 作成・更新ファイル一覧")
+        for fp in summary["touched_files"]:
+            log_lines.append(f"- `{fp}`")
+
+    archive_content = "\n".join(log_lines).rstrip() + "\n"
+
+    # 2. Ultra-compact HANDOFF_latest.md (strictly <= max_handoff_bytes, default 3KB)
+    recent_reqs = [u["text"].splitlines()[0][:140] for u in summary["user_turns"][-4:]]
+    last_reply = summary["assistant_replies"][-1]["text"][:650].strip() if summary["assistant_replies"] else "（応答履歴なし）"
+    recent_files = [fp for fp in summary["touched_files"] if "/brain/" not in fp.replace("\\", "/")][-10:]
+
+    handoff_lines = [
+        f"# セッション引き継ぎ書（HANDOFF: `{project_slug}`）",
+        f"- **前会話ID**: `{conv_id}`（総 `{summary['total_steps']}` steps / 直近入力 `{summary['latest_turn_prompt_tokens']:,}` tokens ➔ リセット済）",
+        f"- **推奨・直近モデル**: `{summary['latest_model']}`",
+        f"- **全文軽量ログ（必要時のみ検索）**: `{archive_path.as_posix()}`",
+        "",
+    ]
+    if note.strip():
+        handoff_lines.extend(["## 確定事項・引き継ぎメモ", note.strip(), ""])
+    if next_steps.strip():
+        handoff_lines.extend(["## 次の再開タスク", next_steps.strip(), ""])
+
+    handoff_lines.append("## 直近のユーザー要望")
+    for r in recent_reqs or ["（記録なし）"]:
+        handoff_lines.append(f"- {r}")
+    handoff_lines.append("")
+
+    if recent_files:
+        handoff_lines.append("## 直近の作成・更新ファイル（ディスク正本）")
+        for fp in recent_files:
+            handoff_lines.append(f"- `{fp}`")
+        handoff_lines.append("")
+
+    handoff_lines.extend(["## 直近の完了状態サマリー", last_reply, ""])
+    handoff_content = truncate_utf8("\n".join(handoff_lines), max_handoff_bytes)
+
+    if not dry_run:
+        sessions_dir.mkdir(parents=True, exist_ok=True)
+        archive_path.write_text(archive_content, encoding="utf-8", newline="\n")
+        handoff_path.write_text(handoff_content, encoding="utf-8", newline="\n")
+
+    return {
+        "archive_path": str(archive_path),
+        "archive_bytes": len(archive_content.encode("utf-8")),
+        "handoff_path": str(handoff_path),
+        "handoff_bytes": len(handoff_content.encode("utf-8")),
+    }
+
+
+def call_conversation_service(method: str, payload: dict[str, Any], timeout_sec: int = 15) -> dict[str, Any]:
+    ls_addr = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "").strip()
+    csrf = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip()
+    if not ls_addr or not csrf:
+        return {
+            "ok": False,
+            "error": "ANTIGRAVITY_LS_ADDRESS or ANTIGRAVITY_CSRF_TOKEN is not set in this shell environment.",
+        }
+    url = f"http://{ls_addr}/product.v1.ConversationService/{method}"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Connect-Protocol-Version": "1",
+            "x-antigravity-csrf-token": csrf,
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            return {"ok": True, "status": resp.status, "data": json.loads(raw) if raw.strip() else {}}
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", errors="replace")[:400]
+        return {"ok": False, "status": e.code, "error": f"HTTP {e.code}: {body}"}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def cmd_snapshot_or_handoff(
+    vault: Path,
+    is_handoff: bool,
+    project: str,
+    project_dir: str,
+    conversation_id: str,
+    transcript_arg: str,
+    title: str,
+    note: str,
+    next_steps: str,
+    model_override: str,
+    max_handoff_bytes: int,
+    archive_old: bool,
+    delete_old: bool,
+    no_auto_prompt: bool,
+    dry_run: bool,
+) -> int:
+    cid, tp = resolve_transcript_path(conversation_id, transcript_arg)
+    if not tp.exists():
+        print(json.dumps({"ok": False, "error": f"Transcript not found: {tp}"}, ensure_ascii=False))
+        return 1
+
+    summary = parse_transcript_summary(tp)
+    proj_slug, sessions_dir = infer_project_session_dir(
+        vault=vault,
+        project=project,
+        project_dir_arg=project_dir,
+        touched_files=summary["touched_files"],
+        read_files=summary["read_files"],
+    )
+
+    # Hard Tier-4 quarantine check across explicit args, inferred project/sessions_dir, and all touched/read file paths
+    quarantine_targets = [
+        project,
+        project_dir,
+        proj_slug,
+        str(sessions_dir),
+        *summary["touched_files"],
+        *summary["read_files"],
+    ]
+    combined_norm = "\n".join(str(x).replace("\\", "/").lower() for x in quarantine_targets if x)
+    for pat in TIER4_BLOCK_PATTERNS:
+        if pat.lower() in combined_norm:
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "blocked": True,
+                        "reason": f"Tier-4 quarantine blocked external memory export ('{pat}' detected in session paths/target).",
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            return 2
+
+    mem_files = build_external_memory_files(
+        conv_id=cid,
+        project_slug=proj_slug,
+        sessions_dir=sessions_dir,
+        summary=summary,
+        note=note,
+        next_steps=next_steps,
+        max_handoff_bytes=max_handoff_bytes,
+        dry_run=dry_run,
+    )
+
+    result: dict[str, Any] = {
+        "ok": True,
+        "mode": "handoff" if is_handoff else "snapshot",
+        "dry_run": dry_run,
+        "source_conversation_id": cid,
+        "project": proj_slug,
+        "sessions_dir": str(sessions_dir),
+        "metrics": {
+            "total_steps": summary["total_steps"],
+            "latest_model": summary["latest_model"],
+            "latest_turn_prompt_tokens": summary["latest_turn_prompt_tokens"],
+            "cumulative_prompt_tokens": summary["cumulative_prompt_tokens"],
+        },
+        **mem_files,
+    }
+
+    if not is_handoff:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    handoff_posix = Path(mem_files["handoff_path"]).as_posix()
+    archive_posix = Path(mem_files["archive_path"]).as_posix()
+    conv_title = title.strip() or f"[Handoff] {proj_slug} ({dt.date.today().isoformat()})"
+    target_model = model_override.strip() or "pro"
+    init_prompt = (
+        f"前セッションの外部記憶を引き継いで作業を継続します。"
+        f"まず `{handoff_posix}` のみを read_file で読み（詳細ログ `{archive_posix}` は必要時のみ検索）、"
+        f"引き継ぎ完了と次の作業準備を簡潔に報告してください。"
+    )
+
+    create_payload: dict[str, Any] = {
+        "title": conv_title,
+        "model": target_model,
+        "tags": ["handoff", proj_slug],
+    }
+    proj_env_id = os.environ.get("ANTIGRAVITY_PROJECT_ID", "").strip()
+    if proj_env_id:
+        create_payload["projectId"] = proj_env_id
+    if not no_auto_prompt:
+        create_payload["prompt"] = [{"text": init_prompt}]
+
+    result["create_conversation_payload"] = create_payload
+    if dry_run:
+        result["old_conversation_action"] = "delete" if delete_old else ("archive" if archive_old else "keep")
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    create_res = call_conversation_service("CreateConversation", create_payload)
+    result["create_conversation_result"] = create_res
+    if create_res.get("ok"):
+        new_conv = (create_res.get("data") or {}).get("conversation") or {}
+        result["new_conversation_id"] = new_conv.get("id", "")
+        if cid and cid != "unknown":
+            if delete_old:
+                result["old_conversation_result"] = call_conversation_service(
+                    "DeleteConversation", {"conversationId": cid}
+                )
+            elif archive_old:
+                result["old_conversation_result"] = call_conversation_service(
+                    "UpdateConversation", {"conversationId": cid, "annotations": {"archived": True}}
+                )
+    else:
+        result["fallback_notice"] = (
+            f"外部記憶は `{handoff_posix}` に保存済みです。"
+            f" 新規チャットを開くか `/compact` 実行後に `{handoff_posix}` を読み込ませてください。"
+        )
+
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="AGY Tri-Layer External Memory Controller")
     parser.add_argument("--vault", default="", help="Override Obsidian vault path")
@@ -486,6 +924,25 @@ def main() -> int:
     p_wb.add_argument("--sync-nb", action="store_true")
     p_wb.add_argument("--dry-run", action="store_true")
 
+    for sub_name, sub_help in (
+        ("snapshot", "Offload current chat transcript to Google Drive project sessions/ (HANDOFF_latest.md + searchable log)"),
+        ("handoff", "Offload chat to Google Drive project sessions/, spawn a zero-history new conversation, and archive old chat"),
+    ):
+        p_sh = sub.add_parser(sub_name, help=sub_help)
+        p_sh.add_argument("--project", default="", help="Project slug (auto-inferred from touched files if omitted)")
+        p_sh.add_argument("--project-dir", default="", help="Explicit Google Drive project folder path")
+        p_sh.add_argument("--conversation-id", default="", help="Source conversation ID (defaults to ANTIGRAVITY_CONVERSATION_ID)")
+        p_sh.add_argument("--transcript", default="", help="Explicit path to transcript.jsonl")
+        p_sh.add_argument("--title", default="", help="Title for the new conversation (handoff mode)")
+        p_sh.add_argument("--note", default="", help="Key decisions / context note to highlight in HANDOFF_latest.md")
+        p_sh.add_argument("--next", dest="next_steps", default="", help="Next task instructions for the new conversation")
+        p_sh.add_argument("--model", default="", help="Model ID or tier alias for CreateConversation (default: pro)")
+        p_sh.add_argument("--max-handoff-bytes", type=int, default=3000, help="Max byte budget for HANDOFF_latest.md (default: 3000)")
+        p_sh.add_argument("--keep-old", action="store_true", help="Do not archive the old conversation after handoff")
+        p_sh.add_argument("--delete-old", action="store_true", help="Permanently delete old conversation after successful handoff")
+        p_sh.add_argument("--no-auto-prompt", action="store_true", help="Create empty new conversation without auto-submitting prompt")
+        p_sh.add_argument("--dry-run", action="store_true")
+
     args = parser.parse_args()
     vault = detect_vault_path(args.vault)
 
@@ -504,6 +961,24 @@ def main() -> int:
             qa_status=args.qa_status,
             notebook_key=args.notebook_key,
             sync_nb=args.sync_nb,
+            dry_run=args.dry_run,
+        )
+    if args.cmd in ("snapshot", "handoff"):
+        return cmd_snapshot_or_handoff(
+            vault=vault,
+            is_handoff=(args.cmd == "handoff"),
+            project=args.project,
+            project_dir=args.project_dir,
+            conversation_id=args.conversation_id,
+            transcript_arg=args.transcript,
+            title=args.title,
+            note=args.note,
+            next_steps=args.next_steps,
+            model_override=args.model,
+            max_handoff_bytes=args.max_handoff_bytes,
+            archive_old=(not args.keep_old),
+            delete_old=args.delete_old,
+            no_auto_prompt=args.no_auto_prompt,
             dry_run=args.dry_run,
         )
     return 1

@@ -1383,7 +1383,7 @@ if (-not (($currentUserPath -split ";") | Where-Object { $_.TrimEnd("\") -ieq $L
     $env:Path = "$env:Path;$LocalBinDir3Kit"
     Write-Host "  [OK] Added $LocalBinDir3Kit to User PATH"
 }
-foreach ($helperName in @("colab_api.py", "nb.py", "banana_image.py")) {
+foreach ($helperName in @("colab_api.py", "nb.py", "banana_image.py", "memory_ctl.py")) {
     $helperSrc = Join-Path $WorkspaceRoot ".agents\scripts\$helperName"
     if (Test-Path $helperSrc) {
         Copy-Item -Path $helperSrc -Destination (Join-Path $LocalBinDir3Kit $helperName) -Force

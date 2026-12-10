@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -28,7 +29,7 @@ def run_guard(guard_js: Path, stdin_str: str, state_dir: str | None = None, extr
         capture_output=True,
         text=True,
         encoding="utf-8",
-        timeout=5,
+        timeout=10,
         env=env,
     )
     if proc.returncode != 0:
@@ -61,6 +62,32 @@ def main() -> int:
         tmp_big_png.write_bytes(b"\x89PNG\r\n\x1a\n" + (b"\x00" * 1_650_000))
         tmp_small_png = Path(tmpdir) / "small.png"
         tmp_small_png.write_bytes(b"\x89PNG\r\n\x1a\n" + (b"\x00" * 4_096))
+        # Valid 24-bit uncompressed BMP (800x700 = 1,680,054 bytes > 1.5 MiB) decodable by Pillow & FFmpeg
+        bmp_w, bmp_h = 800, 700
+        bmp_pixel_bytes = bmp_w * bmp_h * 3
+        bmp_header = struct.pack(
+            "<2sIHHI IIIHHIIIIII",
+            b"BM",
+            54 + bmp_pixel_bytes,
+            0,
+            0,
+            54,
+            40,
+            bmp_w,
+            bmp_h,
+            1,
+            24,
+            0,
+            bmp_pixel_bytes,
+            2835,
+            2835,
+            0,
+            0,
+        )
+        tmp_real_big_bmp = Path(tmpdir) / "real_huge.bmp"
+        tmp_real_big_bmp.write_bytes(bmp_header + (b"\x20\x60\xa0" * (bmp_w * bmp_h)))
+        tmp_real_script = Path(tmpdir) / "exists_ok.py"
+        tmp_real_script.write_text("print('ok')\n", encoding="utf-8")
         tmp_guard_state = Path(tmpdir) / "guard_state"
 
         cases = [
@@ -1076,6 +1103,95 @@ def main() -> int:
                 },
                 "expect": "deny",
             },
+            {
+                "name": "allow_overwrite_read_file_real_oversized_bmp",
+                "payload": {
+                    "artifactDirectoryPath": str(Path(tmpdir) / "brain_art"),
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(tmp_real_big_bmp)},
+                    },
+                },
+                "expect_overwrite_jpg": True,
+            },
+            {
+                "name": "deny_chrome_devtools_by_default_without_explicit_user_request",
+                "payload": {
+                    "lastUserInput": "Webページを確認して",
+                    "toolCall": {
+                        "name": "call_mcp_tool",
+                        "args": {"ServerName": "chrome-devtools", "ToolName": "evaluate_script"},
+                    },
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_aftereffects_cli_exec_sync_renderqueue",
+                "payload": {
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {
+                            "CommandLine": 'node .agents/mcp/aftereffects-mcp/cli.js exec --code "app.project.renderQueue.render();"'
+                        },
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_aftereffects_mcp_exec_sync_renderqueue",
+                "payload": {
+                    "toolCall": {
+                        "name": "call_mcp_tool",
+                        "args": {
+                            "ServerName": "aftereffects",
+                            "ToolName": "execute_aftereffects_jsx",
+                            "Arguments": {"script": "proj.renderQueue.render();"},
+                        },
+                    }
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "deny_run_command_missing_python_script_in_real_cwd",
+                "payload": {
+                    "cwd": str(tmpdir),
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "python missing_script_does_not_exist.py --json"},
+                    },
+                },
+                "expect": "deny",
+            },
+            {
+                "name": "allow_run_command_existing_python_script_in_real_cwd",
+                "payload": {
+                    "cwd": str(tmpdir),
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "python exists_ok.py"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "post_tool_use_browser_subagent_in_child_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "browser"}},
+                    "error": 'subagent "browser" not found or not allowed to be invoked',
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "pre_invocation_skips_mid_turn_invocation_num_gt_zero",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-preinv-midturn",
+                    "initialNumSteps": 40,
+                    "invocationNum": 2,
+                },
+                "expect_empty": True,
+            },
         ]
 
         results = []
@@ -1087,6 +1203,18 @@ def main() -> int:
                 ok = out == {}
                 expected_lbl = "{}"
                 got = out
+            elif c.get("expect_overwrite_jpg"):
+                ov = out.get("overwrite") or {}
+                ov_path = ov.get("Path", "")
+                ok = (
+                    out.get("decision") == "allow"
+                    and isinstance(ov_path, str)
+                    and ov_path.lower().endswith(".jpg")
+                    and Path(ov_path).exists()
+                    and 0 < Path(ov_path).stat().st_size <= 1572864
+                )
+                expected_lbl = "allow+overwrite.jpg<=1.5MiB"
+                got = f"allow:{Path(ov_path).name}" if ok else out
             elif "expect_key" in c:
                 k = c["expect_key"]
                 ok = isinstance(out.get(k), str) and len(out.get(k, "")) > 0

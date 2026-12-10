@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""
+Unit & E2E tests for memory_ctl.py snapshot / handoff (Google Drive chat externalization & zero-history handoff).
+"""
+from __future__ import annotations
+
+import http.server
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent / "memory_ctl.py"
+
+
+class _MockConversationHandler(http.server.BaseHTTPRequestHandler):
+    calls: list[tuple[str, dict, dict]] = []
+
+    def log_message(self, format: str, *args) -> None:  # noqa: A002
+        return
+
+    def do_POST(self) -> None:  # noqa: N802
+        length = int(self.headers.get("Content-Length", "0") or 0)
+        body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+        hdrs = {k.lower(): v for k, v in self.headers.items()}
+        self.__class__.calls.append((self.path, hdrs, body))
+
+        if self.path.endswith("/CreateConversation"):
+            resp = {"conversation": {"id": "conv-new-zero-history-001", "title": body.get("title", "")}}
+        elif self.path.endswith("/UpdateConversation"):
+            resp = {"conversation": {"id": body.get("conversationId", ""), "annotations": body.get("annotations", {})}}
+        elif self.path.endswith("/DeleteConversation"):
+            resp = {}
+        else:
+            self.send_response(404)
+            self.end_headers()
+            return
+
+        payload = json.dumps(resp).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+
+class TestMemoryHandoff(unittest.TestCase):
+    def _make_sample_transcript(self, root: Path) -> Path:
+        tp = root / "conv-old-12345678" / ".system_generated" / "logs" / "transcript.jsonl"
+        tp.parent.mkdir(parents=True, exist_ok=True)
+        events = [
+            {
+                "step_index": 0,
+                "type": "USER_INPUT",
+                "created_at": "2026-12-10T01:00:00Z",
+                "content": "<USER_REQUEST>\nふるさと合説CMを104社に更新して\n</USER_REQUEST>",
+            },
+            {
+                "step_index": 1,
+                "type": "PLANNER_RESPONSE",
+                "created_at": "2026-12-10T01:00:05Z",
+                "model": "gemini-4-neon-high",
+                "input_tokens": 5000,
+                "cache_read_tokens": 45000,
+                "output_tokens": 600,
+                "tool_calls": [
+                    {
+                        "name": "edit_file",
+                        "args": {
+                            "Path": "g:/マイドライブ/git/nobuyukitakahashi/02_Creative_Dept/aftereffects/drafts/furusato2026_cm/build_furusato2026_cm.jsx"
+                        },
+                    }
+                ],
+                "content": "104社への更新とQA PASSが完了しました。" + ("詳細ログ" * 400),
+            },
+        ]
+        tp.write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events) + "\n", encoding="utf-8")
+        return tp
+
+    def test_01_snapshot_writes_bounded_handoff_and_archive(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            tp = self._make_sample_transcript(tmp)
+            proj_dir = tmp / "drive_project"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "snapshot",
+                    "--transcript",
+                    str(tp),
+                    "--project-dir",
+                    str(proj_dir),
+                    "--project",
+                    "furusato2026_cm",
+                    "--note",
+                    "104社版CM・サムネイル納品完了",
+                    "--next",
+                    "次は本編ダイジェスト編集",
+                    "--max-handoff-bytes",
+                    "1800",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            out = json.loads(proc.stdout)
+            self.assertTrue(out["ok"])
+            self.assertLessEqual(out["handoff_bytes"], 1800)
+            handoff_md = Path(out["handoff_path"]).read_text(encoding="utf-8")
+            archive_md = Path(out["archive_path"]).read_text(encoding="utf-8")
+            self.assertIn("104社版CM・サムネイル納品完了", handoff_md)
+            self.assertIn("次は本編ダイジェスト編集", handoff_md)
+            self.assertIn("ふるさと合説CMを104社に更新して", archive_md)
+
+    def test_02_handoff_calls_conversation_service_and_archives_old(self) -> None:
+        _MockConversationHandler.calls = []
+        server = http.server.HTTPServer(("127.0.0.1", 0), _MockConversationHandler)
+        port = server.server_port
+        th = threading.Thread(target=server.serve_forever, daemon=True)
+        th.start()
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                tmp = Path(td)
+                tp = self._make_sample_transcript(tmp)
+                proj_dir = tmp / "drive_project"
+                env = os.environ.copy()
+                env["ANTIGRAVITY_LS_ADDRESS"] = f"127.0.0.1:{port}"
+                env["ANTIGRAVITY_CSRF_TOKEN"] = "test-csrf-token"
+                env["ANTIGRAVITY_PROJECT_ID"] = "proj-agy-001"
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "handoff",
+                        "--transcript",
+                        str(tp),
+                        "--conversation-id",
+                        "conv-old-12345678",
+                        "--project-dir",
+                        str(proj_dir),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    env=env,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                out = json.loads(proc.stdout)
+                self.assertEqual(out["new_conversation_id"], "conv-new-zero-history-001")
+                self.assertEqual(len(_MockConversationHandler.calls), 2)
+                c_path, c_hdr, c_body = _MockConversationHandler.calls[0]
+                self.assertTrue(c_path.endswith("/CreateConversation"))
+                self.assertEqual(c_hdr.get("x-antigravity-csrf-token"), "test-csrf-token")
+                self.assertEqual(c_body.get("projectId"), "proj-agy-001")
+                u_path, _, u_body = _MockConversationHandler.calls[1]
+                self.assertTrue(u_path.endswith("/UpdateConversation"))
+                self.assertEqual(u_body, {"conversationId": "conv-old-12345678", "annotations": {"archived": True}})
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_03_tier4_quarantine_blocks_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            tp = self._make_sample_transcript(tmp)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "snapshot",
+                    "--transcript",
+                    str(tp),
+                    "--project-dir",
+                    str(tmp / "70_法的責任調査"),
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 2)
+
+    def test_04_tier4_quarantine_blocks_auto_inferred_and_external_read_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            # Case A: Auto-inferred repo Tier-4 project folder with zero CLI flags
+            tp_a = tmp / "conv-t4-a" / ".system_generated" / "logs" / "transcript.jsonl"
+            tp_a.parent.mkdir(parents=True, exist_ok=True)
+            tp_a.write_text(
+                json.dumps(
+                    {
+                        "step_index": 1,
+                        "type": "PLANNER_RESPONSE",
+                        "model": "gemini-4-carbon-high",
+                        "tool_calls": [
+                            {
+                                "name": "read_file",
+                                "args": {"Path": "g:/マイドライブ/git/nobuyukitakahashi/01_Research_Dept/projects/70_法的責任調査/note.md"},
+                            }
+                        ],
+                        "content": "確認しました",
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            proc_a = subprocess.run(
+                [sys.executable, str(SCRIPT), "snapshot", "--transcript", str(tp_a)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_a.returncode, 2, proc_a.stdout)
+            self.assertTrue(json.loads(proc_a.stdout).get("blocked"))
+
+            # Case B: External Drive Tier-4 read path that would otherwise fall back to 00_COO/task_logs/sessions/
+            tp_b = tmp / "conv-t4-b" / ".system_generated" / "logs" / "transcript.jsonl"
+            tp_b.parent.mkdir(parents=True, exist_ok=True)
+            tp_b.write_text(
+                json.dumps(
+                    {
+                        "step_index": 1,
+                        "type": "PLANNER_RESPONSE",
+                        "model": "gemini-4-carbon-high",
+                        "tool_calls": [
+                            {
+                                "name": "read_file",
+                                "args": {"Path": "G:/マイドライブ/My Documents/70_法的責任調査/secret.md"},
+                            }
+                        ],
+                        "content": "確認しました",
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            proc_b = subprocess.run(
+                [sys.executable, str(SCRIPT), "handoff", "--transcript", str(tp_b), "--dry-run"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_b.returncode, 2, proc_b.stdout)
+            self.assertTrue(json.loads(proc_b.stdout).get("blocked"))
+
+
+if __name__ == "__main__":
+    unittest.main()
