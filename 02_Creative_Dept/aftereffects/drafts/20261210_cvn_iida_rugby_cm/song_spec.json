@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-10T21:50:55",
+  "project": "20261210_cvn_iida_rugby_cm",
+  "genre": "aftereffects",
+  "preset": "tech_promo_pulse",
+  "title": "cvn_iida_rugby_sports_cm",
+  "theme_ja": "全国高校ラグビー 飯田高校応援 スポーツチャンネルJ SPORTS風 力強くエネルギッシュな放送CM",
+  "suno_plan": "Pro",
+  "suno_model": "v5.5",
+  "instrumental": true,
+  "target_duration_sec": 30.0,
+  "bpm": 134,
+  "key": "D Minor",
+  "loudness_profile": "bgm_under_narration",
+  "persona_name": "",
+  "style_tags": "high-energy sports broadcast theme instrumental, stadium rugby hype anthem, driving crunchy electric guitar riff, punchy modern rock drums, heroic brass stabs, tight pulsing synth bass, dynamic energy, open midrange for male announcer voiceover, broadcast commercial mix",
+  "exclude_styles": "vocals, singing, lyrics, choir, spoken word, voice, cheering crowd, slow ballad, acoustic folk, lo-fi noise, muddy bass",
+  "structure_notes": [
+    "[Intro - Heavy Sub Impact & Driving Guitar Riff, Instant Sports Energy]",
+    "[Main Groove - Punchy Rock Drums, Epic Brass Stabs & Pulsing Bass, Space for MC]",
+    "[Climax - Soaring Triumphant Brass & Guitar Lift, High Stadium Excitement]",
+    "[Outro - Sharp Broadcast Sting Chord & Clean Punchy Hit, End]"
+  ],
+  "lyrics_display": "",
+  "lyrics_phonetic_suno": "[Intro - Heavy Sub Impact & Driving Guitar Riff, Instant Sports Energy]\n[Main Groove - Punchy Rock Drums, Epic Brass Stabs & Pulsing Bass, Space for MC]\n[Climax - Soaring Triumphant Brass & Guitar Lift, High Stadium Excitement]\n[Outro - Sharp Broadcast Sting Chord & Clean Punchy Hit, End]",
+  "nle_export": {
+    "sample_rate": 48000,
+    "bit_depth": 24,
+    "stems_requested": false,
+    "fade_out_sec": 1.8
+  }
+}

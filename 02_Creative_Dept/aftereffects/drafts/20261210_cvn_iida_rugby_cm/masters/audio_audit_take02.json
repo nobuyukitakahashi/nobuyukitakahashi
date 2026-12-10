@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "verdict": "PASS",
+  "issues": [],
+  "audio_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261210_cvn_iida_rugby_cm\\masters\\cvn_iida_rugby_sports_cm_take02_master_48k24b.wav",
+  "audit_board_png": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261210_cvn_iida_rugby_cm\\masters\\audio_audit_board_take02.png",
+  "audit_board_bytes": 577038,
+  "probe": {
+    "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261210_cvn_iida_rugby_cm\\masters\\cvn_iida_rugby_sports_cm_take02_master_48k24b.wav",
+    "duration_sec": 32.68,
+    "codec_name": "pcm_s24le",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 24,
+    "bit_rate": 2304047,
+    "size_bytes": 9412036
+  },
+  "loudness": {
+    "ok": true,
+    "input_i": -22.0,
+    "input_tp": -10.98,
+    "input_lra": 2.4,
+    "input_thresh": -32.14,
+    "target_offset": -0.64
+  },
+  "expected_profile": "bgm_under_narration"
+}
