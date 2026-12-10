@@ -24,8 +24,11 @@ function Test-AgyWorkspace {
     param([string]$PathToCheck)
     if ([string]::IsNullOrWhiteSpace($PathToCheck)) { return $false }
     if (-not (Test-Path $PathToCheck)) { return $false }
+    if (-not (Test-Path (Join-Path $PathToCheck ".git"))) { return $false }
     $skillFile = Join-Path $PathToCheck ".agents\skills\pc-env-sync\SKILL.md"
-    return (Test-Path $skillFile)
+    $selfScript = Join-Path $PathToCheck ".agents\skills\pc-env-sync\scripts\sync_pc_env.ps1"
+    if (-not (Test-Path $skillFile) -or -not (Test-Path $selfScript)) { return $false }
+    return ((Get-Item $skillFile).Length -gt 0)
 }
 
 function Resolve-AgyWorkspaceRoot {

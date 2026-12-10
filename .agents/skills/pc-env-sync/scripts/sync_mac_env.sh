@@ -22,7 +22,7 @@ done
 
 is_agy_workspace() {
   local dir="$1"
-  [[ -n "$dir" && -f "$dir/.agents/skills/pc-env-sync/SKILL.md" ]]
+  [[ -n "$dir" && -e "$dir/.git" && -s "$dir/.agents/skills/pc-env-sync/SKILL.md" && -f "$dir/.agents/skills/pc-env-sync/scripts/sync_mac_env.sh" ]]
 }
 
 resolve_workspace_root() {
