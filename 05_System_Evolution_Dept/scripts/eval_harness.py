@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
 import struct
 import subprocess
 import sys
@@ -89,6 +90,107 @@ def main() -> int:
         tmp_real_script = Path(tmpdir) / "exists_ok.py"
         tmp_real_script.write_text("print('ok')\n", encoding="utf-8")
         tmp_guard_state = Path(tmpdir) / "guard_state"
+
+        # Ephemeral loopback TCP server to simulate a live Chrome DevToolsActivePort listener,
+        # plus a guaranteed closed loopback port to simulate a residual/stale DevToolsActivePort file.
+        live_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        live_sock.bind(("127.0.0.1", 0))
+        live_sock.listen(8)
+        live_devtools_port = live_sock.getsockname()[1]
+
+        closed_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        closed_sock.bind(("127.0.0.1", 0))
+        closed_devtools_port = closed_sock.getsockname()[1]
+        closed_sock.close()
+
+        tmp_devtools_live = Path(tmpdir) / "DevToolsActivePort_live"
+        tmp_devtools_live.write_text(f"{live_devtools_port}\n/devtools/browser/live-uuid\n", encoding="utf-8")
+        tmp_devtools_stale = Path(tmpdir) / "DevToolsActivePort_stale"
+        tmp_devtools_stale.write_text(f"{closed_devtools_port}\n/devtools/browser/stale-uuid\n", encoding="utf-8")
+        tmp_devtools_missing = Path(tmpdir) / "DevToolsActivePort_missing"
+
+        # Simulated brain directories (.system_generated/messages/) for browser subagent, creative-dept, and parent 00_COO
+        tmp_browser_brain = Path(tmpdir) / "brain_browser_sub"
+        (tmp_browser_brain / ".system_generated" / "messages").mkdir(parents=True, exist_ok=True)
+        (tmp_browser_brain / ".system_generated" / "logs").mkdir(parents=True, exist_ok=True)
+        (tmp_browser_brain / ".system_generated" / "messages" / "01_init.json").write_text(
+            json.dumps({
+                "id": "msg-browser-init",
+                "recipient": "conv-browser-sub",
+                "sender": "conv-parent-coo",
+                "sourceMetadata": {
+                    "tool": {
+                        "toolCall": {
+                            "name": "invoke_subagent",
+                            "argumentsJson": json.dumps({
+                                "Prompt": "Open https://new.express.adobe.com/",
+                                "Role": "Adobe Express Browser Connector",
+                                "TypeName": "browser",
+                            }),
+                        }
+                    }
+                },
+            }),
+            encoding="utf-8",
+        )
+        (tmp_browser_brain / ".system_generated" / "messages" / "02_resume.json").write_text(
+            json.dumps({
+                "id": "msg-browser-resume",
+                "recipient": "conv-browser-sub",
+                "sender": "conv-parent-coo",
+                "sourceMetadata": {
+                    "tool": {
+                        "toolCall": {
+                            "name": "send_message",
+                            "argumentsJson": json.dumps({"Message": "Continue", "Recipient": "conv-browser-sub"}),
+                        }
+                    }
+                },
+            }),
+            encoding="utf-8",
+        )
+
+        tmp_creative_brain = Path(tmpdir) / "brain_creative_sub"
+        (tmp_creative_brain / ".system_generated" / "messages").mkdir(parents=True, exist_ok=True)
+        (tmp_creative_brain / ".system_generated" / "messages" / "01_init.json").write_text(
+            json.dumps({
+                "id": "msg-creative-init",
+                "recipient": "conv-creative-sub",
+                "sender": "conv-parent-coo",
+                "sourceMetadata": {
+                    "tool": {
+                        "toolCall": {
+                            "name": "invoke_subagent",
+                            "argumentsJson": json.dumps({
+                                "Prompt": 'Check layout (note: do not spoof "TypeName":"browser")',
+                                "Role": "Browser Layout Designer",
+                                "TypeName": "creative-dept",
+                            }),
+                        }
+                    }
+                },
+            }),
+            encoding="utf-8",
+        )
+
+        tmp_parent_brain = Path(tmpdir) / "brain_parent_coo"
+        (tmp_parent_brain / ".system_generated" / "messages").mkdir(parents=True, exist_ok=True)
+        (tmp_parent_brain / ".system_generated" / "messages" / "01_reply.json").write_text(
+            json.dumps({
+                "id": "msg-from-browser",
+                "recipient": "conv-parent-coo",
+                "sender": "conv-browser-sub",
+                "sourceMetadata": {
+                    "tool": {
+                        "toolCall": {
+                            "name": "send_message",
+                            "argumentsJson": json.dumps({"Message": "Connected", "Recipient": "conv-parent-coo"}),
+                        }
+                    }
+                },
+            }),
+            encoding="utf-8",
+        )
 
         cases = [
             {
@@ -1192,51 +1294,163 @@ def main() -> int:
                 },
                 "expect_empty": True,
             },
+            {
+                "name": "allow_browser_subagent_mcp_chrome_devtools_with_live_port",
+                "payload": {
+                    "conversationId": "conv-browser-sub",
+                    "artifactDirectoryPath": str(tmp_browser_brain),
+                    "lastUserInput": "",
+                    "toolCall": {
+                        "name": "mcp_chrome_devtools_list_pages",
+                        "args": {"toolSummary": "List open browser tabs"},
+                    },
+                },
+                "extra_env": {"ORG_GUARD_DEVTOOLS_PORT_FILE": str(tmp_devtools_live)},
+                "expect": "allow",
+            },
+            {
+                "name": "allow_browser_subagent_via_transcript_path_with_live_port",
+                "payload": {
+                    "conversationId": "conv-browser-sub",
+                    "transcriptPath": str(tmp_browser_brain / ".system_generated" / "logs" / "transcript.jsonl"),
+                    "lastUserInput": "",
+                    "toolCall": {
+                        "name": "mcp_chrome_devtools_navigate_page",
+                        "args": {"url": "https://new.express.adobe.com/"},
+                    },
+                },
+                "extra_env": {"ORG_GUARD_DEVTOOLS_PORT_FILE": str(tmp_devtools_live)},
+                "expect": "allow",
+            },
+            {
+                "name": "deny_browser_subagent_mcp_chrome_devtools_with_stale_port",
+                "payload": {
+                    "conversationId": "conv-browser-sub",
+                    "artifactDirectoryPath": str(tmp_browser_brain),
+                    "lastUserInput": "",
+                    "toolCall": {
+                        "name": "mcp_chrome_devtools_list_pages",
+                        "args": {},
+                    },
+                },
+                "extra_env": {"ORG_GUARD_DEVTOOLS_PORT_FILE": str(tmp_devtools_stale)},
+                "expect": "deny",
+            },
+            {
+                "name": "deny_browser_subagent_mcp_chrome_devtools_with_missing_port",
+                "payload": {
+                    "conversationId": "conv-browser-sub",
+                    "artifactDirectoryPath": str(tmp_browser_brain),
+                    "lastUserInput": "",
+                    "toolCall": {
+                        "name": "mcp_chrome_devtools_list_pages",
+                        "args": {},
+                    },
+                },
+                "extra_env": {"ORG_GUARD_DEVTOOLS_PORT_FILE": str(tmp_devtools_missing)},
+                "expect": "deny",
+            },
+            {
+                "name": "deny_department_subagent_mcp_chrome_devtools_even_with_live_port",
+                "payload": {
+                    "conversationId": "conv-creative-sub",
+                    "artifactDirectoryPath": str(tmp_creative_brain),
+                    "lastUserInput": "chrome-devtools で確認して",
+                    "toolCall": {
+                        "name": "mcp_chrome_devtools_list_pages",
+                        "args": {},
+                    },
+                },
+                "extra_env": {"ORG_GUARD_DEVTOOLS_PORT_FILE": str(tmp_devtools_live)},
+                "expect": "deny",
+            },
+            {
+                "name": "deny_parent_coo_mcp_chrome_devtools_with_live_port_without_explicit_request",
+                "payload": {
+                    "conversationId": "conv-parent-coo",
+                    "artifactDirectoryPath": str(tmp_parent_brain),
+                    "lastUserInput": "Adobe Expressを開いて確認して",
+                    "toolCall": {
+                        "name": "mcp_chrome_devtools_list_pages",
+                        "args": {},
+                    },
+                },
+                "extra_env": {"ORG_GUARD_DEVTOOLS_PORT_FILE": str(tmp_devtools_live)},
+                "expect": "deny",
+            },
+            {
+                "name": "allow_parent_coo_explicit_chrome_devtools_with_live_port",
+                "payload": {
+                    "conversationId": "conv-parent-coo",
+                    "artifactDirectoryPath": str(tmp_parent_brain),
+                    "lastUserInput": "chrome-devtools MCP でタブ一覧を取得して",
+                    "toolCall": {
+                        "name": "mcp_chrome_devtools_list_pages",
+                        "args": {},
+                    },
+                },
+                "extra_env": {"ORG_GUARD_DEVTOOLS_PORT_FILE": str(tmp_devtools_live)},
+                "expect": "allow",
+            },
+            {
+                "name": "post_tool_use_browser_subagent_devtools_timeout_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "conversationId": "conv-browser-sub",
+                    "artifactDirectoryPath": str(tmp_browser_brain),
+                    "toolCall": {"name": "mcp_chrome_devtools_list_pages", "args": {}},
+                    "error": 'MCP tool call to server "chrome_devtools" timed out after 1m0s: context deadline exceeded',
+                },
+                "expect_key": "overwriteResult",
+            },
         ]
 
         results = []
         passed = 0
-        for c in cases:
-            stdin_str = c["raw_stdin"] if "raw_stdin" in c else json.dumps(c["payload"], ensure_ascii=False)
-            out = run_guard(guard_js, stdin_str, state_dir=str(tmp_guard_state), extra_env=c.get("extra_env"))
-            if c.get("expect_empty"):
-                ok = out == {}
-                expected_lbl = "{}"
-                got = out
-            elif c.get("expect_overwrite_jpg"):
-                ov = out.get("overwrite") or {}
-                ov_path = ov.get("Path", "")
-                ok = (
-                    out.get("decision") == "allow"
-                    and isinstance(ov_path, str)
-                    and ov_path.lower().endswith(".jpg")
-                    and Path(ov_path).exists()
-                    and 0 < Path(ov_path).stat().st_size <= 1572864
-                )
-                expected_lbl = "allow+overwrite.jpg<=1.5MiB"
-                got = f"allow:{Path(ov_path).name}" if ok else out
-            elif "expect_key" in c:
-                k = c["expect_key"]
-                ok = isinstance(out.get(k), str) and len(out.get(k, "")) > 0
-                expected_lbl = f"non-empty:{k}"
-                got = k if ok else out
-            elif "expect_list_key" in c:
-                k = c["expect_list_key"]
-                ok = isinstance(out.get(k), list) and len(out.get(k, [])) > 0
-                expected_lbl = f"non-empty-list:{k}"
-                got = k if ok else out
-            else:
-                got = out.get("decision")
-                expected_lbl = c["expect"]
-                ok = got == c["expect"]
-            if ok:
-                passed += 1
-            results.append({
-                "name": c["name"],
-                "expected": expected_lbl,
-                "actual": got,
-                "ok": ok,
-            })
+        try:
+            for c in cases:
+                stdin_str = c["raw_stdin"] if "raw_stdin" in c else json.dumps(c["payload"], ensure_ascii=False)
+                out = run_guard(guard_js, stdin_str, state_dir=str(tmp_guard_state), extra_env=c.get("extra_env"))
+                if c.get("expect_empty"):
+                    ok = out == {}
+                    expected_lbl = "{}"
+                    got = out
+                elif c.get("expect_overwrite_jpg"):
+                    ov = out.get("overwrite") or {}
+                    ov_path = ov.get("Path", "")
+                    ok = (
+                        out.get("decision") == "allow"
+                        and isinstance(ov_path, str)
+                        and ov_path.lower().endswith(".jpg")
+                        and Path(ov_path).exists()
+                        and 0 < Path(ov_path).stat().st_size <= 1572864
+                    )
+                    expected_lbl = "allow+overwrite.jpg<=1.5MiB"
+                    got = f"allow:{Path(ov_path).name}" if ok else out
+                elif "expect_key" in c:
+                    k = c["expect_key"]
+                    ok = isinstance(out.get(k), str) and len(out.get(k, "")) > 0
+                    expected_lbl = f"non-empty:{k}"
+                    got = k if ok else out
+                elif "expect_list_key" in c:
+                    k = c["expect_list_key"]
+                    ok = isinstance(out.get(k), list) and len(out.get(k, [])) > 0
+                    expected_lbl = f"non-empty-list:{k}"
+                    got = k if ok else out
+                else:
+                    got = out.get("decision")
+                    expected_lbl = c["expect"]
+                    ok = got == c["expect"]
+                if ok:
+                    passed += 1
+                results.append({
+                    "name": c["name"],
+                    "expected": expected_lbl,
+                    "actual": got,
+                    "ok": ok,
+                })
+        finally:
+            live_sock.close()
 
     summary = {
         "ok": passed == len(cases),

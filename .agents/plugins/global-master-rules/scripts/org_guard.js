@@ -9,10 +9,12 @@
  * 5. PowerShell 5.1 & Windows safety (run_command): blocks bare && / ||, code/doc shell redirection, missing rg binary, unbounded Get-ChildItem -Recurse on cloud/root dirs, and fragile python -c inline quoting
  * 6. Google Drive shortcut & token-bloat safety (read_file): blocks .gdoc/.gsheet/.gslides, Claude PDF reads, >32KB unbounded text reads, and >1.5MiB image reads
  * 7. Subagent quota & burst safety (invoke_subagent/define_subagent/PostToolUse): caps Claude inherit concurrency to 1, total burst to 3, blocks duplicate built-in define_subagent, and guides 429 fallback
+ * 8. Chrome DevTools MCP safety (PreToolUse/PostToolUse): allows built-in `browser` subagent context when DevToolsActivePort TCP listener is live, blocks stale/missing ports and direct parent/department subagent calls by default
  */
 "use strict";
 
 const fs = require("fs");
+const net = require("net");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
@@ -642,11 +644,138 @@ function checkDefineSubagent(payload, args) {
   return { decision: "allow" };
 }
 
-function hasActiveDevToolsPort() {
-  if (process.env.ORG_GUARD_FORCE_NO_DEVTOOLS === "1") return false;
-  if (process.env.ORG_GUARD_FORCE_DEVTOOLS === "1") return true;
+function detectSubagentType(payload) {
+  if (!payload || typeof payload !== "object") return "";
+  const direct = String(
+    payload.subagentType || payload.subagentTypeName || payload.subagentName || payload.agentType || ""
+  )
+    .trim()
+    .toLowerCase();
+  if (direct) return direct;
+
+  const convId = String(payload.conversationId || "").trim();
+  const candidateDirs = [];
+  if (typeof payload.artifactDirectoryPath === "string" && payload.artifactDirectoryPath.trim()) {
+    const artDir = payload.artifactDirectoryPath.trim();
+    candidateDirs.push(path.join(artDir, ".system_generated", "messages"));
+    candidateDirs.push(path.resolve(artDir, "..", ".system_generated", "messages"));
+  }
+  if (typeof payload.transcriptPath === "string" && payload.transcriptPath.trim()) {
+    const txDir = path.dirname(payload.transcriptPath.trim());
+    candidateDirs.push(path.resolve(txDir, "..", "messages"));
+    candidateDirs.push(path.join(txDir, ".system_generated", "messages"));
+  }
+  if (convId && /^[A-Za-z0-9_.-]{1,128}$/.test(convId) && !convId.includes("..")) {
+    if (process.env.AGY_BRAIN_ROOT) {
+      candidateDirs.push(path.join(process.env.AGY_BRAIN_ROOT, convId, ".system_generated", "messages"));
+    }
+    const home = os.homedir();
+    for (const prod of ["antigravity", "antigravity-ide", "antigravity-cli"]) {
+      candidateDirs.push(path.join(home, ".gemini", prod, "brain", convId, ".system_generated", "messages"));
+    }
+  }
+
+  const seenDirs = new Set();
+  for (const dir of candidateDirs) {
+    const normKey = normalizePath(path.resolve(dir)).toLowerCase();
+    if (seenDirs.has(normKey)) continue;
+    seenDirs.add(normKey);
+    let entries;
+    try {
+      if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
+      entries = fs.readdirSync(dir);
+    } catch (_) {
+      continue;
+    }
+    let inspected = 0;
+    for (const fname of entries) {
+      if (!fname || fname === "read.json" || fname.startsWith(".")) continue;
+      if (inspected >= 64) break;
+      const fpath = path.join(dir, fname);
+      let st;
+      try {
+        st = fs.statSync(fpath);
+      } catch (_) {
+        continue;
+      }
+      if (!st.isFile() || st.size <= 0 || st.size > 524288) continue;
+      inspected++;
+      try {
+        const msg = JSON.parse(fs.readFileSync(fpath, "utf8"));
+        if (!msg || typeof msg !== "object") continue;
+        if (convId && msg.recipient && String(msg.recipient).trim() !== convId) {
+          continue;
+        }
+        const tc =
+          msg.sourceMetadata &&
+          msg.sourceMetadata.tool &&
+          msg.sourceMetadata.tool.toolCall;
+        if (!tc || String(tc.name || "") !== "invoke_subagent") continue;
+        let invokeArgs = null;
+        if (typeof tc.argumentsJson === "string" && tc.argumentsJson.trim()) {
+          invokeArgs = JSON.parse(tc.argumentsJson);
+        } else if (tc.args && typeof tc.args === "object") {
+          invokeArgs = tc.args;
+        }
+        const subType = String((invokeArgs && (invokeArgs.TypeName || invokeArgs.typeName)) || "")
+          .trim()
+          .toLowerCase();
+        if (subType) return subType;
+      } catch (_) {
+        // Ignore malformed or unrelated files
+      }
+    }
+  }
+  return "";
+}
+
+function isBuiltinBrowserSubagent(payload) {
+  return detectSubagentType(payload) === "browser";
+}
+
+function probeLocalTcpPort(host, port, timeoutMs) {
+  return new Promise((resolve) => {
+    const sock = new net.Socket();
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      try {
+        sock.destroy();
+      } catch (_) {}
+      resolve(ok);
+    };
+    sock.setTimeout(timeoutMs);
+    sock.once("connect", () => finish(true));
+    sock.once("timeout", () => finish(false));
+    sock.once("error", () => finish(false));
+    try {
+      sock.connect(port, host);
+    } catch (_) {
+      finish(false);
+    }
+  });
+}
+
+async function isLocalDevToolsPortReachable(port, timeoutMs = 250) {
+  const [v4, v6] = await Promise.all([
+    probeLocalTcpPort("127.0.0.1", port, timeoutMs),
+    probeLocalTcpPort("::1", port, timeoutMs),
+  ]);
+  return v4 || v6;
+}
+
+async function inspectDevToolsPort() {
+  if (process.env.ORG_GUARD_FORCE_NO_DEVTOOLS === "1") {
+    return { active: false, stale: false, port: null };
+  }
+  if (process.env.ORG_GUARD_FORCE_DEVTOOLS === "1") {
+    return { active: true, stale: false, port: null };
+  }
   const candidates = [];
-  if (process.platform === "win32") {
+  if (process.env.ORG_GUARD_DEVTOOLS_PORT_FILE) {
+    candidates.push(process.env.ORG_GUARD_DEVTOOLS_PORT_FILE);
+  } else if (process.platform === "win32") {
     const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
     candidates.push(
       path.join(localAppData, "Google", "Chrome", "User Data", "DevToolsActivePort"),
@@ -658,18 +787,41 @@ function hasActiveDevToolsPort() {
       path.join(os.homedir(), "Library", "Application Support", "Microsoft Edge", "DevToolsActivePort")
     );
   } else {
-    candidates.push(path.join(os.homedir(), ".config", "google-chrome", "DevToolsActivePort"));
+    candidates.push(
+      path.join(os.homedir(), ".config", "google-chrome", "DevToolsActivePort"),
+      path.join(os.homedir(), ".config", "chromium", "DevToolsActivePort")
+    );
   }
-  return candidates.some((p) => {
+
+  let sawStale = false;
+  let lastPort = null;
+  for (const p of candidates) {
     try {
-      return fs.existsSync(p);
+      if (!fs.existsSync(p) || !fs.statSync(p).isFile()) continue;
+      const rawTxt = fs.readFileSync(p, "utf8").trim();
+      if (!rawTxt) {
+        sawStale = true;
+        continue;
+      }
+      const lines = rawTxt.split(/\r?\n/);
+      const port = Number(String(lines[0] || "").trim());
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        sawStale = true;
+        continue;
+      }
+      lastPort = port;
+      if (await isLocalDevToolsPortReachable(port, 250)) {
+        return { active: true, stale: false, filePath: p, port };
+      }
+      sawStale = true;
     } catch (_) {
-      return false;
+      // ignore unreadable candidate
     }
-  });
+  }
+  return { active: false, stale: sawStale, port: lastPort };
 }
 
-function checkMcpTool(toolName, args, payload) {
+async function checkMcpTool(toolName, args, payload) {
   const serverName = String(args.ServerName || args.serverName || "").trim();
   const subToolName = String(args.ToolName || args.toolName || "").trim();
 
@@ -703,15 +855,53 @@ function checkMcpTool(toolName, args, payload) {
     if (process.env.ORG_GUARD_FORCE_DEVTOOLS === "1") {
       return { decision: "allow" };
     }
+
+    const subagentType = detectSubagentType(payload);
+    if (subagentType === "browser") {
+      const portInfo = await inspectDevToolsPort();
+      if (!portInfo.active) {
+        const detail = portInfo.stale
+          ? `残留 DevToolsActivePort（port ${portInfo.port || "不明"} 未応答・Chrome未起動またはリモートデバッグ停止）`
+          : "DevToolsActivePort 未検出（Chrome リモートデバッグ未有効）";
+        return {
+          decision: "deny",
+          reason:
+            "Chrome DevTools 未接続ガード（browserサブエージェント保護）: " +
+            detail +
+            " を検知したため接続ハングを事前遮断しました。リトライせず即座に `send_message` で親エージェント（`00_COO`）へ「Google Chrome を起動し `chrome://inspect/#remote-debugging` を有効化してください」と報告して一時停止してください。",
+        };
+      }
+      return { decision: "allow" };
+    }
+
+    if (subagentType) {
+      return {
+        decision: "deny",
+        reason:
+          "Chrome DevTools 部門権限ガード: サブエージェント (`" +
+          subagentType +
+          "`) からの `chrome_devtools` 直接呼び出しは既定遮断しています（60秒ハング防止）。非対話ローカルHTML/SVG確認は `msedge --headless=new`（Macは `Chrome --headless`）を使用し、対話Web操作は親 `00_COO` へ報告して公式内蔵 `browser` サブエージェントへ委譲してください。",
+      };
+    }
+
     const lastInput = String((payload && payload.lastUserInput) || "");
     const explicitlyRequested = /chrome[-_\s]?devtools/i.test(lastInput);
-    if (!explicitlyRequested || !hasActiveDevToolsPort()) {
+    if (!explicitlyRequested) {
       return {
         decision: "deny",
         reason:
           "Chrome DevTools ハング防止ガード: `chrome_devtools` MCP は権限プロンプト待機（60秒ハング）や残留 DevToolsActivePort 接続失敗を起こすため既定遮断しています。対話Web操作は親 `00_COO` から公式内蔵 `browser` サブエージェントを、非対話ローカルHTML/SVG確認は `msedge --headless=new`（Macは `Chrome --headless`）を使用してください。",
       };
     }
+    const portInfo = await inspectDevToolsPort();
+    if (!portInfo.active) {
+      return {
+        decision: "deny",
+        reason:
+          "Chrome DevTools ハング防止ガード: `chrome_devtools` が明示指定されましたが、有効な DevToolsActivePort が応答していません（未起動または残留ポートファイル）。Chrome を起動して `chrome://inspect/#remote-debugging` を有効化するか、公式内蔵 `browser` サブエージェント／`msedge --headless=new` を使用してください。",
+      };
+    }
+    return { decision: "allow" };
   }
   return { decision: "allow" };
 }
@@ -721,7 +911,15 @@ function handlePostToolUse(payload) {
   if (!errStr) {
     return {};
   }
-  if (/DevToolsActivePort|Could not connect to Chrome|macOS blocked reading DevToolsActivePort|chrome_devtools\//i.test(errStr)) {
+  if (/DevToolsActivePort|Could not connect to Chrome|macOS blocked reading DevToolsActivePort|chrome_devtools\/|server\s+"chrome_devtools"\s+timed\s+out/i.test(errStr)) {
+    if (isBuiltinBrowserSubagent(payload)) {
+      return {
+        overwriteResult:
+          "[Hook回復ガイド（browserサブエージェント）] Chrome DevTools 接続失敗または「Allow remote debugging?」承認タイムアウトを検知しました（" +
+          errStr.slice(0, 140) +
+          "）。同一ツールの再試行はダイアログ重複や再ハングの原因になるため即時中止し、`send_message` で親エージェント（`00_COO`）へ「Chrome を起動し `chrome://inspect/#remote-debugging` の有効化および『Allow（許可）』クリックを行ってください」と報告して一時停止してください。",
+      };
+    }
     return {
       overwriteResult:
         "[Hook回復ガイド] Chrome DevTools 接続失敗または権限プロンプトエラーを検知しました（" +
@@ -896,7 +1094,7 @@ process.stdin.on("data", (chunk) => {
   raw += chunk;
 });
 
-process.stdin.on("end", () => {
+process.stdin.on("end", async () => {
   try {
     if (!raw.trim()) {
       return respond({ decision: "allow" });
@@ -925,7 +1123,7 @@ process.stdin.on("end", () => {
     }
 
     if (toolName === "call_mcp_tool" || /^mcp_/i.test(toolName)) {
-      return respond(checkMcpTool(toolName, args, payload));
+      return respond(await checkMcpTool(toolName, args, payload));
     }
 
     if (toolName === "run_command") {

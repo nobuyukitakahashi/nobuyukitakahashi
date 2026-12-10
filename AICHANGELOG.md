@@ -1,5 +1,17 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-10 (v58.1): `org_guard.js` 公式内蔵 `browser` サブエージェント実行コンテキスト許可 ＆ 残留 `DevToolsActivePort` TCP疎通ガード強化（`eval_harness` 113/113 PASS・常時ルール `±0 B`）
+
+### 変更理由
+1. [`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) の `PreToolUse`（`checkMcpTool`）がユーザー発話の `chrome-devtools` 明示指定なしに `/^mcp_chrome_devtools_/i` を一律遮断していたため、親 `00_COO` から正規委譲した公式内蔵 `browser` サブエージェント自身の内部 `mcp_chrome_devtools_*` 呼び出しまで遮断される問題を解消するため。
+2. Chrome 終了後もディスクに残存する残留 `DevToolsActivePort` ファイルを `fs.existsSync()` のみで誤許可して接続失敗・ハングを招くリスクを排除するため。
+
+### Before / After
+- **`browser` サブエージェント厳密識別 ＆ TCP疎通確認付き許可（[`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js)）**: `artifactDirectoryPath` / `transcriptPath` / `conversationId` から `.system_generated/messages/` 内の `invoke_subagent` 起点 JSON を厳密パース（`recipient` 一致確認・`Prompt`/`Role` 文字列偽装耐性付き）する `detectSubagentType` と、`DevToolsActivePort` 記載ポートへループバック TCP 疎通確認（`127.0.0.1` / `::1`・`250ms` 上限、実測 `0〜2ms`）を行う `inspectDevToolsPort` を実装。公式内蔵 `browser` サブエージェントかつポート疎通 OK 時は `mcp_chrome_devtools_*` を `allow`（未起動・残留ポート時はリトライ抑止＋親 `00_COO` 報告ガイド付き `deny`）とし、親 `00_COO` や他部門サブエージェントからの直接呼び出しは引き続き既定 `deny` を維持。あわせて `PostToolUse` に `server "chrome_devtools" timed out` 回復ガイドを追加。
+- **回帰テスト拡充 ＆ Zero-Net-Bloat 実測**: [`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) に実エフェメラル TCP ポート（疎通／閉鎖残留／不在）と模擬 `.system_generated/messages/` を用いた 8 ケースを追加し **`105` ➔ `113/113 PASS`**、`verify_org.py` **`PASS`**（`errors: 0 / warnings: 0`、常時有効ルール `18,691 B`［`±0 B`］、常時 Frontmatter `4,284 B`［`±0 B`］、常駐 MCP `1` 維持）。進化ログ [`evolution_20261210_v58_1_org_guard_browser.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261210_v58_1_org_guard_browser.md) 記録。
+
+---
+
 ## 2026-12-10 (v58): Adobe Express × AGY 3層ハイブリッド制御基盤（`adobe-express-mcp` ＋ 普段0トークン隔離 `adobe-express-plugin`）新設（常時ルール `±0 B`・常時Frontmatter `±0 B`・常駐MCP `1` 維持）
 
 ### 変更理由
