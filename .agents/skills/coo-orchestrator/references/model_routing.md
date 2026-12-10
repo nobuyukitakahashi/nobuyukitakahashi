@@ -9,11 +9,11 @@
 | **A. コード・デバッグ・ツール連続実行・数理・Blender・Moho** | **`Gemini 4 Neon (High)`**（難航・極限幾何時は **`XHigh`**） | 高速応答と高コード精度・数理推論・ツール安定性を両立。 |
 | **B. 長尺動画/音声解析・大容量照合・議事録/法務・画面GUI操作** | **`Gemini 4 Carbon (Medium/High)`** / **`Gemini 4 Neon (High)`** | 長時間マルチモーダル・大容量文脈探索・GUI操作に強み。 |
 | **C. 高度設計・難関クリエイティブ・大規模統括** | **`Gemini 4 Carbon (Medium/High)`** / **`Claude Opus・Sonnet 5.5`** / **`Orchestrator (Carbon/Neon/Argon)`** | 統合推論・設計レビュー・多部門長時間オーケストレーションに最適。 |
-| **D. 把握後の定型・軽量作業**（`/pc-env-sync`・単純整理/確認） | **`Gemini 4 Hydrogen (Low/Medium)`**（軽調査で推論のみ要る時は **`XHigh`**） | 待ち時間とクォータ消費を最小化。 |
+| **D. 把握後の定型・軽量作業**（`/pc-env-sync`・引き継ぎ読込・終了同期・単純整理/確認） | **`Gemini 4 Hydrogen (Low/Medium)`**（軽調査で推論のみ要る時は **`XHigh`**） | 待ち時間とクォータ消費を最小化。 |
 
 ## 2. 一時停止ゲート ＆ 共通4択テンプレート
 
-不一致時およびフェーズ転換時（①初見大容量 `Carbon` ⇄ 実装/量産 `Neon`、②重作業 `Carbon/Neon` ➔ 定型整理 `Hydrogen`、③1号機確定後 `Claude 5.5/Carbon` ➔ HTML/PDF組版量産 `Neon`）は実作業前に一時停止し、以下の共通4択を提示する（一致時・ツール不要1手即答時は即実行、要約時も `<USER_SETTINGS_CHANGE>` の選択モデル名を継承）：
+不一致時およびフェーズ転換時（①初見大容量 `Carbon` ⇄ 実装/量産 `Neon`、②重作業 `Carbon/Neon` ➔ 定型整理 `Hydrogen`、③1号機確定後 `Claude 5.5/Carbon` ➔ HTML/PDF組版量産 `Neon`）は実作業前に一時停止し、以下の共通4択を提示する（一致時・ツール不要1手即答時・`finish_sync` 等の1コマンド即実行で往復より安く済む単発定型時は確認を挟まず即実行、要約時も `<USER_SETTINGS_CHANGE>` の選択モデル名を継承）：
 
 1. **画面のモデル選択を推奨モデルへUI切替して実行（推奨）**
 2. メインはこのままにし、`swarm` ワーカーに実名モデル（例：`gemini-4-neon-high` / `gemini-4-hydrogen-medium`）を指定実行

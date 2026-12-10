@@ -52,7 +52,8 @@ description: 着手前git pull・完了後commit/push・作業終了時のfinish
    最終応答にてコミットメッセージとGitHub同期が完了したことをユーザーに明記する。
 
 ### フェーズ 3: 「作業終了」「業務終了」一言連携（終了同期スクリプト実行）
-ユーザーから「**作業終了**」「**業務終了**」「**終了同期して**」と指示された場合、以下を実行して Git 健全性確認 → 未コミット自動コミット → GitHub push → 認証トークン押し上げを一括実行し、同期完了メッセージをそのまま報告する：
+ユーザーから「**作業終了**」「**業務終了**」「**終了同期して**」「**今日はいったん終了**」「**終了して**」等と指示された場合、以下を実行して Git 健全性確認 → 未コミット自動コミット → GitHub push → 認証トークン押し上げを一括実行し、同期完了メッセージをそのまま報告する：
+- **ゼロ探索・1コマンド即実行（トークン節約徹底）**：`finish_sync.ps1` / `finish_sync.sh` 自体に `index.lock` 検知・`env_doctor.js heal-git`・Index異常検知・シークレット検査がすべて内蔵されているため、実行前のスクリプト `read_file`、`git status`、`Test-Path`、ファイルサイズ確認等の事前調査は**一切省略**し、以下の1コマンドを**即実行**する（終了同期のみの単発指示時はモデル切替確認も挟まない）。
 - Windows：`powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\pc-env-sync\scripts\finish_sync.ps1"`
 - macOS：`bash "$HOME/.gemini/config/skills/pc-env-sync/scripts/finish_sync.sh"`
 - デスクトップの **「Antigravity (Finish Sync)」** ショートカットからも同一処理を手動実行可能（同期完了バナーを表示し、アプリは自動終了しない）。
