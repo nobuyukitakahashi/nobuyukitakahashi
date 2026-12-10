@@ -1,5 +1,15 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-10 (v57.1): 長期会話時の回答末尾「自動リセット（外部記憶バトンタッチ）提案」強制化（常時ルール `±0 B`・`coo-orchestrator` `-1 B`）
+
+### 変更理由
+1. `PreInvocation` フック（25ステップ閾値・25ステップ間隔）の注入文がエージェント向けの内部推奨表現にとどまっていたため、議論や軽微なやり取りの継続中にオーナーへのリセット提案が省略される余地をなくし、確定動作として回答末尾で自動提案させるため。
+
+### Before / After
+- **Hook強制提案化（[`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js) ＆ [`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md)）**: `handlePreInvocation` の注入システムメッセージに現在ステップ数（`${numSteps} steps`、50ステップ以上は高負荷警告）と `【回答末尾の必須アクション（省略禁止）】` を明記し、本来の回答完了後に必ずオーナーへ外部記憶退避＋新チャットリセット（`memory_ctl.py handoff`）を一言提案する仕様へ強化。常時有効ルール増減 `±0 B`（`18,691 B`）、`coo-orchestrator/SKILL.md` `3,868 B ➔ 3,867 B`（4KB未満維持）。
+
+---
+
 ## 2026-12-10 (v57): `/system-evolution` Deep監査・EVO-01〜05全実施 — Google Drive チャット外部記憶化＆新チャット自動バトンタッチ（`memory_ctl.py handoff`）・AE `aerender` 標準化・`org_guard.js` 大画像透過縮小/ハング遮断（`eval_harness` 105/105 PASS）・組版/横断SSOT検収強化 ＆ 4KB超スキルゼロ化・常時ルール純減（`-359 B`）
 
 ### 変更理由

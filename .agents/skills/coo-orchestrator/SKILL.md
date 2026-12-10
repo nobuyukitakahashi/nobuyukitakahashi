@@ -25,4 +25,4 @@ description: 統括COO「ジン」のモデル判定・3レーン振分・部門
 
 ## Step 4: 完了報告 ＆ Google Drive 外部記憶バトンタッチ
 - 最終成果物リンク（`04_Delivery_Dept/outputs/<genre>/<案件サブフォルダ>/` と `INDEX.md`）を最優先提示し、QA結果・関連ログを簡潔に添える。
-- 会話長期化（25ステップ超）やフェーズ区切りでは `python "$HOME/.local/bin/memory_ctl.py" handoff`（Google Drive 案件 `sessions/` へ外部記憶化＋履歴ゼロ新チャット自動生成＋旧会話アーカイブ）または `snapshot`＋`/compact` を案内する。
+- 会話長期化（25ステップ超Hook発火時）やフェーズ区切りでは、回答末尾で必ず `python "$HOME/.local/bin/memory_ctl.py" handoff`（Drive `sessions/` 外部記憶化＋ゼロ履歴新チャット自動移行）または `snapshot`＋`/compact` を明示提案する。

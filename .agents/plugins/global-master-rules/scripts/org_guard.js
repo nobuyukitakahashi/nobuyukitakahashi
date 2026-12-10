@@ -785,12 +785,17 @@ function handlePreInvocation(payload) {
   } catch (_) {
     // Fail-safe
   }
+  const levelLabel =
+    numSteps >= 50
+      ? `[長期会話・高負荷トークン警告: 現在 ${numSteps} steps]`
+      : `[長期会話 Context Rot ＆ トークン節約ゲート: 現在 ${numSteps} steps]`;
   return {
     injectSteps: [
       {
         systemMessage: {
           systemMessage:
-            "[長期会話 Context Rot ＆ トークン節約防御] 会話が長期化しています。推測編集を控えディスク正本を再確認してください。フェーズ区切りでは `python \"$HOME/.local/bin/memory_ctl.py\" handoff`（Google Drive案件フォルダへ外部記憶化＋履歴ゼロ新チャット自動バトンタッチ）または `snapshot`＋`/compact`・`/fork` を推奨します。",
+            `${levelLabel} 会話履歴が蓄積し毎ターンの再送トークンが増加しています。推測編集を控えディスク正本を再確認してください。` +
+            `【回答末尾の必須アクション（省略禁止）】本ターンで既に handoff を実行する場合を除き、本来の回答を完了した末尾で必ずオーナーへ「🔄 会話が ${numSteps} ステップに達しました。トークン節約のため、Google Driveへ外部記憶化して新チャットへリセット（バトンタッチ）しますか？（『バトンタッチして』の一言で自動移行できます）」と明示提案してください（実行コマンド: \`python "$HOME/.local/bin/memory_ctl.py" handoff\` ／ 同一チャット圧縮は \`snapshot\`＋\`/compact\`・\`/fork\`）。`,
         },
       },
     ],
