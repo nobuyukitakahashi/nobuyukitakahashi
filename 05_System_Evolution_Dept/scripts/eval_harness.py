@@ -192,6 +192,138 @@ def main() -> int:
             encoding="utf-8",
         )
 
+        # Simulated transcripts for Stop Auto-Handoff regression tests
+        def write_mock_transcript(brain_dir: Path, num_filler: int, tail_events: list[dict], marker: dict | None = None) -> Path:
+            tx = brain_dir / ".system_generated" / "logs" / "transcript.jsonl"
+            tx.parent.mkdir(parents=True, exist_ok=True)
+            lines = [
+                json.dumps({"step_index": 0, "type": "USER_INPUT", "content": "<USER_REQUEST>\n実装して\n</USER_REQUEST>"}, ensure_ascii=False)
+            ]
+            for idx in range(1, num_filler + 1):
+                lines.append(
+                    json.dumps(
+                        {
+                            "step_index": idx,
+                            "type": "PLANNER_RESPONSE",
+                            "model": "gemini-4-carbon-high",
+                            "tool_calls": [{"name": "read_file", "args": {"Path": "AGENTS.md"}}],
+                        },
+                        ensure_ascii=False,
+                    )
+                )
+            for offset, ev in enumerate(tail_events, start=num_filler + 1):
+                lines.append(json.dumps({"step_index": offset, **ev}, ensure_ascii=False))
+            tx.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            if marker is not None:
+                (tx.parent / "handoff_state.json").write_text(json.dumps(marker, ensure_ascii=False), encoding="utf-8")
+            return tx
+
+        tx_handoff_ready = write_mock_transcript(
+            Path(tmpdir) / "brain_auto_ready",
+            41,
+            [{"type": "PLANNER_RESPONSE", "content": "すべての実装とQA検収・Gitプッシュが完了しました。"}],
+        )
+        tx_handoff_sub_wait = write_mock_transcript(
+            Path(tmpdir) / "brain_auto_subwait",
+            41,
+            [
+                {
+                    "type": "PLANNER_RESPONSE",
+                    "tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": "qa-verifier", "Role": "QA", "Prompt": "check"}}],
+                },
+                {"type": "PLANNER_RESPONSE", "content": "独立QA検収サブエージェントを起動しました。完了を待機します。"},
+            ],
+        )
+        tx_handoff_question = write_mock_transcript(
+            Path(tmpdir) / "brain_auto_question",
+            41,
+            [{"type": "PLANNER_RESPONSE", "content": "以下の2案のどちらで進めてよろしいですか？"}],
+        )
+        tx_handoff_done_marker = write_mock_transcript(
+            Path(tmpdir) / "brain_auto_done",
+            41,
+            [{"type": "PLANNER_RESPONSE", "content": "完了しました。"}],
+            marker={"done": True, "new_conversation_id": "conv-new-01"},
+        )
+        tx_creative_long = write_mock_transcript(
+            tmp_creative_brain,
+            41,
+            [{"type": "PLANNER_RESPONSE", "content": "制作ドラフトを出力しました。"}],
+        )
+        # run_workflow child conversation that exited via NO_TOOL_CALL without ever calling `finish`
+        tx_workflow_child_no_finish = Path(tmpdir) / "brain_workflow_child" / ".system_generated" / "logs" / "transcript.jsonl"
+        tx_workflow_child_no_finish.parent.mkdir(parents=True, exist_ok=True)
+        wf_lines = [
+            json.dumps(
+                {
+                    "step_index": 0,
+                    "type": "USER_INPUT",
+                    "content": "Analyze upstream diff.\nWhen you are done, call the finish tool with your result.",
+                },
+                ensure_ascii=False,
+            )
+        ]
+        for idx in range(1, 43):
+            wf_lines.append(
+                json.dumps(
+                    {
+                        "step_index": idx,
+                        "type": "PLANNER_RESPONSE",
+                        "model": "gemini-4-hydrogen-medium",
+                        "content": "完了しました。" if idx == 42 else "",
+                        "tool_calls": [] if idx == 42 else [{"name": "read_file", "args": {"Path": "AGENTS.md"}}],
+                    },
+                    ensure_ascii=False,
+                )
+            )
+        tx_workflow_child_no_finish.write_text("\n".join(wf_lines) + "\n", encoding="utf-8")
+
+        # Multi-turn opt-out persistence transcript (opt-out on earlier turn, normal instruction on latest turn)
+        tx_persistent_optout = Path(tmpdir) / "brain_persist_optout" / ".system_generated" / "logs" / "transcript.jsonl"
+        tx_persistent_optout.parent.mkdir(parents=True, exist_ok=True)
+        opt_lines = [
+            json.dumps(
+                {
+                    "step_index": 0,
+                    "type": "USER_INPUT",
+                    "content": "<USER_REQUEST>\nバトンタッチしないでこのチャットで続けて\n</USER_REQUEST>",
+                },
+                ensure_ascii=False,
+            )
+        ]
+        for idx in range(1, 41):
+            opt_lines.append(
+                json.dumps(
+                    {
+                        "step_index": idx,
+                        "type": "PLANNER_RESPONSE",
+                        "tool_calls": [{"name": "read_file", "args": {"Path": "AGENTS.md"}}],
+                    },
+                    ensure_ascii=False,
+                )
+            )
+        opt_lines.append(
+            json.dumps(
+                {
+                    "step_index": 41,
+                    "type": "USER_INPUT",
+                    "content": "<USER_REQUEST>\n誤字を1箇所直して\n</USER_REQUEST>",
+                },
+                ensure_ascii=False,
+            )
+        )
+        opt_lines.append(
+            json.dumps(
+                {
+                    "step_index": 42,
+                    "type": "PLANNER_RESPONSE",
+                    "content": "誤字を修正しました。",
+                },
+                ensure_ascii=False,
+            )
+        )
+        tx_persistent_optout.write_text("\n".join(opt_lines) + "\n", encoding="utf-8")
+
         cases = [
             {
                 "name": "deny_synced_config_skills_write",
@@ -1402,6 +1534,177 @@ def main() -> int:
                     "error": 'MCP tool call to server "chrome_devtools" timed out after 1m0s: context deadline exceeded',
                 },
                 "expect_key": "overwriteResult",
+            },
+            {
+                "name": "stop_auto_handoff_triggers_continue_above_threshold",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-ready",
+                    "transcriptPath": str(tx_handoff_ready),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect": "continue",
+            },
+            {
+                "name": "stop_auto_handoff_debounced_on_second_call",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-ready",
+                    "transcriptPath": str(tx_handoff_ready),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_skips_when_fully_idle_false",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-bg-running",
+                    "transcriptPath": str(tx_handoff_ready),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": False,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_skips_when_awaiting_subagent",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-subwait",
+                    "transcriptPath": str(tx_handoff_sub_wait),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_skips_when_question_pending",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-question",
+                    "transcriptPath": str(tx_handoff_question),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_skips_in_subagent_context",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-creative-sub",
+                    "artifactDirectoryPath": str(tmp_creative_brain),
+                    "transcriptPath": str(tx_creative_long),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_skips_when_handoff_state_done",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-done",
+                    "transcriptPath": str(tx_handoff_done_marker),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_skips_on_user_opt_out",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-optout",
+                    "transcriptPath": str(tx_handoff_ready),
+                    "lastUserInput": "バトンタッチしないでこのチャットで続けて",
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_skips_workflow_child_without_finish_call",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-wf-child-nofinish",
+                    "transcriptPath": str(tx_workflow_child_no_finish),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "pre_invocation_skips_workflow_child_without_finish_call",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-wf-child-nofinish",
+                    "transcriptPath": str(tx_workflow_child_no_finish),
+                    "initialNumSteps": 45,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "pre_invocation_bucket_transition_35_to_42_fires_immediately",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-bucket-cross",
+                    "initialNumSteps": 35,
+                },
+                "expect_list_key": "injectSteps",
+            },
+            {
+                "name": "pre_invocation_bucket_transition_fires_at_42_within_25_steps",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-bucket-cross",
+                    "initialNumSteps": 42,
+                },
+                "expect_list_key": "injectSteps",
+            },
+            {
+                "name": "pre_invocation_bucket_same_auto_debounced_at_48",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-bucket-cross",
+                    "initialNumSteps": 48,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_respects_earlier_turn_persistent_opt_out",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-persist-optout",
+                    "transcriptPath": str(tx_persistent_optout),
+                    "lastUserInput": "誤字を1箇所直して",
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "pre_invocation_respects_earlier_turn_persistent_opt_out",
+                "payload": {
+                    "hookEventName": "PreInvocation",
+                    "conversationId": "conv-persist-optout",
+                    "transcriptPath": str(tx_persistent_optout),
+                    "lastUserInput": "誤字を1箇所直して",
+                    "initialNumSteps": 45,
+                },
+                "expect_empty": True,
             },
         ]
 

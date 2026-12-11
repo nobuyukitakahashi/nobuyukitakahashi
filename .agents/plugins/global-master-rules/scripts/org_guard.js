@@ -10,6 +10,7 @@
  * 6. Google Drive shortcut & token-bloat safety (read_file): blocks .gdoc/.gsheet/.gslides, Claude PDF reads, >32KB unbounded text reads, and >1.5MiB image reads
  * 7. Subagent quota & burst safety (invoke_subagent/define_subagent/PostToolUse): caps Claude inherit concurrency to 1, total burst to 3, blocks duplicate built-in define_subagent, and guides 429 fallback
  * 8. Chrome DevTools MCP safety (PreToolUse/PostToolUse): allows built-in `browser` subagent context when DevToolsActivePort TCP listener is live, blocks stale/missing ports and direct parent/department subagent calls by default
+ * 9. Autonomous Zero-History Handoff (PreInvocation/Stop): automatically offloads long conversations (>=40 steps) to Google Drive `sessions/HANDOFF_latest.md` and spawns a model-preserving new chat on task completion without manual confirmation prompts
  */
 "use strict";
 
@@ -952,48 +953,330 @@ function handlePostToolUse(payload) {
   return {};
 }
 
+const DEFAULT_AUTO_HANDOFF_STEPS = 40;
+
+function getAutoHandoffThreshold() {
+  const envVal = Number(process.env.ORG_GUARD_AUTO_HANDOFF_STEPS);
+  return Number.isFinite(envVal) && envVal >= 10 ? Math.floor(envVal) : DEFAULT_AUTO_HANDOFF_STEPS;
+}
+
+function isAutoHandoffOptedOut(text) {
+  return /バトンタッチしない|バトンタッチ不要|リセットしない|このチャットで続け|同一チャットで|no[\s_-]?handoff/i.test(
+    String(text || "")
+  );
+}
+
+function isExplicitHandoffRequest(text) {
+  const s = String(text || "");
+  if (!s || isAutoHandoffOptedOut(s)) return false;
+  return /(?:バトンタッチ|handoff)\s*(?:して|お願い|実行|開始)/i.test(s);
+}
+
+function isWorkflowPromptText(text) {
+  return /When you are done,\s*call the finish tool with your result\./i.test(String(text || ""));
+}
+
+function resolveTranscriptFilePath(payload) {
+  if (!payload || typeof payload !== "object") return "";
+  if (typeof payload.transcriptPath === "string" && payload.transcriptPath.trim()) {
+    const tp = payload.transcriptPath.trim();
+    try {
+      if (fs.existsSync(tp) && fs.statSync(tp).isFile()) return tp;
+    } catch (_) {}
+  }
+  if (typeof payload.artifactDirectoryPath === "string" && payload.artifactDirectoryPath.trim()) {
+    const cand = path.join(payload.artifactDirectoryPath.trim(), ".system_generated", "logs", "transcript.jsonl");
+    try {
+      if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand;
+    } catch (_) {}
+  }
+  const convId = String(payload.conversationId || "").trim();
+  if (convId && /^[A-Za-z0-9_.-]{1,128}$/.test(convId) && !convId.includes("..")) {
+    const roots = [];
+    if (process.env.AGY_BRAIN_ROOT) roots.push(process.env.AGY_BRAIN_ROOT);
+    const home = os.homedir();
+    for (const prod of ["antigravity", "antigravity-ide", "antigravity-cli"]) {
+      roots.push(path.join(home, ".gemini", prod, "brain"));
+    }
+    for (const r of roots) {
+      const cand = path.join(r, convId, ".system_generated", "logs", "transcript.jsonl");
+      try {
+        if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand;
+      } catch (_) {}
+    }
+  }
+  return "";
+}
+
+function hasHandoffMarkerDone(txPath) {
+  if (!txPath) return false;
+  try {
+    const markerPath = path.join(path.dirname(txPath), "handoff_state.json");
+    if (!fs.existsSync(markerPath)) return false;
+    const data = JSON.parse(fs.readFileSync(markerPath, "utf8"));
+    return Boolean(data && (data.done === true || data.blocked === true));
+  } catch (_) {
+    return false;
+  }
+}
+
+function unquoteArgString(val) {
+  let s = String(val == null ? "" : val).trim();
+  if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+    try {
+      const parsed = JSON.parse(s);
+      if (typeof parsed === "string") return parsed;
+    } catch (_) {
+      s = s.slice(1, -1);
+    }
+  }
+  return s;
+}
+
+function inspectTranscriptForAutoHandoff(payload) {
+  const txPath = resolveTranscriptFilePath(payload);
+  if (!txPath) return { available: false };
+  if (hasHandoffMarkerDone(txPath)) {
+    return { available: true, alreadyDone: true, totalSteps: 0 };
+  }
+  let rawTxt = "";
+  try {
+    rawTxt = fs.readFileSync(txPath, "utf8");
+  } catch (_) {
+    return { available: false };
+  }
+
+  const events = [];
+  for (const rawLine of rawTxt.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    try {
+      events.push(JSON.parse(line));
+    } catch (_) {}
+  }
+  const totalSteps = events.length;
+  if (totalSteps === 0) return { available: true, totalSteps: 0 };
+
+  let isWorkflowAgent = false;
+  let alreadyRanHandoffCmd = false;
+  let lastUserText = "";
+  let optedOut = false;
+  let lastWakeIdx = -1;
+
+  if (events[0] && String(events[0].type || "") === "SYSTEM_MESSAGE") {
+    isWorkflowAgent = true;
+  }
+
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i] || {};
+    const stype = String(ev.type || "");
+    if (stype === "USER_INPUT") {
+      lastWakeIdx = i;
+      const rawC = String(ev.content || "");
+      if (isWorkflowPromptText(rawC)) {
+        isWorkflowAgent = true;
+      }
+      const mReq = rawC.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/);
+      let candidateUserTxt = "";
+      if (mReq) {
+        candidateUserTxt = mReq[1].trim();
+      } else if (!rawC.includes("<SYSTEM_MESSAGE>")) {
+        candidateUserTxt = rawC.trim();
+      }
+      if (candidateUserTxt) {
+        lastUserText = candidateUserTxt;
+        if (isAutoHandoffOptedOut(candidateUserTxt)) {
+          optedOut = true;
+        } else if (isExplicitHandoffRequest(candidateUserTxt)) {
+          optedOut = false;
+        }
+      }
+    } else if (stype === "SYSTEM_MESSAGE") {
+      lastWakeIdx = i;
+    }
+
+    const tcs = Array.isArray(ev.tool_calls) ? ev.tool_calls : [];
+    for (const tc of tcs) {
+      if (!tc || typeof tc !== "object") continue;
+      const tname = String(tc.name || "");
+      if (tname === "finish") {
+        isWorkflowAgent = true;
+      }
+      if (tname === "run_command" && tc.args && typeof tc.args === "object") {
+        const cmdStr = unquoteArgString(tc.args.CommandLine || tc.args.command || tc.args.commandLine || "");
+        if (
+          /memory_ctl\.py\b/i.test(cmdStr) &&
+          /\bhandoff\b/i.test(cmdStr) &&
+          !/--dry-run\b/i.test(cmdStr) &&
+          !/test_memory_handoff\.py\b/i.test(cmdStr)
+        ) {
+          alreadyRanHandoffCmd = true;
+        }
+      }
+    }
+  }
+
+  let awaitingAsync = false;
+  let askQuestionIdx = -1;
+  let lastWorkToolIdx = -1;
+  let awaitingPlanFeedback = false;
+  let lastAssistantText = "";
+
+  for (let i = lastWakeIdx + 1; i < events.length; i++) {
+    const ev = events[i] || {};
+    const stype = String(ev.type || "");
+    if (stype === "GENERIC") {
+      const gContent = String(ev.content || "");
+      if (/Tool is running as a background task/i.test(gContent)) {
+        awaitingAsync = true;
+      }
+    } else if (stype === "PLANNER_RESPONSE") {
+      const tcs = Array.isArray(ev.tool_calls) ? ev.tool_calls : [];
+      if (tcs.length === 0 && typeof ev.content === "string" && ev.content.trim()) {
+        lastAssistantText = ev.content.trim();
+      }
+      for (const tc of tcs) {
+        if (!tc || typeof tc !== "object") continue;
+        const tname = String(tc.name || "");
+        if (tname === "invoke_subagent" || tname === "send_message" || tname === "schedule") {
+          awaitingAsync = true;
+        } else if (tname === "ask_question") {
+          askQuestionIdx = i;
+        } else if (
+          tname === "write_file" ||
+          tname === "edit_file" ||
+          tname === "run_command" ||
+          tname === "call_mcp_tool" ||
+          /^mcp_/i.test(tname)
+        ) {
+          lastWorkToolIdx = i;
+          if ((tname === "write_file" || tname === "edit_file") && tc.args && tc.args.ArtifactMetadata != null) {
+            let meta = tc.args.ArtifactMetadata;
+            if (typeof meta === "string") {
+              try {
+                meta = JSON.parse(unquoteArgString(meta));
+              } catch (_) {}
+            }
+            if (meta && typeof meta === "object" && meta.RequestFeedback === true) {
+              awaitingPlanFeedback = true;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const pausedAfterQuestion = askQuestionIdx >= 0 && lastWorkToolIdx < askQuestionIdx;
+  let awaitingUserReply = false;
+  if (lastAssistantText) {
+    const tail = lastAssistantText.slice(-200).trim();
+    if (
+      /[?？]\s*$/.test(tail) ||
+      /ご指示ください|選択してください|選んでください|お選びください|よろしいですか|よろしいでしょうか|いかがでしょうか|承認いただけ/.test(
+        tail
+      )
+    ) {
+      awaitingUserReply = true;
+    }
+  }
+
+  return {
+    available: true,
+    alreadyDone: false,
+    totalSteps,
+    isWorkflowAgent,
+    alreadyRanHandoffCmd,
+    lastUserText,
+    optedOut,
+    awaitingAsync,
+    pausedAfterQuestion,
+    awaitingPlanFeedback,
+    awaitingUserReply,
+  };
+}
+
 function handlePreInvocation(payload) {
   if (typeof payload.invocationNum === "number" && payload.invocationNum > 0) {
     return {};
   }
+  if (detectSubagentType(payload) || isWorkflowPromptText(payload.lastUserInput)) {
+    return {};
+  }
+  const txInfo = inspectTranscriptForAutoHandoff(payload);
+  if (txInfo.available && (txInfo.alreadyDone || txInfo.isWorkflowAgent || txInfo.alreadyRanHandoffCmd)) {
+    return {};
+  }
+  const effectiveOptOut =
+    isAutoHandoffOptedOut(payload.lastUserInput) ||
+    (txInfo.available && txInfo.optedOut && !isExplicitHandoffRequest(payload.lastUserInput));
+  if (effectiveOptOut) {
+    return {};
+  }
+
   const numSteps = Number(payload.initialNumSteps);
   if (!Number.isFinite(numSteps) || numSteps < 25) {
     return {};
   }
+  const threshold = getAutoHandoffThreshold();
+  const autoDisabled = process.env.ORG_GUARD_DISABLE_AUTO_HANDOFF === "1";
+  const currentBucket = !autoDisabled && numSteps >= threshold ? "auto_handoff" : "context_rot";
+
   const convKey = sanitizeId(payload.conversationId || "global");
   const stateDir = getGuardStateDir();
   const stateFile = path.join(stateDir, `preinv_${convKey}.json`);
   let lastInjected = -999;
+  let lastBucket = "";
   try {
     if (fs.existsSync(stateFile)) {
       const prev = JSON.parse(fs.readFileSync(stateFile, "utf8"));
       if (typeof prev.lastInjectedSteps === "number") {
         lastInjected = prev.lastInjectedSteps;
       }
+      if (typeof prev.lastBucket === "string") {
+        lastBucket = prev.lastBucket;
+      } else if (lastInjected >= 0) {
+        lastBucket = !autoDisabled && lastInjected >= threshold ? "auto_handoff" : "context_rot";
+      }
     }
   } catch (_) {
     lastInjected = -999;
+    lastBucket = "";
   }
-  if (numSteps >= lastInjected && numSteps - lastInjected < 25) {
+  const crossedIntoAutoBucket = lastBucket === "context_rot" && currentBucket === "auto_handoff";
+  if (!crossedIntoAutoBucket && numSteps >= lastInjected && numSteps - lastInjected < 25) {
     return {};
   }
   try {
     fs.mkdirSync(stateDir, { recursive: true });
-    fs.writeFileSync(stateFile, JSON.stringify({ lastInjectedSteps: numSteps }) + "\n", "utf8");
+    fs.writeFileSync(
+      stateFile,
+      JSON.stringify({ lastInjectedSteps: numSteps, lastBucket: currentBucket }) + "\n",
+      "utf8"
+    );
   } catch (_) {
     // Fail-safe
   }
-  const levelLabel =
-    numSteps >= 50
-      ? `[長期会話・高負荷トークン警告: 現在 ${numSteps} steps]`
-      : `[長期会話 Context Rot ＆ トークン節約ゲート: 現在 ${numSteps} steps]`;
+
+  if (currentBucket === "auto_handoff") {
+    return {
+      injectSteps: [
+        {
+          systemMessage: {
+            systemMessage:
+              `[長期会話・自動バトンタッチ実行モード: 現在 ${numSteps} steps >= 閾値 ${threshold}] 会話履歴が蓄積し毎ターンの再送トークンが増加しています。推測編集を控えディスク正本を再確認してください。` +
+              `【完了時の自動バトンタッチ（オーナー確認不要）】「バトンタッチしますか？」という手動確認提案は廃止（完全自動化）されました。本ターンで依頼作業と回答がすべて完了する際（質問/承認待ち中断・サブエージェントや非同期タスク待機中を除く）は、確認なしで \`python "$HOME/.local/bin/memory_ctl.py" handoff --note "<確定事項1行要約>" --next "<次タスクまたは待機>"\` を1回実行し、出力された \`new_conversation_uri\` を用いて回答末尾に \`🔄 会話が長期化したため外部記憶（HANDOFF_latest.md）へ保存し、[新しいチャットを開く](conversation://<id>) へ自動バトンタッチしました。\` と1文添えて完了してください。`,
+          },
+        },
+      ],
+    };
+  }
+
   return {
     injectSteps: [
       {
         systemMessage: {
           systemMessage:
-            `${levelLabel} 会話履歴が蓄積し毎ターンの再送トークンが増加しています。推測編集を控えディスク正本を再確認してください。` +
-            `【回答末尾の必須アクション（省略禁止）】本ターンで既に handoff を実行する場合を除き、本来の回答を完了した末尾で必ずオーナーへ「🔄 会話が ${numSteps} ステップに達しました。トークン節約のため、Google Driveへ外部記憶化して新チャットへリセット（バトンタッチ）しますか？（『バトンタッチして』の一言で自動移行できます）」と明示提案してください（実行コマンド: \`python "$HOME/.local/bin/memory_ctl.py" handoff\` ／ 同一チャット圧縮は \`snapshot\`＋\`/compact\`・\`/fork\`）。`,
+            `[長期会話 Context Rot 防止ゲート: 現在 ${numSteps} steps] 会話履歴が蓄積しています。推測編集を控えディスク正本を再確認してください。（※${threshold}ステップ到達後の作業完了時に自動バトンタッチが発動するため、オーナーへの手動バトンタッチ確認質問は不要です）`,
         },
       },
     ],
@@ -1049,26 +1332,24 @@ function handleStop(payload) {
     candidateFiles = payload._testSyntaxFiles.map((f) => String(f));
   } else {
     const cwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
-    if (!cwd || !fs.existsSync(path.join(cwd, ".git"))) {
-      return {};
-    }
-    const gitRes = spawnSync("git", ["-C", cwd, "status", "--porcelain"], {
-      encoding: "utf8",
-      timeout: 3000,
-      windowsHide: true,
-    });
-    if (gitRes.status !== 0 || !gitRes.stdout) {
-      return {};
-    }
-    for (const line of gitRes.stdout.split(/\r?\n/)) {
-      if (!line || line.length < 4) continue;
-      const code = line.slice(0, 2);
-      if (code.includes("D")) continue;
-      const rel = line.slice(3).trim().replace(/^"|"$/g, "");
-      if (/\.(?:js|py|json)$/i.test(rel)) {
-        candidateFiles.push(path.join(cwd, rel));
+    if (cwd && fs.existsSync(path.join(cwd, ".git"))) {
+      const gitRes = spawnSync("git", ["-C", cwd, "status", "--porcelain"], {
+        encoding: "utf8",
+        timeout: 3000,
+        windowsHide: true,
+      });
+      if (gitRes.status === 0 && gitRes.stdout) {
+        for (const line of gitRes.stdout.split(/\r?\n/)) {
+          if (!line || line.length < 4) continue;
+          const code = line.slice(0, 2);
+          if (code.includes("D")) continue;
+          const rel = line.slice(3).trim().replace(/^"|"$/g, "");
+          if (/\.(?:js|py|json)$/i.test(rel)) {
+            candidateFiles.push(path.join(cwd, rel));
+          }
+          if (candidateFiles.length >= 10) break;
+        }
       }
-      if (candidateFiles.length >= 10) break;
     }
   }
 
@@ -1085,7 +1366,71 @@ function handleStop(payload) {
         syntaxErrors.join(" | "),
     };
   }
-  return {};
+
+  // Deterministic Auto-Handoff Gate on clean task completion above step threshold
+  if (process.env.ORG_GUARD_DISABLE_AUTO_HANDOFF === "1") {
+    return {};
+  }
+  if (payload.fullyIdle === false) {
+    return {};
+  }
+  if (detectSubagentType(payload) || isWorkflowPromptText(payload.lastUserInput)) {
+    return {};
+  }
+  if (isAutoHandoffOptedOut(payload.lastUserInput)) {
+    return {};
+  }
+
+  const txInfo = inspectTranscriptForAutoHandoff(payload);
+  if (
+    !txInfo.available ||
+    txInfo.alreadyDone ||
+    txInfo.isWorkflowAgent ||
+    txInfo.alreadyRanHandoffCmd ||
+    (txInfo.optedOut && !isExplicitHandoffRequest(payload.lastUserInput))
+  ) {
+    return {};
+  }
+
+  const threshold = getAutoHandoffThreshold();
+  if (txInfo.totalSteps < threshold) {
+    return {};
+  }
+  if (
+    txInfo.awaitingAsync ||
+    txInfo.pausedAfterQuestion ||
+    txInfo.awaitingPlanFeedback ||
+    txInfo.awaitingUserReply
+  ) {
+    return {};
+  }
+
+  const convKey = sanitizeId(payload.conversationId || "global");
+  const stateDir = getGuardStateDir();
+  const autoStateFile = path.join(stateDir, `autohandoff_${convKey}.json`);
+  try {
+    if (fs.existsSync(autoStateFile)) {
+      const prev = JSON.parse(fs.readFileSync(autoStateFile, "utf8"));
+      if (typeof prev.lastTriggeredSteps === "number" && txInfo.totalSteps - prev.lastTriggeredSteps < 25) {
+        return {};
+      }
+    }
+  } catch (_) {}
+
+  try {
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(
+      autoStateFile,
+      JSON.stringify({ lastTriggeredSteps: txInfo.totalSteps, ts: Date.now() }) + "\n",
+      "utf8"
+    );
+  } catch (_) {}
+
+  return {
+    decision: "continue",
+    reason:
+      `[自動バトンタッチ完了ゲート: 現在 ${txInfo.totalSteps} steps >= 閾値 ${threshold}] 作業が完了したため、オーナーへの確認なしで今すぐ \`run_command\` にて \`python "$HOME/.local/bin/memory_ctl.py" handoff --note "<完了した確定事項1行要約>" --next "<次の想定作業または待機>"\` を1回だけ実行し、出力された \`new_conversation_uri\` を用いて \`🔄 会話が長期化（${txInfo.totalSteps} steps）したため外部記憶（HANDOFF_latest.md）へ保存し、[新しいチャットを開く](conversation://<id>) へ自動バトンタッチしました。\` と1文だけ案内して終了してください（「バトンタッチしますか？」等の確認質問は不要です）。`,
+  };
 }
 
 let raw = "";

@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-11 (v58.3): 長期会話の外部記憶退避 ＆ 新チャット自動バトンタッチ（Auto-Handoff）完全自動化（`eval_harness` 128/128 PASS・常時ルール `±0 B`）
+
+### 変更理由
+1. 従来（v57.1）は25ステップ超で「バトンタッチしますか？」と回答末尾でオーナーに提案し、オーナーが手動で「バトンタッチして」と入力する運用だったため、毎回の手入力負荷とバトンタッチ実行ターンのみの履歴再送トークン（約18万 tokens/回）を完全にゼロ化するため。
+2. `~/.local/bin/memory_ctl.py`（実ファイルコピー）からの呼び出しでも確実に Google Drive 側ワークスペースへ保存し、サブエージェント待機中・質問/承認確認中・子エージェント/`run_workflow` 子会話での誤発火を防ぎつつ、作業と回答が完了したタイミングで確認なしに新チャット自動移行を完結させるため。
+
+### Before / After
+- **`PreInvocation`＋`Stop` 二段構えの完全自動バトンタッチ（[`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js)）**: 閾値 `40` steps（`ORG_GUARD_AUTO_HANDOFF_STEPS` で変更可）以上の親会話において、`< 40` ➔ `>= 40` バケット遷移時に即時発火し作業完了時に確認なしで `memory_ctl.py handoff` を実行させる `PreInvocation` 自動実行モードと、ターン途中で閾値を超えた場合でも完了時に `transcript.jsonl`・`handoff_state.json` を検査して `{ "decision": "continue" }` で自動完遂させる `handleStop` 決定論的ゲートを実装（`fullyIdle: false`・サブエージェント/非同期待機中・`ask_question` 直後停止・`RequestFeedback` 承認待ち・質問応答待ち・子サブエージェント・`finish` 未呼出含む `run_workflow` 子会話・複数ターンにわたるユーザー抑止指定時は自動保留/除外）。
+- **Google Drive 正本ルート解決・現行モデル自動継承・子会話保護（[`memory_ctl.py`](.agents/scripts/memory_ctl.py)・[`test_memory_handoff.py`](.agents/scripts/test_memory_handoff.py)）**: `~/.local/bin/memory_ctl.py` コピー実行時にも `cwd`/履歴パス/Drive候補から Google Drive 正本リポジトリを解決するよう `detect_repo_root()` を強化。あわせて直近モデルの `CreateConversation` 自動継承（非対応エラー時は `"pro"` フォールバック）、`GetConversation` による子会話誤実行スキップ、`new_conversation_uri`（`conversation://<id>`）・`handoff_state.json` マーカー出力を追加（単体・モックE2Eテスト **4 ➔ 7/7 PASS**）。
+- **スキル同期・回帰テスト拡充 ＆ Zero-Net-Bloat 実測**: [`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md)（`3,968 B < 4,000 B`）・[`model_routing.md`](.agents/skills/coo-orchestrator/references/model_routing.md)・[`obsidian/SKILL.md`](.agents/skills/obsidian/SKILL.md)（`3,528 B < 4,000 B`）・[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)（`agy` `1.5.29` 反映）を更新。[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py) に自動バトンタッチ・バケット遷移・`run_workflow` 子会話・複数ターン抑止永続化検証 15 ケースを追加し **`113` ➔ `128/128 PASS`**、`verify_org.py` **`PASS`**（`errors: 0 / warnings: 0`、常時有効ルール `18,691 B`［`±0 B`］、有効スキル Frontmatter 合算 `5,338 B`［`±0 B`］、常駐 MCP `1` 維持）。進化ログ [`evolution_20261211_v58_3_auto_handoff.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261211_v58_3_auto_handoff.md) 記録。
+
+---
+
 ## 2026-12-11 (v58.2): Google公式 `modern-web-guidance` 普段0トークン隔離 ＆ Webサイト更新・メンテ・制作時の動的参照ブリッジ（`web_guidance.py`）統合（常時ルール `±0 B`・有効スキルFrontmatter `±0 B`）
 
 ### 変更理由

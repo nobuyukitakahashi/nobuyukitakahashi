@@ -29,4 +29,4 @@
    - `Claude` 系での `.pdf` 直接 `read_file` は非対応のため Python 抽出または `Gemini 4` 系を使用する。
 3. **コンテキスト膨張防止 ＆ Drive 外部記憶バトンタッチ**:
    - `32 KB` 超テキストは `StartLine`/`EndLine` 範囲指定必須、`1.5 MiB` 超実画像は `org_guard.js` が自動で長辺 `1600px` JPEG プレビューへ透過置換する。
-   - `TypeName="self"` 複製は初回キャッシュ 0% のため最小化し、調査は `research` を優先。25ステップ超やフェーズ区切りでは `memory_ctl.py handoff`（Google Drive 案件フォルダ外部記憶化＋履歴ゼロ新チャット生成）または `snapshot`＋`/compact`・`/fork` へ誘導する。
+   - `TypeName="self"` 複製は初回キャッシュ 0% のため最小化し、調査は `research` を優先。40ステップ超の作業完了時は `org_guard.js`（`PreInvocation`＋`Stop`）連携により確認なしで `memory_ctl.py handoff`（Google Drive 案件フォルダ外部記憶化＋現行モデル継承の新チャット自動生成＋旧チャット自動アーカイブ）を実行する（同一チャット維持指定時のみ `snapshot`＋`/compact`・`/fork`）。

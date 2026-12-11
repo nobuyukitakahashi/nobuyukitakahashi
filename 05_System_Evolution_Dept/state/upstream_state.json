@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-10T08:10:35.143264+00:00",
-  "local_agy_version": "1.5.28",
+  "updated_at": "2026-12-11T07:46:20.296265+00:00",
+  "local_agy_version": "1.5.29",
   "local_gwscli": {
     "installed": true,
     "version": "1.0.6.1026726559",
@@ -33,6 +33,7 @@
     ]
   },
   "installed_plugins": [
+    "adobe-express-plugin",
     "blender-live-plugin",
     "canva",
     "data-agent-kit-plugin",
@@ -45,6 +46,7 @@
     "google-antigravity-sdk",
     "gsheets",
     "gslides",
+    "modern-web-guidance-plugin",
     "neon-db-plugin",
     "suno-mcp-plugin"
   ],
@@ -134,7 +136,7 @@
     "https://antigravity.google/product/antigravity-cli/": "Antigravity CLI",
     "https://antigravity.google/product/antigravity-ide/": "Antigravity IDE",
     "https://antigravity.google/product/antigravity-sdk/": "Antigravity SDK",
-    "https://antigravity.google/use-cases/enterprise/": "Enterprise",
+    "https://antigravity.google/business/": "Enterprise",
     "https://antigravity.google/use-cases/frontend/": "Frontend",
     "https://antigravity.google/use-cases/fullstack/": "Fullstack",
     "https://antigravity.google/use-cases/science/": "Science",
@@ -292,13 +294,18 @@
   },
   "google_dev_blog_posts": [
     {
-      "title": "Announcing ADK for Kotlin 2.0: Graph-Based Workflows and Production-Ready Agents for the JVM",
-      "link": "https://developers.googleblog.com/announcing-adk-for-kotlin-20-graph-based-workflows-and-production-ready-agents-for-the-jvm/",
+      "title": "Declare AI agent workloads once and run them from your laptop to Kubernetes with AX",
+      "link": "https://developers.googleblog.com/run-ai-agents-on-kubernetes-with-ax/",
       "pubDate": ""
     },
     {
       "title": "What's new in TensorFlow 2.22",
       "link": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+      "pubDate": ""
+    },
+    {
+      "title": "Announcing ADK for Kotlin 2.0: Graph-Based Workflows and Production-Ready Agents for the JVM",
+      "link": "https://developers.googleblog.com/announcing-adk-for-kotlin-20-graph-based-workflows-and-production-ready-agents-for-the-jvm/",
       "pubDate": ""
     },
     {
@@ -312,13 +319,13 @@
       "pubDate": ""
     },
     {
-      "title": "Optimizing Splash Attention with JAX and XLA on Ironwood (TPU v7x)",
-      "link": "https://developers.googleblog.com/optimizing-splash-attention-with-jax-and-xla-on-ironwood-tpu-v7x/",
+      "title": "Bringing Health AI to the Edge with MedGemma 2",
+      "link": "https://developers.googleblog.com/bringing-health-ai-to-the-edge-with-medgemma-2/",
       "pubDate": ""
     },
     {
-      "title": "Bringing Health AI to the Edge with MedGemma 2",
-      "link": "https://developers.googleblog.com/bringing-health-ai-to-the-edge-with-medgemma-2/",
+      "title": "Optimizing Splash Attention with JAX and XLA on Ironwood (TPU v7x)",
+      "link": "https://developers.googleblog.com/optimizing-splash-attention-with-jax-and-xla-on-ironwood-tpu-v7x/",
       "pubDate": ""
     },
     {
@@ -327,13 +334,13 @@
       "pubDate": ""
     },
     {
-      "title": "Catch token misuse with Agent Anomaly Detection",
-      "link": "https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/",
+      "title": "Bringing Google Antigravity to Your Eclipse IDE!",
+      "link": "https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/",
       "pubDate": ""
     },
     {
-      "title": "Bringing Google Antigravity to Your Eclipse IDE!",
-      "link": "https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/",
+      "title": "Catch token misuse with Agent Anomaly Detection",
+      "link": "https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/",
       "pubDate": ""
     },
     {
@@ -359,11 +366,6 @@
     {
       "title": "Did the user ask for this? Securing AI agents against intent hijacking with Semantic governance policies",
       "link": "https://developers.googleblog.com/did-the-user-ask-for-this-securing-ai-agents-against-intent-hijacking-with-semantic-governance-policies/",
-      "pubDate": ""
-    },
-    {
-      "title": "How to securely connect internal Cloud Run MCP servers to Gemini Enterprise",
-      "link": "https://developers.googleblog.com/how-to-securely-connect-internal-cloud-run-mcp-servers-to-gemini-enterprise/",
       "pubDate": ""
     }
   ]

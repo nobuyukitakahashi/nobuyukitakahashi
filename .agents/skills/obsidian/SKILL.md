@@ -23,7 +23,7 @@ Obsidian Vault（`G:\マイドライブ\obsidian`）を **3層外部記憶の La
    # 独立QA PASS済みレポートの確定知見還流（--qa-status PASS 必須・Tier 4 隔離遮断）
    python G:\マイドライブ\git\nobuyukitakahashi\.agents\scripts\memory_ctl.py writeback --project kiribayashi-cc --file <report.md> --title "タイトル" --qa-status PASS --sync-nb --dry-run
 
-   # 長期チャットのGoogle Drive案件フォルダ外部記憶化（HANDOFF_latest.md <=3KB ＋ 軽量ログ）＆ 新チャット自動バトンタッチ
+   # 長期チャットのGoogle Drive案件フォルダ外部記憶化（HANDOFF_latest.md <=3KB ＋ 軽量ログ）＆ 新チャット自動バトンタッチ（40ステップ超完了時はHookにより確認なし自動実行）
    python G:\マイドライブ\git\nobuyukitakahashi\.agents\scripts\memory_ctl.py snapshot [--project-dir <Drive案件フォルダ>] [--note "確定事項"] [--next "次タスク"]
    python G:\マイドライブ\git\nobuyukitakahashi\.agents\scripts\memory_ctl.py handoff  [--project-dir <Drive案件フォルダ>] [--note "確定事項"] [--next "次タスク"]
    ```

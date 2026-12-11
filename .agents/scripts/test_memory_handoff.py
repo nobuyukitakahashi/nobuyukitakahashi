@@ -7,6 +7,7 @@ from __future__ import annotations
 import http.server
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,8 @@ SCRIPT = Path(__file__).resolve().parent / "memory_ctl.py"
 
 class _MockConversationHandler(http.server.BaseHTTPRequestHandler):
     calls: list[tuple[str, dict, dict]] = []
+    get_conv_response: dict = {}
+    fail_non_pro_create: bool = False
 
     def log_message(self, format: str, *args) -> None:  # noqa: A002
         return
@@ -29,7 +32,20 @@ class _MockConversationHandler(http.server.BaseHTTPRequestHandler):
         hdrs = {k.lower(): v for k, v in self.headers.items()}
         self.__class__.calls.append((self.path, hdrs, body))
 
-        if self.path.endswith("/CreateConversation"):
+        if self.path.endswith("/GetConversation"):
+            resp = self.__class__.get_conv_response or {
+                "id": body.get("conversationId", ""),
+                "metadata": {"rootConversationId": body.get("conversationId", "")},
+            }
+        elif self.path.endswith("/CreateConversation"):
+            if self.__class__.fail_non_pro_create and body.get("model") != "pro":
+                err_payload = json.dumps({"error": "unknown model"}).encode("utf-8")
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(err_payload)))
+                self.end_headers()
+                self.wfile.write(err_payload)
+                return
             resp = {"conversation": {"id": "conv-new-zero-history-001", "title": body.get("title", "")}}
         elif self.path.endswith("/UpdateConversation"):
             resp = {"conversation": {"id": body.get("conversationId", ""), "annotations": body.get("annotations", {})}}
@@ -120,6 +136,8 @@ class TestMemoryHandoff(unittest.TestCase):
 
     def test_02_handoff_calls_conversation_service_and_archives_old(self) -> None:
         _MockConversationHandler.calls = []
+        _MockConversationHandler.get_conv_response = {}
+        _MockConversationHandler.fail_non_pro_create = False
         server = http.server.HTTPServer(("127.0.0.1", 0), _MockConversationHandler)
         port = server.server_port
         th = threading.Thread(target=server.serve_forever, daemon=True)
@@ -153,14 +171,22 @@ class TestMemoryHandoff(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 out = json.loads(proc.stdout)
                 self.assertEqual(out["new_conversation_id"], "conv-new-zero-history-001")
-                self.assertEqual(len(_MockConversationHandler.calls), 2)
-                c_path, c_hdr, c_body = _MockConversationHandler.calls[0]
+                self.assertEqual(out["new_conversation_uri"], "conversation://conv-new-zero-history-001")
+                create_calls = [c for c in _MockConversationHandler.calls if c[0].endswith("/CreateConversation")]
+                update_calls = [c for c in _MockConversationHandler.calls if c[0].endswith("/UpdateConversation")]
+                self.assertEqual(len(create_calls), 1)
+                self.assertEqual(len(update_calls), 1)
+                c_path, c_hdr, c_body = create_calls[0]
                 self.assertTrue(c_path.endswith("/CreateConversation"))
                 self.assertEqual(c_hdr.get("x-antigravity-csrf-token"), "test-csrf-token")
                 self.assertEqual(c_body.get("projectId"), "proj-agy-001")
-                u_path, _, u_body = _MockConversationHandler.calls[1]
+                self.assertEqual(c_body.get("model"), "gemini-4-neon-high")
+                u_path, _, u_body = update_calls[0]
                 self.assertTrue(u_path.endswith("/UpdateConversation"))
                 self.assertEqual(u_body, {"conversationId": "conv-old-12345678", "annotations": {"archived": True}})
+                marker = json.loads((tp.parent / "handoff_state.json").read_text(encoding="utf-8"))
+                self.assertTrue(marker.get("done"))
+                self.assertEqual(marker.get("new_conversation_id"), "conv-new-zero-history-001")
         finally:
             server.shutdown()
             server.server_close()
@@ -249,6 +275,183 @@ class TestMemoryHandoff(unittest.TestCase):
             )
             self.assertEqual(proc_b.returncode, 2, proc_b.stdout)
             self.assertTrue(json.loads(proc_b.stdout).get("blocked"))
+
+    def test_05_handoff_normalizes_display_model_and_falls_back_to_pro_on_400(self) -> None:
+        _MockConversationHandler.calls = []
+        _MockConversationHandler.get_conv_response = {}
+        _MockConversationHandler.fail_non_pro_create = True
+        server = http.server.HTTPServer(("127.0.0.1", 0), _MockConversationHandler)
+        port = server.server_port
+        th = threading.Thread(target=server.serve_forever, daemon=True)
+        th.start()
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                tmp = Path(td)
+                tp = tmp / "conv-disp" / ".system_generated" / "logs" / "transcript.jsonl"
+                tp.parent.mkdir(parents=True, exist_ok=True)
+                tp.write_text(
+                    json.dumps(
+                        {
+                            "step_index": 0,
+                            "type": "USER_INPUT",
+                            "content": "<USER_REQUEST>test</USER_REQUEST>\nchanged setting `Model Selection` from None to Gemini 4 Carbon (High).",
+                        },
+                        ensure_ascii=False,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+                env = os.environ.copy()
+                env["ANTIGRAVITY_LS_ADDRESS"] = f"127.0.0.1:{port}"
+                env["ANTIGRAVITY_CSRF_TOKEN"] = "csrf-tok"
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "handoff",
+                        "--transcript",
+                        str(tp),
+                        "--conversation-id",
+                        "conv-disp",
+                        "--project-dir",
+                        str(tmp / "proj"),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    env=env,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                out = json.loads(proc.stdout)
+                self.assertEqual(out.get("model_fallback_used"), "pro")
+                create_models = [c[2].get("model") for c in _MockConversationHandler.calls if c[0].endswith("/CreateConversation")]
+                self.assertEqual(create_models, ["gemini-4-carbon-high", "pro"])
+        finally:
+            _MockConversationHandler.fail_non_pro_create = False
+            server.shutdown()
+            server.server_close()
+
+    def test_06_handoff_skips_child_subagent_conversation(self) -> None:
+        _MockConversationHandler.calls = []
+        _MockConversationHandler.get_conv_response = {
+            "id": "conv-child-sub-01",
+            "metadata": {
+                "parentConversationId": "conv-parent-root-01",
+                "rootConversationId": "conv-parent-root-01",
+            },
+        }
+        _MockConversationHandler.fail_non_pro_create = False
+        server = http.server.HTTPServer(("127.0.0.1", 0), _MockConversationHandler)
+        port = server.server_port
+        th = threading.Thread(target=server.serve_forever, daemon=True)
+        th.start()
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                tmp = Path(td)
+                tp = self._make_sample_transcript(tmp)
+                env = os.environ.copy()
+                env["ANTIGRAVITY_LS_ADDRESS"] = f"127.0.0.1:{port}"
+                env["ANTIGRAVITY_CSRF_TOKEN"] = "csrf-tok"
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "handoff",
+                        "--transcript",
+                        str(tp),
+                        "--conversation-id",
+                        "conv-child-sub-01",
+                        "--project-dir",
+                        str(tmp / "proj"),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    env=env,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                out = json.loads(proc.stdout)
+                self.assertTrue(out.get("skipped"))
+                create_calls = [c for c in _MockConversationHandler.calls if c[0].endswith("/CreateConversation")]
+                self.assertEqual(len(create_calls), 0)
+        finally:
+            _MockConversationHandler.get_conv_response = {}
+            server.shutdown()
+            server.server_close()
+
+    def test_07_copied_local_bin_resolves_google_drive_workspace_root(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            fake_home = tmp / "fake_home"
+            copied_bin = fake_home / ".local" / "bin" / "memory_ctl.py"
+            copied_bin.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(SCRIPT, copied_bin)
+
+            fake_drive_repo = tmp / "fake_google_drive" / "git" / "nobuyukitakahashi"
+            (fake_drive_repo / "00_COO").mkdir(parents=True, exist_ok=True)
+            (fake_drive_repo / "AGENTS.md").write_text("# JIN Root\n", encoding="utf-8")
+
+            tp = tmp / "conv-copy-bin" / ".system_generated" / "logs" / "transcript.jsonl"
+            tp.parent.mkdir(parents=True, exist_ok=True)
+            tp.write_text(
+                "\n".join(
+                    [
+                        json.dumps(
+                            {"step_index": 0, "type": "USER_INPUT", "content": "<USER_REQUEST>原稿を更新して</USER_REQUEST>"},
+                            ensure_ascii=False,
+                        ),
+                        json.dumps(
+                            {
+                                "step_index": 1,
+                                "type": "PLANNER_RESPONSE",
+                                "model": "gemini-4-carbon-high",
+                                "tool_calls": [
+                                    {
+                                        "name": "edit_file",
+                                        "args": {
+                                            "Path": (
+                                                fake_drive_repo
+                                                / "02_Creative_Dept"
+                                                / "writing"
+                                                / "drafts"
+                                                / "sample_article"
+                                                / "draft.md"
+                                            ).as_posix()
+                                        },
+                                    }
+                                ],
+                                "content": "更新しました。",
+                            },
+                            ensure_ascii=False,
+                        ),
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(copied_bin),
+                    "snapshot",
+                    "--transcript",
+                    str(tp),
+                ],
+                cwd=str(fake_drive_repo),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            out = json.loads(proc.stdout)
+            self.assertTrue(out["ok"])
+            expected_sessions = (
+                fake_drive_repo / "02_Creative_Dept" / "writing" / "drafts" / "sample_article" / "sessions"
+            ).resolve()
+            self.assertEqual(Path(out["sessions_dir"]).resolve(), expected_sessions)
+            self.assertTrue((expected_sessions / "HANDOFF_latest.md").is_file())
+            self.assertFalse((fake_home / "02_Creative_Dept").exists())
 
 
 if __name__ == "__main__":

@@ -31,8 +31,68 @@ TIER4_BLOCK_PATTERNS = (
 )
 
 
-def detect_repo_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+def _is_valid_jin_repo_root(cand: Path) -> bool:
+    try:
+        return (cand / "AGENTS.md").is_file() and (cand / "00_COO").is_dir()
+    except OSError:
+        return False
+
+
+def detect_repo_root(hint_paths: list[str] | None = None) -> Path:
+    env_repo = os.environ.get("AGY_REPO_ROOT", "").strip()
+    if env_repo:
+        ep = Path(env_repo).expanduser().resolve()
+        if _is_valid_jin_repo_root(ep):
+            return ep
+
+    script_cand = Path(__file__).resolve().parents[2]
+    if _is_valid_jin_repo_root(script_cand):
+        return script_cand
+
+    try:
+        cwd_resolved = Path.cwd().resolve()
+        for anc in (cwd_resolved, *cwd_resolved.parents):
+            if _is_valid_jin_repo_root(anc):
+                return anc
+    except OSError:
+        pass
+
+    if hint_paths:
+        dept_marker_re = re.compile(
+            r"^(.*?)[/\\](?:00_COO|01_Research_Dept|02_Creative_Dept|03_Marketing_Dept|04_Delivery_Dept|05_System_Evolution_Dept|06_Legal_Dept|07_QA_Dept|\.agents)(?:[/\\]|$)",
+            re.IGNORECASE,
+        )
+        for raw_p in hint_paths:
+            if not raw_p:
+                continue
+            m = dept_marker_re.match(str(raw_p).strip())
+            if m:
+                hp = Path(m.group(1))
+                if _is_valid_jin_repo_root(hp):
+                    return hp.resolve()
+
+    home = Path.home()
+    drive_candidates: list[Path] = [
+        Path("G:/マイドライブ/git/nobuyukitakahashi"),
+        Path("G:/My Drive/git/nobuyukitakahashi"),
+        home / "Library/CloudStorage/GoogleDrive-nobuyukitakahashi@gmail.com/マイドライブ/git/nobuyukitakahashi",
+        home / "Library/CloudStorage/GoogleDrive-nobuyukitakahashi@gmail.com/My Drive/git/nobuyukitakahashi",
+        home / "git/nobuyukitakahashi",
+    ]
+    cloud_storage = home / "Library/CloudStorage"
+    try:
+        if cloud_storage.is_dir():
+            for gd in sorted(cloud_storage.glob("GoogleDrive-*")):
+                drive_candidates.append(gd / "マイドライブ/git/nobuyukitakahashi")
+                drive_candidates.append(gd / "My Drive/git/nobuyukitakahashi")
+    except OSError:
+        pass
+
+    for dc in drive_candidates:
+        if _is_valid_jin_repo_root(dc):
+            return dc.resolve()
+
+    return script_cand
 
 
 def detect_vault_path(explicit: str = "") -> Path:
@@ -580,7 +640,7 @@ def infer_project_session_dir(
     touched_files: list[str],
     read_files: list[str],
 ) -> tuple[str, Path]:
-    repo_root = detect_repo_root()
+    repo_root = detect_repo_root([*touched_files, *read_files])
     if project_dir_arg:
         p = Path(project_dir_arg).expanduser()
         if not p.is_absolute():
@@ -727,6 +787,39 @@ def build_external_memory_files(
     }
 
 
+def normalize_model_identifier(raw_model: str) -> str:
+    m = raw_model.strip()
+    if not m:
+        return ""
+    if re.match(r"^[a-z0-9][a-z0-9._-]*$", m):
+        return m
+    low = m.lower()
+    orch_match = re.match(r"^orchestrator\s*\(([^)]+)\)$", low)
+    if orch_match:
+        variant = orch_match.group(1).strip()
+        if variant == "carbon":
+            return "gemini-pro-orchestrator"
+        if re.match(r"^[a-z0-9-]+$", variant):
+            return f"gemini-pro-orchestrator-{variant}"
+    slug = re.sub(r"[()]+", " ", low)
+    slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")
+    if slug.startswith(("gemini-", "claude-")):
+        return slug
+    return ""
+
+
+def write_handoff_marker(transcript_path: Path, payload: dict[str, Any]) -> None:
+    try:
+        marker_path = transcript_path.parent / "handoff_state.json"
+        marker_data = {
+            "updated_at": dt.datetime.now().isoformat(timespec="seconds"),
+            **payload,
+        }
+        marker_path.write_text(json.dumps(marker_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    except Exception:
+        pass
+
+
 def call_conversation_service(method: str, payload: dict[str, Any], timeout_sec: int = 15) -> dict[str, Any]:
     ls_addr = os.environ.get("ANTIGRAVITY_LS_ADDRESS", "").strip()
     csrf = os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip()
@@ -772,12 +865,38 @@ def cmd_snapshot_or_handoff(
     archive_old: bool,
     delete_old: bool,
     no_auto_prompt: bool,
+    allow_child: bool,
     dry_run: bool,
 ) -> int:
     cid, tp = resolve_transcript_path(conversation_id, transcript_arg)
     if not tp.exists():
         print(json.dumps({"ok": False, "error": f"Transcript not found: {tp}"}, ensure_ascii=False))
         return 1
+
+    if is_handoff and not allow_child and cid and cid != "unknown":
+        if os.environ.get("ANTIGRAVITY_LS_ADDRESS", "").strip() and os.environ.get("ANTIGRAVITY_CSRF_TOKEN", "").strip():
+            conv_check = call_conversation_service("GetConversation", {"conversationId": cid}, timeout_sec=5)
+            if conv_check.get("ok"):
+                cdata = conv_check.get("data") or {}
+                cobj = cdata.get("conversation") if isinstance(cdata.get("conversation"), dict) else cdata
+                meta = (cobj.get("metadata") or {}) if isinstance(cobj, dict) else {}
+                parent_cid = str(meta.get("parentConversationId") or "").strip()
+                root_cid = str(meta.get("rootConversationId") or "").strip()
+                if parent_cid or (root_cid and root_cid != cid):
+                    write_handoff_marker(tp, {"done": True, "skipped": True, "reason": "child_conversation"})
+                    print(
+                        json.dumps(
+                            {
+                                "ok": False,
+                                "skipped": True,
+                                "reason": "Child/subagent conversation is excluded from top-level handoff.",
+                                "source_conversation_id": cid,
+                                "parent_conversation_id": parent_cid,
+                            },
+                            ensure_ascii=False,
+                        )
+                    )
+                    return 0
 
     summary = parse_transcript_summary(tp)
     proj_slug, sessions_dir = infer_project_session_dir(
@@ -800,6 +919,8 @@ def cmd_snapshot_or_handoff(
     combined_norm = "\n".join(str(x).replace("\\", "/").lower() for x in quarantine_targets if x)
     for pat in TIER4_BLOCK_PATTERNS:
         if pat.lower() in combined_norm:
+            if is_handoff and not dry_run:
+                write_handoff_marker(tp, {"done": False, "blocked": True, "pattern": pat})
             print(
                 json.dumps(
                     {
@@ -846,11 +967,12 @@ def cmd_snapshot_or_handoff(
     handoff_posix = Path(mem_files["handoff_path"]).as_posix()
     archive_posix = Path(mem_files["archive_path"]).as_posix()
     conv_title = title.strip() or f"[Handoff] {proj_slug} ({dt.date.today().isoformat()})"
-    target_model = model_override.strip() or "pro"
+    resolved_model = normalize_model_identifier(model_override) or normalize_model_identifier(str(summary.get("latest_model") or ""))
+    target_model = resolved_model or "pro"
     init_prompt = (
-        f"前セッションの外部記憶を引き継いで作業を継続します。"
+        f"前セッション（`{cid[:8]}`）から自動バトンタッチされました。"
         f"まず `{handoff_posix}` のみを read_file で読み（詳細ログ `{archive_posix}` は必要時のみ検索）、"
-        f"引き継ぎ完了と次の作業準備を簡潔に報告してください。"
+        f"引き継ぎ完了と次の作業準備（または待機状態）を2〜3文で簡潔に報告してください。"
     )
 
     create_payload: dict[str, Any] = {
@@ -871,10 +993,29 @@ def cmd_snapshot_or_handoff(
         return 0
 
     create_res = call_conversation_service("CreateConversation", create_payload)
+    if not create_res.get("ok") and target_model != "pro" and not model_override.strip():
+        fallback_payload = dict(create_payload, model="pro")
+        retry_res = call_conversation_service("CreateConversation", fallback_payload)
+        if retry_res.get("ok"):
+            create_res = retry_res
+            result["model_fallback_used"] = "pro"
     result["create_conversation_result"] = create_res
     if create_res.get("ok"):
-        new_conv = (create_res.get("data") or {}).get("conversation") or {}
-        result["new_conversation_id"] = new_conv.get("id", "")
+        raw_cdata = create_res.get("data") or {}
+        new_conv = raw_cdata.get("conversation") if isinstance(raw_cdata.get("conversation"), dict) else raw_cdata
+        new_cid = str((new_conv or {}).get("id") or "")
+        result["new_conversation_id"] = new_cid
+        if new_cid:
+            result["new_conversation_uri"] = f"conversation://{new_cid}"
+        write_handoff_marker(
+            tp,
+            {
+                "done": True,
+                "blocked": False,
+                "new_conversation_id": new_cid,
+                "handoff_path": handoff_posix,
+            },
+        )
         if cid and cid != "unknown":
             if delete_old:
                 result["old_conversation_result"] = call_conversation_service(
@@ -941,6 +1082,7 @@ def main() -> int:
         p_sh.add_argument("--keep-old", action="store_true", help="Do not archive the old conversation after handoff")
         p_sh.add_argument("--delete-old", action="store_true", help="Permanently delete old conversation after successful handoff")
         p_sh.add_argument("--no-auto-prompt", action="store_true", help="Create empty new conversation without auto-submitting prompt")
+        p_sh.add_argument("--allow-child", action="store_true", help="Allow handoff even if conversation has parentConversationId")
         p_sh.add_argument("--dry-run", action="store_true")
 
     args = parser.parse_args()
@@ -979,6 +1121,7 @@ def main() -> int:
             archive_old=(not args.keep_old),
             delete_old=args.delete_old,
             no_auto_prompt=args.no_auto_prompt,
+            allow_child=args.allow_child,
             dry_run=args.dry_run,
         )
     return 1
