@@ -85,3 +85,24 @@ wp eval 'if ( class_exists( "Fusion_Cache" ) ) { ( new Fusion_Cache() )->reset_a
   ```
 - **タイムゾーン整合**：日時判定には `time()` と UTC タイムスタンプの比較、または WordPress 設定タイムゾーン（`Asia/Tokyo`）に従う `current_time( 'timestamp' )` / `wp_date()` を使用する。
 - **子テーマ CSS キャッシュバスティング**：`fusion-dynamic-css` または `avada-stylesheet` を依存配列に指定し、`filemtime()` をバージョン引数に渡す。
+
+---
+
+## 5. Modern Web Guidance 動的参照（普段 0 トークン・Web更新/保守時オンデマンド実行）
+
+`modern-web-guidance-plugin` は普段の `<skills>` 消費を **`0 B`** に保つため既定 `disabled` に隔離し、Web サイトの HTML/CSS/JS コンポーネント作成・改修・モダナイズ時のみローカル SSD キャッシュ経由の `~/.local/bin/web_guidance.py`（全ワークスペース共通）を動的実行する。
+
+```powershell
+# 1. 新規UI・HTML/CSS/JS改修の着手前（2〜5語の英語UI機能名で一括検索＋ガイド取得）
+python "$HOME/.local/bin/web_guidance.py" brief "responsive data table" "light dismiss dialog" --out web_brief.md
+
+# 2. 既存サイト（静的HTML / 子テーマCSS・JS）の旧パターン監査（広域モダナイズ依頼時のみ）
+python "$HOME/.local/bin/web_guidance.py" scan ./pages --out legacy_scan.json
+
+# 3. 個別検索・取得（フレームワーク名を含めず、機能単位で検索）
+python "$HOME/.local/bin/web_guidance.py" search "site navigation bar" "form validation"
+python "$HOME/.local/bin/web_guidance.py" retrieve navbar,forms --out guides.md
+```
+
+- **Avada 共存原則**：Avada 固定ページ本体では Fusion Builder 標準階層（§1）を優先し、ショートコード出力・カスタム表・モーダル・LP・静的サイト（`castvision.net` / `iidacable.com` 等）の HTML/CSS/JS 設計に Baseline Widely Available パターン＋必須フォールバックを適用する。
+- **フルプラグイン一時切替（任意）**：専用フロントエンド開発セッションでプラグイン自体を ON にしたい場合のみ `python "$HOME/.local/bin/web_guidance.py" plugin-on`（終了後は `plugin-off`、または次回 `/pc-env-sync` で自動 OFF 復帰）。

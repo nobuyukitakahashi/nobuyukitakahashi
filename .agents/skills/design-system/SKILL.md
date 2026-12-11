@@ -16,7 +16,7 @@ description: 印刷(A4 PDF)・Web・SVG図版分離トークン基盤と幾何�
 
 ## 2. Gemini 3段制作パイプライン（Claude 不要プロトコル）
 1. **Phase 1：Art Direction ＆ 1号機構築（`Gemini 4 Carbon (High)`）**
-   - 該当ジャンル1ファイルのみを読み、`design_spec.json`（配色・タイポ・余白・構成表）と **表紙＋代表1頁（1号機）** を作成。Edge Headless PNG を目視確認して1号機を確定する。
+   - 該当ジャンル1ファイルのみを読み（**Web 制作・更新時はあわせて `python "$HOME/.local/bin/web_guidance.py" brief "<英語2〜5語UI要件>"` で Google 公式最新 HTML/CSS/JS ベストプラクティスを動的取得**）、`design_spec.json`（配色・タイポ・余白・構成表）と **表紙＋代表1頁（1号機）** を作成。Edge Headless PNG を目視確認して1号機を確定する。
 2. **Phase 2：高速量産 ＆ 機械幾何ゲート（`Gemini 4 Neon (High)`）**
    - 確定した1号機トークンで全頁・全図版を高速生成し、提出前に必ず機械監査を実行して **`errors: 0`** まで自律修正する：
      ```powershell

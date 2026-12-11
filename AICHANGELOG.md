@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-11 (v58.2): Google公式 `modern-web-guidance` 普段0トークン隔離 ＆ Webサイト更新・メンテ・制作時の動的参照ブリッジ（`web_guidance.py`）統合（常時ルール `±0 B`・有効スキルFrontmatter `±0 B`）
+
+### 変更理由
+1. Google 公式 `modern-web-guidance-plugin`（最新 HTML/CSS/JS ベストプラクティス 214 ガイド＋`legacy-scan` 内蔵）を普段の非 Web 作業時には完全非常駐（`enabled: false` ＝ 毎ターンのトークン消費 `0 B`）に隔離しつつ、Web サイトの作成・更新・保守・モダナイズ時には全ワークスペースから即座に動的参照・組み込みできるようにするため。
+2. 毎回 `npx -y` でネットワーク照会する遅延とオフライン失敗を防ぎ、かつ Google Drive 配下に `node_modules` を一切置かないローカル SSD ステージング設計（`~/.gemini/runtime/modern-web-guidance/`）で高速実行するため。
+
+### Before / After
+- **オンデマンド動的参照 CLI ＆ 自動回帰テスト新設（[`.agents/scripts/web_guidance.py`](.agents/scripts/web_guidance.py)・[`test_web_guidance.py`](.agents/scripts/test_web_guidance.py)）**: ローカル SSD への初回オンデマンド展開（14日キャッシュ・オフラインフォールバック付き）と、複数英語 UI クエリの一括検索＋全文ガイド取得 `brief`、個別 `search` / `retrieve` / `list`、既存コードの旧記法検出 `scan`（`legacy-scan --json`）、および一時プラグイン切替 `plugin-on` / `plugin-off` / `status` を実装（`plugin-off` 状態での E2E テスト **5/5 PASS**）。[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) / [`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh) で全4台 PC の `~/.local/bin/web_guidance.py` へ自動配布化し、[`fleet-and-governance.md`](.agents/skills/pc-env-sync/references/fleet-and-governance.md) に普段 OFF 自動復帰統制を明記。
+- **Web 制作・保守 3スキルへの動的プリフライト統合（全スキル `< 4,000 B` 維持）**: [`wordpress-avada-maintenance/SKILL.md`](.agents/skills/wordpress-avada-maintenance/SKILL.md)（`3,940 B`・詳細 [`avada-snippets-and-wpcli.md`](.agents/skills/wordpress-avada-maintenance/references/avada-snippets-and-wpcli.md) §5）、[`design-system/SKILL.md`](.agents/skills/design-system/SKILL.md)（`2,739 B`・詳細 [`genre-web.md`](.agents/skills/design-system/references/genre-web.md) §4）、[`writing/SKILL.md`](.agents/skills/writing/SKILL.md)（`3,132 B`）に Web UI/HTML/CSS/JS 着手時の `web_guidance.py brief` / `scan` 動的参照を組み込み。
+- **Zero-Net-Bloat 実測 ＆ 検証**: `verify_org.py` **`PASS`**（`errors: 0 / warnings: 0`、`eval_harness` 113/113 PASS、常時有効ルール `18,691 B`［`±0 B`］、組織スキル Frontmatter `4,284 B`［`±0 B`］、有効プラグイン Frontmatter `1,054 B` / 合算 `5,338 B`［`±0 B`］、常駐 MCP `1` 維持）。進化ログ [`evolution_20261211_v58_2_modern_web_guidance.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261211_v58_2_modern_web_guidance.md) 記録。
+
+---
+
 ## 2026-12-10 (v58.1): `org_guard.js` 公式内蔵 `browser` サブエージェント実行コンテキスト許可 ＆ 残留 `DevToolsActivePort` TCP疎通ガード強化（`eval_harness` 113/113 PASS・常時ルール `±0 B`）
 
 ### 変更理由

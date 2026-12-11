@@ -899,10 +899,10 @@ else
 fi
 
 echo ""
-echo "=== [7.9/7] Syncing Helper Scripts (colab_api.py / nb.py / banana_image.py / memory_ctl.py), Auto-Installing clasp/colab/gwscli & Setting Colab Project ==="
+echo "=== [7.9/7] Syncing Helper Scripts (colab_api.py / nb.py / banana_image.py / memory_ctl.py / web_guidance.py), Auto-Installing clasp/colab/gwscli & Setting Colab Project ==="
 mkdir -p "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
-for helper_name in colab_api.py nb.py banana_image.py memory_ctl.py; do
+for helper_name in colab_api.py nb.py banana_image.py memory_ctl.py web_guidance.py; do
   if [ -f "$WORKSPACE_ROOT/.agents/scripts/$helper_name" ]; then
     cp "$WORKSPACE_ROOT/.agents/scripts/$helper_name" "$HOME/.local/bin/$helper_name"
     chmod 755 "$HOME/.local/bin/$helper_name"
