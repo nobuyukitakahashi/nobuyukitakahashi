@@ -2,8 +2,8 @@
   "fps_num": 30000,
   "fps_den": 1001,
   "fps": 29.97002997002997,
-  "total_frames": 15076,
-  "total_sec": 503.03586666666666,
+  "total_frames": 15338,
+  "total_sec": 511.77793333333335,
   "f1": "E:\\2026-11-15_第75回長野県縦断駅伝競走\\【同録】第75回長野県縦断駅伝競走①.MXF",
   "f2": "E:\\2026-11-15_第75回長野県縦断駅伝競走\\【同録】第75回長野県縦断駅伝競走②.MXF",
   "clips": [
@@ -269,7 +269,7 @@
       "id": "08b_ho_5to6",
       "src": "m1",
       "in": 9825.0,
-      "dur": 11.4,
+      "dur": 11.0,
       "audio": "mute",
       "grade": "rain_boost",
       "overlay": null,
@@ -278,14 +278,14 @@
         2.3,
         "leg06"
       ],
-      "desc": "第5中継所 タスキ渡し＆6区ガッツポーズ発走（山本蒼天→下嶋優菜 m1@9827.3s切替）",
+      "desc": "第5中継所 タスキ渡し＆6区ガッツポーズ発走（山本蒼天→下嶋優菜 m1@9827.3s切替・末尾他チーム切替前カット）",
       "in_frame": 294456,
-      "dur_frames": 342,
-      "out_frame": 294797,
+      "dur_frames": 330,
+      "out_frame": 294785,
       "rec_start_frame": 5330,
-      "rec_end_frame": 5671,
+      "rec_end_frame": 5659,
       "rec_start_sec": 177.84433333333334,
-      "rec_dur_sec": 11.4114
+      "rec_dur_sec": 11.011000000000001
     },
     {
       "id": "09a_leg6_and_ho_6to7",
@@ -304,9 +304,9 @@
       "in_frame": 313830,
       "dur_frames": 390,
       "out_frame": 314219,
-      "rec_start_frame": 5672,
-      "rec_end_frame": 6061,
-      "rec_start_sec": 189.25573333333332,
+      "rec_start_frame": 5660,
+      "rec_end_frame": 6049,
+      "rec_start_sec": 188.85533333333333,
       "rec_dur_sec": 13.013
     },
     {
@@ -321,9 +321,9 @@
       "in_frame": 329370,
       "dur_frames": 824,
       "out_frame": 330193,
-      "rec_start_frame": 6062,
-      "rec_end_frame": 6885,
-      "rec_start_sec": 202.26873333333333,
+      "rec_start_frame": 6050,
+      "rec_end_frame": 6873,
+      "rec_start_sec": 201.86833333333334,
       "rec_dur_sec": 27.494133333333334
     },
     {
@@ -338,9 +338,9 @@
       "in_frame": 377052,
       "dur_frames": 228,
       "out_frame": 377279,
-      "rec_start_frame": 6886,
-      "rec_end_frame": 7113,
-      "rec_start_sec": 229.76286666666667,
+      "rec_start_frame": 6874,
+      "rec_end_frame": 7101,
+      "rec_start_sec": 229.36246666666668,
       "rec_dur_sec": 7.6076
     },
     {
@@ -360,9 +360,9 @@
       "in_frame": 385378,
       "dur_frames": 192,
       "out_frame": 385569,
-      "rec_start_frame": 7114,
-      "rec_end_frame": 7305,
-      "rec_start_sec": 237.37046666666666,
+      "rec_start_frame": 7102,
+      "rec_end_frame": 7293,
+      "rec_start_sec": 236.97006666666667,
       "rec_dur_sec": 6.4064000000000005
     },
     {
@@ -377,9 +377,9 @@
       "in_frame": 406154,
       "dur_frames": 210,
       "out_frame": 406363,
-      "rec_start_frame": 7306,
-      "rec_end_frame": 7515,
-      "rec_start_sec": 243.77686666666668,
+      "rec_start_frame": 7294,
+      "rec_end_frame": 7503,
+      "rec_start_sec": 243.37646666666666,
       "rec_dur_sec": 7.007000000000001
     },
     {
@@ -394,9 +394,9 @@
       "in_frame": 432242,
       "dur_frames": 150,
       "out_frame": 432391,
-      "rec_start_frame": 7516,
-      "rec_end_frame": 7665,
-      "rec_start_sec": 250.78386666666668,
+      "rec_start_frame": 7504,
+      "rec_end_frame": 7653,
+      "rec_start_sec": 250.38346666666666,
       "rec_dur_sec": 5.005
     },
     {
@@ -416,9 +416,9 @@
       "in_frame": 434010,
       "dur_frames": 240,
       "out_frame": 434249,
-      "rec_start_frame": 7666,
-      "rec_end_frame": 7905,
-      "rec_start_sec": 255.78886666666668,
+      "rec_start_frame": 7654,
+      "rec_end_frame": 7893,
+      "rec_start_sec": 255.38846666666666,
       "rec_dur_sec": 8.008000000000001
     },
     {
@@ -433,9 +433,9 @@
       "in_frame": 436692,
       "dur_frames": 378,
       "out_frame": 437069,
-      "rec_start_frame": 7906,
-      "rec_end_frame": 8283,
-      "rec_start_sec": 263.7968666666667,
+      "rec_start_frame": 7894,
+      "rec_end_frame": 8271,
+      "rec_start_sec": 263.3964666666667,
       "rec_dur_sec": 12.6126
     },
     {
@@ -455,9 +455,9 @@
       "in_frame": 451768,
       "dur_frames": 192,
       "out_frame": 451959,
-      "rec_start_frame": 8284,
-      "rec_end_frame": 8475,
-      "rec_start_sec": 276.4094666666667,
+      "rec_start_frame": 8272,
+      "rec_end_frame": 8463,
+      "rec_start_sec": 276.0090666666667,
       "rec_dur_sec": 6.4064000000000005
     },
     {
@@ -472,9 +472,9 @@
       "in_frame": 468790,
       "dur_frames": 228,
       "out_frame": 469017,
-      "rec_start_frame": 8476,
-      "rec_end_frame": 8703,
-      "rec_start_sec": 282.8158666666667,
+      "rec_start_frame": 8464,
+      "rec_end_frame": 8691,
+      "rec_start_sec": 282.41546666666665,
       "rec_dur_sec": 7.6076
     },
     {
@@ -489,9 +489,9 @@
       "in_frame": 497502,
       "dur_frames": 138,
       "out_frame": 497639,
-      "rec_start_frame": 8704,
-      "rec_end_frame": 8841,
-      "rec_start_sec": 290.4234666666667,
+      "rec_start_frame": 8692,
+      "rec_end_frame": 8829,
+      "rec_start_sec": 290.0230666666667,
       "rec_dur_sec": 4.6046000000000005
     },
     {
@@ -511,9 +511,9 @@
       "in_frame": 498806,
       "dur_frames": 270,
       "out_frame": 499075,
-      "rec_start_frame": 8842,
-      "rec_end_frame": 9111,
-      "rec_start_sec": 295.0280666666667,
+      "rec_start_frame": 8830,
+      "rec_end_frame": 9099,
+      "rec_start_sec": 294.6276666666667,
       "rec_dur_sec": 9.009
     },
     {
@@ -528,9 +528,9 @@
       "in_frame": 545454,
       "dur_frames": 372,
       "out_frame": 545825,
-      "rec_start_frame": 9112,
-      "rec_end_frame": 9483,
-      "rec_start_sec": 304.03706666666665,
+      "rec_start_frame": 9100,
+      "rec_end_frame": 9471,
+      "rec_start_sec": 303.63666666666666,
       "rec_dur_sec": 12.4124
     },
     {
@@ -550,27 +550,27 @@
       "in_frame": 567348,
       "dur_frames": 210,
       "out_frame": 567557,
-      "rec_start_frame": 9484,
-      "rec_end_frame": 9693,
-      "rec_start_sec": 316.4494666666667,
+      "rec_start_frame": 9472,
+      "rec_end_frame": 9681,
+      "rec_start_sec": 316.04906666666665,
       "rec_dur_sec": 7.007000000000001
     },
     {
       "id": "15a_leg12_run1",
       "src": "m1",
-      "in": 19899.5,
-      "dur": 4.8,
+      "in": 19899.9,
+      "dur": 3.95,
       "audio": "mute",
       "grade": "rain_hero",
       "overlay": "leg12",
-      "desc": "第12区 熊谷駿汰（ゼッケン6-12）区間賞・区間新の快走（04:46:33）",
-      "in_frame": 596388,
-      "dur_frames": 144,
-      "out_frame": 596531,
-      "rec_start_frame": 9694,
-      "rec_end_frame": 9837,
-      "rec_start_sec": 323.4564666666667,
-      "rec_dur_sec": 4.8048
+      "desc": "第12区 熊谷駿汰（ゼッケン6-12）区間賞・区間新の快走（04:46:33・前後遠景切替完全除去）",
+      "in_frame": 596400,
+      "dur_frames": 118,
+      "out_frame": 596517,
+      "rec_start_frame": 9682,
+      "rec_end_frame": 9799,
+      "rec_start_sec": 323.05606666666665,
+      "rec_dur_sec": 3.937266666666667
     },
     {
       "id": "15b_leg12_run2",
@@ -584,9 +584,9 @@
       "in_frame": 601288,
       "dur_frames": 240,
       "out_frame": 601527,
-      "rec_start_frame": 9838,
-      "rec_end_frame": 10077,
-      "rec_start_sec": 328.2612666666667,
+      "rec_start_frame": 9800,
+      "rec_end_frame": 10039,
+      "rec_start_sec": 326.99333333333334,
       "rec_dur_sec": 8.008000000000001
     },
     {
@@ -606,9 +606,9 @@
       "in_frame": 604256,
       "dur_frames": 240,
       "out_frame": 604495,
-      "rec_start_frame": 10078,
-      "rec_end_frame": 10317,
-      "rec_start_sec": 336.2692666666667,
+      "rec_start_frame": 10040,
+      "rec_end_frame": 10279,
+      "rec_start_sec": 335.0013333333333,
       "rec_dur_sec": 8.008000000000001
     },
     {
@@ -623,9 +623,9 @@
       "in_frame": 633116,
       "dur_frames": 228,
       "out_frame": 633343,
-      "rec_start_frame": 10318,
-      "rec_end_frame": 10545,
-      "rec_start_sec": 344.27726666666666,
+      "rec_start_frame": 10280,
+      "rec_end_frame": 10507,
+      "rec_start_sec": 343.00933333333336,
       "rec_dur_sec": 7.6076
     },
     {
@@ -640,9 +640,9 @@
       "in_frame": 646588,
       "dur_frames": 138,
       "out_frame": 646725,
-      "rec_start_frame": 10546,
-      "rec_end_frame": 10683,
-      "rec_start_sec": 351.88486666666665,
+      "rec_start_frame": 10508,
+      "rec_end_frame": 10645,
+      "rec_start_sec": 350.61693333333335,
       "rec_dur_sec": 4.6046000000000005
     },
     {
@@ -662,9 +662,9 @@
       "in_frame": 2458,
       "dur_frames": 216,
       "out_frame": 2673,
-      "rec_start_frame": 10684,
-      "rec_end_frame": 10899,
-      "rec_start_sec": 356.48946666666666,
+      "rec_start_frame": 10646,
+      "rec_end_frame": 10861,
+      "rec_start_sec": 355.22153333333335,
       "rec_dur_sec": 7.2072
     },
     {
@@ -679,9 +679,9 @@
       "in_frame": 7072,
       "dur_frames": 288,
       "out_frame": 7359,
-      "rec_start_frame": 10900,
-      "rec_end_frame": 11187,
-      "rec_start_sec": 363.69666666666666,
+      "rec_start_frame": 10862,
+      "rec_end_frame": 11149,
+      "rec_start_sec": 362.42873333333335,
       "rec_dur_sec": 9.6096
     },
     {
@@ -696,9 +696,9 @@
       "in_frame": 74086,
       "dur_frames": 288,
       "out_frame": 74373,
-      "rec_start_frame": 11188,
-      "rec_end_frame": 11475,
-      "rec_start_sec": 373.30626666666666,
+      "rec_start_frame": 11150,
+      "rec_end_frame": 11437,
+      "rec_start_sec": 372.03833333333336,
       "rec_dur_sec": 9.6096
     },
     {
@@ -713,9 +713,9 @@
       "in_frame": 75134,
       "dur_frames": 844,
       "out_frame": 75977,
-      "rec_start_frame": 11476,
-      "rec_end_frame": 12319,
-      "rec_start_sec": 382.91586666666666,
+      "rec_start_frame": 11438,
+      "rec_end_frame": 12281,
+      "rec_start_sec": 381.64793333333336,
       "rec_dur_sec": 28.161466666666666
     },
     {
@@ -730,9 +730,9 @@
       "in_frame": 77064,
       "dur_frames": 1006,
       "out_frame": 78069,
-      "rec_start_frame": 12320,
-      "rec_end_frame": 13325,
-      "rec_start_sec": 411.07733333333334,
+      "rec_start_frame": 12282,
+      "rec_end_frame": 13287,
+      "rec_start_sec": 409.8094,
       "rec_dur_sec": 33.56686666666667
     },
     {
@@ -747,9 +747,9 @@
       "in_frame": 110672,
       "dur_frames": 470,
       "out_frame": 111141,
-      "rec_start_frame": 13326,
-      "rec_end_frame": 13795,
-      "rec_start_sec": 444.6442,
+      "rec_start_frame": 13288,
+      "rec_end_frame": 13757,
+      "rec_start_sec": 443.37626666666665,
       "rec_dur_sec": 15.682333333333334
     },
     {
@@ -764,9 +764,9 @@
       "in_frame": 112836,
       "dur_frames": 306,
       "out_frame": 113141,
-      "rec_start_frame": 13796,
-      "rec_end_frame": 14101,
-      "rec_start_sec": 460.3265333333333,
+      "rec_start_frame": 13758,
+      "rec_end_frame": 14063,
+      "rec_start_sec": 459.0586,
       "rec_dur_sec": 10.2102
     },
     {
@@ -781,9 +781,26 @@
       "in_frame": 0,
       "dur_frames": 300,
       "out_frame": 299,
-      "rec_start_frame": 14102,
-      "rec_end_frame": 14401,
-      "rec_start_sec": 470.53673333333336,
+      "rec_start_frame": 14064,
+      "rec_end_frame": 14363,
+      "rec_start_sec": 469.2688,
+      "rec_dur_sec": 10.01
+    },
+    {
+      "id": "21ab_team_photo",
+      "src": "team_photo",
+      "in": 0.0,
+      "dur": 10.0,
+      "audio": "mute",
+      "grade": "neutral",
+      "overlay": null,
+      "desc": "★飯田下伊那チーム 総合優勝記念集合写真（フィニッシュゲート前）",
+      "in_frame": 0,
+      "dur_frames": 300,
+      "out_frame": 299,
+      "rec_start_frame": 14364,
+      "rec_end_frame": 14663,
+      "rec_start_sec": 479.2788,
       "rec_dur_sec": 10.01
     },
     {
@@ -794,13 +811,13 @@
       "audio": "mute",
       "grade": "neutral",
       "overlay": null,
-      "desc": "全14選手エンドロール＆祝賀会開宴メッセージ（純粋シネマ背景）",
+      "desc": "全14選手エンドロール＆祝賀会記念メッセージ（純粋シネマ背景）",
       "in_frame": 0,
       "dur_frames": 480,
       "out_frame": 479,
-      "rec_start_frame": 14402,
-      "rec_end_frame": 14881,
-      "rec_start_sec": 480.54673333333335,
+      "rec_start_frame": 14664,
+      "rec_end_frame": 15143,
+      "rec_start_sec": 489.2888,
       "rec_dur_sec": 16.016000000000002
     },
     {
@@ -815,9 +832,9 @@
       "in_frame": 0,
       "dur_frames": 194,
       "out_frame": 193,
-      "rec_start_frame": 14882,
-      "rec_end_frame": 15075,
-      "rec_start_sec": 496.56273333333337,
+      "rec_start_frame": 15144,
+      "rec_end_frame": 15337,
+      "rec_start_sec": 505.3048,
       "rec_dur_sec": 6.473133333333333
     }
   ]

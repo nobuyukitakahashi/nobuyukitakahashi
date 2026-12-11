@@ -70,9 +70,9 @@ CLIPS = [
     # 08: Leg 5 山本蒼天 主将 (Bib 6-5: 15.68km run m1@8080.0s + 5->6 handoff & Shimojima fist-pump start!)
     {"id": "08a_leg5_run", "src": "m1", "in": 8080.0, "dur": 15.0, "audio": "mute", "grade": "rain_boost",
      "overlay": "leg05", "desc": "第5区 山本蒼天（主将・ゼッケン6-5）最長区間15.68km力走（01:29:32）"},
-    {"id": "08b_ho_5to6",  "src": "m1", "in": 9825.0, "dur": 11.4, "audio": "mute", "grade": "rain_boost",
+    {"id": "08b_ho_5to6",  "src": "m1", "in": 9825.0, "dur": 11.0, "audio": "mute", "grade": "rain_boost",
      "overlay": None, "overlay_split": ["leg05", 2.3, "leg06"],
-     "desc": "第5中継所 タスキ渡し＆6区ガッツポーズ発走（山本蒼天→下嶋優菜 m1@9827.3s切替）"},
+     "desc": "第5中継所 タスキ渡し＆6区ガッツポーズ発走（山本蒼天→下嶋優菜 m1@9827.3s切替・末尾他チーム切替前カット）"},
 
     # 09: Leg 6 下嶋優菜 (Bib 6-6: solo final sprint into Station 6 + 6->7 handoff to Teranishi at m1@10480.5s!)
     {"id": "09a_leg6_and_ho_6to7", "src": "m1", "in": 10471.5, "dur": 13.0, "audio": "mute", "grade": "rain_boost",
@@ -120,9 +120,9 @@ CLIPS = [
      "overlay": None, "overlay_split": ["leg11", 3.8, "leg12"],
      "desc": "第11中継所 本物タスキ渡し生中継（原謙二郎→熊谷駿汰 m1@18934.3s切替）"},
 
-    # 15: Leg 12 熊谷駿汰 (Bib 6-12: Stage Win & Record runs + live 12->13 handoff at m1@20165.3s!)
-    {"id": "15a_leg12_run1", "src": "m1", "in": 19899.5, "dur": 4.8, "audio": "mute", "grade": "rain_hero",
-     "overlay": "leg12", "desc": "第12区 熊谷駿汰（ゼッケン6-12）区間賞・区間新の快走（04:46:33）"},
+    # 15: Leg 12 熊谷駿汰 (Bib 6-12: Stage Win & Record runs + live 12->13 handoff at m1@20165.3s — ZERO wide-shot bleed!)
+    {"id": "15a_leg12_run1", "src": "m1", "in": 19899.9, "dur": 3.95, "audio": "mute", "grade": "rain_hero",
+     "overlay": "leg12", "desc": "第12区 熊谷駿汰（ゼッケン6-12）区間賞・区間新の快走（04:46:33・前後遠景切替完全除去）"},
     {"id": "15b_leg12_run2", "src": "m1", "in": 20063.0, "dur": 8.0, "audio": "mute", "grade": "rain_hero",
      "overlay": "leg12", "desc": "第12区 熊谷駿汰 渾身の正面クローズアップ激走（04:49:16）"},
     {"id": "15c_ho_12to13",  "src": "m1", "in": 20162.0, "dur": 8.0, "audio": "mute", "grade": "rain_hero",
@@ -158,11 +158,13 @@ CLIPS = [
     {"id": "20b_iv_captain", "src": "m2", "in": 3765.0, "dur": 10.2, "audio": "voice", "grade": "interview_clean",
      "overlay": "iv_captain", "desc": "山本蒼天 主将 優勝インタビュー（右下枠）"},
 
-    # 21: Finale — Hayano Finish Tape Break Slow-Motion & Freeze (v4) & Pure Cinema Dark 14-Runner End Roll
+    # 21: Finale — Hayano Finish Tape Break Slow-Motion & Freeze, Team Group Photo, & Pure Cinema Dark 14-Runner End Roll
     {"id": "21a_finale_tape", "src": "finale_tape", "in": 0.0, "dur": 10.0, "audio": "mute", "grade": "victory_glow",
      "overlay": "end_card1", "desc": "★ラストシーン：最終14区・早野吉信選手 ゴールテープ切断スローモーション＆フリーズ"},
+    {"id": "21ab_team_photo", "src": "team_photo", "in": 0.0, "dur": 10.0, "audio": "mute", "grade": "neutral",
+     "overlay": None, "desc": "★飯田下伊那チーム 総合優勝記念集合写真（フィニッシュゲート前）"},
     {"id": "21b_end_roll",   "src": "end_roll", "in": 0.0, "dur": 16.0, "audio": "mute", "grade": "neutral",
-     "overlay": None, "desc": "全14選手エンドロール＆祝賀会開宴メッセージ（純粋シネマ背景）"},
+     "overlay": None, "desc": "全14選手エンドロール＆祝賀会記念メッセージ（純粋シネマ背景）"},
 
     # 22: Closing Text-Only Card ("To the Next Road")
     {"id": "22_next_road", "src": "title_end", "in": 0.0, "dur": 6.5, "audio": "mute", "grade": "neutral",

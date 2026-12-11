@@ -22,8 +22,9 @@ from scipy.signal import butter, filtfilt
 
 PROJ_DIR = Path(r"g:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op")
 REMIX_DIR = PROJ_DIR / "suno_epic_remix"
+FINAL_OUT_DIR = Path(r"g:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\final_outputs\20261115_nagano_ekiden_iida_op")
 DELIVERY_DIR = Path(r"g:\マイドライブ\git\nobuyukitakahashi\04_Delivery_Dept\outputs\davinci\20261115_nagano_ekiden_iida_op")
-V5_MP4 = DELIVERY_DIR / "20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD.mp4"
+V5_MP4 = FINAL_OUT_DIR / "20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD.mp4"
 A1_VOICE_WAV = PROJ_DIR / "audio" / "A1_live_voice_master.wav"
 EDL_PATH = PROJ_DIR / "master_edl.json"
 SUNO_CLI = Path(r"g:\マイドライブ\git\nobuyukitakahashi\.agents\skills\suno-music\scripts\suno_studio.py")
@@ -126,12 +127,14 @@ def main() -> int:
     t_leg14 = by_id["17a_leg14_cu"]["rec_start_sec"]
     t_goal = by_id["18_goal_tape"]["rec_start_sec"]
     t_finale_slow = by_id["21a_finale_tape"]["rec_start_sec"]
+    t_team_photo = by_id["21ab_team_photo"]["rec_start_sec"]
     t_end_roll = by_id["21b_end_roll"]["rec_start_sec"]
     t_next_road = by_id["22_next_road"]["rec_start_sec"]
 
     print(
         f"Landmarks: VTR_end={t_vtr_end:.2f}s | Leg7={t_leg7:.2f}s | Leg14={t_leg14:.2f}s | "
-        f"Goal={t_goal:.2f}s | FinaleSlow={t_finale_slow:.2f}s | EndRoll={t_end_roll:.2f}s | NextRoad={t_next_road:.2f}s"
+        f"Goal={t_goal:.2f}s | FinaleSlow={t_finale_slow:.2f}s | TeamPhoto={t_team_photo:.2f}s | "
+        f"EndRoll={t_end_roll:.2f}s | NextRoad={t_next_road:.2f}s"
     )
 
     a2 = np.zeros((total_samples, 2), dtype=np.float32)

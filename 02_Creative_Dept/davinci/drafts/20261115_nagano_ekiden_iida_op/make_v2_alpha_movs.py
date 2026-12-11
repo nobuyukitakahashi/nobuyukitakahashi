@@ -89,8 +89,14 @@ for idx, run in enumerate(v2_runs):
 with open(os.path.join(PROJ_DIR, "v2_runs.json"), "w", encoding="utf-8") as f:
     json.dump(v2_runs, f, ensure_ascii=False, indent=2)
 
-# Clean stale v2_*.mov files
-valid_names = {r["mov_name"] for r in v2_runs} | {"v1_title_op.mov", "v1_end_roll.mov", "v1_title_end.mov"}
+# Clean stale v2_*.mov files while preserving all V1 fullscreen/finale/photo MOVs
+valid_names = {r["mov_name"] for r in v2_runs} | {
+    "v1_title_op.mov",
+    "v1_finale_tape_slowfreeze.mov",
+    "v1_team_photo.mov",
+    "v1_end_roll.mov",
+    "v1_title_end.mov",
+}
 for fn in os.listdir(MOV_DIR):
     if fn.endswith(".mov") and fn not in valid_names:
         os.remove(os.path.join(MOV_DIR, fn))

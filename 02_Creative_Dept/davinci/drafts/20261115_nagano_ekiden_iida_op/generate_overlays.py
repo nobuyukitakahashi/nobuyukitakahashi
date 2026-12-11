@@ -288,7 +288,7 @@ def make_end_roll():
         d.text(((px0 + px1)//2, ry + 36), badge, font=bf, fill=GOLD_BADGE_TXT if is_gold else WHITE, anchor="mm")
 
     draw_shadow_text(img, (W//2, 906), "感動をありがとう  ─  飯田下伊那チーム 優勝祝賀会", fnt(FONT_SERIF_B, 46), fill=WHITE, offset=(3, 3), anchor="mm")
-    draw_shadow_text(img, (W//2, 964), "2026年  第75回長野県縦断駅伝競走 総合優勝記念オープニングムービー", fnt(FONT_SANS_M, 24), fill=GOLD, anchor="mm")
+    draw_shadow_text(img, (W//2, 964), "2026年  第75回長野県縦断駅伝競走 総合優勝記念ムービー", fnt(FONT_SANS_M, 24), fill=GOLD, anchor="mm")
     d.text((W - 105, H - 64), "Music: Scott Buckley (www.scottbuckley.com.au) - CC BY 4.0", font=fnt(FONT_SANS_M, 16), fill=(150, 160, 180, 195), anchor="rm")
     img.save(os.path.join(GFX_DIR, "end_roll.png"))
 
