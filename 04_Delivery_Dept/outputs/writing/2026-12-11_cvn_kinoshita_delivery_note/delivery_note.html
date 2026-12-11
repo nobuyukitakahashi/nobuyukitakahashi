@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>納品書｜株式会社cvn → 木下建設株式会社</title>
+  <style>
+    :root {
+      --ink-primary: #1A1D21;
+      --ink-secondary: #4B5563;
+      --ink-muted: #6B7280;
+      --bg-page: #FFFFFF;
+      --bg-tint: #F4F6F8;
+      --bg-stripe: #F9FAFB;
+      --border-strong: #1B365D;
+      --border-main: #374151;
+      --border-subtle: #D1D5DB;
+      --brand-primary: #1B365D;
+      --font-sans: "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", "Hiragino Sans", sans-serif;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 210mm;
+      background: #E5E7EB;
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 10pt;
+      line-height: 1.6;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      width: 210mm;
+      height: 297mm;
+      padding: 20mm 18mm 18mm 18mm;
+      background: var(--bg-page);
+      margin: 0 auto;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    @media print {
+      html, body {
+        background: var(--bg-page);
+      }
+      .page {
+        margin: 0;
+      }
+    }
+
+    .doc-header {
+      text-align: center;
+      margin-bottom: 12mm;
+    }
+
+    .doc-title {
+      display: inline-block;
+      font-size: 20pt;
+      font-weight: 700;
+      letter-spacing: 0.45em;
+      text-indent: 0.45em;
+      color: var(--brand-primary);
+      padding: 0 8mm 2.5mm 8mm;
+      border-bottom: 3px double var(--brand-primary);
+    }
+
+    .meta-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12mm;
+      margin-bottom: 10mm;
+    }
+
+    .recipient-block {
+      width: 52%;
+      padding-top: 2mm;
+    }
+
+    .recipient-name {
+      font-size: 13.5pt;
+      font-weight: 700;
+      color: var(--ink-primary);
+      padding-bottom: 2.5mm;
+      border-bottom: 1.5px solid var(--border-main);
+      margin-bottom: 5mm;
+      line-break: strict;
+    }
+
+    .recipient-honorific {
+      font-size: 12pt;
+      font-weight: 500;
+      margin-left: 4mm;
+    }
+
+    .lead-text {
+      font-size: 10pt;
+      color: var(--ink-primary);
+      margin-top: 4mm;
+      line-break: strict;
+    }
+
+    .issuer-block {
+      width: 44%;
+      font-size: 9.5pt;
+      line-height: 1.65;
+    }
+
+    .date-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 1.5mm;
+      margin-bottom: 4mm;
+      font-size: 9.5pt;
+    }
+
+    .date-label {
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .date-value {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .issuer-name {
+      font-size: 12pt;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 1.5mm;
+    }
+
+    .issuer-address {
+      font-size: 9pt;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    .total-summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-tint);
+      border-top: 1.5px solid var(--brand-primary);
+      border-bottom: 1.5px solid var(--brand-primary);
+      padding: 3mm 5mm;
+      margin-bottom: 7mm;
+    }
+
+    .total-summary-label {
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: var(--brand-primary);
+      letter-spacing: 0.12em;
+    }
+
+    .total-summary-value {
+      font-size: 13pt;
+      font-weight: 700;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      min-width: 45mm;
+    }
+
+    table.items-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.2px solid var(--border-main);
+      table-layout: fixed;
+      break-inside: avoid;
+    }
+
+    table.items-table thead th {
+      background: var(--brand-primary);
+      color: #FFFFFF;
+      font-size: 9.5pt;
+      font-weight: 600;
+      padding: 2.5mm 3mm;
+      border: 1px solid var(--border-main);
+      text-align: center;
+      letter-spacing: 0.15em;
+    }
+
+    table.items-table tbody td {
+      height: 10.5mm;
+      padding: 1.8mm 3.5mm;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 10pt;
+      vertical-align: middle;
+    }
+
+    table.items-table tbody tr:nth-child(even) td {
+      background: var(--bg-stripe);
+    }
+
+    table.items-table tbody tr.last-item-row td {
+      border-bottom: 1.2px solid var(--border-main);
+    }
+
+    .col-name {
+      width: 46%;
+      text-align: left;
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    .col-qty {
+      width: 11%;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .col-unit {
+      width: 10%;
+      text-align: center;
+    }
+
+    .col-price {
+      width: 16%;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .col-amount {
+      width: 17%;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      margin-top: 6mm;
+      gap: 6mm;
+      break-inside: avoid;
+    }
+
+    .remarks-box {
+      width: 56%;
+      border: 1px solid var(--border-main);
+      padding: 3mm 4mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 36mm;
+    }
+
+    .remarks-title {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 1mm;
+      margin-bottom: 2.5mm;
+      letter-spacing: 0.1em;
+    }
+
+    .remarks-note {
+      font-size: 8.5pt;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+      line-break: strict;
+      overflow-wrap: anywhere;
+    }
+
+    table.totals-table {
+      width: 42%;
+      border-collapse: collapse;
+      border: 1.2px solid var(--border-main);
+      table-layout: fixed;
+    }
+
+    table.totals-table th,
+    table.totals-table td {
+      border: 1px solid var(--border-subtle);
+      padding: 2.5mm 3.5mm;
+      font-size: 9.5pt;
+      height: 12mm;
+      vertical-align: middle;
+    }
+
+    table.totals-table th {
+      width: 46%;
+      background: var(--bg-tint);
+      color: var(--ink-primary);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    table.totals-table td {
+      width: 54%;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.totals-table tr.grand-total th {
+      background: var(--brand-primary);
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    table.totals-table tr.grand-total td {
+      font-weight: 700;
+      border-top: 1.2px solid var(--border-main);
+    }
+
+    .doc-footer {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 3mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8pt;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <main>
+      <header class="doc-header">
+        <h1 class="doc-title">納品書</h1>
+      </header>
+
+      <section class="meta-grid">
+        <div class="recipient-block">
+          <div class="recipient-name">
+            木下建設株式会社<span class="recipient-honorific">御中</span>
+          </div>
+          <p class="lead-text">下記の通り納品いたしました。</p>
+        </div>
+
+        <div class="issuer-block">
+          <div class="date-row">
+            <span class="date-label">納品日</span>
+            <span class="date-value">2026年12月11日（令和8年12月11日）</span>
+          </div>
+          <div class="issuer-name">株式会社cvn</div>
+          <div class="issuer-address">
+            〒395-0823<br>
+            長野県飯田市松尾明7590番地1<br>
+            担当：高橋
+          </div>
+        </div>
+      </section>
+
+      <section class="total-summary-bar" aria-label="合計金額欄">
+        <span class="total-summary-label">合計金額</span>
+        <span class="total-summary-value">―</span>
+      </section>
+
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th class="col-name">品　名</th>
+            <th class="col-qty">数　量</th>
+            <th class="col-unit">単　位</th>
+            <th class="col-price">単　価</th>
+            <th class="col-amount">金　額</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="col-name">のぼり 4c</td>
+            <td class="col-qty">2</td>
+            <td class="col-unit">枚</td>
+            <td class="col-price"></td>
+            <td class="col-amount"></td>
+          </tr>
+          <tr>
+            <td class="col-name">ミニのぼり 4c</td>
+            <td class="col-qty">2</td>
+            <td class="col-unit">枚</td>
+            <td class="col-price"></td>
+            <td class="col-amount"></td>
+          </tr>
+          <tr>
+            <td class="col-name">椅子カバー</td>
+            <td class="col-qty">2</td>
+            <td class="col-unit">枚</td>
+            <td class="col-price"></td>
+            <td class="col-amount"></td>
+          </tr>
+          <tr>
+            <td class="col-name">バックパネル 一式</td>
+            <td class="col-qty">1</td>
+            <td class="col-unit">set</td>
+            <td class="col-price"></td>
+            <td class="col-amount"></td>
+          </tr>
+          <tr><td class="col-name"></td><td class="col-qty"></td><td class="col-unit"></td><td class="col-price"></td><td class="col-amount"></td></tr>
+          <tr><td class="col-name"></td><td class="col-qty"></td><td class="col-unit"></td><td class="col-price"></td><td class="col-amount"></td></tr>
+          <tr><td class="col-name"></td><td class="col-qty"></td><td class="col-unit"></td><td class="col-price"></td><td class="col-amount"></td></tr>
+          <tr><td class="col-name"></td><td class="col-qty"></td><td class="col-unit"></td><td class="col-price"></td><td class="col-amount"></td></tr>
+          <tr><td class="col-name"></td><td class="col-qty"></td><td class="col-unit"></td><td class="col-price"></td><td class="col-amount"></td></tr>
+          <tr class="last-item-row"><td class="col-name"></td><td class="col-qty"></td><td class="col-unit"></td><td class="col-price"></td><td class="col-amount"></td></tr>
+        </tbody>
+      </table>
+
+      <section class="summary-section">
+        <div class="remarks-box">
+          <div class="remarks-title">備　考</div>
+          <div class="remarks-note"></div>
+        </div>
+
+        <table class="totals-table">
+          <tbody>
+            <tr>
+              <th>小　計</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>消費税（10%）</th>
+              <td></td>
+            </tr>
+            <tr class="grand-total">
+              <th>税込合計</th>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="doc-footer">
+      <span>株式会社cvn</span>
+      <span>納品書（2026-12-11）</span>
+    </footer>
+  </div>
+</body>
+</html>
