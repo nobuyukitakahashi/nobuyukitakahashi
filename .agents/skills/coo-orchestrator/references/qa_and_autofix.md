@@ -13,6 +13,10 @@
 4. **非対話ローカル実描画スクリーンショット標準コマンド**:
    - Windows: `msedge.exe --headless=new --disable-gpu-sandbox --enable-webgl --ignore-gpu-blocklist --virtual-time-budget=3500 --window-size=1440,900 --screenshot="<png>" "<url>"`
    - macOS: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --virtual-time-budget=3500 --window-size=1440,900 --screenshot="<png>" "<url>"`
+5. **独立QAへの実画面証跡引渡し ＆ ヘッドレス自動フォールバック**:
+   - カスタム定義サブエージェント（`qa-verifier` / `visual-qa-verifier` 等）は組み込み `browser` サブエージェントを直接呼び出せない（権限制約）。Web/UI実画面監査が必要な場合は、親エージェントが先に `browser` サブエージェント（port 9222 未接続・Chrome未起動エラー時は手動待機せず即座にローカルのヘッドレス Chrome/Edge CDP へ自動フォールバック）で実画面スクショ・DOM計測値を取得し、読取専用QAエージェントへ「①元の要件、②対象パス、③証跡パス、④合格基準」のみを引き渡して客観判定を受ける。
+6. **サブエージェント長時間停止の検知・正直報告プロトコル**:
+   - ユーザーから稼働・進捗確認を受けた際や長時間応答がない場合は、`manage_subagents` の最新 `state` / `lastStepTime` だけで判断せず、必ず対象サブエージェントの `transcript.jsonl` 末尾（`ERROR` / `ERROR_MESSAGE` 行および直前ステップとの時刻空白）を直接確認する。ストリームタイムアウト・ネットワーク切断・一時停止歴が記録されていた場合は隠さず正確な時間帯と原因を事実そのまま報告する。
 
 ---
 
