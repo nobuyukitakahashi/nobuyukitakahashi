@@ -19,20 +19,33 @@ for c in EDL["clips"]:
     elif c["src"] == "end_roll":
         title_jobs.append(("end_roll", os.path.join(GFX_DIR, "end_roll.png"), os.path.join(MOV_DIR, "v1_end_roll.mov"), c["dur_frames"], 24, 28))
     elif c["src"] == "title_end":
-        title_jobs.append(("title_end", os.path.join(GFX_DIR, "end_next_road.png"), os.path.join(MOV_DIR, "v1_title_end.mov"), c["dur_frames"], 28, 45))
+        title_jobs.append(("title_end", os.path.join(GFX_DIR, "end_next_road.png"), os.path.join(MOV_DIR, "v1_title_end.mov"), c["dur_frames"], 28, 36))
+    elif c["src"] == "thanks_cvn":
+        title_jobs.append(("thanks_cvn", os.path.join(GFX_DIR, "thanks_cvn.png"), os.path.join(MOV_DIR, "v1_thanks_cvn.mov"), c["dur_frames"], 8, 0))
 
 for key, png_path, out_mov, dur_f, fi_f, fo_f in title_jobs:
+    # Add +4 padding frames when fo_f == 0 so DaVinci AppendToTimeline(endFrame=dur_f) never hits source EOF
+    enc_f = dur_f + (4 if fo_f == 0 else 0)
     fo_start = max(0, dur_f - fo_f)
+    fades = []
+    if fi_f > 0:
+        fades.append(f"fade=t=in:st=0:d={fi_f/FPS:.4f}")
+    if fo_f > 0:
+        fades.append(f"fade=t=out:st={fo_start/FPS:.4f}:d={fo_f/FPS:.4f}")
+    fade_chain = ("," + ",".join(fades)) if fades else ""
     vf = (
-        f"loop=loop={dur_f}:size=1:start=0,fps=30000/1001,"
-        f"format=rgb24,fade=t=in:st=0:d={fi_f/FPS:.4f},fade=t=out:st={fo_start/FPS:.4f}:d={fo_f/FPS:.4f},format=yuv420p"
+        f"loop=loop={enc_f}:size=1:start=0,fps=30000/1001,"
+        f"format=rgb24{fade_chain},"
+        f"scale=in_color_matrix=bt709:out_color_matrix=bt709:in_range=full:out_range=tv,format=yuv420p"
     )
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-i", png_path,
-        "-frames:v", str(dur_f),
+        "-frames:v", str(enc_f),
         "-vf", vf,
-        "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p",
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+        "-movflags", "+faststart",
         out_mov
     ]
     subprocess.run(cmd, check=True)
@@ -96,6 +109,7 @@ valid_names = {r["mov_name"] for r in v2_runs} | {
     "v1_team_photo.mov",
     "v1_end_roll.mov",
     "v1_title_end.mov",
+    "v1_thanks_cvn.mov",
 }
 for fn in os.listdir(MOV_DIR):
     if fn.endswith(".mov") and fn not in valid_names:
@@ -129,4 +143,4 @@ def encode_one(run):
 with ThreadPoolExecutor(max_workers=6) as ex:
     for res in ex.map(encode_one, v2_runs):
         print(" ", res)
-print(f"Done! Encoded 3 V1 title/endroll MOVs + {len(v2_runs)} frame-synced RGBA alpha V2 overlays.")
+print(f"Done! Encoded {len(title_jobs)} V1 title/endroll MOVs + {len(v2_runs)} frame-synced RGBA alpha V2 overlays.")

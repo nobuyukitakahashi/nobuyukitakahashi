@@ -114,6 +114,105 @@ def make_end_next_road():
     draw_shadow_text(img, (cx, 608), "─  栄光のタスキは、次なる道へ  ─", fnt(FONT_SERIF_R, 30), fill=GOLD, anchor="mm")
     img.save(os.path.join(GFX_DIR, "end_next_road.png"))
 
+# 1c. Final 3-Second White Thank-You & Furusato Sponsor CVN Card (thanks_cvn.png)
+def make_thanks_cvn():
+    # Render at 2x supersampling (3840x2160) on pure #FFFFFF white for print-grade Mincho hairlines & halo-free vector logo
+    SS = 2
+    SW, SH = W * SS, H * SS
+    canvas_2x = Image.new("RGB", (SW, SH), (255, 255, 255))
+
+    # 1. Extract top green main logo (`cvn cast vision network`) from 700% Illustrator transparent PNG export
+    logo_src_path = os.path.join(PROJ_DIR, "assets", "cvn_logo_artboard_700.png")
+    assert os.path.exists(logo_src_path), f"Missing Illustrator logo export: {logo_src_path}"
+    logo_art = np.array(Image.open(logo_src_path).convert("RGBA"))
+    # Band 0 in 700% artboard export (y=673..1087, x=1852..3748) = green main logo (`cvn cast vision network`)
+    band_rgba = logo_art[665:1100, 1840:3760]
+    a_mask = band_rgba[:, :, 3] > 0
+    ys = np.where(a_mask.any(axis=1))[0]
+    xs = np.where(a_mask.any(axis=0))[0]
+    crop_rgba = band_rgba[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1].astype(np.float64)
+
+    # Save cropped transparent green main logo asset for reference
+    cropped_logo_out = os.path.join(PROJ_DIR, "assets", "cvn_logo_green_main_rgba.png")
+    Image.fromarray(crop_rgba.astype(np.uint8), mode="RGBA").save(cropped_logo_out)
+
+    # Composite onto pure white #FFFFFF in float64 BEFORE Lanczos downscaling (100% zero dark fringe!)
+    alpha_f = crop_rgba[:, :, 3:4] / 255.0
+    logo_on_white = np.clip(crop_rgba[:, :, :3] * alpha_f + 255.0 * (1.0 - alpha_f), 0, 255).astype(np.uint8)
+    logo_pil = Image.fromarray(logo_on_white, mode="RGB")
+
+    # Target 1x geometry: logo width = 312px (height ~68px), right margin = 92px (x1=1828), bottom margin = 68px (y1=1012)
+    logo_w_2x = 312 * SS
+    logo_h_2x = int(round(logo_w_2x * logo_pil.height / logo_pil.width))
+    logo_2x = logo_pil.resize((logo_w_2x, logo_h_2x), Image.Resampling.LANCZOS)
+
+    logo_x1_2x = (W - 92) * SS
+    logo_y1_2x = (H - 68) * SS
+    logo_x0_2x = logo_x1_2x - logo_w_2x
+    logo_y0_2x = logo_y1_2x - logo_h_2x
+    canvas_2x.paste(logo_2x, (logo_x0_2x, logo_y0_2x))
+
+    # Helper to render optically-kerned Mincho text on pure white and measure exact ink bounding box
+    def render_tracked_mincho_2x(text, font_path, size_1x, tracking_1x, rgb_color, ink_blend=0.35):
+        font_2x = fnt(font_path, size_1x * SS)
+        trk_2x = tracking_1x * SS
+        # Measure each glyph's em-advance and true ink bounds for Japanese optical kerning
+        glyphs = []
+        pad = size_1x * SS
+        for ch in text:
+            em_w = ImageDraw.Draw(Image.new("RGB", (4, 4))).textlength(ch, font=font_2x)
+            gtmp = Image.new("RGB", (int(em_w + pad * 2), int(size_1x * SS * 3)), (255, 255, 255))
+            gd = ImageDraw.Draw(gtmp)
+            gy = int(size_1x * SS * 1.5)
+            gd.text((pad, gy), ch, font=font_2x, fill=rgb_color, anchor="lm")
+            garr = np.array(gtmp)
+            gink = (garr < 252).any(axis=2)
+            gx = np.where(gink.any(axis=0))[0]
+            ink_l = float(gx[0] - pad)
+            ink_r = float(gx[-1] + 1 - pad)
+            ink_w = ink_r - ink_l
+            # Blend fixed em-box with true ink width so narrow kana (り/と/う) don't leave uneven gaps
+            opt_w = (1.0 - ink_blend) * em_w + ink_blend * ink_w
+            opt_l = ink_l - (opt_w - ink_w) * 0.5
+            glyphs.append((ch, opt_w, opt_l))
+
+        total_w = sum(g[1] for g in glyphs) + trk_2x * (len(glyphs) - 1)
+        tmp = Image.new("RGB", (SW, 420 * SS), (255, 255, 255))
+        dt = ImageDraw.Draw(tmp)
+        x = (SW - total_w) / 2.0
+        cy_tmp = 210 * SS
+        for ch, opt_w, opt_l in glyphs:
+            dt.text((x - opt_l, cy_tmp), ch, font=font_2x, fill=rgb_color, anchor="lm")
+            x += opt_w + trk_2x
+        arr = np.array(tmp)
+        ink = (arr < 252).any(axis=2)
+        iy = np.where(ink.any(axis=1))[0]
+        ix = np.where(ink.any(axis=0))[0]
+        return tmp.crop((int(ix[0]), int(iy[0]), int(ix[-1]) + 1, int(iy[-1]) + 1))
+
+    # 2. Center hero message: 「感動をありがとう」 in Yu Mincho Demibold, dead-center at (960, 540)
+    hero_crop = render_tracked_mincho_2x("感動をありがとう", FONT_SERIF_B, size_1x=84, tracking_1x=18, rgb_color=(20, 22, 26), ink_blend=0.45)
+    hero_x0 = (SW - hero_crop.width) // 2
+    hero_y0 = (SH - hero_crop.height) // 2
+    canvas_2x.paste(hero_crop, (hero_x0, hero_y0))
+
+    # 3. Small Mincho caption above bottom-right logo: 「ふるさとスポンサー」
+    cap_crop = render_tracked_mincho_2x("ふるさとスポンサー", FONT_SERIF_B, size_1x=22, tracking_1x=3.5, rgb_color=(40, 44, 50), ink_blend=0.35)
+    logo_cx_2x = logo_x0_2x + logo_w_2x // 2
+    cap_x0 = logo_cx_2x - cap_crop.width // 2
+    cap_y0 = logo_y0_2x - (16 * SS) - cap_crop.height
+    canvas_2x.paste(cap_crop, (cap_x0, cap_y0))
+
+    # Downsample 2x -> 1x (1920x1080) with Lanczos and save RGBA PNG
+    final_1x = canvas_2x.resize((W, H), Image.Resampling.LANCZOS).convert("RGBA")
+    out_path = os.path.join(GFX_DIR, "thanks_cvn.png")
+    final_1x.save(out_path)
+    print(
+        f"Generated thanks_cvn.png: hero_center=({(hero_x0 + hero_crop.width/2)/SS:.1f}, {(hero_y0 + hero_crop.height/2)/SS:.1f}), "
+        f"logo_1x=[{logo_x0_2x//SS}..{logo_x1_2x//SS}, {logo_y0_2x//SS}..{logo_y1_2x//SS}], "
+        f"caption_1x=[{cap_x0//SS}..{(cap_x0+cap_crop.width)//SS}, {cap_y0//SS}..{(cap_y0+cap_crop.height)//SS}]"
+    )
+
 # 2. Start Chapter Card (Bottom-Right unified: x=1130..1876, y=916..1030)
 def make_ch_start():
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -295,6 +394,7 @@ def make_end_roll():
 if __name__ == "__main__":
     make_op_title()
     make_end_next_road()
+    make_thanks_cvn()
     make_ch_start()
     make_leg7_overtake()
     make_victory_goal()

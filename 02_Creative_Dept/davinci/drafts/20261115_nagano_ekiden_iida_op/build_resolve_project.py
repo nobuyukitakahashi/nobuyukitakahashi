@@ -21,7 +21,7 @@ with open(os.path.join(PROJ_DIR, "v2_runs.json"), "r", encoding="utf-8") as f:
     V2_RUNS = json.load(f)
 
 PROJECT_NAME  = "20261115_NaganoEkiden75_IidaShimoina_OP"
-TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v8"
+TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v9"
 MP4_BASENAME  = "20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD"
 
 CDL_PRESETS = {
@@ -106,8 +106,9 @@ def main():
     t_photo_path  = os.path.join(PROJ_DIR, "graphics_mov", "v1_team_photo.mov")
     t_roll_path   = os.path.join(PROJ_DIR, "graphics_mov", "v1_end_roll.mov")
     t_end_path    = os.path.join(PROJ_DIR, "graphics_mov", "v1_title_end.mov")
-    t_items = mp.ImportMedia([t_op_path, t_finale_path, t_photo_path, t_roll_path, t_end_path])
-    assert t_items and len(t_items) == 5, f"Title/Finale/Photo MOV import failed: {t_items}"
+    t_thanks_path = os.path.join(PROJ_DIR, "graphics_mov", "v1_thanks_cvn.mov")
+    t_items = mp.ImportMedia([t_op_path, t_finale_path, t_photo_path, t_roll_path, t_end_path, t_thanks_path])
+    assert t_items and len(t_items) == 6, f"Title/Finale/Photo/Thanks MOV import failed: {t_items}"
     for item in t_items:
         nm = item.GetName()
         if "title_op" in nm:
@@ -120,6 +121,8 @@ def main():
             mxf_map["end_roll"] = item
         elif "title_end" in nm:
             mxf_map["title_end"] = item
+        elif "thanks_cvn" in nm:
+            mxf_map["thanks_cvn"] = item
     print("Imported V1 sources:", list(mxf_map.keys()))
 
     # 2. Import exact-frame RGBA alpha MOV overlays
@@ -164,12 +167,14 @@ def main():
     total_f  = EDL["total_frames"]
 
     # 5. Place V1 video-only subclips with EXCLUSIVE endFrame -> ZERO gaps!
+    #    (Extend the final static white card by +2 hold frames so DaVinci's inclusive MarkOut never emits a trailing black frame)
     v1_specs = []
-    for c in EDL["clips"]:
+    for idx_c, c in enumerate(EDL["clips"]):
+        extra_hold = 2 if idx_c == len(EDL["clips"]) - 1 and c["src"] == "thanks_cvn" else 0
         v1_specs.append({
             "mediaPoolItem": mxf_map[c["src"]],
             "startFrame": c["in_frame"],
-            "endFrame": c["in_frame"] + c["dur_frames"],
+            "endFrame": c["in_frame"] + c["dur_frames"] + extra_hold,
             "mediaType": 1,
             "trackIndex": 1,
             "recordFrame": tl_start + c["rec_start_frame"],
@@ -187,7 +192,7 @@ def main():
             print(f"  WARN V1 gap at [{i}]: {prev_end} -> {s} (diff={s - prev_end})")
             v1_gaps += 1
         prev_end = e
-    print(f"V1 Integrity Check: count={len(v1_items)}, gaps={v1_gaps}, final_rel={prev_end - tl_start} (expected {total_f})")
+    print(f"V1 Integrity Check: count={len(v1_items)}, gaps={v1_gaps}, final_rel={prev_end - tl_start} (expected >= {total_f})")
     assert v1_gaps == 0, f"V1 still has {v1_gaps} gaps!"
 
     # Apply DaVinci Resolve native Fusion GPU 32-bit float Lanczos smooth zoom & native fades on 21ab_team_photo!
@@ -276,22 +281,25 @@ def main():
 
         render_settings = {
             "SelectAllFrames": False,
-            "MarkIn": tl_start,
-            "MarkOut": tl_start + total_f - 1,
+            "MarkIn": int(tl_start),
+            "MarkOut": int(tl_start + total_f - 1),
             "TargetDir": OUT_DIR,
             "CustomName": MP4_BASENAME,
             "FormatWidth": 1920,
             "FormatHeight": 1080,
-            "FrameRate": 29.97,
             "VideoQuality": 20000,
             "AudioCodec": "aac",
-            "AudioBitDepth": 16,
             "AudioSampleRate": 48000,
             "AudioBitRate": 320,
             "ExportVideo": True,
             "ExportAudio": True,
         }
-        print("SetRenderSettings ->", proj.SetRenderSettings(render_settings))
+        print("SetRenderSettings (core) ->", proj.SetRenderSettings(render_settings))
+        print("SetRenderSettings (MarkIn/MarkOut) ->", proj.SetRenderSettings({
+            "SelectAllFrames": False,
+            "MarkIn": int(tl_start),
+            "MarkOut": int(tl_start + total_f - 1),
+        }))
         job_id = proj.AddRenderJob()
         print("AddRenderJob ->", job_id)
         assert job_id, "AddRenderJob failed!"

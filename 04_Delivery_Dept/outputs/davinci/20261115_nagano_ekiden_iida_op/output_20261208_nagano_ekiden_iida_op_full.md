@@ -1,8 +1,8 @@
-# 第75回長野県縦断駅伝競走 飯田下伊那チーム 総合優勝祝賀会 記念ムービー 納品仕様書（完全改修版 v8）
+# 第75回長野県縦断駅伝競走 飯田下伊那チーム 総合優勝祝賀会 記念ムービー 納品仕様書（完全改修版 v9）
 
-- **最終更新・納品日**: 2026-12-11（v8 優勝記念集合写真カット倍尺20.02秒化・16:9フルスクリーン刷新・DaVinci Resolve 純正 Fusion GPU 32-bit float ランチョス滑らかズーム実装 ／ 通常BGM版＆Suno v6 BGM別版 同時更新）
-- **制作環境**: DaVinci Resolve Studio 21.2.1.7（Python API 自動構築・Fusion GPU `Transform` 32-bit float Lanczos サブピクセルズーム・Color `SetCDL`・NVIDIA GPU H.264 書き出し）＋ FFmpeg（光学フロー9倍超スロー＆4K+ `4080×2294` 16:9静止マスター）＋ Python 5段DSP整音 ＋ Suno Pro `v6` 3幕オーケストラ同期マスタリング
-- **独立QA判定**: `07_QA_Dept`（`qa-verifier`）**PASS**（実MP4全600フレーム直接デコード＆2次元勾配光学フロー検証により、静止・重複・逆行フレーム **`0 / 539`** の連続正弦波イーズ滑らかズーム、16:9フルスクリーン構図での全メンバー31名見切れゼロ・`victory_photo` CDL露出正常、`.drp` 内 `<CompositionBA>` 正規保存、両MP4ラウドネス・クリッピング0件・異常黒フレーム0件すべて合格）
+- **最終更新・納品日**: 2026-12-11（v9 末尾への3.00秒純白背景エンドカード「感動をありがとう ／ ふるさとスポンサー 株式会社cvn グリーンメインロゴ」追加・直前BGMフェードアウト＆末尾3秒無音化 ／ 通常BGM版＆Suno v6 BGM別版 同時更新）
+- **制作環境**: DaVinci Resolve Studio 21.2.1.7（Python API 自動構築・Fusion GPU `Transform` 32-bit float Lanczos サブピクセルズーム・Color `SetCDL`・NVIDIA GPU H.264 書き出し）＋ Adobe Illustrator 2027（支給 `cvn_logo_ver8.ai` ベクター忠実書き出し）＋ FFmpeg（光学フロー9倍超スロー＆4K+ `4080×2294` 16:9静止マスター）＋ Python 5段DSP整音 ＋ Suno Pro `v6` 3幕オーケストラ同期マスタリング
+- **独立QA判定**: `07_QA_Dept`（`qa-verifier`）**PASS**（両MP4実ストリーム検証にて厳密 `15,728` フレーム＝旧v8 `15,638`f＋追加 `90`f［`3.003秒`］・映像MD5 `8cddfff13ae8ba0dd871943825dd4719` 完全一致、最終フレーム `f15727` まで白背景 `RGB(253, 253, 253)` 維持・黒フレーム落ち0件、中央明朝体「感動をありがとう」実測中心 `(959.5, 539.5)` 誤差 `0.0px`、右下明朝体「ふるさとスポンサー」＋支給原本忠実グリーンメインロゴ `cvn cast vision network` 見切れゼロ、直前 `To the Next Road` でのBGM自然フェードアウト完了＆末尾3秒区間最大振幅 `0.00000000`［`-inf dBFS` 完全無音］、`.drp` 整合すべて合格）
 
 ---
 
@@ -10,9 +10,10 @@
 
 | ファイル名 | 形式・仕様 | サイズ | 用途 |
 | :--- | :--- | :---: | :--- |
-| `20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD.mp4` | 1920×1080（16:9 プログレッシブ） / 29.97fps (`30000/1001`) / H.264 / AAC 48kHz 2ch / **尺 08:41.8**（521.82秒・15,638 EDLフレーム） / 実測 **`-14.1 LUFS`**・TP **`-1.5 dBFS`** | 約 980.1 MB | 祝賀会会場上映用マスター動画（v8 通常オーケストラBGM版） |
-| `20261115_NaganoEkiden75_IidaShimoina_OP_v6_SunoEpicRemix_FHD.mp4` | 1920×1080p 映像無劣化 `-c:v copy` / 29.97fps / AAC 320kbps 48kHz 2ch / **尺 08:41.8**（521.79秒・15,638f） / 実測 **`-14.0 LUFS`**・TP **`-1.7 dBFS`** | 約 980.4 MB | Suno v6 壮大シネマティックBGM別バージョンマスター動画（v8同期更新版） |
-| `20261115_NaganoEkiden75_IidaShimoina_OP.drp` | DaVinci Resolve Studio 21.2 プロジェクトアーカイブ（タイムライン `IidaShimoina_VictoryRoad_OP_v8`：4トラック `V1` 45クリップ＋Fusion GPU 20sズーム＋`SetCDL`、`V2` 22透過グラフィック、`A1` 実況・解説者音声、`A2` 3幕BGM） | 約 130 KB | 後編集・差し替え用プロジェクト（v8） |
+| `20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD.mp4` | 1920×1080（16:9 プログレッシブ） / 29.97fps (`30000/1001`) / H.264 / AAC 48kHz 2ch / **尺 08:44.8**（524.79秒・15,728フレーム） / 実測 **`-14.1 LUFS`**・TP **`-1.5 dBFS`**（末尾3.00秒完全無音） | 約 980.6 MB (`1,028,215,075 bytes`) | 祝賀会会場上映用マスター動画（v9 通常オーケストラBGM版） |
+| `20261115_NaganoEkiden75_IidaShimoina_OP_v6_SunoEpicRemix_FHD.mp4` | 1920×1080p 映像無劣化 `-c:v copy` / 29.97fps / AAC 320kbps 48kHz 2ch / **尺 08:44.8**（524.79秒・15,728f） / 実測 **`-14.0 LUFS`**・TP **`-1.7 dBFS`**（末尾3.00秒完全無音） | 約 980.7 MB (`1,028,362,962 bytes`) | Suno v6 壮大シネマティックBGM別バージョンマスター動画（v9同期更新版） |
+| `20261115_NaganoEkiden75_IidaShimoina_OP.drp` | DaVinci Resolve Studio 21.2 プロジェクトアーカイブ（タイムライン `IidaShimoina_VictoryRoad_OP_v9`：4トラック `V1` 46クリップ＋Fusion GPU 20sズーム＋`SetCDL`、`V2` 22透過グラフィック、`A1` 実況・解説者音声、`A2` 3幕BGM） | 約 130 KB (`132,723 bytes`) | 後編集・差し替え用プロジェクト（v9） |
+| `v9_thanks_cvn_endcard_audit_board.jpg` | 1920×1040 JPEG（実レンダリングMP4 末尾遷移6連フレーム＋最終フレーム全体＋中央明朝体＆右下cvnグリーンロゴ等倍/拡大クロップ監査ボード） | 約 250 KB (`255,955 bytes`) | v9 末尾3秒純白エンドカード＆無音検証エビデンス |
 | `v8_team_photo_20s_smooth_zoom_audit_board.jpg` | 1920×777 JPEG（20.02秒・600フレーム集合写真 8連フレーム＆全599区間サブピクセル速度プロファイル実証波形ボード） | 約 570 KB | v8 集合写真20秒DaVinci純正GPU滑らかズーム監査エビデンス |
 | `v7_all5_fixes_audit_board.jpg` | 1920×1050 JPEG（①3:08.8境界6連フレーム ②5:23.0境界6連フレーム ③5:27.0境界6連フレーム ④集合写真＆終盤遷移6カット ⑤一覧最下部タイトル100%原寸クロップ） | 約 727 KB | v7 ご指摘5項目完全解消エビデンス |
 | `v5_finale_superslow_audit_board.jpg` | 1600×450 JPEG（山本主将インタビュー終端 ➔ 早野選手9倍超スロー＆フリーズ ➔ エンドロール接続 8カット監査ボード） | 約 240 KB | ラストシーン超スロー改修エビデンス |
@@ -22,7 +23,11 @@
 
 ---
 
-## 2. v8 集合写真20秒DaVinci純正GPU滑らかズーム改修 ＆ 過去の主要改修履歴
+## 2. v9 末尾3秒エンドカード追加 ＆ 過去の主要改修履歴
+
+0-00. **【v9改修（2026-12-11）：末尾への3.00秒（90フレーム）純白背景エンドカード「感動をありがとう ／ ふるさとスポンサー 株式会社cvn」追加・直前BGMフェードアウト完了＆末尾無音化（通常版＆Suno BGM別版 同時更新）】**：
+   - **画面構成（`23_thanks_cvn`: `08:41.79 〜 08:44.79` / `90f = 3.003s`）**：純白背景（`#FFFFFF`、BT.709限定レンジ実デコード `RGB(253, 253, 253)`・最終フレーム `f15727` まで黒落ちゼロ保持）の中央に、視覚的プロポーショナル字詰めを施した游明朝体「**感動をありがとう**」を画面真中心 `(959.5, 539.5)` に配置。右下セーフエリア内（右余白 `92px`・下余白 `68px`）に、Adobe Illustrator 2027 で支給原本 `cvn_logo_ver8.ai` から忠実抽出したグリーンメインロゴ（「**`cvn  cast vision network`**」`312×70px`）と、その直上に明朝体「**ふるさとスポンサー**」を中心軸 `x=1671.5` 揃えで配置。
+   - **音響・無音設計**：直前の `22_next_road`（「`To the Next Road`」`〜521.79s`）終端までに3幕BGM（通常版 Scott Buckley `Clear Skies` ／ Suno v6 版 `Act 3`）を自然にフェードアウト完結させ、追加した末尾3.00秒区間（`521.79s 〜 524.79s`）は両バージョンともサンプル最大振幅 `0.00000000`（`-inf dBFS` 完全無音・静寂）で格調高く終止。
 
 0-0. **【v8改修（2026-12-11）：優勝記念集合写真カット倍尺20.02秒化・16:9フルスクリーン構図刷新・DaVinci Resolve 純正 Fusion GPU 32-bit float ランチョス滑らかズーム化（通常版＆Suno BGM別版 同時更新）】**：
    - **真因解消（カクつきゼロ化）**：旧v7のPython PIL偶数ピクセル整数丸めリサイズ（300フレーム中わずか26ステップの階段状ジャンプ）を完全廃止。高解像度原本 `4080×3060` から横幅100%維持の4K+ 16:9静止マスター（`4080×2294`・焼き込みズームゼロの600f静止ベース）を生成し、**DaVinci Resolve Studio 21.2 純正 Fusion GPU `Transform`（`DepthFull=3` 32-bit float、`FilterMethod=8` Lanczos サブピクセル補間、101ノット解析接線付き `BezierSpline` C2連続コサインイーズ `1.008x ➔ 1.218x`）** により全600フレームをサブピクセル連続駆動（2次元勾配光学フロー実測で静止・重複・逆行フレーム **`0 / 539`**）。
@@ -98,7 +103,7 @@
 ## 5. `.drp` 後編集時の参照素材パス
 
 - 放送同録ソース（`V1`）：`E:\2026-11-15_第75回長野県縦断駅伝競走\【同録】第75回長野県縦断駅伝競走①.MXF` / `②.MXF`
-- OP / ラストシーン / エンドロール / ED フルスクリーン動画（`V1`）：`02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op\graphics_mov\v1_title_op.mov` / `v1_finale_tape_slowfreeze.mov` / `v1_end_roll.mov` / `v1_title_end.mov`
+- OP / ラストシーン / 集合写真 / エンドロール / ED / 最終エンドカード フルスクリーン動画（`V1`）：`02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op\graphics_mov\v1_title_op.mov` / `v1_finale_tape_slowfreeze.mov` / `v1_team_photo.mov` / `v1_end_roll.mov` / `v1_title_end.mov` / `v1_thanks_cvn.mov`
 - 右下統一・フレーム同期透過テロップ（`V2`）：`02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op\graphics_mov\v2_*.mov`
 - 整音音声マスター（`A1`/`A2`）：`02_Creative_Dept\davinci\drafts\20261115_nagano_ekiden_iida_op\audio\A1_live_voice_master.wav` / `A2_bgm_3act_master.wav`
 
@@ -114,15 +119,16 @@ v5（`20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD.mp4`）の映像ストリ
 
 | ファイル名 | 形式・仕様 | サイズ | 用途 |
 | :--- | :--- | :---: | :--- |
-| `20261115_NaganoEkiden75_IidaShimoina_OP_v6_SunoEpicRemix_FHD.mp4` | `1920×1080p` 無劣化 `-c:v copy` / 29.97fps / AAC 320kbps 48kHz 2ch / **尺 08:41.79**（521.79秒・15,638f） / 実測 **`-14.0 LUFS`**・True Peak **`-1.7 dBFS`** | 約 980.4 MB (`1,027,981,689 bytes`) | Suno v6 壮大シネマティックBGM別バージョンマスター動画（v8映像同期更新版） |
-| `v6_full_mix_audio_audit_board.png` | 1200×706 PNG（全編フルミックス波形・スペクトログラム・LUFS/True Peak監査ボード） | 約 504 KB (`516,440 bytes`) | Suno版 音響ミキシング・QA検証エビデンス |
-| `v6_sync_report.json` | JSON（3幕BGMタイムコード同期・ソースマッピング・Suno 楽曲URLメタデータ） | 約 2.0 KB | Suno版 同期仕様・再現メタデータ |
+| `20261115_NaganoEkiden75_IidaShimoina_OP_v6_SunoEpicRemix_FHD.mp4` | `1920×1080p` 無劣化 `-c:v copy` / 29.97fps / AAC 320kbps 48kHz 2ch / **尺 08:44.79**（524.79秒・15,728f） / 実測 **`-14.0 LUFS`**・True Peak **`-1.7 dBFS`**（末尾3.00秒完全無音） | 約 980.7 MB (`1,028,362,962 bytes`) | Suno v6 壮大シネマティックBGM別バージョンマスター動画（v9映像同期更新版） |
+| `v6_full_mix_audio_audit_board.png` | 1200×706 PNG（全編フルミックス波形・スペクトログラム・LUFS/True Peak監査ボード） | 約 502 KB (`514,298 bytes`) | Suno版 音響ミキシング・QA検証エビデンス |
+| `v6_sync_report.json` | JSON（3幕BGMタイムコード同期・末尾3秒無音区間・Suno 楽曲URLメタデータ） | 約 2.1 KB (`2,099 bytes`) | Suno版 同期仕様・再現メタデータ |
 
-### 3幕同期ポイント ＆ Suno Pro `v6` 使用楽曲（v8 タイムライン同期済み）
+### 3幕同期ポイント ＆ Suno Pro `v6` 使用楽曲（v9 タイムライン同期済み）
 
 | セクション | 本編タイムライン（秒 / MM:SS） | ソース楽曲・使用区間（秒） | Suno 楽曲URL |
 | :--- | :---: | :---: | :--- |
 | OPタイトル (`op_title`) | `0.00s 〜 7.80s` (`00:00.00 〜 00:07.80`) | Act 1 (`0.00s 〜 7.80s` 静謐ピアノ序奏) | https://suno.com/song/921d6077-8563-47bd-8445-bd18f512e49a |
 | Act 1（1区スタート〜6区終盤） | `60.76s 〜 204.37s` (`01:00.76 〜 03:24.37`) | Act 1 (`44.00s 〜 187.61s`) | https://suno.com/song/921d6077-8563-47bd-8445-bd18f512e49a |
 | Act 2（7区首位奪取〜14区序盤接続） | `200.37s 〜 367.97s` (`03:20.37 〜 06:07.97`) | Act 2 (`0.00s 〜 167.60s` 全長フル使用) | https://suno.com/song/02a1f949-8e00-4e2f-aaa7-2fe87df0f33c |
-| Act 3（14区〜ゴール/胴上げ/インタビュー/超スロー＆フリーズ/優勝記念集合写真20秒/エンドロール） | `364.99s 〜 521.79s` (`06:04.99 〜 08:41.79`) | Act 3 (`0.00s 〜 156.80s` 全長ノーカット末尾自然解決) | https://suno.com/song/e4427fc6-9454-49e2-bbb5-cfb666f851e0 |
+| Act 3（14区〜ゴール/胴上げ/インタビュー/超スロー＆フリーズ/優勝記念集合写真20秒/エンドロール/To the Next Road） | `364.99s 〜 521.79s` (`06:04.99 〜 08:41.79`) | Act 3 (`0.00s 〜 156.80s` 全長ノーカット自然フェードアウト完結) | https://suno.com/song/e4427fc6-9454-49e2-bbb5-cfb666f851e0 |
+| 最終感謝＆スポンサーエンドカード (`23_thanks_cvn`) | `521.79s 〜 524.79s` (`08:41.79 〜 08:44.79`) | 完全無音（`-inf dBFS` 静寂ホールド・3.00秒/90f） | — |

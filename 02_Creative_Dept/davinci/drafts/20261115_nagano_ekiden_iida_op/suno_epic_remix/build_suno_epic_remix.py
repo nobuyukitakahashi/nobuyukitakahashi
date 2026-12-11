@@ -130,11 +130,14 @@ def main() -> int:
     t_team_photo = by_id["21ab_team_photo"]["rec_start_sec"]
     t_end_roll = by_id["21b_end_roll"]["rec_start_sec"]
     t_next_road = by_id["22_next_road"]["rec_start_sec"]
+    t_bgm_end = by_id["22_next_road"]["rec_start_sec"] + by_id["22_next_road"]["rec_dur_sec"]
+    t_thanks_cvn = by_id["23_thanks_cvn"]["rec_start_sec"]
+    bgm_end_smp = min(total_samples, int(round(t_bgm_end * SR)))
 
     print(
         f"Landmarks: VTR_end={t_vtr_end:.2f}s | Leg7={t_leg7:.2f}s | Leg14={t_leg14:.2f}s | "
         f"Goal={t_goal:.2f}s | FinaleSlow={t_finale_slow:.2f}s | TeamPhoto={t_team_photo:.2f}s | "
-        f"EndRoll={t_end_roll:.2f}s | NextRoad={t_next_road:.2f}s"
+        f"EndRoll={t_end_roll:.2f}s | NextRoad={t_next_road:.2f}s | BGM_end={t_bgm_end:.2f}s | ThanksCVN={t_thanks_cvn:.2f}s"
     )
 
     a2 = np.zeros((total_samples, 2), dtype=np.float32)
@@ -151,17 +154,18 @@ def main() -> int:
     # 3. Act 2 (Leg 7 Overtake -> Leg 13 / early Leg 14 Anchor transition)
     #    Uses full dramatic arc of Act 2 up to 167.60s and crossfades (~3.0s equal-power cosine) into Act 3
     act3_len_s = len(act3) / SR
-    act3_dst = max(t_leg14 - 1.5, (total_samples / SR) - act3_len_s)
+    act3_dst = max(t_leg14 - 1.5, t_bgm_end - act3_len_s)
     act2_dst = t_leg7 - 1.5
     act2_target_end = max(t_leg14 + 2.5, act3_dst + 3.2)
     act2_dur = min(len(act2) / SR, act2_target_end - act2_dst)
     place_segment(a2, act2, dst_start_s=act2_dst, src_start_s=0.0, dur_s=act2_dur, fi_s=3.2, fo_s=3.4, gain=1.02)
 
     # 4. Act 3 (Leg 14 Anchor -> Goal -> Doage -> Interviews -> 9x Slow Tape Freeze -> 20s Team Photo -> End Roll -> To the Next Road)
-    #    Anchored to exact video end so Act 3's natural orchestral resolution (154-156.8s) lands on the final frame with ZERO artificial loops!
-    act3_dur = (total_samples / SR) - act3_dst
-    act3_src_start = max(0.0, act3_len_s - act3_dur)
-    place_segment(a2, act3, dst_start_s=act3_dst, src_start_s=act3_src_start, dur_s=act3_dur, fi_s=3.4, fo_s=2.8, gain=1.05)
+    #    Anchored to exact end of "22_next_road" (t_bgm_end) so Act 3 resolves & fades completely to silence BEFORE the 3s white Thanks/CVN card!
+    act3_sync_span = t_bgm_end - act3_dst
+    act3_dur = (t_bgm_end - 0.12) - act3_dst
+    act3_src_start = max(0.0, act3_len_s - act3_sync_span)
+    place_segment(a2, act3, dst_start_s=act3_dst, src_start_s=act3_src_start, dur_s=act3_dur, fi_s=3.4, fo_s=3.2, gain=1.05)
 
     # Build intelligent ducking & climax swell envelope
     duck_env = np.ones(total_samples, dtype=np.float32)
@@ -197,11 +201,16 @@ def main() -> int:
     a2_final = a2_carved * duck_smooth[:, None] * 0.88
     a2_final = np.tanh(a2_final / 0.92) * 0.88
 
+    # Enforce 100% pure digital silence across the final 3.0s white card (23_thanks_cvn)
+    a1[bgm_end_smp:] = 0.0
+    a2_final[bgm_end_smp:] = 0.0
+
     a2_wav = REMIX_DIR / "A2_bgm_suno_v6_epic_master_48k24b.wav"
     write_wav_24bit(a2_wav, a2_final, SR)
 
     # Combine A1 (live voice/cheers/VTR) + A2 (Suno v6 epic 3-act BGM)
     raw_mix = np.clip(a1 + a2_final, -0.99, 0.99)
+    raw_mix[bgm_end_smp:] = 0.0
     raw_mix_wav = REMIX_DIR / "_raw_full_mix_48k24b.wav"
     write_wav_24bit(raw_mix_wav, raw_mix, SR)
 
@@ -235,6 +244,20 @@ def main() -> int:
         ],
         check=True,
     )
+    # Guarantee exact sample count >= V5_MP4 video stream duration so `-c:v copy -shortest` preserves 100% of video packets (identical H.264 SHA256!)
+    v_probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames", "-of", "default=nw=1:nk=1", str(V5_MP4)],
+        capture_output=True, text=True, check=True,
+    )
+    v_nb_frames = int(v_probe.stdout.strip())
+    target_samples = max(total_samples, int(round(v_nb_frames * 1001.0 / 30000.0 * SR)) + 4800)
+    fm_arr = load_wav_f32_48k(final_mix_wav)
+    if len(fm_arr) < target_samples:
+        fm_arr = np.pad(fm_arr, ((0, target_samples - len(fm_arr)), (0, 0)))
+    else:
+        fm_arr = fm_arr[:target_samples]
+    fm_arr[bgm_end_smp:] = 0.0
+    write_wav_24bit(final_mix_wav, fm_arr, SR)
 
     # Generate visual audio QA board for the full 8m23s remix master
     audit_png = REMIX_DIR / "v6_full_mix_audio_audit_board.png"
@@ -278,7 +301,8 @@ def main() -> int:
             "op_title": {"dst_s": [0.0, 7.8], "src_act": "act1", "src_s": [0.0, 7.8]},
             "act1": {"dst_s": [round(act1_dst, 2), round(act1_dst + act1_dur, 2)], "src_act": "act1", "src_s": [44.0, round(44.0 + act1_dur, 2)]},
             "act2": {"dst_s": [round(act2_dst, 2), round(act2_dst + act2_dur, 2)], "src_act": "act2", "src_s": [0.0, round(act2_dur, 2)]},
-            "act3": {"dst_s": [round(act3_dst, 2), round(total_samples / SR, 2)], "src_act": "act3", "src_s": [round(act3_src_start, 2), round(act3_src_start + act3_dur, 2)]},
+            "act3": {"dst_s": [round(act3_dst, 2), round(t_bgm_end, 2)], "src_act": "act3", "src_s": [round(act3_src_start, 2), round(act3_src_start + act3_sync_span, 2)]},
+            "thanks_cvn_silent_tail": {"dst_s": [round(t_thanks_cvn, 2), round(total_samples / SR, 2)], "audio": "silent (-inf dBFS)"},
         },
         "suno_tracks": {
             "act1": "https://suno.com/song/921d6077-8563-47bd-8445-bd18f512e49a",

@@ -169,6 +169,10 @@ CLIPS = [
     # 22: Closing Text-Only Card ("To the Next Road")
     {"id": "22_next_road", "src": "title_end", "in": 0.0, "dur": 6.5, "audio": "mute", "grade": "neutral",
      "overlay": None, "desc": "締めテキストのみ（To the Next Road — 栄光のタスキは、次なる道へ —）"},
+
+    # 23: Final 3-Second White Thank-You & Furusato Sponsor CVN Card (Silent)
+    {"id": "23_thanks_cvn", "src": "thanks_cvn", "in": 0.0, "dur": 3.0, "audio": "mute", "grade": "neutral",
+     "overlay": None, "desc": "最終白背景エンドカード（感動をありがとう ／ ふるさとスポンサー cvn・3.00秒無音）"},
 ]
 
 # Convert all clips to exact EVEN integer frames at 30000/1001 fps (0 gaps!)
@@ -189,7 +193,7 @@ for c in CLIPS:
 
 TOTAL_FRAMES = timeline_frame
 TOTAL_SEC = TOTAL_FRAMES / FPS
-TOTAL_SAMPLES = int(round(TOTAL_SEC * SR))
+TOTAL_SAMPLES = int(TOTAL_SEC * SR)
 print(f"Total clips: {len(CLIPS)} | Total frames: {TOTAL_FRAMES} | Total duration: {TOTAL_SEC:.2f}s ({int(TOTAL_SEC//60)}:{TOTAL_SEC%60:05.2f})")
 
 # STRICT CHRONOLOGICAL MONOTONICITY ASSERTION:
@@ -368,7 +372,10 @@ t_vtr_end = [c for c in CLIPS if c["id"] == "02_intro_vtr"][0]["rec_start_sec"] 
 t_leg7    = [c for c in CLIPS if c["id"] == "10a_leg7_overtake"][0]["rec_start_sec"]
 t_leg14   = [c for c in CLIPS if c["id"] == "17a_leg14_cu"][0]["rec_start_sec"]
 t_goal    = [c for c in CLIPS if c["id"] == "18_goal_tape"][0]["rec_start_sec"]
-print(f"Musical landmarks -> VTR_end: {t_vtr_end:.1f}s | Leg7: {t_leg7:.1f}s | Leg14: {t_leg14:.1f}s | Goal: {t_goal:.1f}s | End: {TOTAL_SEC:.1f}s")
+c_next_rd = [c for c in CLIPS if c["id"] == "22_next_road"][0]
+t_bgm_end = c_next_rd["rec_start_sec"] + c_next_rd["rec_dur_sec"]
+bgm_end_smp = min(TOTAL_SAMPLES, int(round(t_bgm_end * SR)))
+print(f"Musical landmarks -> VTR_end: {t_vtr_end:.1f}s | Leg7: {t_leg7:.1f}s | Leg14: {t_leg14:.1f}s | Goal: {t_goal:.1f}s | BGM_end: {t_bgm_end:.2f}s | End: {TOTAL_SEC:.2f}s")
 
 def place_bgm(dst, src, dst_start_s, src_start_s, dur_s, fi_s=2.0, fo_s=3.0):
     ds = int(round(dst_start_s * SR))
@@ -398,12 +405,17 @@ src2_start = max(0.0, min(42.0, len(bgm2)/SR - act2_dur - 2.0))
 place_bgm(a2, bgm2, act2_start, src2_start, act2_dur, fi_s=3.5, fo_s=3.5)
 
 act3_start = t_leg14 - 1.5
-act3_dur = TOTAL_SEC - act3_start
-src3_start = max(0.0, len(bgm3)/SR - act3_dur - 0.5)
+act3_span_for_sync = t_bgm_end - act3_start
+act3_dur = (t_bgm_end - 0.12) - act3_start
+src3_start = max(0.0, len(bgm3)/SR - act3_span_for_sync - 0.5)
 place_bgm(a2, bgm3, act3_start, src3_start, act3_dur, fi_s=3.5, fo_s=5.0)
 
 a2 = a2 * bgm_duck_smooth[:, None] * 0.85
 a2 = np.tanh(a2 / 0.90) * 0.86
+
+# Enforce 100% pure digital silence during final 3.0s white card (23_thanks_cvn)
+a1[bgm_end_smp:] = 0.0
+a2[bgm_end_smp:] = 0.0
 
 a1_path = os.path.join(AUDIO_DIR, "A1_live_voice_master.wav")
 a2_path = os.path.join(AUDIO_DIR, "A2_bgm_3act_master.wav")

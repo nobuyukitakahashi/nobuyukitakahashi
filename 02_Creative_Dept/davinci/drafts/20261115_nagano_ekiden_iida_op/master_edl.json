@@ -2,8 +2,8 @@
   "fps_num": 30000,
   "fps_den": 1001,
   "fps": 29.97002997002997,
-  "total_frames": 15638,
-  "total_sec": 521.7879333333334,
+  "total_frames": 15728,
+  "total_sec": 524.7909333333333,
   "f1": "E:\\2026-11-15_第75回長野県縦断駅伝競走\\【同録】第75回長野県縦断駅伝競走①.MXF",
   "f2": "E:\\2026-11-15_第75回長野県縦断駅伝競走\\【同録】第75回長野県縦断駅伝競走②.MXF",
   "clips": [
@@ -836,6 +836,23 @@
       "rec_end_frame": 15637,
       "rec_start_sec": 515.3148,
       "rec_dur_sec": 6.473133333333333
+    },
+    {
+      "id": "23_thanks_cvn",
+      "src": "thanks_cvn",
+      "in": 0.0,
+      "dur": 3.0,
+      "audio": "mute",
+      "grade": "neutral",
+      "overlay": null,
+      "desc": "最終白背景エンドカード（感動をありがとう ／ ふるさとスポンサー cvn・3.00秒無音）",
+      "in_frame": 0,
+      "dur_frames": 90,
+      "out_frame": 89,
+      "rec_start_frame": 15638,
+      "rec_end_frame": 15727,
+      "rec_start_sec": 521.7879333333334,
+      "rec_dur_sec": 3.003
     }
   ]
 }
