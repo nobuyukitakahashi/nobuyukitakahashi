@@ -1,32 +1,29 @@
-# セッション引き継ぎ書（HANDOFF: `modern_web_guidance_v58_2_complete`）
-- **前会話ID**: `8c702307-8142-4575-9c49-de6d079657ed`（総 `175` steps / 直近入力 `182,244` tokens ➔ リセット済）
+# セッション引き継ぎ書（HANDOFF: `auto_handoff_v58_3_complete`）
+- **前会話ID**: `0fcdb298-9704-4d86-8466-d4d0250f0279`（総 `162` steps / 直近入力 `217,229` tokens ➔ リセット済）
 - **推奨・直近モデル**: `gemini-4-carbon-high`
-- **全文軽量ログ（必要時のみ検索）**: `G:/マイドライブ/git/nobuyukitakahashi/00_COO/task_logs/sessions/chat_20261211_095110_8c702307.md`
+- **全文軽量ログ（必要時のみ検索）**: `G:/マイドライブ/git/nobuyukitakahashi/00_COO/task_logs/sessions/chat_20261211_170444_0fcdb298.md`
 
 ## 確定事項・引き継ぎメモ
-1) v58.2 完了: Google公式 modern-web-guidance-plugin を既定 enabled:false(普段0トークン待機・常時ルール18,691B/有効スキルFrontmatter 5,338B 増減±0B)に隔離しつつ、ローカルSSD(~/.gemini/runtime/modern-web-guidance/)キャッシュ経由で全ワークスペースから即座に動的参照できる ~/.local/bin/web_guidance.py(brief/search/retrieve/scan/plugin-on/plugin-off)を実装。 2) Web系3スキル(wordpress-avada-maintenance 3,940B・design-system 2,739B・writing 3,132B、すべて4KB未満)への動的プリフライト統合・test_web_guidance.py(5/5 PASS)・verify_org.py PASS(eval_harness 113/113 PASS)・独立qa-verifier(0518bb89) PASS・sync_pc_env.ps1(OK=19)・Git push(452542a)まで完了。
+v58.3 完了: 40ステップ以上の作業完了時に確認なしでGoogle Drive外部記憶化(HANDOFF_latest.md)+現行モデル自動継承の新チャット自動生成を行う完全自動バトンタッチ機構(org_guard.js PreInvocation+Stop & memory_ctl.py)を実装。test_memory_handoff 7/7 PASS・eval_harness 128/128 PASS・verify_org PASS・独立qa-verifier(f816cc4f) PASS・sync_pc_env.ps1(OK=19)・Git push(a0071c0)完了。
 
 ## 次の再開タスク
-承認済みのタスクはすべて完走・GitHub同期済みです。引き継ぎ完了を簡潔に報告し、オーナーからの次の指示を待機してください。
+承認済みタスクはすべて完走・GitHub同期済みです。引き継ぎ完了を簡潔に報告し、オーナーからの次の指示を待機してください。
 
 ## 直近のユーザー要望
-- web design　のせんすを向上させる最新htmlデザインの導入に役立つhtml系のプラグインはない?
-- 普段は使わないが、webサイトの更新やメンテ作成で動的に組み込んだり参照するように実装して
+- /system-evolution
 - 1
-- バトンタッチして
+- バトンタッチして　システムを自動化してほしい
 
 ## 直近の作成・更新ファイル（ディスク正本）
-- `g:/マイドライブ/git/nobuyukitakahashi/.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1`
-- `g:/マイドライブ/git/nobuyukitakahashi/.agents/skills/pc-env-sync/scripts/sync_mac_env.sh`
-- `g:/マイドライブ/git/nobuyukitakahashi/.agents/skills/pc-env-sync/references/fleet-and-governance.md`
-- `g:/マイドライブ/git/nobuyukitakahashi/.agents/skills/wordpress-avada-maintenance/SKILL.md`
-- `g:/マイドライブ/git/nobuyukitakahashi/.agents/skills/wordpress-avada-maintenance/references/avada-snippets-and-wpcli.md`
-- `g:/マイドライブ/git/nobuyukitakahashi/.agents/skills/design-system/SKILL.md`
-- `g:/マイドライブ/git/nobuyukitakahashi/.agents/skills/design-system/references/genre-web.md`
-- `g:/マイドライブ/git/nobuyukitakahashi/.agents/skills/writing/SKILL.md`
-- `g:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/evolution_20261211_v58_2_modern_web_guidance.md`
-- `g:/マイドライブ/git/nobuyukitakahashi/AICHANGELOG.md`
+- `g:\マイドライブ\git\nobuyukitakahashi\.agents\scripts\memory_ctl.py`
+- `g:\マイドライブ\git\nobuyukitakahashi\.agents\plugins\global-master-rules\scripts\org_guard.js`
+- `g:\マイドライブ\git\nobuyukitakahashi\.agents\skills\coo-orchestrator\SKILL.md`
+- `g:\マイドライブ\git\nobuyukitakahashi\.agents\skills\coo-orchestrator\references\model_routing.md`
+- `g:\マイドライブ\git\nobuyukitakahashi\.agents\skills\obsidian\SKILL.md`
+- `g:\マイドライブ\git\nobuyukitakahashi\.agents\scripts\test_memory_handoff.py`
+- `g:\マイドライブ\git\nobuyukitakahashi\05_System_Evolution_Dept\scripts\eval_harness.py`
+- `g:\マイドライブ\git\nobuyukitakahashi\05_System_Evolution_Dept\evolution_logs\evolution_20261211_v58_3_auto_handoff.md`
+- `g:\マイドライブ\git\nobuyukitakahashi\AICHANGELOG.md`
 
 ## 直近の完了状態サマリー
-Google 公式 **`Modern Web Guidance`** を**普段は完全非常駐（毎ターンのトークン消
-... [TRUNCATED to protect context budget]
+`sync_pc_env.ps1` によりローカル環境（`~/.gemini/config/` および `~/.local/bin/memory_ctl.py`）への同期を実行中です。完了次第、Git コミット・GitHub プッシュと最終報告を行います。
