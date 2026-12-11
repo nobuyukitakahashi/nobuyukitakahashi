@@ -148,18 +148,20 @@ def main() -> int:
     act1_dur = (t_leg7 + 2.5) - act1_dst
     place_segment(a2, act1, dst_start_s=act1_dst, src_start_s=44.0, dur_s=act1_dur, fi_s=2.0, fo_s=3.5, gain=1.0)
 
-    # 3. Act 2 (Leg 7 Overtake -> Leg 13 Final Handoff: 200.77s -> 366.20s, dur=165.43s)
-    #    Full dramatic arc [0.0s -> 165.43s] so Leg 11-13 record runs hit Act 2's peak storm (-17.7 to -18.6 dB)
+    # 3. Act 2 (Leg 7 Overtake -> Leg 13 / early Leg 14 Anchor transition)
+    #    Uses full dramatic arc of Act 2 up to 167.60s and crossfades (~3.0s equal-power cosine) into Act 3
+    act3_len_s = len(act3) / SR
+    act3_dst = max(t_leg14 - 1.5, (total_samples / SR) - act3_len_s)
     act2_dst = t_leg7 - 1.5
-    act2_dur = (t_leg14 + 2.5) - act2_dst
-    place_segment(a2, act2, dst_start_s=act2_dst, src_start_s=0.0, dur_s=act2_dur, fi_s=3.2, fo_s=3.5, gain=1.02)
+    act2_target_end = max(t_leg14 + 2.5, act3_dst + 3.2)
+    act2_dur = min(len(act2) / SR, act2_target_end - act2_dst)
+    place_segment(a2, act2, dst_start_s=act2_dst, src_start_s=0.0, dur_s=act2_dur, fi_s=3.2, fo_s=3.4, gain=1.02)
 
-    # 4. Act 3 (Leg 14 Anchor -> Goal -> Doage -> Interviews -> 9x Slow Tape Freeze -> End Roll -> To the Next Road)
-    #    Anchored to exact video end (503.04s) using Act 3 [15.96s -> 156.80s] (natural resolution at 154-156.8s!)
-    act3_dst = t_leg14 - 1.5
+    # 4. Act 3 (Leg 14 Anchor -> Goal -> Doage -> Interviews -> 9x Slow Tape Freeze -> 20s Team Photo -> End Roll -> To the Next Road)
+    #    Anchored to exact video end so Act 3's natural orchestral resolution (154-156.8s) lands on the final frame with ZERO artificial loops!
     act3_dur = (total_samples / SR) - act3_dst
-    act3_src_start = max(0.0, (len(act3) / SR) - act3_dur)
-    place_segment(a2, act3, dst_start_s=act3_dst, src_start_s=act3_src_start, dur_s=act3_dur, fi_s=3.5, fo_s=2.8, gain=1.05)
+    act3_src_start = max(0.0, act3_len_s - act3_dur)
+    place_segment(a2, act3, dst_start_s=act3_dst, src_start_s=act3_src_start, dur_s=act3_dur, fi_s=3.4, fo_s=2.8, gain=1.05)
 
     # Build intelligent ducking & climax swell envelope
     duck_env = np.ones(total_samples, dtype=np.float32)

@@ -1,7 +1,7 @@
 {
   "video_source": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\final_outputs\\20261115_nagano_ekiden_iida_op\\20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD.mp4",
   "output_mp4": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\20261115_NaganoEkiden75_IidaShimoina_OP_v6_SunoEpicRemix_FHD.mp4",
-  "output_mp4_bytes": 1007512397,
+  "output_mp4_bytes": 1027981689,
   "a2_suno_bgm_wav": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\A2_bgm_suno_v6_epic_master_48k24b.wav",
   "final_mix_wav": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\FullMix_v6_SunoEpicRemix_48k24b.wav",
   "audit_board_png": "g:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261115_nagano_ekiden_iida_op\\suno_epic_remix\\v6_full_mix_audio_audit_board.png",
@@ -31,22 +31,22 @@
     "act2": {
       "dst_s": [
         200.37,
-        364.93
+        367.97
       ],
       "src_act": "act2",
       "src_s": [
         0.0,
-        164.56
+        167.6
       ]
     },
     "act3": {
       "dst_s": [
-        360.93,
-        511.78
+        364.99,
+        521.79
       ],
       "src_act": "act3",
       "src_s": [
-        5.95,
+        0.0,
         156.8
       ]
     }

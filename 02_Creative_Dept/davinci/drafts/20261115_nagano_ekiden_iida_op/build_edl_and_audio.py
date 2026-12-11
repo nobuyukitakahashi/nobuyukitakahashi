@@ -161,8 +161,8 @@ CLIPS = [
     # 21: Finale — Hayano Finish Tape Break Slow-Motion & Freeze, Team Group Photo, & Pure Cinema Dark 14-Runner End Roll
     {"id": "21a_finale_tape", "src": "finale_tape", "in": 0.0, "dur": 10.0, "audio": "mute", "grade": "victory_glow",
      "overlay": "end_card1", "desc": "★ラストシーン：最終14区・早野吉信選手 ゴールテープ切断スローモーション＆フリーズ"},
-    {"id": "21ab_team_photo", "src": "team_photo", "in": 0.0, "dur": 10.0, "audio": "mute", "grade": "neutral",
-     "overlay": None, "desc": "★飯田下伊那チーム 総合優勝記念集合写真（フィニッシュゲート前）"},
+    {"id": "21ab_team_photo", "src": "team_photo", "in": 0.0, "dur": 20.02, "audio": "mute", "grade": "victory_photo",
+     "overlay": None, "desc": "★飯田下伊那チーム 総合優勝記念集合写真（フィニッシュゲート前・16:9フルスクリーン20秒DaVinci滑らかズーム）"},
     {"id": "21b_end_roll",   "src": "end_roll", "in": 0.0, "dur": 16.0, "audio": "mute", "grade": "neutral",
      "overlay": None, "desc": "全14選手エンドロール＆祝賀会記念メッセージ（純粋シネマ背景）"},
 

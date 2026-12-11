@@ -1,8 +1,7 @@
 import os
-import shutil
 import subprocess
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image
 
 PROJ_DIR = os.path.dirname(os.path.abspath(__file__))
 GFX_DIR = os.path.join(PROJ_DIR, "graphics")
@@ -11,128 +10,199 @@ os.makedirs(GFX_DIR, exist_ok=True)
 os.makedirs(MOV_DIR, exist_ok=True)
 
 SRC_PHOTO = os.path.join(GFX_DIR, "team_photo_20261115_cleaned.jpg")
+MASTER_16X9_PNG = os.path.join(GFX_DIR, "team_photo_16x9_4k_master.png")
 OUT_MOV = os.path.join(MOV_DIR, "v1_team_photo.mov")
-PREVIEW_BOARD = os.path.join(PROJ_DIR, "team_photo_preview_board.jpg")
+OUT_COMP = os.path.join(PROJ_DIR, "team_photo_fusion_zoom.comp")
 
-W, H = 1920, 1080
+OUT_W, OUT_H = 4080, 2294  # Exact even 16:9 4K+ full-width crop (preserves 100% of arches & all 30 members!)
 FPS_NUM = 30000
 FPS_DEN = 1001
 FPS = FPS_NUM / FPS_DEN
 FPS_STR = f"{FPS_NUM}/{FPS_DEN}"
-TOTAL_FRAMES = 300  # 10.01s @ 29.97fps
-FADE_IN_F = 20
-FADE_OUT_F = 24
+TOTAL_FRAMES = 600  # Doubled duration: 20.02s @ 29.97fps!
+
+# DaVinci Resolve Fusion 32-bit float GPU Lanczos zoom parameters:
+# - Anchored on exact center of all 30 smiling team members & No.1 poses (x=1995/4080, y=1537/2294 from top -> py=0.3300 from bottom)
+# - At end of 20s zoom (Size=1.218):
+#   * Left distraction (white tent worker & step-ladder x<355) cleanly exits frame while leftmost staff (x=415) has comfortable margin
+#   * Right distraction (parked white car x>3720) cleanly exits frame while rightmost staff & umbrella stay 100% inside frame
+#   * Front-row shoes (y<=2145) stay comfortably inside bottom edge (y_bottom=2158)
+PIVOT_X = 1995.0 / OUT_W
+PIVOT_Y = 1.0 - (1537.0 / OUT_H)  # 0.3300 in Fusion bottom-up normalized Y
+ZOOM_START = 1.008
+ZOOM_END = 1.218
 
 
-def build_background(src_im: Image.Image) -> np.ndarray:
-    """Create a rich 16:9 blurred dark-cinema backdrop from the 4:3 original photo."""
-    src_w, src_h = src_im.size
-    # Cover 1920x1080 symmetrically from center
-    target_h_src = int(round(src_w * H / W))
-    y0 = (src_h - target_h_src) // 2
-    bg_crop = src_im.crop((0, y0, src_w, y0 + target_h_src)).resize((W, H), Image.Resampling.LANCZOS)
-    bg_blur = bg_crop.filter(ImageFilter.GaussianBlur(radius=34))
+def build_fusion_comp_text(mov_path: str, total_frames: int) -> str:
+    last_f = total_frames - 1
+    mov_escaped = mov_path.replace("\\", "\\\\")
 
-    arr = np.asarray(bg_blur, dtype=np.float32)
-    # Darken & add subtle warm navy vignette matching OP/End Roll theme
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    nx = (xx - W * 0.5) / (W * 0.58)
-    ny = (yy - H * 0.5) / (H * 0.58)
-    vig = np.clip(1.0 - 0.38 * (nx * nx + ny * ny), 0.35, 1.0)[:, :, None]
+    # Generate dense C2-continuous cosine ease-in/ease-out knots every 6 frames (101 knots across 600 frames)
+    # with analytical tangent handles so DaVinci Resolve's GPU BezierSpline has ZERO curvature discontinuities!
+    knots = sorted(set(list(range(0, total_frames, 6)) + [last_f]))
+    kf_lines = []
+    delta = ZOOM_END - ZOOM_START
+    for idx, fr in enumerate(knots):
+        u = fr / float(last_f)
+        val = ZOOM_START + delta * 0.5 * (1.0 - np.cos(np.pi * u))
+        # Exact first derivative d(val)/d(fr)
+        dval_dfr = delta * 0.5 * np.sin(np.pi * u) * (np.pi / float(last_f))
 
-    arr = arr * 0.34 * vig
-    arr[:, :, 0] += 6.0
-    arr[:, :, 1] += 8.0
-    arr[:, :, 2] += 15.0
-    return np.clip(arr, 0, 255).astype(np.uint8)
+        parts = [f"{val:.10f}"]
+        if idx > 0:
+            prev_fr = knots[idx - 1]
+            dt_l = (fr - prev_fr) / 3.0
+            parts.append(f"LH = {{ {fr - dt_l:.6f}, {val - dval_dfr * dt_l:.10f} }}")
+        if idx < len(knots) - 1:
+            next_fr = knots[idx + 1]
+            dt_r = (next_fr - fr) / 3.0
+            parts.append(f"RH = {{ {fr + dt_r:.6f}, {val + dval_dfr * dt_r:.10f} }}")
+        kf_lines.append(f"\t\t\t\t[{fr}] = {{ {', '.join(parts)} }},")
+
+    kf_block = "\n".join(kf_lines)
+    return f"""Composition {{
+\tCurrentTime = 0,
+\tRenderRange = {{ 0, {last_f} }},
+\tGlobalRange = {{ 0, {last_f} }},
+\tCurrentID = 10,
+\tHiQ = true,
+\tPlaybackUpdateMode = 0,
+\tStereoMode = false,
+\tVersion = "DaVinci Resolve Studio 21.2.1.0007",
+\tSavedOutputs = 0,
+\tHeldTools = 0,
+\tDisabledTools = 0,
+\tLockedTools = 0,
+\tAudioOffset = 0,
+\tResumable = true,
+\tOutputClips = {{
+\t}},
+\tTools = {{
+\t\tMediaIn1 = Loader {{
+\t\t\tExtentSet = true,
+\t\t\tCtrlWZoom = false,
+\t\t\tCustomData = {{
+\t\t\t\tMediaProps = {{
+\t\t\t\t\tMEDIA_FORMAT_TYPE = "QuickTime",
+\t\t\t\t\tMEDIA_HAS_AUDIO = false,
+\t\t\t\t\tMEDIA_HEIGHT = {OUT_H},
+\t\t\t\t\tMEDIA_IS_SOURCE_RES = true,
+\t\t\t\t\tMEDIA_MARK_IN = 0,
+\t\t\t\t\tMEDIA_MARK_OUT = {last_f},
+\t\t\t\t\tMEDIA_NAME = "{os.path.basename(mov_path)}",
+\t\t\t\t\tMEDIA_NUM_FRAMES = {total_frames},
+\t\t\t\t\tMEDIA_NUM_LAYERS = 1,
+\t\t\t\t\tMEDIA_PAR = 1,
+\t\t\t\t\tMEDIA_PATH = "{mov_escaped}",
+\t\t\t\t\tMEDIA_SRC_FRAME_RATE = 29.97002997003,
+\t\t\t\t\tMEDIA_START_FRAME = 0,
+\t\t\t\t\tMEDIA_WIDTH = {OUT_W},
+\t\t\t\t}},
+\t\t\t}},
+\t\t\tInputs = {{
+\t\t\t\tGlobalOut = Input {{ Value = {last_f}, }},
+\t\t\t\tLayer = Input {{ Value = "0", }},
+\t\t\t\tClipTimeEnd = Input {{ Value = {last_f}, }},
+\t\t\t}},
+\t\t\tViewInfo = OperatorInfo {{ Pos = {{ 55, 49.5 }} }},
+\t\t\tVersion = 1,
+\t\t\tClips = {{
+\t\t\t\tClip {{
+\t\t\t\t\tID = "Clip1",
+\t\t\t\t\tMultiframe = true,
+\t\t\t\t\tFilename = "{mov_escaped}",
+\t\t\t\t\tLength = {total_frames},
+\t\t\t\t\tLengthSetManually = true,
+\t\t\t\t\tGlobalEnd = {last_f},
+\t\t\t\t\tTrimOut = {last_f},
+\t\t\t\t}}
+\t\t\t}}
+\t\t}},
+\t\tTransform1 = Transform {{
+\t\t\tInputs = {{
+\t\t\t\tUseGPU = Input {{ Value = 1, }},
+\t\t\t\tPivot = Input {{ Value = {{ {PIVOT_X:.10f}, {PIVOT_Y:.10f} }}, }},
+\t\t\t\tUseSizeAndAspect = Input {{ Value = 1, }},
+\t\t\t\tSize = Input {{
+\t\t\t\t\tSourceOp = "TeamPhotoSmoothZoomSpline",
+\t\t\t\t\tSource = "Value",
+\t\t\t\t}},
+\t\t\t\tFilterMethod = Input {{ Value = 8, }},
+\t\t\t\tInput = Input {{
+\t\t\t\t\tSourceOp = "MediaIn1",
+\t\t\t\t\tSource = "Output",
+\t\t\t\t}}
+\t\t\t}},
+\t\t\tViewInfo = OperatorInfo {{ Pos = {{ 220, 49.5 }} }},
+\t\t}},
+\t\tTeamPhotoSmoothZoomSpline = BezierSpline {{
+\t\t\tSplineColor = {{ Red = 181, Green = 255, Blue = 41 }},
+\t\t\tCtrlWZoom = false,
+\t\t\tNameSet = true,
+\t\t\tKeyFrames = {{
+{kf_block}
+\t\t\t}}
+\t\t}},
+\t\tMediaOut1 = Saver {{
+\t\t\tInputs = {{
+\t\t\t\tIndex = Input {{ Value = "0", }},
+\t\t\t\tInput = Input {{
+\t\t\t\t\tSourceOp = "Transform1",
+\t\t\t\t\tSource = "Output",
+\t\t\t\t}}
+\t\t\t}},
+\t\t\tViewInfo = OperatorInfo {{ Pos = {{ 385, 49.5 }} }},
+\t\t}}
+\t}},
+\tPrefs = {{
+\t\tComp = {{
+\t\t\tFrameFormat = {{
+\t\t\t\tGuideRatio = 1.77777777777778,
+\t\t\t\tDepthPreview = 3,
+\t\t\t\tRate = 29.9700298309326,
+\t\t\t\tWidth = {OUT_W},
+\t\t\t\tDepthFull = 3,
+\t\t\t\tHeight = {OUT_H},
+\t\t\t\tDepthInteractive = 3,
+\t\t\t}},
+\t\t\tUnsorted = {{
+\t\t\t\tGlobalEnd = {last_f}
+\t\t\t}},
+\t\t}}
+\t}},
+}}
+"""
 
 
 def main():
     assert os.path.exists(SRC_PHOTO), f"Missing photo: {SRC_PHOTO}"
     src_im = Image.open(SRC_PHOTO).convert("RGB")
     src_w, src_h = src_im.size
-    aspect = src_w / float(src_h)
-    print(f"Loaded high-res group photo: {src_w}x{src_h} (aspect={aspect:.4f})")
+    print(f"Loaded original high-res group photo: {src_w}x{src_h}")
 
-    bg_base = build_background(src_im)
+    # 1. Build 100% full-width 16:9 4K+ master PNG (4080x2294: keeps full FINISH arches & all 30 members + shoes, removes empty wet asphalt foreground y=2294..3060)
+    master_im = src_im.crop((0, 0, OUT_W, OUT_H))
+    master_im.save(MASTER_16X9_PNG)
+    print(f"Saved 16:9 4K+ still master: {MASTER_16X9_PNG} ({OUT_W}x{OUT_H})")
 
-    # Precompute shadow template and render 300 frames with smooth symmetric floating zoom
-    # Zero cropping of the original 4:3 photo (100% of pixels preserved on every frame, symmetric margins!)
-    h_start = 964.0
-    h_end = 1016.0
-
-    cmd_out = [
+    # 2. Encode 600-frame (20.02s) ZERO-BAKED-ZOOM 4K+ static master MOV so DaVinci Resolve Fusion drives 100% of the subpixel zoom!
+    cmd_mov = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", FPS_STR, "-i", "pipe:0",
-        "-c:v", "prores_ks", "-profile:v", "3", "-pix_fmt", "yuv422p10le",
+        "-loop", "1", "-framerate", FPS_STR, "-i", MASTER_16X9_PNG,
+        "-frames:v", str(TOTAL_FRAMES),
+        "-c:v", "libx264", "-crf", "8", "-preset", "veryfast", "-pix_fmt", "yuv420p",
         "-r", FPS_STR,
         OUT_MOV,
     ]
-    proc = subprocess.Popen(cmd_out, stdin=subprocess.PIPE)
-
-    sample_indices = [0, 25, 100, 175, 250, 276, 290, 299]
-    samples = {}
-
-    for i in range(TOTAL_FRAMES):
-        t = i / float(TOTAL_FRAMES - 1)
-        # Smooth cosine ease
-        ease = 0.5 * (1.0 - np.cos(np.pi * t))
-        fh = int(round(h_start + (h_end - h_start) * ease))
-        fh = fh - (fh % 2)
-        fw = int(round(fh * aspect))
-        fw = fw - (fw % 2)
-
-        x0 = (W - fw) // 2
-        y0 = (H - fh) // 2
-
-        canvas = Image.fromarray(bg_base.copy(), mode="RGB").convert("RGBA")
-
-        # Soft drop shadow
-        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        sd = ImageDraw.Draw(sh)
-        sd.rounded_rectangle([x0 - 6, y0 - 4, x0 + fw + 6, y0 + fh + 10], radius=8, fill=(0, 0, 0, 175))
-        sh = sh.filter(ImageFilter.GaussianBlur(radius=14))
-        canvas = Image.alpha_composite(canvas, sh)
-
-        # Paste 100% uncropped original photo
-        fg = src_im.resize((fw, fh), Image.Resampling.LANCZOS).convert("RGBA")
-        canvas.paste(fg, (x0, y0))
-
-        # Crisp 2px champagne-gold memorial border
-        cd = ImageDraw.Draw(canvas)
-        cd.rectangle([x0 - 2, y0 - 2, x0 + fw + 1, y0 + fh + 1], outline=(242, 206, 122, 235), width=2)
-
-        rgb = np.asarray(canvas.convert("RGB"), dtype=np.float32)
-
-        # Gentle photo reveal over first 12 frames while keeping cinema backdrop lit (ZERO black frames!)
-        if i < 12:
-            alpha_fg = 0.25 + 0.75 * ((i + 1) / 12.0)
-            bg_rgb = bg_base.astype(np.float32)
-            rgb = bg_rgb * (1.0 - alpha_fg) + rgb * alpha_fg
-
-        out_u8 = np.clip(rgb, 0, 255).astype(np.uint8)
-        proc.stdin.write(out_u8.tobytes())
-        if i in sample_indices:
-            samples[i] = out_u8.copy()
-
-    proc.stdin.close()
-    ret = proc.wait()
-    assert ret == 0, f"ffmpeg failed with {ret}"
+    subprocess.run(cmd_mov, check=True)
     sz_mb = os.path.getsize(OUT_MOV) / (1024 * 1024)
-    print(f"Created {OUT_MOV} ({TOTAL_FRAMES}f, {sz_mb:.1f} MB)")
+    print(f"Created 4K static base MOV for DaVinci Resolve: {OUT_MOV} ({TOTAL_FRAMES}f = {TOTAL_FRAMES/FPS:.2f}s, {sz_mb:.1f} MB)")
 
-    # Build 4x2 visual preview board
-    tw, th = 440, 248
-    board = Image.new("RGB", (4 * tw, 2 * th), (16, 20, 28))
-    bd = ImageDraw.Draw(board)
-    for k, idx in enumerate(sample_indices):
-        tile = Image.fromarray(samples[idx]).resize((tw, th), Image.Resampling.LANCZOS)
-        bx, by = (k % 4) * tw, (k // 4) * th
-        board.paste(tile, (bx, by))
-        bd.rectangle([bx, by, bx + 180, by + 22], fill=(0, 0, 0))
-        bd.text((bx + 6, by + 4), f"F#{idx:03d} ({idx/FPS:.2f}s)", fill=(255, 225, 80))
-    board.save(PREVIEW_BOARD, quality=92)
-    print(f"Saved preview board: {PREVIEW_BOARD}")
+    # 3. Write DaVinci Resolve Studio 21.2 native Fusion GPU Transform + BezierSpline composition
+    comp_txt = build_fusion_comp_text(os.path.abspath(OUT_MOV), TOTAL_FRAMES)
+    with open(OUT_COMP, "w", encoding="utf-8") as f:
+        f.write(comp_txt)
+    print(f"Saved DaVinci Resolve native Fusion GPU zoom comp: {OUT_COMP} (Size {ZOOM_START:.3f}x -> {ZOOM_END:.3f}x, Pivot=({PIVOT_X:.4f}, {PIVOT_Y:.4f}), Lanczos 32-bit float)")
 
 
 if __name__ == "__main__":

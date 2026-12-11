@@ -21,7 +21,7 @@ with open(os.path.join(PROJ_DIR, "v2_runs.json"), "r", encoding="utf-8") as f:
     V2_RUNS = json.load(f)
 
 PROJECT_NAME  = "20261115_NaganoEkiden75_IidaShimoina_OP"
-TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v7"
+TIMELINE_NAME = "IidaShimoina_VictoryRoad_OP_v8"
 MP4_BASENAME  = "20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD"
 
 CDL_PRESETS = {
@@ -33,6 +33,7 @@ CDL_PRESETS = {
     "rain_hero":       {"NodeIndex": "1", "Slope": "1.20 1.17 1.13", "Offset": "-0.02 -0.02 -0.01", "Power": "0.88 0.89 0.92", "Saturation": "1.22"},
     "mist_hero":       {"NodeIndex": "1", "Slope": "1.22 1.20 1.17", "Offset": "-0.03 -0.03 -0.02", "Power": "0.86 0.87 0.90", "Saturation": "1.18"},
     "victory_glow":    {"NodeIndex": "1", "Slope": "1.16 1.14 1.10", "Offset": "0.01 0.01 0.00",    "Power": "0.92 0.92 0.94", "Saturation": "1.16"},
+    "victory_photo":   {"NodeIndex": "1", "Slope": "1.09 1.07 1.04", "Offset": "0.004 0.003 -0.002", "Power": "0.92 0.93 0.95", "Saturation": "1.12"},
     "interview_clean": {"NodeIndex": "1", "Slope": "1.06 1.05 1.03", "Offset": "0.00 0.00 0.00",    "Power": "0.96 0.96 0.97", "Saturation": "1.06"},
     "dark_endroll":    {"NodeIndex": "1", "Slope": "0.42 0.44 0.48", "Offset": "-0.02 -0.02 -0.01", "Power": "0.78 0.78 0.82", "Saturation": "0.72"},
 }
@@ -188,6 +189,23 @@ def main():
         prev_end = e
     print(f"V1 Integrity Check: count={len(v1_items)}, gaps={v1_gaps}, final_rel={prev_end - tl_start} (expected {total_f})")
     assert v1_gaps == 0, f"V1 still has {v1_gaps} gaps!"
+
+    # Apply DaVinci Resolve native Fusion GPU 32-bit float Lanczos smooth zoom & native fades on 21ab_team_photo!
+    comp_zoom_path = os.path.join(PROJ_DIR, "team_photo_fusion_zoom.comp")
+    assert os.path.exists(comp_zoom_path), f"Missing Fusion zoom comp: {comp_zoom_path}"
+    photo_zoom_applied = False
+    for idx, item in enumerate(v1_items):
+        if idx < len(EDL["clips"]) and EDL["clips"][idx]["id"] == "21ab_team_photo":
+            ok_props = item.SetProperties({
+                "Scaling": resolve.SCALE_FIT,
+                "ResizeFilter": resolve.RESIZE_FILTER_LANCZOS,
+            })
+            ok_fades = item.SetFades({"FadeIn": 28, "FadeOut": 32})
+            imported_comp = item.ImportFusionComp(comp_zoom_path)
+            print(f"Applied DaVinci native 20s GPU zoom on 21ab_team_photo -> props={ok_props}, fades={ok_fades}, comp={imported_comp is not None}")
+            assert imported_comp is not None, "Failed to import Fusion zoom composition onto 21ab_team_photo!"
+            photo_zoom_applied = True
+    assert photo_zoom_applied, "21ab_team_photo clip not found on V1!"
 
     # Apply per-clip CDL color grading!
     resolve.OpenPage("color")

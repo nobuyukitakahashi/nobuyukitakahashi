@@ -2,8 +2,8 @@
   "fps_num": 30000,
   "fps_den": 1001,
   "fps": 29.97002997002997,
-  "total_frames": 15338,
-  "total_sec": 511.77793333333335,
+  "total_frames": 15638,
+  "total_sec": 521.7879333333334,
   "f1": "E:\\2026-11-15_第75回長野県縦断駅伝競走\\【同録】第75回長野県縦断駅伝競走①.MXF",
   "f2": "E:\\2026-11-15_第75回長野県縦断駅伝競走\\【同録】第75回長野県縦断駅伝競走②.MXF",
   "clips": [
@@ -790,18 +790,18 @@
       "id": "21ab_team_photo",
       "src": "team_photo",
       "in": 0.0,
-      "dur": 10.0,
+      "dur": 20.02,
       "audio": "mute",
-      "grade": "neutral",
+      "grade": "victory_photo",
       "overlay": null,
-      "desc": "★飯田下伊那チーム 総合優勝記念集合写真（フィニッシュゲート前）",
+      "desc": "★飯田下伊那チーム 総合優勝記念集合写真（フィニッシュゲート前・16:9フルスクリーン20秒DaVinci滑らかズーム）",
       "in_frame": 0,
-      "dur_frames": 300,
-      "out_frame": 299,
+      "dur_frames": 600,
+      "out_frame": 599,
       "rec_start_frame": 14364,
-      "rec_end_frame": 14663,
+      "rec_end_frame": 14963,
       "rec_start_sec": 479.2788,
-      "rec_dur_sec": 10.01
+      "rec_dur_sec": 20.02
     },
     {
       "id": "21b_end_roll",
@@ -815,9 +815,9 @@
       "in_frame": 0,
       "dur_frames": 480,
       "out_frame": 479,
-      "rec_start_frame": 14664,
-      "rec_end_frame": 15143,
-      "rec_start_sec": 489.2888,
+      "rec_start_frame": 14964,
+      "rec_end_frame": 15443,
+      "rec_start_sec": 499.2988,
       "rec_dur_sec": 16.016000000000002
     },
     {
@@ -832,9 +832,9 @@
       "in_frame": 0,
       "dur_frames": 194,
       "out_frame": 193,
-      "rec_start_frame": 15144,
-      "rec_end_frame": 15337,
-      "rec_start_sec": 505.3048,
+      "rec_start_frame": 15444,
+      "rec_end_frame": 15637,
+      "rec_start_sec": 515.3148,
       "rec_dur_sec": 6.473133333333333
     }
   ]
