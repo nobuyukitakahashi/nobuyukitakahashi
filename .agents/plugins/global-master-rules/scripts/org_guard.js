@@ -11,9 +11,11 @@
  * 7. Subagent quota & burst safety (invoke_subagent/define_subagent/PostToolUse): caps Claude inherit concurrency to 1, total burst to 3, blocks duplicate built-in define_subagent, and guides 429 fallback
  * 8. Chrome DevTools MCP safety (PreToolUse/PostToolUse): allows built-in `browser` subagent context when DevToolsActivePort TCP listener is live, blocks stale/missing ports and direct parent/department subagent calls by default
  * 9. Autonomous Zero-History Handoff (PreInvocation/Stop): automatically offloads long conversations (>=40 steps) to Google Drive `sessions/HANDOFF_latest.md` and spawns a model-preserving new chat on task completion without manual confirmation prompts
+ * 10. Dirty Git Working Tree Gate (Stop): reminds the parent coordinator once per diff snapshot when mutating work finishes with uncommitted changes remaining
  */
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const net = require("net");
 const os = require("os");
@@ -1110,6 +1112,52 @@ function isExplicitHandoffRequest(text) {
   return /(?:バトンタッチ|handoff)\s*(?:して|お願い|実行|開始)/i.test(s);
 }
 
+function isGitCleanOptedOut(text) {
+  return /コミットしない|コミット不要|pushしない|プッシュしない|未コミットのまま|保留のまま|no[\s_-]?(?:commit|git[\s_-]?clean|push)/i.test(
+    String(text || "")
+  );
+}
+
+function isReadOnlyShellCommand(cmdStr) {
+  const s = String(cmdStr || "").trim();
+  if (!s) return true;
+  const bare = stripQuotedStrings(s);
+  // Any bare shell redirection (> / >>) or write/mutation cmdlets/utilities are mutating
+  if (/(?:^|[\s;|&])(?:[0-9]*>>?)/.test(bare)) {
+    return false;
+  }
+  if (
+    /\b(?:Out-File|Set-Content|Add-Content|Tee-Object|tee|New-Item|Remove-Item|Move-Item|Copy-Item|Rename-Item|Clear-Content|rm|mv|cp|mkdir|rmdir|touch)\b/i.test(
+      bare
+    )
+  ) {
+    return false;
+  }
+
+  // Split by bare command separators (;, newline, |) preserving indices with original string
+  const parts = [];
+  let segStart = 0;
+  for (let i = 0; i <= bare.length; i++) {
+    const ch = i < bare.length ? bare[i] : ";";
+    if (ch === ";" || ch === "\n" || ch === "\r" || ch === "|") {
+      const origPart = s.slice(segStart, i).trim();
+      if (origPart) parts.push(origPart);
+      segStart = i + 1;
+    }
+  }
+  if (parts.length === 0) return true;
+
+  const gitPrefix = String.raw`git\s+(?:-C\s+(?:"[^"]+"|'[^']+'|\S+)\s+)*`;
+  const readOnlyGitRe = new RegExp(
+    `^${gitPrefix}(?:(?:status|log|diff|show|rev-parse|ls-files|ls-tree|check-ignore|describe)(?:\\s|$)|branch(?:\\s+(?:-[avrl]+|--list|--all|--remotes|--show-current|--contains|--no-contains))*$|tag(?:\\s+(?:-l|--list|--sort=\\S+))*$|remote(?:\\s+(?:-v|--verbose|show\\s+\\S+|get-url\\s+\\S+))*$)`,
+    "i"
+  );
+  const readOnlyGeneralRe =
+    /^(?:Get-Content|gc|cat|type|Get-ChildItem|gci|dir|ls|Test-Path|Select-String|sls|Select-Object|select|Where-Object|where|Measure-Object|measure|Sort-Object|sort|Format-Table|ft|Format-List|fl|Out-String|Write-Output|echo|pwd|whoami|findstr|head|tail)(?:\s|$)|^(?:node\s+--check|python3?\s+-m\s+py_compile)(?:\s|$)/i;
+
+  return parts.every((p) => readOnlyGitRe.test(p) || readOnlyGeneralRe.test(p));
+}
+
 function isWorkflowPromptText(text) {
   return /When you are done,\s*call the finish tool with your result\./i.test(String(text || ""));
 }
@@ -1200,6 +1248,7 @@ function inspectTranscriptForAutoHandoff(payload) {
   let lastUserText = "";
   let optedOut = false;
   let lastWakeIdx = -1;
+  let lastUserTurnIdx = -1;
 
   if (events[0] && String(events[0].type || "") === "SYSTEM_MESSAGE") {
     isWorkflowAgent = true;
@@ -1222,6 +1271,7 @@ function inspectTranscriptForAutoHandoff(payload) {
         candidateUserTxt = rawC.trim();
       }
       if (candidateUserTxt) {
+        lastUserTurnIdx = i;
         lastUserText = candidateUserTxt;
         if (isAutoHandoffOptedOut(candidateUserTxt)) {
           optedOut = true;
@@ -1258,7 +1308,29 @@ function inspectTranscriptForAutoHandoff(payload) {
   let askQuestionIdx = -1;
   let lastWorkToolIdx = -1;
   let awaitingPlanFeedback = false;
+  let hasMutatingWorkInTurn = false;
   let lastAssistantText = "";
+
+  // Scan from the latest actual user turn across subagent/task SYSTEM_MESSAGE wakeups
+  // so edits made before invoking QA/background tasks are still recognized on completion.
+  const mutatingStartIdx = lastUserTurnIdx >= 0 ? lastUserTurnIdx + 1 : lastWakeIdx + 1;
+  for (let i = mutatingStartIdx; i < events.length; i++) {
+    const ev = events[i] || {};
+    if (String(ev.type || "") !== "PLANNER_RESPONSE") continue;
+    const tcs = Array.isArray(ev.tool_calls) ? ev.tool_calls : [];
+    for (const tc of tcs) {
+      if (!tc || typeof tc !== "object") continue;
+      const tname = String(tc.name || "");
+      if (tname === "write_file" || tname === "edit_file") {
+        hasMutatingWorkInTurn = true;
+      } else if (tname === "run_command" && tc.args && typeof tc.args === "object") {
+        const cmdStr = unquoteArgString(tc.args.CommandLine || tc.args.command || tc.args.commandLine || "");
+        if (!isReadOnlyShellCommand(cmdStr)) {
+          hasMutatingWorkInTurn = true;
+        }
+      }
+    }
+  }
 
   for (let i = lastWakeIdx + 1; i < events.length; i++) {
     const ev = events[i] || {};
@@ -1338,6 +1410,7 @@ function inspectTranscriptForAutoHandoff(payload) {
     pausedAfterQuestion,
     awaitingPlanFeedback,
     awaitingUserReply,
+    hasMutatingWorkInTurn,
   };
 }
 
@@ -1473,29 +1546,36 @@ function handleStop(payload) {
     return {};
   }
 
+  const cwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
+  const hasGitRepo = Boolean(cwd && fs.existsSync(path.join(cwd, ".git")));
+  let gitStatusLines = [];
+  if (Array.isArray(payload._testGitStatusLines)) {
+    gitStatusLines = payload._testGitStatusLines.map((l) => String(l)).filter((l) => l.length >= 4);
+  } else if (hasGitRepo) {
+    const gitRes = spawnSync("git", ["-C", cwd, "status", "--porcelain"], {
+      encoding: "utf8",
+      timeout: 3000,
+      windowsHide: true,
+    });
+    if (gitRes.status === 0 && gitRes.stdout) {
+      gitStatusLines = gitRes.stdout
+        .split(/\r?\n/)
+        .filter((line) => line && line.length >= 4);
+    }
+  }
+
   let candidateFiles = [];
   if (Array.isArray(payload._testSyntaxFiles)) {
     candidateFiles = payload._testSyntaxFiles.map((f) => String(f));
-  } else {
-    const cwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
-    if (cwd && fs.existsSync(path.join(cwd, ".git"))) {
-      const gitRes = spawnSync("git", ["-C", cwd, "status", "--porcelain"], {
-        encoding: "utf8",
-        timeout: 3000,
-        windowsHide: true,
-      });
-      if (gitRes.status === 0 && gitRes.stdout) {
-        for (const line of gitRes.stdout.split(/\r?\n/)) {
-          if (!line || line.length < 4) continue;
-          const code = line.slice(0, 2);
-          if (code.includes("D")) continue;
-          const rel = line.slice(3).trim().replace(/^"|"$/g, "");
-          if (/\.(?:js|py|json)$/i.test(rel)) {
-            candidateFiles.push(path.join(cwd, rel));
-          }
-          if (candidateFiles.length >= 10) break;
-        }
+  } else if (hasGitRepo && gitStatusLines.length > 0) {
+    for (const line of gitStatusLines) {
+      const code = line.slice(0, 2);
+      if (code.includes("D")) continue;
+      const rel = line.slice(3).trim().replace(/^"|"$/g, "");
+      if (/\.(?:js|py|json)$/i.test(rel)) {
+        candidateFiles.push(path.join(cwd, rel));
       }
+      if (candidateFiles.length >= 10) break;
     }
   }
 
@@ -1513,6 +1593,75 @@ function handleStop(payload) {
     };
   }
 
+  const isSubagentOrWorkflow = Boolean(detectSubagentType(payload) || isWorkflowPromptText(payload.lastUserInput));
+  const needsTxInspection =
+    payload.fullyIdle !== false &&
+    !isSubagentOrWorkflow &&
+    (gitStatusLines.length > 0 || process.env.ORG_GUARD_DISABLE_AUTO_HANDOFF !== "1");
+  const txInfo = needsTxInspection ? inspectTranscriptForAutoHandoff(payload) : { available: false };
+
+  // Dirty Git Working Tree Gate: remind once per status snapshot when mutating work finishes with uncommitted changes
+  if (
+    process.env.ORG_GUARD_DISABLE_GIT_CLEAN_GATE !== "1" &&
+    gitStatusLines.length > 0 &&
+    payload.fullyIdle !== false &&
+    !isSubagentOrWorkflow &&
+    !isGitCleanOptedOut(payload.lastUserInput) &&
+    !(hasGitRepo && fs.existsSync(path.join(cwd, ".git", "index.lock"))) &&
+    txInfo.available &&
+    !txInfo.alreadyDone &&
+    !txInfo.isWorkflowAgent &&
+    !isGitCleanOptedOut(txInfo.lastUserText) &&
+    txInfo.hasMutatingWorkInTurn &&
+    !txInfo.awaitingAsync &&
+    !txInfo.pausedAfterQuestion &&
+    !txInfo.awaitingPlanFeedback &&
+    !txInfo.awaitingUserReply
+  ) {
+    const convKeyGit = sanitizeId(payload.conversationId || "global");
+    const stateDirGit = getGuardStateDir();
+    const gitCleanStateFile = path.join(stateDirGit, `gitclean_${convKeyGit}.json`);
+    const fingerprint = crypto
+      .createHash("sha256")
+      .update(gitStatusLines.slice().sort().join("\n"), "utf8")
+      .digest("hex")
+      .slice(0, 16);
+
+    let alreadyWarnedSnapshot = false;
+    try {
+      if (fs.existsSync(gitCleanStateFile)) {
+        const prev = JSON.parse(fs.readFileSync(gitCleanStateFile, "utf8"));
+        if (prev && prev.lastFingerprint === fingerprint) {
+          alreadyWarnedSnapshot = true;
+        }
+      }
+    } catch (_) {}
+
+    if (!alreadyWarnedSnapshot) {
+      try {
+        fs.mkdirSync(stateDirGit, { recursive: true });
+        fs.writeFileSync(
+          gitCleanStateFile,
+          JSON.stringify({ lastFingerprint: fingerprint, count: gitStatusLines.length, ts: Date.now() }) + "\n",
+          "utf8"
+        );
+      } catch (_) {}
+
+      const preview = gitStatusLines
+        .slice(0, 5)
+        .map((l) => l.trim())
+        .join(", ");
+      const extra = gitStatusLines.length > 5 ? ` 他${gitStatusLines.length - 5}件` : "";
+      return {
+        decision: "continue",
+        reason:
+          `[ソースコントロール未コミット検知ゲート: 未整理 ${gitStatusLines.length}件 (${preview}${extra})] ` +
+          `本ターンで変更した未コミットファイルが残っています。不要な一時ファイルは削除または .gitignore へ追記し、完了済みの変更は \`git add\` ➔ \`git commit\` ➔ \`git push origin main\` で同期してください` +
+          `（意図的に未コミットで保留する途中成果物の場合はその理由を1文添えてそのまま終了してください）。`,
+      };
+    }
+  }
+
   // Deterministic Auto-Handoff Gate on clean task completion above step threshold
   if (process.env.ORG_GUARD_DISABLE_AUTO_HANDOFF === "1") {
     return {};
@@ -1520,14 +1669,13 @@ function handleStop(payload) {
   if (payload.fullyIdle === false) {
     return {};
   }
-  if (detectSubagentType(payload) || isWorkflowPromptText(payload.lastUserInput)) {
+  if (isSubagentOrWorkflow) {
     return {};
   }
   if (isAutoHandoffOptedOut(payload.lastUserInput)) {
     return {};
   }
 
-  const txInfo = inspectTranscriptForAutoHandoff(payload);
   if (
     !txInfo.available ||
     txInfo.alreadyDone ||
