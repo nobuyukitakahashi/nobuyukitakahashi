@@ -1,16 +1,22 @@
 // ============================================================================
-// CVN 飯田高校 全国高校ラグビー出場「J SPORTS 4 生中継告知」15秒TVCM (v1)
-// Reference DNA: J SPORTS Official "12月のオススメ番組"
-//   - Clean High-Contrast Tricolor: Pure White x Royal Indigo/Deep Navy x Crimson Red
-//   - Unified ~15-deg Forward Kinetic Skew across 3D Origami Ribbons & Typography
-//   - Zero Boxed-Infographic Feel: Edge-Breaking 3D Origami Ribbons, Asymmetric Layering,
-//     Foreground Lens-Pass Parallax, X-Axis 3D Flip Badges, Integrated Full-Screen Origami Wipes
-//   - Strict Spec: 15.00s Body (450f) + Pre/Post 3s Leaders (21.00s = 630f @ 29.97fps)
-//   - Zero course/pricing/Web/QR/congestion copy; J SPORTS 4 homage typography only
+// CVN 飯田高校 全国高校ラグビー出場「J SPORTS 4 生中継告知」15秒TVCM (Photo-Dynamic v3.2)
+// Integrates Photoshop Non-Destructive Cutout + J SPORTS Official Dynamic DNA into 15.00s:
+//   - CUT 1 (0.00s..3.30s): Giant "IIDA" Typo-Window Portal (Pre-10f Hold!)
+//       -> 5-Slice Diagonal Photo Assembly -> Impact Flash -> 3-Layer Z-Axis Sandwich
+//       (Telephoto Soft BG x Giant Traversing "IIDA"/"HANAZONO" x Cutout Players) + "祝！花園出場 / 飯田高校"
+//   - CUT 2 (3.30s..8.90s): Rapid 4-Beat Full-Screen Typo Strobe ("1回戦" / "飯田高校[NAGANO]" / "VS" / "松山聖陵[EHIME]")
+//       -> Clean Centered Split Arena (Navy x Crimson Seam x Satin White) + Uncropped Center Hero Cutout Players (Width ~75%)
+//       -> Upper Symmetric Matchup Header ("1回戦 / 飯田高校 VS 松山聖陵")
+//       -> Multi-Layer 3D Origami Lower-Third ("12.28 月曜/MON" / "KICK OFF 午前10:55" / "J SPORTS 4 で生中継！") synced to SE3 @ 5.45s
+//   - CUT 3 (8.90s..12.60s): Full-Wide High-Key Soft Scrum Photo BG (1920x1080 uncropped)
+//       + Minimalist Centered 3D Origami Call CTA ("J SPORTS 4 をご希望のお客様は / 今すぐお電話ください！ / 0800-800-2794")
+//   - CUT 4 (12.60s..15.00s): Pure White Background Centered Complete Hold ([cvn Logo] + [0800-800-2794] ONLY, 2.0s static hold)
+//   - Broadcast Master: 15.00s Body (450f) + Pre/Post 3s Leaders = 21.00s (630f @ 29.97fps)
+//   - ZERO face/uniform alteration, ZERO forbidden words, 90% title-safe, prefecture symmetry (長野/愛媛)
 // Adobe After Effects 2027 ExtendScript (ES3 compatible)
 // ============================================================================
 
-app.beginUndoGroup("Build CVN Iida Rugby 15s Origami Motion CM");
+app.beginUndoGroup("Build CVN Iida Rugby 15s Photo-Dynamic v3 CM");
 
 var BASE_DIR  = "G:/マイドライブ/git/nobuyukitakahashi/02_Creative_Dept/aftereffects/drafts/20261212_cvn_iida_rugby_cm_15s";
 var FINAL_DIR = "G:/マイドライブ/git/nobuyukitakahashi/02_Creative_Dept/aftereffects/final_outputs/20261212_cvn_iida_rugby_cm_15s";
@@ -28,21 +34,21 @@ var fAssets   = proj.items.addFolder("01_Assets");
 var fPrecomps = proj.items.addFolder("02_PreComps");
 var fCuts     = proj.items.addFolder("03_Cuts");
 
-// J SPORTS Official Reference Tricolor + Depth Shades (0..1 RGB)
+// Broadcast Palette (0..1 RGB)
 var COL_WHITE       = [1.000, 1.000, 1.000]; // #FFFFFF Pure White
-var COL_OFFWHITE    = [0.955, 0.968, 0.990]; // #F4F7FC Satin Paper White
-var COL_ICE_SHADOW  = [0.855, 0.885, 0.945]; // #DAE2F1 Origami Fold Shade
-var COL_INDIGO_DEEP = [0.055, 0.095, 0.265]; // #0E1844 Deep Broadcast Navy
-var COL_INDIGO_MID  = [0.110, 0.175, 0.455]; // #1C2D74 Royal Indigo (Origami Face)
-var COL_INDIGO_LT   = [0.215, 0.300, 0.650]; // #374DA6 Illuminated Indigo Fold
-var COL_RED         = [0.902, 0.000, 0.090]; // #E60017 J SPORTS Crimson Red
-var COL_RED_BRIGHT  = [1.000, 0.140, 0.210]; // #FF2436 Kinetic Accent Red
-var COL_RED_DEEP    = [0.580, 0.000, 0.055]; // #94000E Red Fold Shadow
-var COL_SLATE_DARK  = [0.090, 0.120, 0.200]; // #171F33 High-Contrast Dark Ink
-var COL_CVN_GREEN   = [0.000, 0.635, 0.388]; // #00A263 CVN Brand Green
-var COL_CVN_GREEN_D = [0.000, 0.410, 0.250]; // #006940 CVN Fold Shade
+var COL_OFFWHITE    = [0.960, 0.972, 0.992]; // #F5F8FD Satin Studio White
+var COL_ICE_SHADOW  = [0.850, 0.882, 0.945]; // #D9E1F1 Origami Shadow
+var COL_INDIGO_DEEP = [0.043, 0.078, 0.220]; // #0B1438 Deep Broadcast Navy
+var COL_INDIGO_MID  = [0.102, 0.180, 0.478]; // #1A2E7A Royal Indigo
+var COL_INDIGO_LT   = [0.220, 0.330, 0.720]; // #3854B8 Highlight Indigo
+var COL_RED         = [0.902, 0.000, 0.090]; // #E60017 J SPORTS Crimson
+var COL_RED_BRIGHT  = [1.000, 0.145, 0.215]; // #FF2537 Energy Crimson
+var COL_RED_DEEP    = [0.560, 0.000, 0.055]; // #8F000E Deep Red Fold
+var COL_SLATE_DARK  = [0.086, 0.118, 0.200]; // #161E33 Dark Ink
+var COL_CVN_GREEN   = [0.000, 0.650, 0.395]; // #00A665 CVN / Iida Emerald
+var COL_CVN_GREEN_B = [0.000, 0.860, 0.525]; // #00DB86 Luminous Emerald Accent
+var COL_CVN_GREEN_D = [0.000, 0.400, 0.245]; // #00663E Deep Emerald Fold
 
-// Verified Fonts on this Windows machine
 var FONT_JP_BLACK = "NotoSansJP-Black";
 var FONT_JP_BOLD  = "NotoSansJP-Bold";
 var FONT_EN_HEAVY = "Impact";
@@ -80,13 +86,32 @@ function setEase(prop, keyIdx, inInf, outInf) {
 }
 
 function animProp(prop, times, vals, inInf, outInf) {
-    var iIn = (typeof inInf === "number") ? inInf : 84;
-    var iOut = (typeof outInf === "number") ? outInf : 22;
+    var iIn = (typeof inInf === "number") ? inInf : 88;
+    var iOut = (typeof outInf === "number") ? outInf : 16;
     for (var i = 0; i < times.length; i++) {
         prop.setValueAtTime(times[i], vals[i]);
     }
     for (var k = 1; k <= prop.numKeys; k++) {
         setEase(prop, k, iIn, iOut);
+    }
+}
+
+function setAlphaMatte(targetLayer, matteLayer) {
+    try { matteLayer.moveBefore(targetLayer); } catch (e0) {}
+    try {
+        if (typeof targetLayer.setTrackMatte === "function") {
+            targetLayer.setTrackMatte(matteLayer, TrackMatteType.ALPHA);
+            matteLayer.enabled = false;
+            return;
+        }
+    } catch (e1) {
+        effectLog.push("MATTE_NEW_API:" + e1.toString());
+    }
+    try {
+        targetLayer.trackMatteType = TrackMatteType.ALPHA;
+        matteLayer.enabled = false;
+    } catch (e2) {
+        effectLog.push("MATTE_LEGACY:" + e2.toString());
     }
 }
 
@@ -100,7 +125,7 @@ function attachToParent(layer, parentLayer, localPos) {
         try { layer.property("Scale").setValue([100, 100, 100]); } catch (e) {}
     } else {
         try { layer.property("Rotation").setValue(0); } catch (e) {}
-        try { layer.property("Scale").setValue([100, 100]); } catch (e) {}
+        try { layer.property("Scale").setValue([100, 100, 100]); } catch (e) {}
     }
     if (localPos) { layer.property("Position").setValue(localPos); }
 }
@@ -149,10 +174,10 @@ function addSoftShadow(layer, opacity, dist, softness, dirDeg, col) {
     if (!fx) { return null; }
     try {
         if (col) { fx.property(1).setValue(col); }
-        fx.property(2).setValue(opacity !== undefined ? opacity : 95);
+        fx.property(2).setValue(opacity !== undefined ? opacity : 110);
         fx.property(3).setValue(dirDeg !== undefined ? dirDeg : 145);
         fx.property(4).setValue(dist !== undefined ? dist : 16);
-        fx.property(5).setValue(softness !== undefined ? softness : 34);
+        fx.property(5).setValue(softness !== undefined ? softness : 32);
     } catch (e) {}
     return fx;
 }
@@ -167,8 +192,8 @@ function addLightSweep(layer, tStart, tEnd, widthPx, intensity, angleDeg) {
         setEase(cProp, 1, 25, 45);
         setEase(cProp, 2, 55, 25);
         fx.property(2).setValue(angleDeg || -22);
-        fx.property(4).setValue(widthPx || 110);
-        var pk = intensity || 55;
+        fx.property(4).setValue(widthPx || 115);
+        var pk = intensity || 58;
         var intP = fx.property(5);
         var edgeP = fx.property(6);
         intP.setValueAtTime(Math.max(0, tStart - 0.04), 0);
@@ -186,7 +211,19 @@ function addLightSweep(layer, tStart, tEnd, widthPx, intensity, angleDeg) {
     return fx;
 }
 
-// Create skewed parallelogram (15-deg forward slant by default)
+function addPolyMask(layer, maskName, verts, featherPx) {
+    var m = layer.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
+    m.name = maskName;
+    var sh = new Shape();
+    sh.vertices = verts;
+    sh.closed = true;
+    m.property("ADBE Mask Shape").setValue(sh);
+    if (featherPx && featherPx > 0) {
+        try { m.property("ADBE Mask Feather").setValue([featherPx, featherPx]); } catch (e) {}
+    }
+    return m;
+}
+
 function addSlantPoly(comp, name, w, h, skewPx, fillCol, strokeCol, strokeW, is3D, parentLayer, localPos) {
     var sl = comp.layers.addShape();
     sl.name = name;
@@ -217,7 +254,6 @@ function addSlantPoly(comp, name, w, h, skewPx, fillCol, strokeCol, strokeW, is3
     return sl;
 }
 
-// Create kinetic text with optional faux-italic (15-deg broadcast forward slant) & clean centering
 function addKineticText(comp, name, str, fontPS, sizePx, fillCol, opts) {
     opts = opts || {};
     var tl = comp.layers.addText(str);
@@ -234,6 +270,9 @@ function addKineticText(comp, name, str, fontPS, sizePx, fillCol, opts) {
     }
     td.justification = opts.align || ParagraphJustification.CENTER_JUSTIFY;
     td.tracking = (typeof opts.tracking === "number") ? opts.tracking : 0;
+    if (typeof opts.leading === "number") {
+        try { td.leading = opts.leading; } catch (e) {}
+    }
     if (opts.italic) {
         try { td.fauxItalic = true; } catch (e) {}
     }
@@ -241,7 +280,7 @@ function addKineticText(comp, name, str, fontPS, sizePx, fillCol, opts) {
         td.applyStroke = true;
         td.strokeColor = opts.strokeCol;
         td.strokeWidth = opts.strokeW;
-        td.strokeOverFill = false;
+        td.strokeOverFill = (opts.strokeOverFill === true);
     } else {
         td.applyStroke = false;
     }
@@ -264,7 +303,6 @@ function addKineticText(comp, name, str, fontPS, sizePx, fillCol, opts) {
     return tl;
 }
 
-// Multi-layer 3D Origami Ribbon: main face + angled folded under-flap + crimson/accent edge strip
 function addOrigamiRibbon3D(comp, name, w, h, mainCol, foldCol, accentCol, pos3D, parentLayer) {
     var rig = comp.layers.addNull();
     rig.name = name + "_Rig";
@@ -273,21 +311,17 @@ function addOrigamiRibbon3D(comp, name, w, h, mainCol, foldCol, accentCol, pos3D
     attachToParent(rig, parentLayer || null, pos3D);
 
     var sk = h * SKEW_TAN * 0.5;
-    // Back folded shadow flap (stepped depth + slight Z offset)
-    var fold = addSlantPoly(comp, name + "_FoldBack", w * 0.98, h * 0.86, sk * 0.86, foldCol, null, 0, true, rig, [-28, h * 0.16, 26]);
-    // Main satin paper ribbon face
+    var fold = addSlantPoly(comp, name + "_FoldBack", w * 0.98, h * 0.86, sk * 0.86, foldCol, null, 0, true, rig, [-24, h * 0.15, 24]);
     var face = addSlantPoly(comp, name + "_MainFace", w, h, sk, mainCol, null, 0, true, rig, [0, 0, 0]);
-    addSoftShadow(face, 85, 18, 36, 145, [0.04, 0.07, 0.18]);
-    // Optional razor-sharp accent edge strip along top or bottom
+    addSoftShadow(face, 95, 16, 34, 145, [0.03, 0.06, 0.16]);
     var accent = null;
     if (accentCol) {
-        var ah = Math.max(10, Math.min(22, h * 0.13));
+        var ah = Math.max(10, Math.min(20, h * 0.12));
         accent = addSlantPoly(comp, name + "_AccentEdge", w * 1.01, ah, ah * SKEW_TAN * 0.5, accentCol, null, 0, true, rig, [sk * 0.85, -h * 0.5 + ah * 0.5, -5]);
     }
     return { rig: rig, face: face, fold: fold, accent: accent };
 }
 
-// 3D Flip Parallelogram Badge (J SPORTS signature "12" style: crimson slant tile with paper drop shadow)
 function addFlipBadge3D(comp, name, w, h, fillCol, foldCol, textStr, fontPS, fontSize, txtCol, pos3D, parentLayer, italicTxt) {
     var rig = comp.layers.addNull();
     rig.name = name + "_Rig";
@@ -296,12 +330,11 @@ function addFlipBadge3D(comp, name, w, h, fillCol, foldCol, textStr, fontPS, fon
     attachToParent(rig, parentLayer || null, pos3D);
 
     var sk = h * SKEW_TAN * 0.5;
-    // Subtle 3D thickness layers (3 steps)
     for (var d = 3; d >= 1; d--) {
         addSlantPoly(comp, name + "_Side" + d, w, h, sk, foldCol, null, 0, true, rig, [0, 0, d * 5]);
     }
     var front = addSlantPoly(comp, name + "_Tile", w, h, sk, fillCol, null, 0, true, rig, [0, 0, 0]);
-    addSoftShadow(front, 110, 18, 36, 145, [0.05, 0.08, 0.22]);
+    addSoftShadow(front, 115, 16, 32, 145, [0.04, 0.07, 0.20]);
 
     var txt = null;
     if (textStr) {
@@ -312,13 +345,19 @@ function addFlipBadge3D(comp, name, w, h, fillCol, foldCol, textStr, fontPS, fon
     return { rig: rig, front: front, txt: txt };
 }
 
-// 3D Camera Orbit Rig (local coords strictly aligned to avoid tilt/roll distortion)
 function add3DCameraRig(comp, name) {
+    var shakeRig = comp.layers.addNull();
+    shakeRig.name = name + "_CamShake";
+    shakeRig.threeDLayer = true;
+    shakeRig.property("Anchor Point").setValue([0, 0, 0]);
+    shakeRig.property("Position").setValue([W * 0.5, H * 0.5, 0]);
+
     var rig = comp.layers.addNull();
     rig.name = name + "_CamOrbit";
     rig.threeDLayer = true;
     rig.property("Anchor Point").setValue([0, 0, 0]);
-    rig.property("Position").setValue([W * 0.5, H * 0.5, 0]);
+    rig.parent = shakeRig;
+    rig.property("Position").setValue([0, 0, 0]);
 
     var cam = comp.layers.addCamera(name + "_Cam", [W * 0.5, H * 0.5]);
     cam.property("Position").setValue([W * 0.5, H * 0.5, -2050]);
@@ -327,28 +366,56 @@ function add3DCameraRig(comp, name) {
     cam.parent = rig;
     cam.property("Point of Interest").setValue([0, 0, 0]);
     cam.property("Position").setValue([0, 0, -2050]);
-    return { rig: rig, cam: cam };
+    return { shakeRig: shakeRig, rig: rig, cam: cam };
 }
 
-// Add dynamic kinetic speed streaks (diagonal 15-deg energy bursts, zero boxy feel)
+function addImpactShake(shakeRig, tHit, ampPx) {
+    var a = ampPx || 24;
+    var p = shakeRig.property("Position");
+    var cx = W * 0.5, cy = H * 0.5;
+    var pts = [
+        [tHit - 0.02, [cx, cy, 0]],
+        [tHit + 0.01, [cx + a, cy - a * 0.72, -35]],
+        [tHit + 0.05, [cx - a * 0.78, cy + a * 0.58, 18]],
+        [tHit + 0.09, [cx + a * 0.48, cy - a * 0.36, -12]],
+        [tHit + 0.14, [cx - a * 0.22, cy + a * 0.16, 4]],
+        [tHit + 0.20, [cx, cy, 0]]
+    ];
+    for (var i = 0; i < pts.length; i++) {
+        p.setValueAtTime(pts[i][0], pts[i][1]);
+    }
+}
+
 function addSpeedStreaks(comp, prefix, tBurst, durBurst, colA, colB, zDepth) {
     var specs = [
-        { y: 170, h: 12, w: 920,  x0: -900, x1: 2800, col: colA, op: 85, dt: 0.00 },
-        { y: 310, h: 6,  w: 1150, x0: 2800, x1: -950, col: colB, op: 70, dt: 0.04 },
-        { y: 740, h: 14, w: 1050, x0: -950, x1: 2850, col: colB, op: 80, dt: 0.02 },
-        { y: 900, h: 8,  w: 880,  x0: 2750, x1: -850, col: colA, op: 75, dt: 0.06 }
+        { y: 150, h: 14, w: 1020, x0: -1020, x1: 2920, col: colA, op: 88, dt: 0.00 },
+        { y: 315, h: 7,  w: 1240, x0: 2920,  x1: -1060, col: colB, op: 78, dt: 0.03 },
+        { y: 745, h: 16, w: 1120, x0: -1060, x1: 2960, col: colB, op: 82, dt: 0.02 },
+        { y: 915, h: 9,  w: 960,  x0: 2860,  x1: -960, col: colA, op: 80, dt: 0.05 }
     ];
     for (var i = 0; i < specs.length; i++) {
         var sp = specs[i];
         var st = addSlantPoly(comp, prefix + "_Streak_" + i, sp.w, sp.h, 30, sp.col, null, 0, true, null, [sp.x0, sp.y, zDepth || -220]);
         st.inPoint = tBurst + sp.dt;
-        st.outPoint = tBurst + sp.dt + durBurst + 0.12;
+        st.outPoint = tBurst + sp.dt + durBurst + 0.10;
         st.property("Opacity").setValue(sp.op);
         animProp(st.property("Position"), [st.inPoint, st.inPoint + durBurst], [[sp.x0, sp.y, zDepth || -220], [sp.x1, sp.y, zDepth || -220]], 35, 35);
     }
 }
 
-// Build signature J SPORTS 4 homage typography (NO official logo; bold italic crimson-accent badge)
+function addShutterFlash(comp, name, tPeak, peakOp, durComp, colFlash) {
+    var fl = comp.layers.addSolid(colFlash || COL_WHITE, name, W, H, 1.0, durComp);
+    fl.blendingMode = BlendingMode.ADD;
+    var op = fl.property("Opacity");
+    op.setValueAtTime(Math.max(0, tPeak - 0.05), 0);
+    op.setValueAtTime(tPeak, peakOp || 68);
+    op.setValueAtTime(tPeak + 0.18, 0);
+    setEase(op, 2, 25, 84);
+    fl.inPoint = Math.max(0, tPeak - 0.06);
+    fl.outPoint = tPeak + 0.22;
+    return fl;
+}
+
 function addJSports4Homage(comp, name, scalePct, pos3D, parentLayer, darkBgMode) {
     var rig = comp.layers.addNull();
     rig.name = name + "_Rig";
@@ -356,7 +423,6 @@ function addJSports4Homage(comp, name, scalePct, pos3D, parentLayer, darkBgMode)
     rig.property("Anchor Point").setValue([0, 0, 0]);
     attachToParent(rig, parentLayer || null, pos3D);
 
-    // Compact slanted crimson "J" block + indigo/white "SPORTS" + slanted crimson "4" tile
     var jTile = addSlantPoly(comp, name + "_JTile", 74, 82, 12, COL_RED, null, 0, true, rig, [-210, 0, -4]);
     addKineticText(comp, name + "_J", "J", FONT_EN_ITAL, 60, COL_WHITE, { is3D: true, italic: false, parent: jTile, pos: [-2, 2, -6] });
 
@@ -376,13 +442,22 @@ function addJSports4Homage(comp, name, scalePct, pos3D, parentLayer, darkBgMode)
 }
 
 // ============================================================================
-// 1. IMPORT ASSETS & VECTOR-SHARP CROPPED LOGO PRECOMPS
+// 1. IMPORT ALL ASSETS (INCLUDING NON-DESTRUCTIVE CUTOUT / CLEAN BG / SPOT / ECHO)
 // ============================================================================
-var cvnAiItem       = importAsset("assets/cvn_logo_ver8.ai");
-var faAiItem        = importAsset("assets/freeAccess_logo.ai");
-var colorBarsItem   = importAsset("assets/smpte_hd_colorbars_1920x1080.png");
-var masterAudioItem = importAsset("masters/cm_master_audio_15s_48k24b.wav");
+var cvnAiItem         = importAsset("assets/cvn_logo_ver8.ai");
+var faAiItem          = importAsset("assets/freeAccess_logo.ai");
+var colorBarsItem     = importAsset("assets/smpte_hd_colorbars_1920x1080.png");
+var photoHeroItem     = importAsset("assets/photo_hero_1920.png");
+var photoPlateItem    = importAsset("assets/photo_closeup_iida_1920.png");
+var photoIndigoItem   = importAsset("assets/photo_indigo_duotone_1920.png");
+var photoFgItem       = importAsset("assets/photo_fg_players_1920.png");
+var photoBgSoftItem   = importAsset("assets/photo_bg_stadium_soft_1920.png");
+var photoSpotGrnItem  = importAsset("assets/photo_spot_green_1920.png");
+var photoEchoEmItem   = importAsset("assets/photo_fg_echo_emerald_1920.png");
+var photoEchoCrItem   = importAsset("assets/photo_fg_echo_crimson_1920.png");
+var masterAudioItem   = importAsset("masters/cm_master_audio_15s_48k24b.wav");
 
+// Vector-sharp cropped logo precomps (strictly identical to approved CUT4 hold spec)
 var pcCvn = proj.items.addComp("PreComp_CVN_Logo", 1200, 300, 1.0, 20.0, FPS);
 pcCvn.parentFolder = fPrecomps;
 var cvnLayer = pcCvn.layers.add(cvnAiItem);
@@ -391,12 +466,7 @@ cvnLayer.collapseTransformation = true;
 cvnLayer.property("Anchor Point").setValue([135.0, 29.3]);
 cvnLayer.property("Position").setValue([600, 150]);
 cvnLayer.property("Scale").setValue([390, 390]);
-var mCvn = cvnLayer.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
-mCvn.name = "TopGreenLogoMask";
-var shCvnMask = new Shape();
-shCvnMask.vertices = [[-4, -4], [276, -4], [276, 78], [-4, 78]];
-shCvnMask.closed = true;
-mCvn.property("ADBE Mask Shape").setValue(shCvnMask);
+addPolyMask(cvnLayer, "TopGreenLogoMask", [[-4, -4], [276, -4], [276, 78], [-4, 78]], 0);
 
 var pcFa = proj.items.addComp("PreComp_FreeAccess_Logo", 1400, 200, 1.0, 20.0, FPS);
 pcFa.parentFolder = fPrecomps;
@@ -406,269 +476,415 @@ faLayer.collapseTransformation = true;
 faLayer.property("Anchor Point").setValue([292.7, 127.4]);
 faLayer.property("Position").setValue([700, 100]);
 faLayer.property("Scale").setValue([285, 285]);
-var mFa = faLayer.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
-mFa.name = "FreeAccessTightMask";
-var shFaMask = new Shape();
-shFaMask.vertices = [[50, 92], [536, 92], [536, 164], [50, 164]];
-shFaMask.closed = true;
-mFa.property("ADBE Mask Shape").setValue(shFaMask);
+addPolyMask(faLayer, "FreeAccessTightMask", [[50, 92], [536, 92], [536, 164], [50, 164]], 0);
+
 
 // ============================================================================
 // 2. CUT 1 (0.00s - 3.30s / 99f):
-//    Reference 0:00 + 0:02.5 DNA!
-//    - Frame 0 (also used as Pre-10f Hold!) starts with crisp asymmetric diagonal split:
-//      Left Deep Indigo origami field + Right Pure White satin space + bold crimson/indigo
-//      3D origami ribbons breaking screen edges -> ZERO black start, instant broadcast polish!
-//    - 0.05s..0.75s: High-speed 3D camera swoop + foreground lens-pass origami ribbons + streaks
-//    - 0.65s..3.30s: Box-free kinetic hero! Crimson 3D-flip slant tile "祝！花園出場" +
-//      massive edge-to-edge kinetic "飯田高校" (deep indigo + 3D paper drop shadow) &
-//      asymmetric origami ribbons slicing diagonally across the pure white field!
+//    [PHASE A: 0.00s..0.34s] Giant "IIDA" Typo-Window Portal (Pre-10f Hold Frame = Iconic Poster!)
+//      -> Rapid Z-zoom breakthrough through the giant "IIDA" letters (0.04s -> 0.34s)
+//    [PHASE B: 0.20s..0.72s] 5-Slice Diagonal Photo Assembly from TOP / BOTTOM / LEFT / RIGHT off-screen
+//      -> Alternating Spot-Green & Full-Color slices snap together at t=0.72s!
+//    [PHASE C: 0.72s..3.30s] Impact Flash + Camera Shake -> Full-Color 3-LAYER Z-AXIS SANDWICH!
+//      -> Z-Back (+220): Telephoto Soft Stadium BG
+//      -> Z-Mid  (+115/+52/+42): Giant "HANAZONO 106TH" + Massive "IIDA" + Crimson Beam BEHIND players!
+//      -> Z-Front (+14/0): Emerald Energy Echo + Photoshop Precision Cutout Players (100% faces intact!)
+//      -> Foreground: "祝！花園出場" + "全国高校ラグビー 長野県代表" + Giant Bottom "飯田高校" Ribbon
 // ============================================================================
-var cut1 = proj.items.addComp("CUT01_Hanazono_Iida", W, H, 1.0, 3.6, FPS);
+var cut1 = proj.items.addComp("CUT01_Opening_PhotoDynamicV3", W, H, 1.0, 3.8, FPS);
 cut1.parentFolder = fCuts;
 cut1.motionBlur = true;
 cut1.shutterAngle = 180;
 
-// Clean pure satin-white broadcast studio background
-cut1.layers.addSolid(COL_OFFWHITE, "C1_BG_PureWhite", W, H, 1.0, 3.6);
+cut1.layers.addSolid(COL_INDIGO_DEEP, "C1_BG_DeepNavy", W, H, 1.0, 3.8);
 
 var cam1 = add3DCameraRig(cut1, "Cut1");
-animProp(cam1.rig.property("Y Rotation"), [0.0, 0.55, 1.35, 3.30], [18, 4, -2, -6], 82, 24);
-animProp(cam1.rig.property("X Rotation"), [0.0, 0.60, 3.30], [-6, 1, 2], 80, 25);
-animProp(cam1.cam.property("Position"),   [0.0, 0.55, 1.45, 3.30], [[0, 0, -2350], [0, 0, -2060], [0, 0, -2010], [0, 0, -1930]], 84, 22);
+animProp(cam1.rig.property("Y Rotation"), [0.0, 0.72, 1.85, 3.30], [0, 4.5, -2.2, -5.0], 84, 22);
+animProp(cam1.rig.property("X Rotation"), [0.0, 0.72, 3.30], [0, -1.5, 1.5], 80, 24);
+animProp(cam1.cam.property("Position"),   [0.0, 0.72, 3.30], [[0, 0, -2050], [0, 0, -2020], [0, 0, -1830]], 75, 25);
+addImpactShake(cam1.shakeRig, 0.72, 28);
 
-// Giant parallax background kinetic typography (moves counter-direction across white canvas)
-var c1BgTxt1 = addKineticText(cut1, "C1_BG_Hanazono", "HANAZONO", FONT_EN_HEAVY, 390, COL_ICE_SHADOW, {
-    is3D: true, italic: true, tracking: 35, pos: [W * 0.45, 290, 520]
+// --- PHASE C: 3-LAYER Z-AXIS SANDWICH (starts instantaneously at t=0.72s on lock-in flash!) ---
+var c1BgPlate = cut1.layers.add(photoBgSoftItem);
+c1BgPlate.name = "C1_ZBack_StadiumSoftBG";
+c1BgPlate.threeDLayer = true;
+c1BgPlate.motionBlur = true;
+c1BgPlate.inPoint = 0.70;
+animProp(c1BgPlate.property("Position"), [0.70, 3.30], [[W * 0.5, H * 0.5, 220], [W * 0.5 + 34, H * 0.5 - 10, 220]], 20, 20);
+animProp(c1BgPlate.property("Scale"),    [0.70, 3.30], [[121, 121, 100], [129, 129, 100]], 20, 20);
+
+// Z-Mid-Far (+115): Giant Outline "HANAZONO 106TH" drifting Left -> Right behind players
+var c1MidOutline = addKineticText(cut1, "C1_ZMid_OutlineHANAZONO", "HANAZONO 106TH", FONT_EN_HEAVY, 235, null, {
+    is3D: true, italic: true, tracking: 30, strokeCol: COL_CVN_GREEN_B, strokeW: 5, pos: [W * 0.5 - 240, 255, 115]
 });
-c1BgTxt1.property("Opacity").setValue(52);
-animProp(c1BgTxt1.property("Position"), [0.0, 3.30], [[W * 0.34, 290, 520], [W * 0.64, 290, 480]], 20, 20);
+c1MidOutline.inPoint = 0.72;
+c1MidOutline.property("Opacity").setValue(74);
+animProp(c1MidOutline.property("Position"), [0.72, 1.24, 3.30], [[W * 0.5 - 780, 245, 115], [W * 0.5 - 120, 245, 115], [W * 0.5 + 220, 245, 115]], 88, 16);
 
-var c1BgTxt2 = addKineticText(cut1, "C1_BG_Rugby", "106TH RUGBY", FONT_EN_HEAVY, 320, null, {
-    is3D: true, italic: true, tracking: 30, strokeCol: COL_ICE_SHADOW, strokeW: 6, pos: [W * 0.56, 830, 460]
+// Z-Mid-Near (+52): MASSIVE "IIDA" traversing RIGHT -> LEFT directly BEHIND the rugby players
+var c1MidIida = addKineticText(cut1, "C1_ZMid_GiantIIDA_BehindPlayers", "IIDA", FONT_EN_HEAVY, 470, COL_WHITE, {
+    is3D: true, italic: true, tracking: 46, strokeCol: COL_CVN_GREEN_B, strokeW: 10, pos: [W * 0.5 + 90, 425, 52]
 });
-c1BgTxt2.property("Opacity").setValue(68);
-animProp(c1BgTxt2.property("Position"), [0.0, 3.30], [[W * 0.68, 830, 460], [W * 0.36, 830, 420]], 20, 20);
+c1MidIida.inPoint = 0.72;
+c1MidIida.property("Opacity").setValue(94);
+addSoftShadow(c1MidIida, 130, 18, 36, 145, [0.02, 0.04, 0.14]);
+animProp(c1MidIida.property("Position"), [0.72, 1.32, 3.30], [[W * 0.5 + 1150, 428, 52], [W * 0.5 + 130, 428, 52], [W * 0.5 - 150, 428, 52]], 90, 14);
 
-// Reference 0:00 Signature Asymmetric Left Indigo Split Plane (present cleanly at t=0.0, then sweeps back to form left architectural wing)
-var c1SplitL = addSlantPoly(cut1, "C1_OrigamiSplit_Left", 1550, 1750, 460, COL_INDIGO_DEEP, null, 0, true, null, [210, H * 0.5, 140]);
-addSoftShadow(c1SplitL, 90, 22, 42, 135, [0.03, 0.06, 0.16]);
-animProp(c1SplitL.property("Position"),   [0.0, 0.62, 3.30], [[210, H * 0.5, 140], [-480, H * 0.5, 180], [-560, H * 0.5, 180]], 86, 20);
-animProp(c1SplitL.property("Y Rotation"), [0.0, 0.65], [14, 0], 84, 20);
+// Z-Mid Accent Slash (+42): Crimson diagonal energy beam passing behind players
+var c1MidBeam = addSlantPoly(cut1, "C1_ZMid_CrimsonBeam", 2600, 44, 12, COL_RED, null, 0, true, null, [W * 0.5, 510, 42]);
+c1MidBeam.inPoint = 0.72;
+c1MidBeam.property("Opacity").setValue(85);
+animProp(c1MidBeam.property("Position"), [0.72, 1.20, 3.30], [[-1400, 510, 42], [W * 0.5, 510, 42], [W * 0.5 + 190, 510, 42]], 88, 16);
 
-// Secondary Royal Indigo folded under-wing that stays dynamically slicing bottom-right edge
-var c1WingR = addOrigamiRibbon3D(cut1, "C1_Wing_BotRight", 1800, 175, COL_INDIGO_MID, COL_INDIGO_DEEP, COL_RED, [1520, 960, 80], null);
-c1WingR.rig.property("Z Rotation").setValue(-12);
-animProp(c1WingR.rig.property("Position"),   [0.0, 0.72, 3.30], [[1680, 995, 80], [1340, 945, 40], [1240, 935, 30]], 86, 18);
-animProp(c1WingR.rig.property("Y Rotation"), [0.0, 0.75], [-38, -8], 84, 20);
+// Z-Front Echo (+14): Twin Emerald + Crimson Energy Echoes bursting outward on color explosion!
+var c1EchoCr = cut1.layers.add(photoEchoCrItem);
+c1EchoCr.name = "C1_ZFront_CrimsonEcho";
+c1EchoCr.threeDLayer = true;
+c1EchoCr.motionBlur = true;
+c1EchoCr.blendingMode = BlendingMode.SCREEN;
+c1EchoCr.inPoint = 0.72;
+c1EchoCr.outPoint = 1.48;
+animProp(c1EchoCr.property("Position"), [0.72, 1.38], [[W * 0.5, H * 0.5, 22], [W * 0.5 + 78, H * 0.5 - 12, 32]], 86, 18);
+animProp(c1EchoCr.property("Scale"),    [0.72, 1.38], [[109, 109, 100], [123, 123, 100]], 86, 18);
+animProp(c1EchoCr.property("Opacity"),  [0.72, 0.84, 1.44], [0, 82, 0], 60, 40);
 
-// Top-right slashing crimson accent ribbon (Z=180 behind left indigo split so zero floating fragment on frame 0!)
-var c1TopSlash = addOrigamiRibbon3D(cut1, "C1_Slash_TopRight", 1550, 96, COL_RED, COL_RED_DEEP, COL_WHITE, [1480, 118, 180], null);
-c1TopSlash.rig.property("Z Rotation").setValue(-12);
-animProp(c1TopSlash.rig.property("Position"), [0.0, 0.68, 3.30], [[1420, 108, 180], [1500, 112, 180], [1600, 110, 180]], 86, 18);
+var c1EchoEm = cut1.layers.add(photoEchoEmItem);
+c1EchoEm.name = "C1_ZFront_EmeraldEcho";
+c1EchoEm.threeDLayer = true;
+c1EchoEm.motionBlur = true;
+c1EchoEm.blendingMode = BlendingMode.SCREEN;
+c1EchoEm.inPoint = 0.72;
+c1EchoEm.outPoint = 1.48;
+animProp(c1EchoEm.property("Position"), [0.72, 1.38], [[W * 0.5, H * 0.5, 14], [W * 0.5 - 78, H * 0.5 - 14, 24]], 86, 18);
+animProp(c1EchoEm.property("Scale"),    [0.72, 1.38], [[109, 109, 100], [123, 123, 100]], 86, 18);
+animProp(c1EchoEm.property("Opacity"),  [0.72, 0.84, 1.44], [0, 90, 0], 60, 40);
 
-// Opening Kinetic Headline visible & striking from t=0.0 -> pops out as Hero arrives
-// Crimson 3D-Flip Slant Badge: 「祝！花園出場」 (J SPORTS "12" style X-axis 3D flip!)
-var c1Badge = addFlipBadge3D(cut1, "C1_FlipBadge_Hanazono", 740, 142, COL_RED, COL_RED_DEEP, "祝！花園出場", FONT_JP_BLACK, 86, COL_WHITE, [W * 0.5 - 120, 255, -20], null, true);
-addLightSweep(c1Badge.front, 0.78, 1.85, 115, 65, -20);
-animProp(c1Badge.rig.property("X Rotation"), [0.18, 0.72], [-88, 0], 88, 16);
-animProp(c1Badge.rig.property("Y Rotation"), [0.18, 0.80, 3.30], [28, -4, 4], 84, 22);
-animProp(c1Badge.rig.property("Position"),   [0.18, 0.72, 3.30], [[W * 0.5 - 240, 210, -240], [W * 0.5 - 105, 252, -20], [W * 0.5 - 70, 252, -30]], 86, 18);
-setSubtreeInOut(cut1, c1Badge.rig, 0.16, 3.6, 0.08);
+// Z-Front (0): PRECISION CUTOUT PLAYERS (faster push-in than BG -> true 2.5D parallax depth!)
+var c1FgPlayers = cut1.layers.add(photoFgItem);
+c1FgPlayers.name = "C1_ZFront_PlayersCutout";
+c1FgPlayers.threeDLayer = true;
+c1FgPlayers.motionBlur = true;
+c1FgPlayers.inPoint = 0.70;
+addSoftShadow(c1FgPlayers, 95, 14, 28, 150, [0.02, 0.04, 0.12]);
+animProp(c1FgPlayers.property("Position"), [0.70, 3.30], [[W * 0.5, H * 0.5, 0], [W * 0.5 - 34, H * 0.5 - 6, -48]], 24, 24);
+animProp(c1FgPlayers.property("Scale"),    [0.70, 3.30], [[108, 108, 100], [120, 120, 100]], 24, 24);
 
-// Small sharp indigo slant tag beside/below badge: 「全国高校ラグビー 長野県代表」
+// --- PHASE B: 5-SLICE DIAGONAL PHOTO ASSEMBLY FROM TOP / BOTTOM / LEFT / RIGHT (0.20s..0.74s) ---
+var c1SliceRig = cut1.layers.addNull();
+c1SliceRig.name = "C1_5SliceAssembly_Rig";
+c1SliceRig.threeDLayer = true;
+c1SliceRig.property("Anchor Point").setValue([0, 0, 0]);
+c1SliceRig.property("Position").setValue([W * 0.5, H * 0.5, 0]);
+c1SliceRig.property("Scale").setValue([108, 108, 100]);
+
+var sliceSpecs = [
+    { name: "C1_Slice_1_LeftTop",  xL: -220, xR: 395,  p0: [-780, -860,  220], t0: 0.20, t1: 0.58 },
+    { name: "C1_Slice_2_Bottom",   xL: 395,  xR: 780,  p0: [ -90, 1120, -140], t0: 0.24, t1: 0.61 },
+    { name: "C1_Slice_3_TopHero",  xL: 780,  xR: 1170, p0: [  70,-1120, -220], t0: 0.27, t1: 0.65 },
+    { name: "C1_Slice_4_Bottom",   xL: 1170, xR: 1555, p0: [ -70, 1120, -120], t0: 0.31, t1: 0.68 },
+    { name: "C1_Slice_5_Right",    xL: 1555, xR: 2160, p0: [ 860, -480,  180], t0: 0.34, t1: 0.72 }
+];
+for (var s = 0; s < sliceSpecs.length; s++) {
+    var sp = sliceSpecs[s];
+    var srcImg = (s % 2 === 0) ? photoSpotGrnItem : photoPlateItem;
+    var slLyr = cut1.layers.add(srcImg);
+    slLyr.name = sp.name;
+    slLyr.threeDLayer = true;
+    slLyr.motionBlur = true;
+    attachToParent(slLyr, c1SliceRig, sp.p0);
+    addPolyMask(slLyr, "DiagonalSlice", [
+        [sp.xL + 145, -20],
+        [sp.xR + 145, -20],
+        [sp.xR - 145, H + 20],
+        [sp.xL - 145, H + 20]
+    ], 0);
+    addSoftShadow(slLyr, 110, 16, 28, 135, [0.01, 0.02, 0.10]);
+    slLyr.inPoint = sp.t0;
+    slLyr.outPoint = 0.74;
+    animProp(slLyr.property("Position"), [sp.t0, sp.t1], [sp.p0, [0, 0, 0]], 92, 10);
+}
+
+// --- PHASE A: GIANT "IIDA" TYPO-WINDOW PORTAL (0.00s..0.38s — ALSO PRE-10f HOLD FRAME!) ---
+var c1PortalBg = cut1.layers.addSolid(COL_INDIGO_DEEP, "C1_Portal_Backdrop", W, H, 1.0, 0.42);
+c1PortalBg.inPoint = 0.0;
+c1PortalBg.outPoint = 0.34;
+animProp(c1PortalBg.property("Opacity"), [0.20, 0.34], [100, 0], 40, 40);
+
+var c1PAccentL = addSlantPoly(cut1, "C1_Portal_AccentRedL", 32, 1450, 390, COL_RED, null, 0, false, null, [185, H * 0.5]);
+c1PAccentL.outPoint = 0.34;
+animProp(c1PAccentL.property("Position"), [0.03, 0.32], [[185, H * 0.5], [-380, H * 0.5]], 20, 88);
+
+var c1PAccentR = addSlantPoly(cut1, "C1_Portal_AccentGrnR", 24, 1450, 390, COL_CVN_GREEN_B, null, 0, false, null, [1735, H * 0.5]);
+c1PAccentR.outPoint = 0.34;
+animProp(c1PAccentR.property("Position"), [0.03, 0.32], [[1735, H * 0.5], [2320, H * 0.5]], 20, 88);
+
+var c1PortalRig = cut1.layers.addNull();
+c1PortalRig.name = "C1_TypoPortal_Rig";
+c1PortalRig.threeDLayer = false;
+c1PortalRig.property("Anchor Point").setValue([0, 0]);
+c1PortalRig.property("Position").setValue([W * 0.5, H * 0.52]);
+animProp(c1PortalRig.property("Scale"), [0.00, 0.05, 0.36], [[100, 100], [105, 105], [760, 760]], 18, 92);
+
+var c1PortalPhoto = cut1.layers.add(photoPlateItem);
+c1PortalPhoto.name = "C1_Portal_PhotoInsideIIDA";
+c1PortalPhoto.motionBlur = true;
+attachToParent(c1PortalPhoto, c1PortalRig, [0, -10]);
+animProp(c1PortalPhoto.property("Scale"), [0.00, 0.36], [[108, 108], [136, 136]], 30, 30);
+c1PortalPhoto.outPoint = 0.38;
+animProp(c1PortalPhoto.property("Opacity"), [0.26, 0.38], [100, 0], 40, 40);
+
+var c1PortalMatte = addKineticText(cut1, "C1_Portal_IIDAMatte", "IIDA", FONT_EN_HEAVY, 640, COL_WHITE, {
+    is3D: false, italic: true, tracking: 28, parent: c1PortalRig, pos: [0, 12]
+});
+c1PortalMatte.outPoint = 0.38;
+setAlphaMatte(c1PortalPhoto, c1PortalMatte);
+
+var c1PortalStroke = addKineticText(cut1, "C1_Portal_IIDAStroke", "IIDA", FONT_EN_HEAVY, 640, null, {
+    is3D: false, italic: true, tracking: 28, strokeCol: COL_WHITE, strokeW: 10, parent: c1PortalRig, pos: [0, 12]
+});
+c1PortalStroke.outPoint = 0.38;
+animProp(c1PortalStroke.property("Opacity"), [0.24, 0.38], [95, 0], 40, 40);
+
+var c1PortalTop = addKineticText(cut1, "C1_Portal_TopTitle", "祝！花園出場  —  全国高校ラグビー 長野県代表", FONT_JP_BLACK, 44, COL_WHITE, {
+    is3D: false, italic: true, tracking: 24, pos: [W * 0.5, 165]
+});
+c1PortalTop.outPoint = 0.34;
+animProp(c1PortalTop.property("Position"), [0.03, 0.30], [[W * 0.5, 165], [W * 0.5, 40]], 20, 88);
+animProp(c1PortalTop.property("Opacity"),  [0.18, 0.32], [100, 0], 40, 40);
+
+var c1PortalBot = addKineticText(cut1, "C1_Portal_BotSub", "106TH HANAZONO  //  IIDA HIGH SCHOOL RUGBY", FONT_EN_ITAL, 32, COL_CVN_GREEN_B, {
+    is3D: false, italic: false, tracking: 65, pos: [W * 0.5, 912]
+});
+c1PortalBot.outPoint = 0.34;
+animProp(c1PortalBot.property("Position"), [0.03, 0.30], [[W * 0.5, 912], [W * 0.5, 1040]], 20, 88);
+animProp(c1PortalBot.property("Opacity"),  [0.18, 0.32], [100, 0], 40, 40);
+
+// --- FOREGROUND HERO GRAPHICS AFTER LOCK-IN (0.74s..3.30s, ZERO player face overlap & inside 90% safe!) ---
+var c1Badge = addFlipBadge3D(cut1, "C1_FlipBadge_Hanazono", 560, 108, COL_RED, COL_RED_DEEP, "祝！花園出場", FONT_JP_BLACK, 64, COL_WHITE, [430, 152, -55], null, true);
+addLightSweep(c1Badge.front, 1.15, 2.10, 115, 68, -20);
+animProp(c1Badge.rig.property("X Rotation"), [0.74, 1.14], [-88, 0], 90, 14);
+animProp(c1Badge.rig.property("Position"),   [0.74, 1.14, 3.30], [[210, 152, -55], [430, 152, -55], [452, 152, -65]], 90, 14);
+setSubtreeInOut(cut1, c1Badge.rig, 0.72, 3.8, 0.04);
+
 var c1SubRig = cut1.layers.addNull();
-c1SubRig.name = "C1_Sub_Nagano_Rig";
+c1SubRig.name = "C1_SubNagano_Rig";
 c1SubRig.threeDLayer = true;
 c1SubRig.property("Anchor Point").setValue([0, 0, 0]);
-c1SubRig.property("Position").setValue([W * 0.5 + 45, 412, -25]);
-var c1SubBar = addSlantPoly(cut1, "C1_NaganoBar", 820, 86, 20, COL_INDIGO_DEEP, null, 0, true, c1SubRig, [0, 0, 0]);
-addSoftShadow(c1SubBar, 85, 12, 24, 145, [0.04, 0.07, 0.18]);
-addSlantPoly(cut1, "C1_NaganoRedTip", 26, 86, 20, COL_RED, null, 0, true, c1SubRig, [-410, 0, -4]);
-addKineticText(cut1, "C1_Txt_Nagano", "全国高校ラグビー　長野県代表", FONT_JP_BLACK, 48, COL_WHITE, {
-    is3D: true, italic: true, tracking: 24, parent: c1SubRig, pos: [6, 2, -10]
+c1SubRig.property("Position").setValue([442, 248, -50]);
+var c1SubBar = addSlantPoly(cut1, "C1_NaganoBar", 600, 62, 16, COL_WHITE, null, 0, true, c1SubRig, [0, 0, 0]);
+addSoftShadow(c1SubBar, 105, 12, 22, 145, [0.02, 0.04, 0.14]);
+addSlantPoly(cut1, "C1_NaganoGreenTip", 22, 62, 16, COL_CVN_GREEN, null, 0, true, c1SubRig, [-298, 0, -4]);
+addKineticText(cut1, "C1_Txt_Nagano", "全国高校ラグビー 長野県代表", FONT_JP_BLACK, 34, COL_INDIGO_DEEP, {
+    is3D: true, italic: true, tracking: 12, parent: c1SubRig, pos: [8, 2, -10]
 });
-animProp(c1SubRig.property("Position"), [0.55, 1.05, 3.30], [[W * 0.5 + 480, 412, -25], [W * 0.5 + 35, 412, -25], [W * 0.5 + 10, 412, -35]], 88, 16);
-setSubtreeInOut(cut1, c1SubRig, 0.52, 3.6, 0.10);
+animProp(c1SubRig.property("Position"), [0.84, 1.24, 3.30], [[-360, 248, -50], [442, 248, -50], [462, 248, -58]], 90, 14);
+setSubtreeInOut(cut1, c1SubRig, 0.82, 3.8, 0.05);
 
-// HERO TYPOGRAPHY (Zero Box! Huge edge-spanning kinetic 3D layered "飯田高校")
+var c1TopTag = cut1.layers.addNull();
+c1TopTag.name = "C1_TopRightTag_Rig";
+c1TopTag.threeDLayer = false;
+c1TopTag.property("Anchor Point").setValue([0, 0]);
+c1TopTag.property("Position").setValue([2380, 106]);
+addSlantPoly(cut1, "C1_TopTag_Bar", 450, 48, 13, COL_INDIGO_DEEP, null, 0, false, c1TopTag, [0, 0]);
+addSlantPoly(cut1, "C1_TopTag_Red", 16, 48, 13, COL_RED, null, 0, false, c1TopTag, [-224, 0]);
+addKineticText(cut1, "C1_TopTag_Txt", "106TH HANAZONO RUGBY", FONT_EN_ITAL, 24, COL_WHITE, {
+    is3D: false, italic: false, tracking: 30, parent: c1TopTag, pos: [6, 1]
+});
+animProp(c1TopTag.property("Position"), [0.78, 1.18], [[2380, 106], [1515, 106]], 90, 14);
+setSubtreeInOut(cut1, c1TopTag, 0.76, 3.8, 0.05);
+
+// BOTTOM HERO RIBBON (y=852 over green turf! Keeps ALL players' bodies & faces 100% open!)
 var c1HeroRig = cut1.layers.addNull();
-c1HeroRig.name = "C1_Hero_Iida_Rig";
+c1HeroRig.name = "C1_HeroIida_Rig";
 c1HeroRig.threeDLayer = true;
 c1HeroRig.property("Anchor Point").setValue([0, 0, 0]);
-c1HeroRig.property("Position").setValue([W * 0.5, 650, -40]);
+c1HeroRig.property("Position").setValue([W * 0.5, 852, -62]);
 
-// Dynamic slanted crimson underline slash beneath hero text (breaks across asymmetrically, NOT a box)
-var c1HeroSlash = addSlantPoly(cut1, "C1_HeroCrimsonSlash", 1220, 22, 8, COL_RED, null, 0, true, c1HeroRig, [60, 128, 12]);
-animProp(c1HeroSlash.property("Scale"), [0.95, 1.38], [[0, 100, 100], [100, 100, 100]], 88, 16);
+var c1HeroRib = addOrigamiRibbon3D(cut1, "C1_HeroWhiteRibbon", 2320, 178, COL_WHITE, COL_INDIGO_DEEP, COL_RED, [0, 0, 12], c1HeroRig);
+addLightSweep(c1HeroRib.face, 1.45, 2.65, 150, 50, -20);
+addSlantPoly(cut1, "C1_HeroEmeraldBar", 780, 14, 4, COL_CVN_GREEN, null, 0, true, c1HeroRig, [640, 82, 2]);
 
-// 3D stepped indigo extrusion shadow behind "飯田高校"
-var c1HeroBack = addKineticText(cut1, "C1_Txt_Iida_Extrude", "飯田高校", FONT_JP_BLACK, 268, COL_INDIGO_LT, {
-    is3D: true, italic: true, tracking: 38, parent: c1HeroRig, pos: [14, 14, 26]
+var c1YearTile = addFlipBadge3D(cut1, "C1_YearTile", 224, 112, COL_INDIGO_DEEP, COL_INDIGO_MID, null, FONT_EN_ITAL, 10, COL_WHITE, [-560, 2, -14], c1HeroRig, false);
+addKineticText(cut1, "C1_Year_Top", "長野代表", FONT_JP_BLACK, 30, COL_WHITE, { is3D: true, italic: true, tracking: 14, parent: c1YearTile.rig, pos: [6, -21, -12] });
+addKineticText(cut1, "C1_Year_Bot", "IIDA", FONT_EN_ITAL, 46, COL_CVN_GREEN_B, { is3D: true, italic: false, tracking: 26, parent: c1YearTile.rig, pos: [-4, 24, -12] });
+
+var c1HeroMain = addKineticText(cut1, "C1_Txt_IidaMain", "飯田高校", FONT_JP_BLACK, 144, COL_INDIGO_DEEP, {
+    is3D: true, italic: true, tracking: 32, parent: c1HeroRig, pos: [-68, 4, -16]
 });
-c1HeroBack.property("Opacity").setValue(45);
-var c1HeroMain = addKineticText(cut1, "C1_Txt_Iida_Main", "飯田高校", FONT_JP_BLACK, 268, COL_INDIGO_DEEP, {
-    is3D: true, italic: true, tracking: 38, strokeCol: COL_WHITE, strokeW: 10, parent: c1HeroRig, pos: [0, 0, -6]
+addSoftShadow(c1HeroMain, 85, 14, 24, 145, [0.04, 0.08, 0.22]);
+addLightSweep(c1HeroMain, 1.65, 2.85, 145, 62, -18);
+
+addSlantPoly(cut1, "C1_HeroDiv", 8, 110, 16, COL_RED, null, 0, true, c1HeroRig, [295, 2, -10]);
+addKineticText(cut1, "C1_Txt_Goal1", "全国の舞台へ！", FONT_JP_BLACK, 43, COL_RED, {
+    is3D: true, italic: true, tracking: 10, parent: c1HeroRig, pos: [498, -22, -14]
 });
-addSoftShadow(c1HeroMain, 95, 22, 36, 145, [0.05, 0.09, 0.24]);
-addLightSweep(c1HeroMain, 1.30, 2.45, 150, 62, -18);
+addKineticText(cut1, "C1_Txt_Goal2", "ROAD TO HANAZONO", FONT_EN_ITAL, 23, COL_SLATE_DARK, {
+    is3D: true, italic: false, tracking: 26, parent: c1HeroRig, pos: [488, 30, -14]
+});
 
-animProp(c1HeroRig.property("Position"),   [0.72, 1.24, 3.30], [[W * 0.5 - 320, 690, -520], [W * 0.5, 650, -40], [W * 0.5 + 24, 646, -65]], 90, 14);
-animProp(c1HeroRig.property("Y Rotation"), [0.72, 1.28, 3.30], [-22, 2, -3], 86, 18);
-setSubtreeInOut(cut1, c1HeroRig, 0.70, 3.6, 0.10);
+animProp(c1HeroRig.property("X Rotation"), [0.88, 1.32], [88, 0], 90, 14);
+animProp(c1HeroRig.property("Position"),   [0.88, 1.32, 3.30], [[W * 0.5, 1020, 140], [W * 0.5 - 10, 852, -55], [W * 0.5 - 16, 852, -45]], 90, 14);
+setSubtreeInOut(cut1, c1HeroRig, 0.86, 3.8, 0.04);
 
-// Foreground lens-pass 3D origami strips (whoosh right across camera lens at t=0.12..0.62!)
-var c1Fg1 = addSlantPoly(cut1, "C1_FG_LensPass_Red", 780, 1450, 360, COL_RED, null, 0, true, null, [-1100, H * 0.5, -820]);
-c1Fg1.inPoint = 0.08; c1Fg1.outPoint = 0.65;
-animProp(c1Fg1.property("Position"), [0.08, 0.58], [[-1100, H * 0.5, -820], [2900, H * 0.5, -820]], 40, 40);
-
-var c1Fg2 = addSlantPoly(cut1, "C1_FG_LensPass_Indigo", 420, 1450, 360, COL_INDIGO_MID, null, 0, true, null, [-1250, H * 0.5, -620]);
-c1Fg2.inPoint = 0.16; c1Fg2.outPoint = 0.72;
-animProp(c1Fg2.property("Position"), [0.16, 0.66], [[-1250, H * 0.5, -620], [2800, H * 0.5, -620]], 40, 40);
-
-addSpeedStreaks(cut1, "C1", 0.62, 0.42, COL_RED, COL_INDIGO_MID, -260);
+addShutterFlash(cut1, "C1_LockFlash", 0.72, 72, 3.8, COL_WHITE);
+addSpeedStreaks(cut1, "C1_Burst", 0.66, 0.36, COL_RED, COL_CVN_GREEN_B, -280);
 
 
 // ============================================================================
 // 3. CUT 2 (3.30s - 8.90s / 5.60s = 168f):
-//    Matchup Card ONLY (NO course/pricing!) + Reference 0:19.6 3D Origami Lower-Third!
-//    - 0.00s..2.05s (3.30s..5.35s): Full-screen diagonal split clash!
-//      Left Deep Indigo (飯田高校 長野県代表) vs Right Satin White (松山聖陵 愛媛県代表)
-//      sliced by a blazing Crimson 3D Origami Slash + X-axis 3D Flip "1回戦" & "VS" tiles!
-//    - 2.05s..5.60s (5.35s..8.90s): Matchup lifts cleanly to upper arena while the signature
-//      J SPORTS multi-piece 3D Origami Lower-Third unfolds from below:
-//      Crimson 3D-Flip "12.28 MON" + Stepped Satin-White Ribbon "午前10:55 キックオフ" +
-//      Interlocking Deep-Indigo Arch Ribbon + Right 3D Block "J SPORTS 4 で生中継！"
+//    [BEAT 0: 0.00s..0.92s] RAPID 4-BEAT FULL-SCREEN TYPO STROBE (clears TR1 Wipe @ 0.24s!)
+//      -> 0.00..0.34s: Navy    "1回戦"    (ROUND 1)
+//      -> 0.34..0.53s: Emerald "飯田高校" (NAGANO)
+//      -> 0.53..0.72s: Crimson "VS"       (HANAZONO)
+//      -> 0.72..0.92s: White   "松山聖陵" (EHIME)
+//    [BEAT 1: 0.92s..2.15s] CLEAN SPLIT ARENA x UNCROPPED CENTER-HERO CUTOUT PLAYERS + UPPER MATCHUP CARD
+//      -> Subtractive broadcast design: NO edge-clipped photos, NO background watermark English/kanji noise
+//      -> Symmetric Deep Navy / Satin White diagonal arena split cleanly behind center VS badge
+//      -> 100% opaque uncropped Iida scrum cutout centered proudly at full ~75% width (zero edge clipping, zero face overlap)
+//    [BEAT 2: 2.15s..5.60s] Center players recede softly in depth -> Signature Multi-Layer 3D Lower-Third
+//      -> Synced to SE3 RibbonSnap @ 5.45s (= CUT2 local 2.15s)!
+//      -> "12.28 月曜/MON" + "KICK OFF 午前10:55" + "J SPORTS 4 で生中継！"
 // ============================================================================
-var cut2 = proj.items.addComp("CUT02_Matchup_Origami", W, H, 1.0, 5.9, FPS);
+var cut2 = proj.items.addComp("CUT02_Strobe_MatchupPhotoV3", W, H, 1.0, 6.2, FPS);
 cut2.parentFolder = fCuts;
 cut2.motionBlur = true;
 cut2.shutterAngle = 180;
 
-cut2.layers.addSolid(COL_OFFWHITE, "C2_BG_White", W, H, 1.0, 5.9);
+cut2.layers.addSolid(COL_OFFWHITE, "C2_BG_White", W, H, 1.0, 6.2);
 
 var cam2 = add3DCameraRig(cut2, "Cut2");
-animProp(cam2.rig.property("Y Rotation"), [0.0, 0.55, 2.15, 2.75, 5.60], [-14, -3, 3, -4, 4], 80, 26);
-animProp(cam2.rig.property("X Rotation"), [0.0, 2.00, 2.75, 5.60], [3, 1, -3, 1], 78, 28);
-animProp(cam2.cam.property("Position"),   [0.0, 0.50, 2.10, 2.70, 5.60], [[0, 0, -2300], [0, 0, -2030], [0, 0, -1970], [0, 0, -2080], [0, 0, -1990]], 82, 24);
+animProp(cam2.rig.property("Y Rotation"), [0.0, 0.92, 1.35, 2.08, 2.68, 5.60], [0, -8, -1.5, 2, -3, 3], 82, 24);
+animProp(cam2.rig.property("X Rotation"), [0.0, 0.92, 2.08, 2.68, 5.60], [0, 2.0, 0.8, -2.0, 0.8], 78, 26);
+animProp(cam2.cam.property("Position"),   [0.0, 0.92, 1.35, 2.08, 2.68, 5.60], [[0, 0, -2050], [0, 0, -2240], [0, 0, -2020], [0, 0, -1960], [0, 0, -2060], [0, 0, -1960]], 82, 24);
+addImpactShake(cam2.shakeRig, 0.94, 24);
 
-// Full-screen diagonal split architecture (Left Royal/Deep Indigo field vs Right Satin White field)
-// Shifts cleanly left when matchup lifts to y=315 so diagonal seam NEVER touches "松山聖陵" on right!
-var c2LeftField = addSlantPoly(cut2, "C2_SplitField_Indigo", 1850, 1950, 520, COL_INDIGO_DEEP, null, 0, true, null, [215, H * 0.5, 220]);
-addSoftShadow(c2LeftField, 115, 24, 45, 135, [0.03, 0.06, 0.16]);
-animProp(c2LeftField.property("Position"), [0.0, 0.45, 2.02, 2.58], [[-500, H * 0.5, 220], [175, H * 0.5, 220], [175, H * 0.5, 220], [45, H * 0.5, 220]], 86, 20);
+// --- BEAT 1 & 2: CLEAN SYMMETRIC MATCHUP ARENA (starts at t=0.92s right after 4-beat Strobe!) ---
+// Left Split Field (Deep Navy: right diagonal edge passes cleanly behind center VS @ x=960, y=242)
+var c2LeftField = addSlantPoly(cut2, "C2_SplitField_Navy", 1880, 1960, 520, COL_INDIGO_DEEP, null, 0, true, null, [-142, H * 0.5, 220]);
+c2LeftField.inPoint = 0.92;
+addSoftShadow(c2LeftField, 110, 22, 42, 135, [0.03, 0.06, 0.16]);
+animProp(c2LeftField.property("Position"), [0.92, 1.24, 5.60], [[-720, H * 0.5, 220], [-142, H * 0.5, 220], [-142, H * 0.5, 220]], 88, 18);
 
-// Dramatic angled Royal Indigo secondary origami fold across left side
-var c2LeftFold = addSlantPoly(cut2, "C2_SplitFold_Royal", 980, 1950, 520, COL_INDIGO_MID, null, 0, true, null, [-120, H * 0.5, 260]);
-c2LeftFold.property("Opacity").setValue(85);
-animProp(c2LeftFold.property("Position"), [0.0, 5.60], [[-180, H * 0.5, 260], [-80, H * 0.5, 240]], 20, 20);
-
-// Giant parallax background typography on both sides of the split
-var c2BgL = addKineticText(cut2, "C2_BG_WordL", "FIRST", FONT_EN_HEAVY, 360, COL_INDIGO_LT, {
-    is3D: true, italic: true, tracking: 30, pos: [440, 250, 420]
-});
-c2BgL.property("Opacity").setValue(24);
-animProp(c2BgL.property("Position"), [0.0, 5.60], [[360, 250, 420], [540, 250, 390]], 15, 15);
-
-var c2BgR = addKineticText(cut2, "C2_BG_WordR", "ROUND", FONT_EN_HEAVY, 360, COL_ICE_SHADOW, {
-    is3D: true, italic: true, tracking: 30, pos: [1520, 820, 420]
-});
-c2BgR.property("Opacity").setValue(58);
-animProp(c2BgR.property("Position"), [0.0, 5.60], [[1600, 820, 420], [1400, 820, 390]], 15, 15);
-
-// Central blazing Crimson Diagonal Origami Seam slicing top-to-bottom across the split (synced with LeftField shift!)
-var c2Seam = addSlantPoly(cut2, "C2_CrimsonSeam", 42, 1950, 520, COL_RED, null, 0, true, null, [W * 0.5 - 24, H * 0.5, 150]);
+// Central Blazing Crimson Diagonal Seam (passes cleanly through screen center x=960 at upper header y=242)
+// Reason kept (decor 1/2): structural split boundary separating Iida Navy vs Matsuyama White matchup halves.
+var c2Seam = addSlantPoly(cut2, "C2_CrimsonSeam", 42, 1960, 520, COL_RED, null, 0, true, null, [W * 0.5 - 171, H * 0.5, 150]);
+c2Seam.inPoint = 0.92;
 addSoftShadow(c2Seam, 95, 14, 24, 145, [0.04, 0.06, 0.16]);
-animProp(c2Seam.property("Scale"),    [0.08, 0.50], [[100, 0, 100], [100, 100, 100]], 88, 16);
-animProp(c2Seam.property("Position"), [0.0, 2.02, 2.58], [[W * 0.5 - 24, H * 0.5, 150], [W * 0.5 - 24, H * 0.5, 150], [W * 0.5 - 154, H * 0.5, 150]], 86, 20);
+animProp(c2Seam.property("Scale"),    [0.92, 1.24], [[100, 0, 100], [100, 100, 100]], 90, 14);
+animProp(c2Seam.property("Position"), [0.92, 5.60], [[W * 0.5 - 171, H * 0.5, 150], [W * 0.5 - 171, H * 0.5, 150]], 86, 20);
 
-// MATCHUP MASTER RIG (lifts smoothly to y=300 at t=2.02s while keeping VS aligned with diagonal seam!)
+// 100% OPAQUE UNCROPPED CENTER-HERO CUTOUT PLAYERS (width ~75%, zero edge clipping, visually centered at x=960, y=418..995)
+// Recedes cleanly in center depth as Beat 2 Lower-Third unfolds at t=2.02s..2.34s (never shoved to side edge!)
+var c2CenterFg = cut2.layers.add(photoFgItem);
+c2CenterFg.name = "C2_Center_CutoutIidaPlayers";
+c2CenterFg.threeDLayer = true;
+c2CenterFg.motionBlur = true;
+c2CenterFg.inPoint = 0.92;
+c2CenterFg.outPoint = 2.40;
+addSoftShadow(c2CenterFg, 95, 14, 28, 145, [0.02, 0.04, 0.12]);
+animProp(c2CenterFg.property("Position"), [0.92, 1.30, 2.02, 2.34], [[930, 745, 120], [930, 678, -18], [930, 672, -30], [930, 725, 110]], 88, 16);
+animProp(c2CenterFg.property("Scale"),    [0.92, 1.30, 2.02, 2.34], [[74, 74, 100], [80, 80, 100], [81.5, 81.5, 100], [74, 74, 100]], 88, 16);
+animProp(c2CenterFg.property("Opacity"),  [0.92, 1.06, 2.02, 2.32], [0, 100, 100, 0], 45, 45);
+
+// MATCHUP MASTER RIG (strictly centered at x=960 in upper arena y=242 -> y=274 with generous clearance above players!)
 var c2MatchRig = cut2.layers.addNull();
 c2MatchRig.name = "C2_Matchup_Rig";
 c2MatchRig.threeDLayer = true;
 c2MatchRig.property("Anchor Point").setValue([0, 0, 0]);
-c2MatchRig.property("Position").setValue([W * 0.5, 515, -35]);
-animProp(c2MatchRig.property("Position"), [0.0, 2.02, 2.58], [[W * 0.5 - 12, 515, -35], [W * 0.5 - 12, 515, -35], [W * 0.5 - 40, 300, -20]], 86, 18);
-animProp(c2MatchRig.property("Scale"),    [0.0, 2.02, 2.58], [[100, 100, 100], [100, 100, 100], [88, 88, 100]], 86, 18);
+c2MatchRig.property("Position").setValue([W * 0.5, 242, -35]);
+animProp(c2MatchRig.property("Position"), [0.92, 2.08, 2.60], [[W * 0.5, 242, -35], [W * 0.5, 242, -35], [W * 0.5, 274, -20]], 88, 16);
+animProp(c2MatchRig.property("Scale"),    [0.92, 2.08, 2.60], [[88, 88, 100], [88, 88, 100], [88, 88, 100]], 88, 16);
 
-// Left Team: 飯田高校（長野県代表） - Pure White Kinetic Typography over Deep Indigo (ZERO box!)
+// Left Team: 飯田高校（長野県代表）
 var c2IidaRig = cut2.layers.addNull();
 c2IidaRig.name = "C2_Team_Iida_Rig";
 c2IidaRig.threeDLayer = true;
 c2IidaRig.property("Anchor Point").setValue([0, 0, 0]);
 attachToParent(c2IidaRig, c2MatchRig, [-490, 0, 0]);
 
-var c2IidaMain = addKineticText(cut2, "C2_Txt_Iida", "飯田高校", FONT_JP_BLACK, 148, COL_WHITE, {
+var c2IidaMain = addKineticText(cut2, "C2_Txt_Iida", "飯田高校", FONT_JP_BLACK, 146, COL_WHITE, {
     is3D: true, italic: true, tracking: 22, parent: c2IidaRig, pos: [0, -18, -8]
 });
-addSoftShadow(c2IidaMain, 110, 16, 26, 145, [0.01, 0.02, 0.08]);
-addSlantPoly(cut2, "C2_IidaAccentLine", 560, 12, 4, COL_RED_BRIGHT, null, 0, true, c2IidaRig, [-10, 74, -4]);
-addKineticText(cut2, "C2_Txt_IidaPref", "長野県代表", FONT_JP_BOLD, 46, [0.82, 0.89, 1.0], {
-    is3D: true, italic: true, tracking: 42, parent: c2IidaRig, pos: [-20, 118, -8]
+addSoftShadow(c2IidaMain, 130, 14, 24, 145, [0.01, 0.02, 0.08]);
+addSlantPoly(cut2, "C2_IidaAccentLine", 550, 12, 4, COL_CVN_GREEN_B, null, 0, true, c2IidaRig, [-8, 72, -4]);
+addKineticText(cut2, "C2_Txt_IidaPref", "長野県代表", FONT_JP_BOLD, 42, [0.88, 0.95, 1.0], {
+    is3D: true, italic: false, tracking: 55, parent: c2IidaRig, pos: [-8, 114, -8]
 });
-animProp(c2IidaRig.property("Position"), [0.10, 0.58], [[-1280, 0, -280], [-490, 0, 0]], 90, 14);
+animProp(c2IidaRig.property("Position"), [0.92, 1.30], [[-1280, 0, -280], [-490, 0, 0]], 92, 12);
 
-// Right Team: 松山聖陵（愛媛県代表） - Deep Indigo Kinetic Typography over Satin White (ZERO box!)
+// Right Team: 松山聖陵（愛媛県代表）
 var c2MatsuRig = cut2.layers.addNull();
 c2MatsuRig.name = "C2_Team_Matsu_Rig";
 c2MatsuRig.threeDLayer = true;
 c2MatsuRig.property("Anchor Point").setValue([0, 0, 0]);
-attachToParent(c2MatsuRig, c2MatchRig, [515, 0, 0]);
+attachToParent(c2MatsuRig, c2MatchRig, [490, 0, 0]);
 
-var c2MatsuMain = addKineticText(cut2, "C2_Txt_Matsu", "松山聖陵", FONT_JP_BLACK, 148, COL_INDIGO_DEEP, {
+var c2MatsuMain = addKineticText(cut2, "C2_Txt_Matsu", "松山聖陵", FONT_JP_BLACK, 146, COL_INDIGO_DEEP, {
     is3D: true, italic: true, tracking: 22, parent: c2MatsuRig, pos: [0, -18, -8]
 });
-addSoftShadow(c2MatsuMain, 75, 14, 24, 145, [0.04, 0.08, 0.22]);
-addSlantPoly(cut2, "C2_MatsuAccentLine", 560, 12, 4, COL_INDIGO_MID, null, 0, true, c2MatsuRig, [10, 74, -4]);
-addKineticText(cut2, "C2_Txt_MatsuPref", "愛媛県代表", FONT_JP_BOLD, 46, COL_SLATE_DARK, {
-    is3D: true, italic: true, tracking: 42, parent: c2MatsuRig, pos: [20, 118, -8]
+addSoftShadow(c2MatsuMain, 65, 12, 20, 145, [0.04, 0.08, 0.22]);
+addSlantPoly(cut2, "C2_MatsuAccentLine", 550, 12, 4, COL_INDIGO_MID, null, 0, true, c2MatsuRig, [8, 72, -4]);
+addKineticText(cut2, "C2_Txt_MatsuPref", "愛媛県代表", FONT_JP_BOLD, 42, COL_SLATE_DARK, {
+    is3D: true, italic: false, tracking: 55, parent: c2MatsuRig, pos: [8, 114, -8]
 });
-animProp(c2MatsuRig.property("Position"), [0.14, 0.62, 2.02, 2.58], [[1290, 0, -280], [515, 0, 0], [515, 0, 0], [565, 0, 0]], 90, 14);
+animProp(c2MatsuRig.property("Position"), [0.94, 1.32, 5.60], [[1280, 0, -280], [490, 0, 0], [490, 0, 0]], 92, 12);
 
-// Center X-Axis 3D Flip "VS" Crimson Parallelogram Tile + "1回戦" Top Tag
-var c2VsBadge = addFlipBadge3D(cut2, "C2_VS_Tile", 186, 134, COL_RED, COL_RED_DEEP, "VS", FONT_EN_ITAL, 82, COL_WHITE, [0, -4, -22], c2MatchRig, false);
-addLightSweep(c2VsBadge.front, 0.65, 1.50, 95, 70, -20);
-animProp(c2VsBadge.rig.property("X Rotation"), [0.22, 0.66], [-90, 0], 88, 16);
-animProp(c2VsBadge.rig.property("Scale"),      [0.22, 0.60, 0.72], [[50, 50, 100], [112, 112, 100], [100, 100, 100]], 86, 20);
+// Center 3D Flip "VS" + "1回戦"
+var c2VsBadge = addFlipBadge3D(cut2, "C2_VS_Tile", 184, 130, COL_RED, COL_RED_DEEP, "VS", FONT_EN_ITAL, 80, COL_WHITE, [0, -4, -22], c2MatchRig, false);
+addLightSweep(c2VsBadge.front, 1.30, 2.05, 95, 72, -20);
+animProp(c2VsBadge.rig.property("X Rotation"), [0.96, 1.34], [-90, 0], 90, 14);
+animProp(c2VsBadge.rig.property("Scale"),      [0.96, 1.24, 1.36], [[50, 50, 100], [114, 114, 100], [100, 100, 100]], 88, 18);
 
-var c2R1Badge = addFlipBadge3D(cut2, "C2_Round1_Tile", 240, 68, COL_INDIGO_DEEP, COL_INDIGO_MID, "1回戦", FONT_JP_BLACK, 42, COL_WHITE, [22, -138, -22], c2MatchRig, true);
-animProp(c2R1Badge.rig.property("X Rotation"), [0.30, 0.72], [-88, 0], 88, 16);
+var c2R1Badge = addFlipBadge3D(cut2, "C2_Round1_Tile", 232, 64, COL_INDIGO_DEEP, COL_INDIGO_MID, "1回戦", FONT_JP_BLACK, 40, COL_WHITE, [22, -134, -22], c2MatchRig, false);
+animProp(c2R1Badge.rig.property("X Rotation"), [1.00, 1.38], [-88, 0], 90, 14);
+setSubtreeInOut(cut2, c2MatchRig, 0.92, 6.2, 0.0);
 
-addSpeedStreaks(cut2, "C2_Clash", 0.42, 0.45, COL_RED_BRIGHT, COL_WHITE, -320);
+// --- BEAT 0: 4-BEAT FULL-SCREEN TYPO STROBE (Card 1 clears TR1 Wipe exit @ 0.24s!) ---
+function addStrobeCard(idx, tStart, tEnd, bgCol, mainStr, mainFont, mainSize, mainCol, subStr, subCol, strokeOnlySub) {
+    var bg = cut2.layers.addSolid(bgCol, "C2_StrobeBG_" + idx, W, H, 1.0, tEnd - tStart + 0.02);
+    bg.startTime = tStart;
+    bg.inPoint = tStart;
+    bg.outPoint = tEnd;
 
-// ----------------------------------------------------------------------------
-// SIGNATURE REFERENCE 0:19.6 MULTI-LAYER 3D ORIGAMI LOWER-THIRD (t=2.12s..5.60s)
-// Non-boxy asymmetric interlocking ribbons:
-//  - Left Crimson 3D-Flip Slant Tile: "12.28" / "MON" (like J SPORTS "12")
-//  - Under-tucked Deep Indigo x Red Folded Tail Ribbon on bottom-left
-//  - Stepped Satin-White Main 3D Ribbon: "午前10:55 キックオフ"
-//  - Interlocking Deep-Indigo Arch Ribbon wrapping top-right
-//  - Right 3D Extruded White/Red Block: "J SPORTS 4 で生中継！"
-// ----------------------------------------------------------------------------
+    var bSub = addKineticText(cut2, "C2_StrobeSub_" + idx, subStr, FONT_EN_HEAVY, 360, strokeOnlySub ? null : subCol, {
+        is3D: false, italic: true, tracking: 35, strokeCol: strokeOnlySub ? subCol : null, strokeW: strokeOnlySub ? 6 : 0, pos: [W * 0.5, H * 0.52]
+    });
+    bSub.inPoint = tStart; bSub.outPoint = tEnd;
+    bSub.property("Opacity").setValue(strokeOnlySub ? 55 : 24);
+    animProp(bSub.property("Scale"), [tStart, tEnd], [[118, 118], [98, 98]], 20, 20);
+
+    var mTxt = addKineticText(cut2, "C2_StrobeMain_" + idx, mainStr, mainFont, mainSize, mainCol, {
+        is3D: false, italic: true, tracking: 24, pos: [W * 0.5, H * 0.50]
+    });
+    mTxt.inPoint = tStart; mTxt.outPoint = tEnd;
+    animProp(mTxt.property("Scale"), [tStart, tStart + 0.08, tEnd], [[145, 145], [102, 102], [96, 96]], 90, 14);
+}
+addStrobeCard(1, 0.00, 0.34, COL_INDIGO_DEEP, "1回戦",    FONT_JP_BLACK, 260, COL_WHITE,       "ROUND 1",  COL_RED_BRIGHT, true);
+addStrobeCard(2, 0.34, 0.53, COL_CVN_GREEN,   "飯田高校", FONT_JP_BLACK, 235, COL_WHITE,       "NAGANO",   COL_WHITE,      true);
+addStrobeCard(3, 0.53, 0.72, COL_RED,         "VS",       FONT_EN_ITAL,  380, COL_WHITE,       "HANAZONO", COL_WHITE,      true);
+addStrobeCard(4, 0.72, 0.92, COL_WHITE,       "松山聖陵", FONT_JP_BLACK, 235, COL_INDIGO_DEEP, "EHIME",    COL_INDIGO_MID, true);
+
+// --- BEAT 2: MULTI-LAYER 3D ORIGAMI LOWER-THIRD (t=2.15s..5.60s, synced to SE3 @ 5.45s!) ---
 var c2LowRig = cut2.layers.addNull();
 c2LowRig.name = "C2_OrigamiLowerThird_Rig";
 c2LowRig.threeDLayer = true;
 c2LowRig.property("Anchor Point").setValue([0, 0, 0]);
 c2LowRig.property("Position").setValue([W * 0.5, 755, -35]);
 
-// 1) Under-tucked bottom-left Indigo + Crimson origami tail (extends beyond left screen edge!)
 var c2TailInd = addOrigamiRibbon3D(cut2, "C2_LT_TailIndigo", 1050, 96, COL_INDIGO_DEEP, COL_INDIGO_MID, COL_RED, [-720, 128, 30], c2LowRig);
-animProp(c2TailInd.rig.property("Position"), [2.14, 2.66], [[-1550, 160, 80], [-720, 128, 30]], 88, 16);
+animProp(c2TailInd.rig.property("Position"), [2.15, 2.64], [[-1550, 160, 80], [-720, 128, 30]], 90, 14);
 
-// 2) Top-right interlocking Royal Indigo arch ribbon (breaks right edge!)
 var c2ArchR = addOrigamiRibbon3D(cut2, "C2_LT_ArchRight", 1180, 92, COL_INDIGO_MID, COL_INDIGO_DEEP, null, [560, -124, 22], c2LowRig);
-animProp(c2ArchR.rig.property("Position"), [2.20, 2.74], [[1550, -150, 80], [560, -124, 22]], 88, 16);
+animProp(c2ArchR.rig.property("Position"), [2.20, 2.70], [[1550, -150, 80], [560, -124, 22]], 90, 14);
 addKineticText(cut2, "C2_Txt_LiveTag", "LIVE BROADCAST", FONT_EN_ITAL, 36, COL_WHITE, {
     is3D: true, italic: false, tracking: 60, parent: c2ArchR.rig, pos: [-260, 2, -8]
 });
 
-// 3) Main Stepped Satin-White 3D Ribbon (unfolds along Y-axis with origami shadow!)
 var c2WhiteRibbon = addOrigamiRibbon3D(cut2, "C2_LT_WhiteRibbon", 1640, 212, COL_WHITE, COL_ICE_SHADOW, null, [40, 0, 0], c2LowRig);
-addLightSweep(c2WhiteRibbon.face, 2.85, 4.10, 160, 45, -20);
-animProp(c2WhiteRibbon.rig.property("X Rotation"), [2.12, 2.68], [86, 0], 88, 16);
-animProp(c2WhiteRibbon.rig.property("Position"),   [2.12, 2.68], [[40, 140, 160], [40, 0, 0]], 88, 16);
+addLightSweep(c2WhiteRibbon.face, 3.05, 4.45, 165, 50, -20);
+animProp(c2WhiteRibbon.rig.property("X Rotation"), [2.15, 2.66], [86, 0], 90, 14);
+animProp(c2WhiteRibbon.rig.property("Position"),   [2.15, 2.66], [[40, 140, 160], [40, 0, 0]], 90, 14);
 
-// Kickoff time crisp dark-indigo italic typography on white ribbon (center-left, clean title-safe)
 var c2TimeRig = cut2.layers.addNull();
 c2TimeRig.name = "C2_TimeText_Rig";
 c2TimeRig.threeDLayer = true;
@@ -680,12 +896,10 @@ addKineticText(cut2, "C2_Txt_KickLabel", "KICK OFF", FONT_EN_ITAL, 36, COL_RED, 
 addKineticText(cut2, "C2_Txt_KickTime", "午前10:55", FONT_JP_BLACK, 82, COL_INDIGO_DEEP, {
     is3D: true, italic: true, tracking: 14, parent: c2TimeRig, pos: [10, 20, 0]
 });
-animProp(c2TimeRig.property("Position"), [2.28, 2.78], [[-320, 0, -18], [-175, 0, -18]], 88, 16);
+animProp(c2TimeRig.property("Position"), [2.28, 2.76], [[-320, 0, -18], [-175, 0, -18]], 90, 14);
 
-// Vertical crimson slash divider on the white ribbon
 addSlantPoly(cut2, "C2_LT_Divider", 10, 148, 20, COL_RED, null, 0, true, c2LowRig, [122, 0, -12]);
 
-// Right side of ribbon: J SPORTS 4 homage + "で生中継！"
 var c2JsRig = cut2.layers.addNull();
 c2JsRig.name = "C2_JSports4_Block_Rig";
 c2JsRig.threeDLayer = true;
@@ -695,10 +909,9 @@ addJSports4Homage(cut2, "C2_JS4", 92, [0, 0, 0], c2JsRig, false);
 addKineticText(cut2, "C2_Txt_LiveJP", "で生中継！", FONT_JP_BLACK, 54, COL_RED, {
     is3D: true, italic: true, tracking: 24, parent: c2JsRig, pos: [28, 76, -4]
 });
-animProp(c2JsRig.property("Position"),   [2.32, 2.86], [[680, -28, -140], [455, -28, -22]], 88, 16);
-animProp(c2JsRig.property("Y Rotation"), [2.32, 2.86], [-42, 0], 88, 16);
+animProp(c2JsRig.property("Position"),   [2.32, 2.82], [[680, -28, -140], [455, -28, -22]], 90, 14);
+animProp(c2JsRig.property("Y Rotation"), [2.32, 2.82], [-42, 0], 90, 14);
 
-// 4) Signature Left Overhanging Crimson 3D-Flip Date Tile: "12.28" + "(月)" (strictly inside 90% title-safe!)
 var c2DateRig = cut2.layers.addNull();
 c2DateRig.name = "C2_DateFlip_Rig";
 c2DateRig.threeDLayer = true;
@@ -706,119 +919,127 @@ c2DateRig.property("Anchor Point").setValue([0, 0, 0]);
 attachToParent(c2DateRig, c2LowRig, [-625, -14, -36]);
 
 var c2DateBase = addFlipBadge3D(cut2, "C2_DateTile", 320, 236, COL_RED, COL_RED_DEEP, null, FONT_EN_ITAL, 10, COL_WHITE, [0, 0, 0], c2DateRig, false);
-addLightSweep(c2DateBase.front, 2.65, 3.65, 110, 68, -20);
+addLightSweep(c2DateBase.front, 2.70, 3.85, 110, 68, -20);
 addKineticText(cut2, "C2_Txt_DateNum", "12.28", FONT_EN_ITAL, 100, COL_WHITE, {
     is3D: true, italic: false, tracking: 6, parent: c2DateRig, pos: [4, -22, -14]
 });
 addKineticText(cut2, "C2_Txt_DateDay", "月曜 / MON", FONT_JP_BLACK, 38, COL_WHITE, {
     is3D: true, italic: true, tracking: 24, parent: c2DateRig, pos: [-8, 62, -14]
 });
-animProp(c2DateRig.property("X Rotation"), [2.18, 2.74], [-90, 0], 88, 16);
-animProp(c2DateRig.property("Y Rotation"), [2.18, 2.78], [32, -5], 86, 18);
+animProp(c2DateRig.property("X Rotation"), [2.18, 2.72], [-90, 0], 90, 14);
+animProp(c2DateRig.property("Y Rotation"), [2.18, 2.76], [32, -5], 88, 16);
 
-setSubtreeInOut(cut2, c2LowRig, 2.10, 5.9, 0.06);
-addSpeedStreaks(cut2, "C2_Reveal", 2.14, 0.42, COL_RED, COL_INDIGO_MID, -300);
+setSubtreeInOut(cut2, c2LowRig, 2.13, 6.2, 0.04);
+addShutterFlash(cut2, "C2_ClashFlash", 0.94, 68, 6.2, COL_WHITE);
+addSpeedStreaks(cut2, "C2_Clash", 0.92, 0.38, COL_RED_BRIGHT, COL_CVN_GREEN_B, -320);
+addSpeedStreaks(cut2, "C2_Reveal", 2.18, 0.36, COL_RED, COL_INDIGO_MID, -300);
 
 
 // ============================================================================
 // 4. CUT 3 (8.90s - 12.60s / 3.70s = 111f):
-//    Clean Pure White Studio x Dynamic Edge-Breaking 3D Origami Ribbons (NO Course / NO Price!)
-//    - Top: J SPORTS 4 homage (3D flip) + "をご希望のお客様は"
-//    - Center Hero (Box-Free!): Huge Crimson/Indigo kinetic "今すぐお電話ください！"
-//    - Bottom: Unfolding White x CVN-Green 3D Origami Ribbon carrying crisp
-//      FreeAccess Vector Logo (0800-800-2794)
+//    FULL-WIDE HIGH-KEY SOFT PHOTO BG (1920x1080 UNCROPPED) x MINIMALIST CENTERED 3D ORIGAMI CALL CTA
+//    - Subtractive broadcast design: NO edge photo slits, NO background noise typography, NO cluttered border bars
+//    - Full-width rugby scrum photo breathes cleanly across entire 1920x1080 canvas in luminous high-key soft focus
+//    - Centered 3-tier CTA hierarchy inside 90% title-safe seamlessly bridges into CUT 4 Pure White Hold
 // ============================================================================
-var cut3 = proj.items.addComp("CUT03_CallCTA_Origami", W, H, 1.0, 4.0, FPS);
+var cut3 = proj.items.addComp("CUT03_CallCTA_FullWideHighKey", W, H, 1.0, 4.2, FPS);
 cut3.parentFolder = fCuts;
 cut3.motionBlur = true;
 cut3.shutterAngle = 180;
 
-cut3.layers.addSolid(COL_OFFWHITE, "C3_BG_PureWhite", W, H, 1.0, 4.0);
+// Base Pure White Luminous Studio Canvas
+cut3.layers.addSolid(COL_WHITE, "C3_BG_PureWhite", W, H, 1.0, 4.2);
+
+// Full-Width 1920x1080 Uncropped Scrum Photo (Soft High-Key Background with Gentle Slow Push-In)
+var c3FullPhoto = cut3.layers.add(photoHeroItem);
+c3FullPhoto.name = "C3_BG_FullWideScrumPhoto";
+c3FullPhoto.motionBlur = true;
+c3FullPhoto.property("Opacity").setValue(36);
+animProp(c3FullPhoto.property("Position"), [0.00, 3.70], [[W * 0.5, H * 0.50], [W * 0.5, H * 0.495]], 20, 20);
+animProp(c3FullPhoto.property("Scale"),    [0.00, 3.70], [[102, 102], [107, 107]], 20, 20);
+var c3BlurFx = tryAddEffect(c3FullPhoto, "ADBE Gaussian Blur 2", "C3_SoftBlur");
+if (c3BlurFx) {
+    try { c3BlurFx.property(1).setValue(10); } catch (e) {}
+    try { c3BlurFx.property(3).setValue(1); } catch (e) {} // Repeat Edge Pixels = ON
+}
+
+// Soft Center High-Key Halo Veil (keeps outer photo vivid while guaranteeing broadcast contrast behind centered CTA)
+var c3Halo = cut3.layers.addSolid(COL_WHITE, "C3_SoftCenterVeil", W, H, 1.0, 4.2);
+c3Halo.property("Opacity").setValue(54);
+addPolyMask(c3Halo, "CenterSoftVeilMask", [
+    [220, 145],
+    [1700, 145],
+    [1700, 915],
+    [220, 915]
+], 220);
 
 var cam3 = add3DCameraRig(cut3, "Cut3");
-animProp(cam3.rig.property("Y Rotation"), [0.0, 0.65, 3.70], [10, -2, 4], 82, 24);
-animProp(cam3.rig.property("X Rotation"), [0.0, 0.65, 3.70], [-4, 1, -1], 80, 24);
-animProp(cam3.cam.property("Position"),   [0.0, 0.55, 3.70], [[0, 0, -2280], [0, 0, -2030], [0, 0, -1950]], 84, 22);
+animProp(cam3.rig.property("Y Rotation"), [0.0, 0.52, 3.70], [3.0, -0.6, 0.8], 84, 22);
+animProp(cam3.rig.property("X Rotation"), [0.0, 0.52, 3.70], [-1.0, 0.3, -0.3], 80, 24);
+animProp(cam3.cam.property("Position"),   [0.0, 0.52, 3.70], [[0, 0, -2120], [0, 0, -2040], [0, 0, -1990]], 84, 22);
 
-// Giant counter-sliding kinetic watermark on pure white studio
-var c3BgTxt = addKineticText(cut3, "C3_BG_CallNow", "CALL NOW", FONT_EN_HEAVY, 390, COL_ICE_SHADOW, {
-    is3D: true, italic: true, tracking: 40, pos: [W * 0.52, H * 0.48, 520]
-});
-c3BgTxt.property("Opacity").setValue(48);
-animProp(c3BgTxt.property("Position"), [0.0, 3.70], [[W * 0.64, H * 0.48, 520], [W * 0.36, H * 0.48, 480]], 18, 18);
+// --- CENTERED 3-TIER CTA STACK (Clean Whitespace, Strict 90% Safe, Zero Visual Clutter) ---
 
-// Edge-breaking asymmetric 3D Origami Ribbons (top-left Deep Indigo + bottom-right Crimson & CVN Green)
-var c3RibTop = addOrigamiRibbon3D(cut3, "C3_Ribbon_TopLeft", 1550, 128, COL_INDIGO_DEEP, COL_INDIGO_MID, COL_RED, [260, 88, 90], null);
-c3RibTop.rig.property("Z Rotation").setValue(-10);
-animProp(c3RibTop.rig.property("Position"), [0.0, 0.58, 3.70], [[-750, 75, 90], [220, 82, 70], [340, 80, 60]], 88, 16);
-
-var c3RibBot = addOrigamiRibbon3D(cut3, "C3_Ribbon_BotRight", 1680, 118, COL_CVN_GREEN, COL_CVN_GREEN_D, COL_INDIGO_DEEP, [1540, 995, 80], null);
-c3RibBot.rig.property("Z Rotation").setValue(-10);
-animProp(c3RibBot.rig.property("Position"), [0.05, 0.68, 3.70], [[2450, 1020, 80], [1540, 990, 60], [1420, 985, 50]], 88, 16);
-
-// TOP ROW (y=248): [J SPORTS 4 homage] + "をご希望のお客様は" (Box-free clean high-contrast row)
+// ROW 1 (y=268): [J SPORTS 4 homage] + "をご希望のお客様は" (centered cleanly on luminous backdrop)
 var c3TopRig = cut3.layers.addNull();
 c3TopRig.name = "C3_TopRow_Rig";
 c3TopRig.threeDLayer = true;
 c3TopRig.property("Anchor Point").setValue([0, 0, 0]);
-c3TopRig.property("Position").setValue([W * 0.5, 250, -25]);
-
-addJSports4Homage(cut3, "C3_JS4", 108, [-395, 0, 0], c3TopRig, false);
-addKineticText(cut3, "C3_Txt_Request", "をご希望のお客様は", FONT_JP_BLACK, 74, COL_INDIGO_DEEP, {
-    is3D: true, italic: true, tracking: 18, parent: c3TopRig, pos: [248, 4, -6]
+c3TopRig.property("Position").setValue([W * 0.5, 268, -20]);
+addJSports4Homage(cut3, "C3_JS4", 84, [-262, 0, 0], c3TopRig, false);
+var c3ReqTxt = addKineticText(cut3, "C3_Txt_Request", "をご希望のお客様は", FONT_JP_BLACK, 54, COL_INDIGO_DEEP, {
+    is3D: true, italic: true, tracking: 14, parent: c3TopRig, pos: [222, 4, -6]
 });
-animProp(c3TopRig.property("Position"),   [0.06, 0.56], [[W * 0.5, 165, -360], [W * 0.5, 250, -25]], 88, 16);
-animProp(c3TopRig.property("X Rotation"), [0.06, 0.56], [-65, 0], 88, 16);
+addSoftShadow(c3ReqTxt, 40, 6, 14, 145, [1.0, 1.0, 1.0]);
+animProp(c3TopRig.property("Position"),   [0.06, 0.48], [[W * 0.5, 200, -240], [W * 0.5, 268, -20]], 90, 14);
+animProp(c3TopRig.property("X Rotation"), [0.06, 0.48], [-55, 0], 90, 14);
 
-// CENTER HERO (y=465): Giant Crimson Kinetic Ribbon-Slash + "今すぐお電話ください！"
+// ROW 2 (y=486): Floating Crimson 3D Origami Ribbon + "今すぐお電話ください！" (width 1340 leaves wide photo breathing room!)
 var c3CtaRig = cut3.layers.addNull();
 c3CtaRig.name = "C3_MainCTA_Rig";
 c3CtaRig.threeDLayer = true;
 c3CtaRig.property("Anchor Point").setValue([0, 0, 0]);
-c3CtaRig.property("Position").setValue([W * 0.5, 468, -40]);
+c3CtaRig.property("Position").setValue([W * 0.5, 486, -34]);
 
-// Dynamic angled crimson origami slash ribbon shooting across full width behind CTA text
-var c3CtaRib = addOrigamiRibbon3D(cut3, "C3_CTA_SlashRibbon", 2250, 178, COL_RED, COL_RED_DEEP, COL_WHITE, [0, 0, 12], c3CtaRig);
-addLightSweep(c3CtaRib.face, 0.95, 2.05, 140, 62, -20);
-animProp(c3CtaRib.rig.property("Position"), [0.28, 0.80], [[-2200, 0, 12], [0, 0, 12]], 88, 16);
+var c3CtaRib = addOrigamiRibbon3D(cut3, "C3_CTA_FloatingRibbon", 1340, 156, COL_RED, COL_RED_DEEP, null, [0, 0, 12], c3CtaRig);
+addLightSweep(c3CtaRib.face, 0.90, 1.95, 140, 52, -20);
+animProp(c3CtaRib.rig.property("X Rotation"), [0.18, 0.62], [-86, 0], 90, 14);
+animProp(c3CtaRib.rig.property("Position"),   [0.18, 0.62], [[0, 40, 140], [0, 0, 12]], 90, 14);
 
-var c3CtaTxt = addKineticText(cut3, "C3_Txt_CallNow", "今すぐお電話ください！", FONT_JP_BLACK, 118, COL_WHITE, {
-    is3D: true, italic: true, tracking: 24, parent: c3CtaRig, pos: [8, 4, -14]
+var c3CtaTxt = addKineticText(cut3, "C3_Txt_CallNow", "今すぐお電話ください！", FONT_JP_BLACK, 82, COL_WHITE, {
+    is3D: true, italic: true, tracking: 18, parent: c3CtaRig, pos: [0, 3, -14]
 });
-addSoftShadow(c3CtaTxt, 105, 12, 22, 145, [0.32, 0.0, 0.03]);
-animProp(c3CtaTxt.property("Position"), [0.34, 0.84], [[480, 4, -14], [8, 4, -14]], 90, 14);
-animProp(c3CtaTxt.property("Scale"),    [0.34, 0.78, 0.92], [[85, 85, 100], [104, 104, 100], [100, 100, 100]], 86, 20);
+addSoftShadow(c3CtaTxt, 85, 8, 16, 145, [0.30, 0.0, 0.03]);
+animProp(c3CtaTxt.property("Position"), [0.24, 0.66], [[0, 26, -14], [0, 3, -14]], 92, 12);
+animProp(c3CtaTxt.property("Opacity"),  [0.24, 0.44], [0, 100], 60, 30);
 
-// BOTTOM ROW (y=755): Full-bleed Edge-Breaking White-Satin Origami Ribbon + Indigo Fold Wing + FreeAccess 0800 Logo (Zero Box!)
+// ROW 3 (y=748): Clean White Origami Shelf + FreeAccess 0800-800-2794 Vector Logo (aligns visually with CUT 4 hold!)
 var c3FaRig = cut3.layers.addNull();
 c3FaRig.name = "C3_FreeAccess_Rig";
 c3FaRig.threeDLayer = true;
 c3FaRig.property("Anchor Point").setValue([0, 0, 0]);
-c3FaRig.property("Position").setValue([W * 0.5, 760, -30]);
+c3FaRig.property("Position").setValue([W * 0.5, 748, -28]);
 
-var c3FaWingL = addOrigamiRibbon3D(cut3, "C3_FA_IndigoWingL", 680, 120, COL_INDIGO_DEEP, COL_INDIGO_MID, COL_RED, [-920, -96, 22], c3FaRig);
-var c3FaShelf = addOrigamiRibbon3D(cut3, "C3_FA_OrigamiShelf", 2320, 218, COL_WHITE, COL_ICE_SHADOW, COL_CVN_GREEN, [90, 0, 10], c3FaRig);
-addLightSweep(c3FaShelf.face, 1.55, 2.75, 140, 42, -20);
+var c3FaShelf = addOrigamiRibbon3D(cut3, "C3_FA_OrigamiShelf", 1180, 184, COL_WHITE, COL_ICE_SHADOW, COL_CVN_GREEN, [0, 0, 10], c3FaRig);
+addLightSweep(c3FaShelf.face, 1.55, 2.75, 140, 36, -20);
 
 var c3FaLogo = cut3.layers.add(pcFa);
 c3FaLogo.name = "C3_FreeAccess_Vector";
 c3FaLogo.threeDLayer = true;
 c3FaLogo.collapseTransformation = false;
 c3FaLogo.motionBlur = true;
-attachToParent(c3FaLogo, c3FaRig, [-3, 6, -16]);
-animProp(c3FaLogo.property("Scale"), [0.95, 1.48, 2.30, 2.55, 2.80], [[82, 82, 100], [92, 92, 100], [92, 92, 100], [96, 96, 100], [92, 92, 100]], 82, 22);
+attachToParent(c3FaLogo, c3FaRig, [-2, 6, -16]);
+animProp(c3FaLogo.property("Scale"), [0.72, 1.18, 2.18, 2.46, 2.74], [[74, 74, 100], [80, 80, 100], [80, 80, 100], [84, 84, 100], [80, 80, 100]], 84, 20);
 
-animProp(c3FaRig.property("X Rotation"), [0.82, 1.38], [86, 0], 88, 16);
-animProp(c3FaRig.property("Position"),   [0.82, 1.38], [[W * 0.5, 880, 150], [W * 0.5, 760, -30]], 88, 16);
-setSubtreeInOut(cut3, c3FaRig, 0.80, 4.0, 0.08);
-
-addSpeedStreaks(cut3, "C3", 0.30, 0.42, COL_RED, COL_CVN_GREEN, -280);
+animProp(c3FaRig.property("X Rotation"), [0.62, 1.10], [86, 0], 90, 14);
+animProp(c3FaRig.property("Position"),   [0.62, 1.10], [[W * 0.5, 860, 140], [W * 0.5, 748, -28]], 90, 14);
+setSubtreeInOut(cut3, c3FaRig, 0.60, 4.2, 0.05);
 
 
 // ============================================================================
-// 5. CUT 4 (12.60s - 15.00s / 2.40s + hold):
+// 5. CUT 4 (12.60s - 15.00s / 2.40s = 72f):
 //    Pure White Background Centered Complete Hold: [cvn Logo] + [FreeAccess 0800-800-2794] ONLY
-//    - Settles crisply by t=0.38s -> 2.00s+ (60f+) rock-solid static hold matching Post 10f Hold!
+//    - Settles crisply by t=0.40s -> 2.00s (60f) rock-solid static hold matching Post 10f Hold!
 // ============================================================================
 var cut4 = proj.items.addComp("CUT04_Closing_CVN", W, H, 1.0, 3.6, FPS);
 cut4.parentFolder = fCuts;
@@ -829,21 +1050,19 @@ var c4Cvn = cut4.layers.add(pcCvn);
 c4Cvn.name = "CVN_MainColor_Logo";
 c4Cvn.collapseTransformation = true;
 c4Cvn.property("Position").setValue([W * 0.5 - 4.3, 405]);
-animProp(c4Cvn.property("Scale"),   [0.00, 0.36], [[94.0, 94.0], [100.14, 100.14]], 84, 18);
+animProp(c4Cvn.property("Scale"),   [0.00, 0.36], [[94.0, 94.0], [100.14, 100.14]], 86, 16);
 animProp(c4Cvn.property("Opacity"), [0.00, 0.26], [0, 100], 60, 30);
 
 var c4Fa = cut4.layers.add(pcFa);
 c4Fa.name = "FreeAccess_0800_Logo";
 c4Fa.collapseTransformation = true;
 c4Fa.property("Position").setValue([W * 0.5 - 2.4, 698]);
-animProp(c4Fa.property("Scale"),   [0.06, 0.40], [[77.0, 77.0], [82.06, 82.06]], 84, 18);
+animProp(c4Fa.property("Scale"),   [0.06, 0.40], [[77.0, 77.0], [82.06, 82.06]], 86, 16);
 animProp(c4Fa.property("Opacity"), [0.06, 0.30], [0, 100], 60, 30);
 
 
 // ============================================================================
-// 6. MAIN 15s CM BODY COMP (15s00f = 450f @ 29.97fps) + INTEGRATED 3D ORIGAMI WIPES
-//    - Reference 0:03.2 / 0:12.0 / 0:27.0 DNA: multi-panel 3D origami planes fold & sweep
-//      diagonally across the full screen with crisp depth contrast!
+// 6. MAIN 15s CM BODY COMP (15s00f = 450f @ 29.97fps) + 3 INTEGRATED 3D ORIGAMI WIPES
 // ============================================================================
 var mainComp = proj.items.addComp("CVN_Iida_Rugby_CM_15s", W, H, 1.0, 450 * FD_EXACT, FPS);
 var fd = mainComp.frameDuration;
@@ -851,33 +1070,29 @@ mainComp.duration = 450 * fd;
 mainComp.motionBlur = true;
 mainComp.shutterAngle = 180;
 
-var lCut1 = mainComp.layers.add(cut1); lCut1.startTime = 0.0;  lCut1.outPoint = 3.30;
-var lCut2 = mainComp.layers.add(cut2); lCut2.startTime = 3.30; lCut2.inPoint = 3.30; lCut2.outPoint = 8.90;
-var lCut3 = mainComp.layers.add(cut3); lCut3.startTime = 8.90; lCut3.inPoint = 8.90; lCut3.outPoint = 12.60;
+var lCut1 = mainComp.layers.add(cut1); lCut1.startTime = 0.0;   lCut1.outPoint = 3.30;
+var lCut2 = mainComp.layers.add(cut2); lCut2.startTime = 3.30;  lCut2.inPoint = 3.30;  lCut2.outPoint = 8.90;
+var lCut3 = mainComp.layers.add(cut3); lCut3.startTime = 8.90;  lCut3.inPoint = 8.90;  lCut3.outPoint = 12.60;
 var lCut4 = mainComp.layers.add(cut4); lCut4.startTime = 12.60; lCut4.inPoint = 12.60; lCut4.outPoint = 450 * fd;
 
-// Full-Screen 3D Origami Multi-Ribbon Wipe (3 staggered 3D folding planes sweeping screen edges!)
 function addOrigamiFullWipe(tCenter, colLead, colMid, colTrail, dirSign, idx) {
     var d = dirSign || 1;
-    var camW = mainComp.layers.addNull(); // lightweight 3D group not needed; direct 3D layers use active default camera
-    camW.remove();
-
     var p1 = addSlantPoly(mainComp, "OrigamiWipe_A_" + idx, 2500, 1550, 420, colLead, null, 0, true, null, [-1800 * d, H * 0.5, -180]);
     addSoftShadow(p1, 100, 20, 36, 145, [0.02, 0.04, 0.14]);
-    p1.inPoint = tCenter - 0.24; p1.outPoint = tCenter + 0.28;
-    animProp(p1.property("Position"),   [tCenter - 0.22, tCenter - 0.01, tCenter + 0.24], [[W*0.5 - 2400*d, H*0.5, -180], [W*0.5, H*0.5, -180], [W*0.5 + 2400*d, H*0.5, -180]], 45, 45);
-    animProp(p1.property("Y Rotation"), [tCenter - 0.22, tCenter, tCenter + 0.24], [-28*d, 0, 26*d], 45, 45);
+    p1.inPoint = tCenter - 0.18; p1.outPoint = tCenter + 0.22;
+    animProp(p1.property("Position"),   [tCenter - 0.17, tCenter - 0.01, tCenter + 0.19], [[W*0.5 - 2400*d, H*0.5, -180], [W*0.5, H*0.5, -180], [W*0.5 + 2400*d, H*0.5, -180]], 45, 45);
+    animProp(p1.property("Y Rotation"), [tCenter - 0.17, tCenter, tCenter + 0.19], [-28*d, 0, 26*d], 45, 45);
 
     var p2 = addSlantPoly(mainComp, "OrigamiWipe_B_" + idx, 1150, 1550, 420, colMid, null, 0, true, null, [-1600 * d, H * 0.5, -260]);
-    p2.inPoint = tCenter - 0.18; p2.outPoint = tCenter + 0.30;
-    animProp(p2.property("Position"),   [tCenter - 0.16, tCenter + 0.04, tCenter + 0.26], [[W*0.5 - 2300*d, H*0.5, -260], [W*0.5, H*0.5, -260], [W*0.5 + 2300*d, H*0.5, -260]], 45, 45);
+    p2.inPoint = tCenter - 0.13; p2.outPoint = tCenter + 0.24;
+    animProp(p2.property("Position"),   [tCenter - 0.12, tCenter + 0.03, tCenter + 0.21], [[W*0.5 - 2300*d, H*0.5, -260], [W*0.5, H*0.5, -260], [W*0.5 + 2300*d, H*0.5, -260]], 45, 45);
 
     var p3 = addSlantPoly(mainComp, "OrigamiWipe_C_" + idx, 420, 1550, 420, colTrail, null, 0, true, null, [-1500 * d, H * 0.5, -320]);
-    p3.inPoint = tCenter - 0.13; p3.outPoint = tCenter + 0.32;
-    animProp(p3.property("Position"),   [tCenter - 0.11, tCenter + 0.08, tCenter + 0.28], [[W*0.5 - 2200*d, H*0.5, -320], [W*0.5, H*0.5, -320], [W*0.5 + 2200*d, H*0.5, -320]], 45, 45);
+    p3.inPoint = tCenter - 0.09; p3.outPoint = tCenter + 0.25;
+    animProp(p3.property("Position"),   [tCenter - 0.08, tCenter + 0.06, tCenter + 0.23], [[W*0.5 - 2200*d, H*0.5, -320], [W*0.5, H*0.5, -320], [W*0.5 + 2200*d, H*0.5, -320]], 45, 45);
 }
 
-// 3 signature 3D origami full-screen wipes synced to SE2, SE4, SE5!
+// 3 signature 3D origami full-screen wipes synced to SE2 (3.18s), SE4 (8.78s), SE5 (12.46s)!
 addOrigamiFullWipe(3.30,  COL_INDIGO_DEEP, COL_INDIGO_MID, COL_RED,       1, 1);
 addOrigamiFullWipe(8.90,  COL_WHITE,       COL_INDIGO_MID, COL_RED,      -1, 2);
 addOrigamiFullWipe(12.60, COL_INDIGO_DEEP, COL_WHITE,      COL_CVN_GREEN, 1, 3);
@@ -908,7 +1123,7 @@ mPostBars.outPoint  = 630 * fd;
 var mPostHold = masterComp.layers.add(cut4);
 mPostHold.name = "Post_Cut4_LogoHold_10f";
 mPostHold.audioEnabled = false;
-mPostHold.startTime = 540 * fd - 1.5; // settled static white logo hold frame (t=1.5s..1.83s)
+mPostHold.startTime = 540 * fd - 1.5;
 mPostHold.inPoint   = 540 * fd;
 mPostHold.outPoint  = 550 * fd;
 
@@ -949,7 +1164,7 @@ app.endUndoGroup();
 
 return JSON.stringify({
     ok: true,
-    version: "15s_v2_origami_kinetic_master21s",
+    version: "15s_v3_2_center_hero_matchup_master21s",
     aeVersion: app.version,
     mainComp: mainComp.name,
     mainFrames: Math.round(mainComp.duration / fd),

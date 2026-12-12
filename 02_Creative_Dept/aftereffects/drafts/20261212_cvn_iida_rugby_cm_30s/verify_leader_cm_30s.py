@@ -109,28 +109,32 @@ def build_leader_board(frame_map, board_path):
 
 
 def build_body_audit_board(frame_map, board_path):
-    # Frame offsets relative to CM Body Start (f90)
+    # 16 key frames covering every v2 dynamic visual beat (4x4 board, relative to CM Body Start f90)
     shots = [
-        (90 + 0,   "00.00s | CUT1 Frame0 (Pre-10f Hold)"),
-        (90 + 14,  "00.47s | CUT1 3D Photo Slices Lock"),
-        (90 + 78,  "02.60s | CUT1 Hanazono + Iida Hero"),
-        (90 + 174, "05.80s | WIPE 1 -> CUT2"),
-        (90 + 222, "07.40s | CUT2 Iida Scrum Close-Up"),
-        (90 + 300, "10.00s | CUT2 Local Cheer Ribbon"),
-        (90 + 396, "13.20s | CUT3 Matchup + Indigo Photo"),
+        (90 + 0,   "00.00s | CUT1 Typo-Portal IIDA (Pre-10f)"),
+        (90 + 18,  "00.60s | CUT1 5-Slice Assembly Flying"),
+        (90 + 30,  "01.00s | CUT1 Lock-In + Color Explode"),
+        (90 + 84,  "02.80s | CUT1 3-Layer Sandwich + IIDA"),
+        (90 + 192, "06.40s | CUT2 3-Cam Slant Split Slide"),
+        (90 + 228, "07.60s | CUT2 Multi-Cam + Scrum Copy"),
+        (90 + 276, "09.20s | CUT2 2.5D Cutout + Echo + Ticker"),
+        (90 + 318, "10.60s | CUT2 Echo + Local Cheer Ribbon"),
+        (90 + 357, "11.90s | CUT3 Strobe 1 (Round 1)"),
+        (90 + 362, "12.07s | CUT3 Strobe 2 (Iida HS)"),
+        (90 + 369, "12.30s | CUT3 Strobe 3 (VS)"),
+        (90 + 408, "13.60s | CUT3 Center Cutout + Matchup"),
         (90 + 516, "17.20s | CUT3 3D Origami Lower-Third"),
-        (90 + 654, "21.80s | CUT4 White CTA + Photo Slant"),
+        (90 + 654, "21.80s | CUT4 Full-Wide Photo + Center CTA"),
         (90 + 744, "24.80s | CUT4 Phone 0800 + TV Cheer"),
-        (90 + 804, "26.80s | WIPE 4 -> CUT5"),
         (90 + 855, "28.50s | CUT5 Pure White Hold (Post-10f)"),
     ]
-    tw, th = 640, 360
-    pad, hdr = 14, 34
-    cols, rows = 3, 4
+    tw, th = 560, 315
+    pad, hdr = 12, 32
+    cols, rows = 4, 4
     board = Image.new("RGB", (cols * tw + (cols + 1) * pad, rows * (th + hdr) + (rows + 1) * pad), (18, 22, 32))
     draw = ImageDraw.Draw(board)
     try:
-        font = ImageFont.truetype("C:/Windows/Fonts/consolab.ttf", 18)
+        font = ImageFont.truetype("C:/Windows/Fonts/consolab.ttf", 16)
     except Exception:
         font = ImageFont.load_default()
     for idx, (fnum, label) in enumerate(shots):
@@ -144,7 +148,7 @@ def build_body_audit_board(frame_map, board_path):
         sx1, sy1 = x0 + int(tw * 0.95), y0 + hdr + int(th * 0.95)
         draw.rectangle([sx0, sy0, sx1, sy1], outline=(0, 210, 255), width=1)
         draw.rectangle([x0 - 1, y0 + hdr - 1, x0 + tw, y0 + hdr + th], outline=(80, 92, 115), width=1)
-        draw.text((x0 + 4, y0 + 8), label, fill=(240, 246, 255), font=font)
+        draw.text((x0 + 4, y0 + 7), label, fill=(240, 246, 255), font=font)
     board.save(board_path)
     return board_path
 
@@ -231,7 +235,7 @@ def main():
     v_stream = [s for s in probe["streams"] if s["codec_type"] == "video"][0]
     a_stream = [s for s in probe["streams"] if s["codec_type"] == "audio"][0]
 
-    body_shots = [90 + off for off in [0, 14, 78, 174, 222, 300, 396, 516, 654, 744, 804, 855]]
+    body_shots = [90 + off for off in [0, 18, 30, 84, 192, 228, 276, 318, 357, 362, 369, 408, 516, 654, 744, 855]]
     indices = (
         [0, 40, 79]
         + list(range(80, 90))
