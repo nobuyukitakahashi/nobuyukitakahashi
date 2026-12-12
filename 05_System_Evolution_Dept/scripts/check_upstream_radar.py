@@ -255,6 +255,10 @@ def detect_installed_plugins() -> list[str]:
     return sorted(d.name for d in plugins_dir.iterdir() if d.is_dir())
 
 
+def detect_residual_superseded_plugins(installed_plugins: list[str]) -> list[str]:
+    return sorted(set(SUPERSEDED_BY_GWSCLI_PLUGINS) & set(installed_plugins))
+
+
 def detect_builtin_skills() -> list[str]:
     home = Path.home()
     roots = [
@@ -423,7 +427,7 @@ def main() -> int:
         "gwscli_mcp_endpoints_added": sorted(curr_mcp_eps - prev_mcp_eps),
         "installed_plugins": installed_plugins,
         "uninstalled_official_workspace_plugins": sorted(set(OFFICIAL_WORKSPACE_PLUGINS) - set(installed_plugins)),
-        "superseded_by_gwscli_plugins": SUPERSEDED_BY_GWSCLI_PLUGINS,
+        "superseded_by_gwscli_plugins": detect_residual_superseded_plugins(installed_plugins),
     }
 
     prev_gdev_links = {p.get("link") for p in prev_state.get("google_dev_blog_posts", []) if isinstance(p, dict)}

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Regression tests for v58.4 Meta-Harness additions (EVO-03, EVO-04, EVO-05):
-1. verify_render_frame.py: clean PASS (Silent Success), y=0 top clipping FAIL, blown highlights FAIL,
-   buried Solidify bottom outline FAIL (--check-outline), and transparent .mov frame-scan clipping FAIL.
-2. mine_trajectories.py: hook_guard_denial separation & --compare-baseline regression gate.
-3. verify_layout_geometry.py: header content-right margin bleed, table th 1-char runt wrap,
-   and .telop-legal / .se-box 1-2 char runt wrap detection + clean full-bleed false-positive check.
+Consolidated Regression Tests for 05_System_Evolution_Dept & 07_QA_Dept Verifiers (test_verifiers.py)
+- TestEvo57Verifiers: verify_deliverables entity/metric drift, verify_layout_geometry overlay/footer, AE orphan cleanup
+- TestEvo58Verifiers: verify_render_frame still/alpha .mov, mine_trajectories hook separation & baseline gate,
+  verify_layout_geometry header bleed / table th runt / slot runt
+- TestEvo59Verifiers: check_upstream_radar residual superseded plugin filter,
+  mine_trajectories benign_probe_exit_1 separation & strict QA verdict classification
 """
 from __future__ import annotations
 
@@ -19,9 +19,106 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+VERIFY_DELIV = REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_deliverables.py"
+VERIFY_GEOM = REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_layout_geometry.py"
 VERIFY_RENDER = REPO_ROOT / ".agents" / "skills" / "blender" / "scripts" / "verify_render_frame.py"
 MINE_TRAJ = REPO_ROOT / "05_System_Evolution_Dept" / "scripts" / "mine_trajectories.py"
-VERIFY_GEOM = REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_layout_geometry.py"
+UPSTREAM_RADAR = REPO_ROOT / "05_System_Evolution_Dept" / "scripts" / "check_upstream_radar.py"
+AE_SERVER_JS = REPO_ROOT / ".agents" / "mcp" / "aftereffects-mcp" / "server.js"
+
+
+def _load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestEvo57Verifiers(unittest.TestCase):
+    def test_01_verify_deliverables_cross_file_entity_and_metric_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "spec.md").write_text(
+                "# 企画仕様\n学校法人名古屋電気学園の案内。肩高 104.0cm とする。\n",
+                encoding="utf-8",
+            )
+            (d / "deck.html").write_text(
+                "<!doctype html><html><body>"
+                "<table><tr><td>肩高</td><td>104.0cm</td></tr></table>"
+                "<svg viewBox='0 0 200 100'><text x='10' y='30'>肩高 98.0cm</text></svg>"
+                "<footer>学校法人名古屋電機学園</footer>"
+                "</body></html>\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(VERIFY_DELIV), str(d), "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep = json.loads(proc.stdout)
+            self.assertEqual(rep["status"], "FAIL")
+            self.assertTrue(any("Cross-file entity spelling conflict" in e for e in rep["errors"]), rep["errors"])
+            self.assertTrue(any("metric check for '肩高'" in w for w in rep["warnings"]), rep["warnings"])
+
+    def test_02_verify_layout_geometry_overlay_wrap_and_footer_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            html_p = Path(td) / "print_bad.html"
+            html_p.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<style>"
+                ".page{width:700px;height:500px;position:relative;overflow:hidden;}"
+                ".cover-overlay{width:180px;}"
+                "h2{font-size:24px;margin:0;}"
+                "</style></head><body>"
+                "<section class='page'>"
+                "<div class='cover-overlay'><h2>地域未来を拓く採用特別企画案内</h2></div>"
+                "<footer class='page-footer'>学校法人名古屋電気学園 2027企業案内 Page 1</footer>"
+                "</section>"
+                "<section class='page'>"
+                "<h2>概要</h2>"
+                "<footer class='page-footer'>学校法人名古屋電機学園 旧タイトル Page 2</footer>"
+                "</section>"
+                "</body></html>\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(html_p), "--mode", "print"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep = json.loads(proc.stdout)
+            if any("Headless Edge/Chrome not found" in w for w in rep.get("warnings", [])):
+                self.skipTest("Headless browser unavailable")
+            self.assertEqual(rep["status"], "FAIL")
+            self.assertTrue(any("h2[overlay]" in e for e in rep["errors"]), rep["errors"])
+            self.assertTrue(any("cross-page footer mismatch" in e for e in rep["errors"]), rep["errors"])
+
+    def test_03_aftereffects_orphan_cleanup(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            out_mp4 = d / "cm_master.mp4"
+            orphan_m4v = d / "cm_master_uuid123.m4v"
+            orphan_aac = d / "cm_master_uuid123.aac"
+            keep_other = d / "other_video.mp4"
+            out_mp4.write_bytes(b"")  # 0-byte failed output
+            orphan_m4v.write_bytes(b"partial")
+            orphan_aac.write_bytes(b"partial")
+            keep_other.write_bytes(b"valid")
+
+            js_code = (
+                f"const s = require({json.dumps(AE_SERVER_JS.as_posix())});"
+                f"const cleaned = s.cleanupOrphanRenderArtifacts({json.dumps(out_mp4.as_posix())});"
+                "console.log(JSON.stringify({cleanedCount: cleaned.length}));"
+            )
+            proc = subprocess.run(["node", "-e", js_code], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertFalse(out_mp4.exists())
+            self.assertFalse(orphan_m4v.exists())
+            self.assertFalse(orphan_aac.exists())
+            self.assertTrue(keep_other.exists())
 
 
 class TestEvo58Verifiers(unittest.TestCase):
@@ -94,7 +191,7 @@ class TestEvo58Verifiers(unittest.TestCase):
             im_buried = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
             dr_buried = ImageDraw.Draw(im_buried)
             dr_buried.rectangle([60, 60, 260, 260], fill=(120, 180, 110, 255))
-            dr_buried.rectangle([60, 60, 260, 68], fill=(20, 20, 20, 255))  # top outline present, bottom missing
+            dr_buried.rectangle([60, 60, 260, 68], fill=(20, 20, 20, 255))
             p_buried = d / "buried.png"
             im_buried.save(p_buried)
 
@@ -155,10 +252,7 @@ class TestEvo58Verifiers(unittest.TestCase):
                 )
 
     def test_02_mine_trajectories_hook_separation_and_baseline_gate(self) -> None:
-        spec = importlib.util.spec_from_file_location("mine_trajectories", MINE_TRAJ)
-        assert spec and spec.loader
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        mod = _load_module("mine_trajectories", MINE_TRAJ)
 
         cat = mod.classify_failure(
             "Encountered error in step execution: tool call denied by pre-tool hook: 巨大テキスト丸読み防止ガード: foo.jsx"
@@ -234,7 +328,6 @@ class TestEvo58Verifiers(unittest.TestCase):
             self.assertTrue(any("table label runt wrap" in e for e in errs), errs)
             self.assertTrue(any("widow line" in e or "slot/legal 1-2 char runt wrap" in e for e in errs), errs)
 
-            # Fixed clean version (including an intentional edge-to-edge full-bleed top accent bar) -> PASS
             good_html = d / "storyboard_good.html"
             good_html.write_text(
                 "<!doctype html><html><head><meta charset='utf-8'><style>"
@@ -267,6 +360,141 @@ class TestEvo58Verifiers(unittest.TestCase):
             )
             rep_good = json.loads(proc_good.stdout)
             self.assertEqual(rep_good["status"], "PASS", rep_good)
+
+
+class TestEvo59Verifiers(unittest.TestCase):
+    def test_01_check_upstream_radar_residual_superseded_filter(self) -> None:
+        mod = _load_module("check_upstream_radar", UPSTREAM_RADAR)
+        self.assertEqual(mod.detect_residual_superseded_plugins(["global-master-rules", "gdocs"]), [])
+        self.assertEqual(
+            mod.detect_residual_superseded_plugins(["global-master-rules", "gmail", "gcalendar"]),
+            ["gcalendar", "gmail"],
+        )
+
+    def test_02_mine_trajectories_benign_probe_and_strict_qa_verdict(self) -> None:
+        mod = _load_module("mine_trajectories", MINE_TRAJ)
+
+        # Benign probe exit 1 separation
+        self.assertTrue(
+            mod.is_benign_probe_exit_1(
+                'git grep -n "nonexistent" -- .agents/',
+                "Command exited with code 1.\n",
+            )
+        )
+        self.assertTrue(
+            mod.is_benign_probe_exit_1(
+                "pip show nonexistent-pkg",
+                "Command exited with code 1.\nWARNING: Package(s) not found: nonexistent-pkg\n",
+            )
+        )
+        self.assertTrue(
+            mod.is_benign_probe_exit_1(
+                "git diff --quiet HEAD",
+                "Command exited with code 1.\n",
+            )
+        )
+        self.assertTrue(
+            mod.is_benign_probe_exit_1(
+                'Select-String -Pattern "foo" bar.txt | Select-Object -First 5',
+                "Command exited with code 1.\n",
+            )
+        )
+        self.assertFalse(
+            mod.is_benign_probe_exit_1(
+                "python broken.py",
+                "Command exited with code 1.\nTraceback (most recent call last):\nValueError: bad\n",
+            )
+        )
+        self.assertFalse(
+            mod.is_benign_probe_exit_1(
+                'Select-String -Pattern "foo" missing.txt',
+                "Command exited with code 1.\nSelect-String : Cannot find path 'missing.txt'\n",
+            )
+        )
+        # Regression: Where-Object must NOT match `where`, Test-Path exit 1 is not benign,
+        # piped arbitrary command after grep is NOT benign, and PowerShell cmdlet errors are NOT benign
+        self.assertFalse(
+            mod.is_benign_probe_exit_1(
+                '(Invoke-WebRequest "https://example.com").Links | Where-Object { $_.href }',
+                "Command exited with code 1.\nInvoke-WebRequest : The remote name could not be resolved\n",
+            )
+        )
+        self.assertFalse(
+            mod.is_benign_probe_exit_1(
+                'Test-Path "foo.txt"',
+                "Command exited with code 1.\n",
+            )
+        )
+        self.assertFalse(
+            mod.is_benign_probe_exit_1(
+                'git grep foo | python broken.py',
+                "Command exited with code 1.\n",
+            )
+        )
+        self.assertFalse(
+            mod.is_benign_probe_exit_1(
+                'Select-String "foo" a.txt',
+                "Command exited with code 1.\nAdd-Type : error CS1056\n発生場所 行:1 文字:1\n",
+            )
+        )
+
+        # Regression: per-turn queue reset prevents denied/backgrounded prior run_command from leaking into next turn
+        mock_lines = [
+            json.dumps({
+                "type": "PLANNER_RESPONSE",
+                "model": "gemini-4-neon-high",
+                "tool_calls": [
+                    {"name": "run_command", "args": {"CommandLine": 'git grep "nope" -- .agents/'}},
+                ],
+            }),
+            json.dumps({
+                "type": "GENERIC",
+                "status": "DONE",
+                "content": "Tool is running as a background task with task id: t1",
+            }),
+            json.dumps({
+                "type": "PLANNER_RESPONSE",
+                "model": "gemini-4-neon-high",
+                "tool_calls": [
+                    {"name": "read_file", "args": {"Path": "README.md"}},
+                    {"name": "run_command", "args": {"CommandLine": "python verify_media.py out.mp4"}},
+                ],
+            }),
+            json.dumps({
+                "type": "GENERIC",
+                "status": "DONE",
+                "content": "Showing lines 1-5 of 5",
+            }),
+            json.dumps({
+                "type": "GENERIC",
+                "status": "DONE",
+                "content": "Command exited with code 1.\nFAIL: audio peak clipped",
+            }),
+        ]
+        scan = mod.process_transcript_lines(mock_lines, set(), True)
+        self.assertEqual(scan["failure_buckets"].get("benign_probe_exit_1", 0), 0, scan["failure_buckets"])
+        self.assertEqual(scan["failure_buckets"].get("nonzero_exit_1", 0), 1, scan["failure_buckets"])
+
+        # Strict QA verdict classification
+        self.assertEqual(
+            mod.classify_qa_verdict("<SYSTEM_MESSAGE>sender=qa content=## QA検証結果：PASS\n全件合格</SYSTEM_MESSAGE>"),
+            "PASS",
+        )
+        self.assertEqual(
+            mod.classify_qa_verdict("<SYSTEM_MESSAGE>sender=qa content=**FAIL**\n指摘事項1件</SYSTEM_MESSAGE>"),
+            "FAIL",
+        )
+        # Instruction / quoted rubric mentioning both PASS / FAIL must not be counted
+        self.assertIsNone(
+            mod.classify_qa_verdict(
+                "<SYSTEM_MESSAGE>sender=parent content=QA検証結果：PASS / FAIL のみ返答してください。</SYSTEM_MESSAGE>"
+            )
+        )
+        self.assertIsNone(
+            mod.classify_qa_verdict(
+                "<SYSTEM_MESSAGE>sender=parent content=コード例:\n```\nQA検証結果：PASS\n```\n確認依頼</SYSTEM_MESSAGE>"
+            )
+        )
 
 
 if __name__ == "__main__":

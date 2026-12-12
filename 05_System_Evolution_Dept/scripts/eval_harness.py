@@ -1821,6 +1821,115 @@ def main() -> int:
                 },
                 "expect": "continue",
             },
+            {
+                "name": "deny_read_file_missing_suggests_repo_candidate",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "cwd": str(repo_root),
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(repo_root / "env_doctor.js")},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": ".agents/skills/pc-env-sync/scripts/env_doctor.js",
+            },
+            {
+                "name": "deny_read_file_missing_suggests_sibling_candidate",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "cwd": tmpdir,
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(Path(tmpdir) / "exists_ok.js")},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "exists_ok.py",
+            },
+            {
+                "name": "allow_read_file_missing_without_candidates",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "cwd": tmpdir,
+                    "toolCall": {
+                        "name": "read_file",
+                        "args": {"Path": str(Path(tmpdir) / "totally_unique_xyz_999.txt")},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_node_eval_multiline_or_quotes",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'node -e "const a = $x;\nconsole.log(a)"'},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "node -",
+            },
+            {
+                "name": "deny_node_eval_with_equals_flag",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": 'node --input-type=module -e "const x = $a;\nconsole.log(x)"'},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "node -",
+            },
+            {
+                "name": "allow_node_eval_simple_single_line",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "node -e 'console.log(123)'"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_add_type_double_quoted_herestring_unescaped_dollar",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {
+                            "CommandLine": 'Add-Type -TypeDefinition @"\npublic class Foo { public string S => $"hi"; }\n"@'
+                        },
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "Add-Type",
+            },
+            {
+                "name": "allow_add_type_single_quoted_herestring_with_dollar",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {
+                            "CommandLine": "Add-Type -TypeDefinition @'\npublic class Foo { public string S => $\"hi\"; }\n'@"
+                        },
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "post_tool_use_edit_file_target_mismatch_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "edit_file", "args": {"Path": "foo.py", "Target": "old", "Replacement": "new"}},
+                    "error": "no edits were applied: target content not found in the file",
+                },
+                "expect_key": "overwriteResult",
+            },
         ]
 
         results = []

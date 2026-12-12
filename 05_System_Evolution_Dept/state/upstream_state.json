@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-12T08:26:04.100540+00:00",
+  "updated_at": "2026-12-12T10:17:41.206509+00:00",
   "local_agy_version": "1.5.30",
   "local_gwscli": {
     "installed": true,
@@ -82,7 +82,6 @@
     "antigravity-guide",
     "automation",
     "conversations",
-    "document_deliverables",
     "generative_ui",
     "mcp-app-development",
     "migrate-agent-settings",
@@ -94,7 +93,6 @@
     "swarm_monitor",
     "swarm_narrator",
     "swarm_pane",
-    "theme",
     "ui-plugin-navigation"
   ],
   "models": [

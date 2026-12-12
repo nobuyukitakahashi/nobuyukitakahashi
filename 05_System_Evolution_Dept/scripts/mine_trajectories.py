@@ -29,6 +29,94 @@ SECRET_PATTERNS = [
 SKILL_PATH_RE = re.compile(r"[\\/](?:skills)[\\/]([a-z0-9_-]+)[\\/]SKILL\.md", re.I)
 SLASH_CMD_RE = re.compile(r"(?:^|\s)/([a-z][a-z0-9_-]{1,32})\b")
 EXIT_CODE_RE = re.compile(r"Command exited with code (\d+)")
+NON_TRUE_ERROR_BUCKETS = frozenset({"hook_guard_denial", "hook_governance_deny", "benign_probe_exit_1"})
+
+BENIGN_PROBE_CMD_RE = re.compile(
+    r"^\s*(?:&\s+)?(?:"
+    r"(?:Select-String|sls|findstr|grep|egrep|fgrep|where(?:\.exe)?(?!-)|which)\b"
+    r"|git\s+(?:-C\s+(?:\"[^\"]+\"|'[^']+'|\S+)\s+)*(?:grep|diff\s+[^\r\n;|&]*--quiet|check-ignore|rev-parse\s+[^\r\n;|&]*--verify)\b"
+    r"|(?:pip3?|python3?\s+-m\s+pip)\s+show\b"
+    r")",
+    re.I,
+)
+PIPE_FORMATTER_CMD_RE = re.compile(
+    r"^\s*(?:Select-Object|select|ForEach-Object|foreach|Out-String|Format-Table|ft|Format-List|fl|Sort-Object|sort|Measure-Object|measure)\b",
+    re.I,
+)
+FATAL_PROBE_OUT_RE = re.compile(
+    r"(?:Traceback\s*\(|SyntaxError|ParserError|CommandNotFoundException|is not recognized as|cannot find path|no such file|ENOENT|\bfatal:|unrecognized arguments|unknown option|invalid option|permission denied|access is denied|発生場所\s+行:\d+|At\s+line:\d+\s+char:\d+|FullyQualifiedErrorId|CategoryInfo)",
+    re.I | re.M,
+)
+PS_CMDLET_ERR_RE = re.compile(r"^\s*[A-Z][a-z]+-[A-Z][A-Za-z]+\s*:\s", re.M)
+QA_VERDICT_LINE_RE = re.compile(
+    r"^\s*(?:#+\s*)?(?:[-*]\s*)?(?:\*\*)?(?:QA検証結果|最終判定|総合判定|検収結果)(?:\*\*)?\s*[：:]\s*(?:\*\*)?(PASS|FAIL)(?:\*\*)?(?!\s*[/／|｜]\s*(?:PASS|FAIL))(?:\s*$|\s*[（(：:—–\-])",
+    re.I,
+)
+QA_VERDICT_HEAD_RE = re.compile(
+    r"^\s*(?:#+\s*)?\*\*(PASS|FAIL)\*\*(?!\s*[/／|｜]\s*(?:PASS|FAIL))(?:\s*$|\s*[（(：:—–\-])",
+    re.I,
+)
+
+
+def _unquote_cmd_arg(val: object) -> str:
+    s = str(val or "").strip()
+    if len(s) >= 2 and s.startswith('"') and s.endswith('"'):
+        try:
+            parsed = json.loads(s)
+            if isinstance(parsed, str):
+                return parsed
+        except Exception:
+            return s[1:-1]
+    return s
+
+
+def is_benign_probe_exit_1(cmd: str, content: str) -> bool:
+    if not cmd or FATAL_PROBE_OUT_RE.search(content or "") or PS_CMDLET_ERR_RE.search(content or ""):
+        return False
+    # Inspect the final non-empty statement; allow benign probe at tail (or immediately before pure formatter cmdlets)
+    segments = [seg.strip() for seg in re.split(r"[;\r\n]+", cmd) if seg.strip()]
+    if not segments:
+        return False
+    last_stmt = segments[-1]
+    pipe_parts = [p.strip() for p in last_stmt.split("|") if p.strip()]
+    if not pipe_parts:
+        return False
+    idx = len(pipe_parts) - 1
+    while idx > 0 and PIPE_FORMATTER_CMD_RE.match(pipe_parts[idx]):
+        idx -= 1
+    return bool(BENIGN_PROBE_CMD_RE.match(pipe_parts[idx]))
+
+
+def classify_qa_verdict(content: str) -> str | None:
+    raw = str(content or "")
+    body = raw
+    cm = re.search(r"content=([\s\S]*?)(?:</SYSTEM_MESSAGE>|$)", raw)
+    if cm:
+        body = cm.group(1).strip()
+    elif "<SYSTEM_MESSAGE>" in raw:
+        # Wrapper without a message content payload is not a qa-verifier verdict
+        return None
+    if not body:
+        return None
+
+    in_fence = False
+    first_nonempty_checked = False
+    for line in body.splitlines()[:60]:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence or not stripped:
+            continue
+        if not first_nonempty_checked:
+            first_nonempty_checked = True
+            hm = QA_VERDICT_HEAD_RE.match(stripped)
+            if hm:
+                return hm.group(1).upper()
+        lm = QA_VERDICT_LINE_RE.match(stripped)
+        if lm:
+            return lm.group(1).upper()
+    return None
 
 
 def redact(text: str, max_len: int = 180) -> str:
@@ -149,7 +237,7 @@ def compute_baseline_comparison(curr: dict, prev: dict) -> dict:
             true_errs = sum(
                 int(h.get("count") or 0)
                 for h in hotspots
-                if h.get("category") not in ("hook_guard_denial", "hook_governance_deny")
+                if h.get("category") not in NON_TRUE_ERROR_BUCKETS
             )
         qa = rep.get("qa_verifier") or {}
         qa_rate = qa.get("pass_rate")
@@ -202,6 +290,135 @@ def compute_baseline_comparison(curr: dict, prev: dict) -> dict:
     }
 
 
+def process_transcript_lines(
+    lines: list[str],
+    org_skill_set: set[str],
+    is_recent: bool,
+) -> dict:
+    convo_skills: set[str] = set()
+    pending_tool_calls: collections.deque[tuple[str, str]] = collections.deque()
+    model_stats: dict[str, dict[str, int]] = collections.defaultdict(
+        lambda: {"turns": 0, "input_tokens": 0, "cache_read_tokens": 0, "output_tokens": 0}
+    )
+    failure_buckets: collections.Counter[str] = collections.Counter()
+    failure_samples: dict[str, list[str]] = collections.defaultdict(list)
+    qa_pass = 0
+    qa_fail = 0
+    qa_fail_samples: list[str] = []
+    steps_count = 0
+
+    for ln in lines:
+        if not ln.strip():
+            continue
+        try:
+            obj = json.loads(ln)
+        except Exception:
+            continue
+
+        if is_recent:
+            steps_count += 1
+
+        stype = obj.get("type", "")
+        content = str(obj.get("content") or "")
+
+        if stype == "USER_INPUT":
+            pending_tool_calls.clear()
+            user_req_m = re.search(r"<USER_REQUEST>([\s\S]*?)</USER_REQUEST>", content)
+            req_body = user_req_m.group(1) if user_req_m else content[:500]
+            for sm in SLASH_CMD_RE.finditer(req_body):
+                cand = sm.group(1).lower()
+                if cand in org_skill_set:
+                    convo_skills.add(cand)
+            for pm in SKILL_PATH_RE.finditer(content):
+                cand = pm.group(1).lower()
+                if cand in org_skill_set:
+                    convo_skills.add(cand)
+
+        elif stype == "PLANNER_RESPONSE":
+            # Reset per-turn tool_calls queue so denied/backgrounded calls from prior turns never drift
+            pending_tool_calls.clear()
+            if is_recent:
+                model_name = str(obj.get("model") or "unknown")
+                ms = model_stats[model_name]
+                ms["turns"] += 1
+                ms["input_tokens"] += int(obj.get("input_tokens") or 0)
+                ms["cache_read_tokens"] += int(obj.get("cache_read_tokens") or 0)
+                ms["output_tokens"] += int(obj.get("output_tokens") or 0)
+
+            for tc in obj.get("tool_calls") or []:
+                if not isinstance(tc, dict):
+                    continue
+                tc_name = str(tc.get("name") or "")
+                tc_args = tc.get("args") or {}
+                cmd_str = ""
+                if tc_name == "run_command" and isinstance(tc_args, dict):
+                    cmd_str = _unquote_cmd_arg(
+                        tc_args.get("CommandLine") or tc_args.get("command") or tc_args.get("commandLine") or ""
+                    )
+                pending_tool_calls.append((tc_name, cmd_str))
+                raw_args = json.dumps(tc_args, ensure_ascii=False)
+                norm_args = raw_args.replace("\\\\", "/")
+                for pm in SKILL_PATH_RE.finditer(norm_args):
+                    cand = pm.group(1).lower()
+                    if cand in org_skill_set:
+                        convo_skills.add(cand)
+
+        elif stype == "GENERIC" and is_recent:
+            tc_name, matched_cmd = pending_tool_calls.popleft() if pending_tool_calls else ("", "")
+            status = str(obj.get("status") or "")
+            exit_m = EXIT_CODE_RE.search(content)
+            has_err = (
+                status in ("ERROR", "CANCELED")
+                or (exit_m and exit_m.group(1) != "0")
+                or "Encountered error in tool execution" in content
+                or "Encountered error in step execution" in content
+            )
+            if has_err:
+                bucket = classify_failure(content)
+                if (
+                    bucket == "nonzero_exit_1"
+                    and tc_name == "run_command"
+                    and exit_m is not None
+                    and is_benign_probe_exit_1(matched_cmd, content)
+                ):
+                    bucket = "benign_probe_exit_1"
+                failure_buckets[bucket] += 1
+                if len(failure_samples[bucket]) < 3:
+                    first_err_line = ""
+                    for cl in content.splitlines():
+                        cl_s = cl.strip()
+                        if cl_s and not cl_s.startswith(("Created At:", "Completed At:", "Showing lines")):
+                            first_err_line = cl_s
+                            if any(k in cl_s.lower() for k in ("error", "fail", "exception", "denied", "block", "exited with code")):
+                                break
+                    sample_str = redact(first_err_line or content[:160])
+                    if sample_str and sample_str not in failure_samples[bucket]:
+                        failure_samples[bucket].append(sample_str)
+
+        elif stype == "SYSTEM_MESSAGE" and is_recent:
+            pending_tool_calls.clear()
+            if "still running after" in content or "was canceled with result" in content:
+                failure_buckets["timeout_or_canceled_hang"] += 1
+            qa_verdict = classify_qa_verdict(content)
+            if qa_verdict == "PASS":
+                qa_pass += 1
+            elif qa_verdict == "FAIL":
+                qa_fail += 1
+                if len(qa_fail_samples) < 5:
+                    qa_fail_samples.append(extract_qa_fail_excerpt(content, max_len=400))
+
+    return {
+        "convo_skills": convo_skills,
+        "steps_count": steps_count,
+        "model_stats": model_stats,
+        "failure_buckets": failure_buckets,
+        "failure_samples": failure_samples,
+        "qa_pass": qa_pass,
+        "qa_fail": qa_fail,
+        "qa_fail_samples": qa_fail_samples,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Mine local Antigravity trajectories for self-evolution insights")
     parser.add_argument("--root", default="", help="Repository root")
@@ -240,95 +457,31 @@ def main() -> int:
         if is_recent:
             recent_convos += 1
 
-        # Deduplicate skill activations per conversation so repeated reads in 1 chat count once per chat
-        convo_skills: set[str] = set()
-
         try:
             lines = tf.read_text(encoding="utf-8", errors="replace").splitlines()
         except OSError:
             continue
 
-        for ln in lines:
-            if not ln.strip():
-                continue
-            try:
-                obj = json.loads(ln)
-            except Exception:
-                continue
+        res = process_transcript_lines(lines, org_skill_set, is_recent)
+        total_steps += res["steps_count"]
+        for m_name, st in res["model_stats"].items():
+            ms = model_stats[m_name]
+            ms["turns"] += st["turns"]
+            ms["input_tokens"] += st["input_tokens"]
+            ms["cache_read_tokens"] += st["cache_read_tokens"]
+            ms["output_tokens"] += st["output_tokens"]
+        failure_buckets.update(res["failure_buckets"])
+        for bkt, samps in res["failure_samples"].items():
+            for s in samps:
+                if len(failure_samples[bkt]) < 3 and s not in failure_samples[bkt]:
+                    failure_samples[bkt].append(s)
+        qa_pass += res["qa_pass"]
+        qa_fail += res["qa_fail"]
+        for qfs in res["qa_fail_samples"]:
+            if len(qa_fail_samples) < 5:
+                qa_fail_samples.append(qfs)
 
-            if is_recent:
-                total_steps += 1
-
-            stype = obj.get("type", "")
-            content = str(obj.get("content") or "")
-
-            if stype == "USER_INPUT":
-                user_req_m = re.search(r"<USER_REQUEST>([\s\S]*?)</USER_REQUEST>", content)
-                req_body = user_req_m.group(1) if user_req_m else content[:500]
-                for sm in SLASH_CMD_RE.finditer(req_body):
-                    cand = sm.group(1).lower()
-                    if cand in org_skill_set:
-                        convo_skills.add(cand)
-                for pm in SKILL_PATH_RE.finditer(content):
-                    cand = pm.group(1).lower()
-                    if cand in org_skill_set:
-                        convo_skills.add(cand)
-
-            elif stype == "PLANNER_RESPONSE":
-                if is_recent:
-                    model_name = str(obj.get("model") or "unknown")
-                    ms = model_stats[model_name]
-                    ms["turns"] += 1
-                    ms["input_tokens"] += int(obj.get("input_tokens") or 0)
-                    ms["cache_read_tokens"] += int(obj.get("cache_read_tokens") or 0)
-                    ms["output_tokens"] += int(obj.get("output_tokens") or 0)
-
-                for tc in obj.get("tool_calls") or []:
-                    if not isinstance(tc, dict):
-                        continue
-                    raw_args = json.dumps(tc.get("args") or {}, ensure_ascii=False)
-                    # Unescape JSON-encoded paths inside args
-                    norm_args = raw_args.replace("\\\\", "/")
-                    for pm in SKILL_PATH_RE.finditer(norm_args):
-                        cand = pm.group(1).lower()
-                        if cand in org_skill_set:
-                            convo_skills.add(cand)
-
-            elif stype == "GENERIC" and is_recent:
-                status = str(obj.get("status") or "")
-                exit_m = EXIT_CODE_RE.search(content)
-                has_err = (
-                    status in ("ERROR", "CANCELED")
-                    or (exit_m and exit_m.group(1) != "0")
-                    or "Encountered error in tool execution" in content
-                    or "Encountered error in step execution" in content
-                )
-                if has_err:
-                    bucket = classify_failure(content)
-                    failure_buckets[bucket] += 1
-                    if len(failure_samples[bucket]) < 3:
-                        first_err_line = ""
-                        for cl in content.splitlines():
-                            cl_s = cl.strip()
-                            if cl_s and not cl_s.startswith(("Created At:", "Completed At:", "Showing lines")):
-                                first_err_line = cl_s
-                                if any(k in cl_s.lower() for k in ("error", "fail", "exception", "denied", "block", "exited with code")):
-                                    break
-                        sample_str = redact(first_err_line or content[:160])
-                        if sample_str and sample_str not in failure_samples[bucket]:
-                            failure_samples[bucket].append(sample_str)
-
-            elif stype == "SYSTEM_MESSAGE" and is_recent:
-                if "still running after" in content or "was canceled with result" in content:
-                    failure_buckets["timeout_or_canceled_hang"] += 1
-                if re.search(r"(QA検証結果：\s*PASS|content=\*\*PASS\*\*)", content):
-                    qa_pass += 1
-                elif re.search(r"(QA検証結果：\s*FAIL|content=\*\*FAIL\*\*)", content):
-                    qa_fail += 1
-                    if len(qa_fail_samples) < 5:
-                        qa_fail_samples.append(extract_qa_fail_excerpt(content, max_len=400))
-
-        for sk in convo_skills:
+        for sk in res["convo_skills"]:
             skill_hits_dormant_window[sk] += 1
             if is_recent:
                 skill_hits_recent[sk] += 1
@@ -348,8 +501,9 @@ def main() -> int:
 
     dormant_skills = [sk for sk in org_skills if skill_hits_dormant_window[sk] == 0]
     hook_denial_count = int(failure_buckets.get("hook_guard_denial", 0))
+    benign_probe_count = int(failure_buckets.get("benign_probe_exit_1", 0))
     true_failure_buckets = collections.Counter(
-        {k: v for k, v in failure_buckets.items() if k != "hook_guard_denial"}
+        {k: v for k, v in failure_buckets.items() if k not in NON_TRUE_ERROR_BUCKETS}
     )
     true_errors_total = sum(true_failure_buckets.values())
 
@@ -363,9 +517,14 @@ def main() -> int:
         "steps_scanned_recent": total_steps,
         "true_tool_errors_total": true_errors_total,
         "hook_guard_denials_total": hook_denial_count,
+        "benign_probe_exit_1_total": benign_probe_count,
         "hook_guard_denials": {
             "count": hook_denial_count,
             "samples": failure_samples.get("hook_guard_denial", []),
+        },
+        "benign_probe_exit_1": {
+            "count": benign_probe_count,
+            "samples": failure_samples.get("benign_probe_exit_1", []),
         },
         "qa_verifier": {
             "pass_count": qa_pass,

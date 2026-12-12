@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-12 (v58.5): Unattended Radar 提案1〜5 全件適用（`org_guard.js` 自己回復拡張・軌跡ノイズ分離・3スキル＆`INDEX.md`減算・`gdocs`/`gsheets`オンデマンド化・テスト単一統合 / `eval_harness` 145/145 PASS）
+
+### 変更理由
+1. [`radar_20261212.md`](05_System_Evolution_Dept/evolution_logs/radar_20261212.md) で特定された残存ツール摩擦（`read_file` 不在パス推測、PS 5.1 `node -e` / `Add-Type @"` 破損、`edit_file` Target 不一致）と計測ノイズ（`Select-String` / `git diff --quiet` 等の正常 exit 1 混入・既削除 `gcalendar`/`gmail` 静的誤検知）を決定論的に解消するため。
+2. 4,000 B超スキル 3件と肥大化しつつあった `INDEX.md`（18.4 KB）、および毎ターン `1,054 B` を消費していた `gdocs`/`gsheets` プラグインをオンデマンド化・減算圧縮し、Zero-Net-Bloat とテスト資産の単一化（`test_verifiers.py`）を徹底するため。
+
+### Before / After
+- **監視・軌跡分析の精度向上（[`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py)・[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)・[`mine_trajectories.py`](05_System_Evolution_Dept/scripts/mine_trajectories.py)）**: `superseded_by_gwscli_plugins` を実在インストールとの積集合へ修正し、`upstream_state.json` を最新16ユニーク内蔵スキルへ同期。`mine_trajectories.py` に `benign_probe_exit_1` 分離（ターン単位1対1対応＋`where(?!-)`/PSエラー除外・14日窓4件ノイズ除去）と `classify_qa_verdict()` 厳密化を追加。
+- **`org_guard.js` 自己回復ガード拡張 ＆ 回帰テスト拡充（[`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js)・[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py)）**: ①`PreToolUse (read_file)` の不在パス実在候補提示（最大3件）、②§5e への `node -e`/`--eval`/`-p`/`--print`（`=` 付き前置オプション対応）＆ `Add-Type @"` 無エスケープ `$` 遮断統合、③`PostToolUse (edit_file)` の `Target` 不一致回復ガイドを追加し、`eval_harness.py` を **`136` ➔ `145/145 PASS`** へ拡充。
+- **スキル・台帳減算 ＆ プラグインオンデマンド化 ＆ テスト単一統合**: `auto-git-sync`（`4,324 ➔ 2,487 B`）・`gemini-video`（`4,360 ➔ 2,853 B`）・`design-system`（`4,238 ➔ 2,850 B`、[`pipeline-and-rubric.md`](.agents/skills/design-system/references/pipeline-and-rubric.md) 分離）の計 **`-4,732 B`** 圧縮、[`INDEX.md`](04_Delivery_Dept/outputs/INDEX.md) の **`18,384 ➔ 13,852 B`**（`-4,532 B`）圧縮＋[`verify_org.py`](07_QA_Dept/scripts/verify_org.py) 警告閾値 `30KB ➔ 20KB` 引き締めを実施。`gdocs`/`gsheets` を常駐 OFF・オンデマンド化（[`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js)・[`fleet-and-governance.md`](.agents/skills/pc-env-sync/references/fleet-and-governance.md)・[`gwscli/SKILL.md`](.agents/skills/gwscli/SKILL.md) 同期）して有効 `<skills>` Frontmatter を **`5,338 ➔ 4,284 B`（`-1,054 B`）** 削減。旧 `test_verifiers_evo57/58.py` を単一 [`test_verifiers.py`](05_System_Evolution_Dept/scripts/test_verifiers.py) へ統合（**`8/8 PASS`**）。`verify_org.py` / `verify_all_projects.py` とも `PASS`（`0 errors / 0 warnings`、常時ルール `18,254 B`［`±0 B`］、常駐 MCP `1` 維持）。進化ログ [`evolution_20261212_v58_5_radar_apply.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261212_v58_5_radar_apply.md) 記録。
+
+---
+
 ## 2026-12-12 (v58.4): `/system-evolution` 自己回復フック・Blender描画/印刷組版プリフライト強化・軌跡回帰比較ゲート ＆ 常時ルール `-744 B` 純減（`eval_harness` 136/136 PASS）
 
 ### 変更理由

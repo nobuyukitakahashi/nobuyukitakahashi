@@ -290,78 +290,74 @@ function checkRunCommand(rawCmd) {
     }
   }
 
-  // 5e. Block fragile `python -c` / `py -c` inline invocations in Windows PowerShell 5.1
-  // (nested quotes, backticks, $ expansion in "...", inner " in '...', unquoted code, or multiline payloads)
+  // 5e. Block fragile inline code invocations in Windows PowerShell 5.1:
+  // (1) `python -c` / `py -c`, (2) `node -e` / `--eval` / `-p` / `--print`,
+  // (3) `Add-Type` double-quoted here-string @"..."@ containing unescaped `$`
+  const inspectInlineCodeArg = (rest, flagLabel) => {
+    if (!rest || (rest[0] !== '"' && rest[0] !== "'")) {
+      return `未クォートまたは空の \`${flagLabel}\` 引数`;
+    }
+    if (rest[0] === '"') {
+      let closed = false;
+      for (let i = 1; i < rest.length; i++) {
+        const ch = rest[i];
+        const nxt = i + 1 < rest.length ? rest[i + 1] : "";
+        if (ch === "\r" || ch === "\n") {
+          return `複数行の \`${flagLabel}\` インラインコード`;
+        }
+        if (ch === "\\" && nxt === '"') {
+          return `\`${flagLabel} "..."\` 内の \`\\"\` エスケープ（PS 5.1でクォート剥離・パイプ誤認が発生）`;
+        }
+        if (ch === "`") {
+          return `\`${flagLabel} "..."\` 内のバッククォートエスケープ（PS 5.1ネイティブ引数渡しでクォート消失）`;
+        }
+        if (ch === "$") {
+          return `\`${flagLabel} "..."\` 内の \`$\`（PowerShell変数展開によるコード破損）`;
+        }
+        if (ch === '"') {
+          if (nxt === '"') {
+            return `\`${flagLabel} "..."\` 内の連続ダブルクォート`;
+          }
+          closed = true;
+          break;
+        }
+      }
+      if (!closed) {
+        return `閉じられていない \`${flagLabel}\` ダブルクォート`;
+      }
+      return "";
+    }
+    let closed = false;
+    for (let i = 1; i < rest.length; i++) {
+      const ch = rest[i];
+      const nxt = i + 1 < rest.length ? rest[i + 1] : "";
+      if (ch === "\r" || ch === "\n") {
+        return `複数行の \`${flagLabel}\` インラインコード`;
+      }
+      if (ch === '"') {
+        return `\`${flagLabel} '...'\` 内の \`"\`（PS 5.1のWin32引数展開でダブルクォートが剥離し構文エラー発生）`;
+      }
+      if (ch === "'") {
+        if (nxt === "'") {
+          return `\`${flagLabel} '...'\` 内のネストされたシングルクォート \`''\``;
+        }
+        closed = true;
+        break;
+      }
+    }
+    if (!closed) {
+      return `閉じられていない \`${flagLabel}\` シングルクォート`;
+    }
+    return "";
+  };
+
   const pyInlineRe = /(?:^|[;|&(\r\n])\s*(?:&\s+)?(?:[\w:\\/.-]+[\\/])?(?:python3?|py)(?:\.exe)?(?:\s+-[A-Za-z0-9.]+)*\s+-c(?=\s|$)/gi;
   let pm;
   while ((pm = pyInlineRe.exec(bare)) !== null) {
     const afterC = cmd.slice(pm.index + pm[0].length);
     const wsMatch = afterC.match(/^[ \t]*/);
     const rest = afterC.slice(wsMatch ? wsMatch[0].length : 0);
-    let unsafeReason = "";
-
-    if (!rest || (rest[0] !== '"' && rest[0] !== "'")) {
-      unsafeReason = "未クォートまたは空の `-c` 引数";
-    } else if (rest[0] === '"') {
-      let closed = false;
-      for (let i = 1; i < rest.length; i++) {
-        const ch = rest[i];
-        const nxt = i + 1 < rest.length ? rest[i + 1] : "";
-        if (ch === "\r" || ch === "\n") {
-          unsafeReason = "複数行の `-c` インラインコード";
-          break;
-        }
-        if (ch === "\\" && nxt === '"') {
-          unsafeReason = '`-c "..."` 内の `\\"` エスケープ（PS 5.1でクォート剥離・パイプ誤認が発生）';
-          break;
-        }
-        if (ch === "`") {
-          unsafeReason = '`-c "..."` 内のバッククォートエスケープ（PS 5.1ネイティブ引数渡しでクォート消失）';
-          break;
-        }
-        if (ch === "$") {
-          unsafeReason = '`-c "..."` 内の `$`（PowerShell変数展開によるコード破損）';
-          break;
-        }
-        if (ch === '"') {
-          if (nxt === '"') {
-            unsafeReason = '`-c "..."` 内の連続ダブルクォート';
-            break;
-          }
-          closed = true;
-          break;
-        }
-      }
-      if (!closed && !unsafeReason) {
-        unsafeReason = "閉じられていない `-c` ダブルクォート";
-      }
-    } else if (rest[0] === "'") {
-      let closed = false;
-      for (let i = 1; i < rest.length; i++) {
-        const ch = rest[i];
-        const nxt = i + 1 < rest.length ? rest[i + 1] : "";
-        if (ch === "\r" || ch === "\n") {
-          unsafeReason = "複数行の `-c` インラインコード";
-          break;
-        }
-        if (ch === '"') {
-          unsafeReason = "`-c '...'` 内の `\"`（PS 5.1のWin32引数展開でダブルクォートが剥離し構文エラー発生）";
-          break;
-        }
-        if (ch === "'") {
-          if (nxt === "'") {
-            unsafeReason = "`-c '...'` 内のネストされたシングルクォート `''`";
-            break;
-          }
-          closed = true;
-          break;
-        }
-      }
-      if (!closed && !unsafeReason) {
-        unsafeReason = "閉じられていない `-c` シングルクォート";
-      }
-    }
-
+    const unsafeReason = inspectInlineCodeArg(rest, "-c");
     if (unsafeReason) {
       return {
         decision: "deny",
@@ -370,6 +366,53 @@ function checkRunCommand(rawCmd) {
           unsafeReason +
           " が検出されました。`@'\\nimport sys\\n...\\n'@ | python -`（単一引用ヒアストリング標準入力渡し）または `.py` スクリプト実行を使用してください。",
       };
+    }
+  }
+
+  const nodeInlineRe = /(?:^|[;|&(\r\n])\s*(?:&\s+)?(?:[\w:\\/.-]+[\\/])?node(?:\.exe)?(?:\s+--?[A-Za-z0-9._=-]+)*\s+(-e|--eval|-p|--print)(?=\s|$)/gi;
+  let nm;
+  while ((nm = nodeInlineRe.exec(bare)) !== null) {
+    const flagTok = nm[1] || "-e";
+    const afterE = cmd.slice(nm.index + nm[0].length);
+    const wsMatch = afterE.match(/^[ \t]*/);
+    const rest = afterE.slice(wsMatch ? wsMatch[0].length : 0);
+    const unsafeReason = inspectInlineCodeArg(rest, flagTok);
+    if (unsafeReason) {
+      return {
+        decision: "deny",
+        reason:
+          "PowerShell 5.1 `node " +
+          flagTok +
+          "` 構文破損ガード: " +
+          unsafeReason +
+          " が検出されました。`@'\\n...\\n'@ | node -`（単一引用ヒアストリング標準入力渡し）または `.js` スクリプト実行を使用してください。",
+      };
+    }
+  }
+
+  if (/\bAdd-Type\b/i.test(bare)) {
+    const dqHereRe = /@"([\s\S]*?)"@/g;
+    let hm;
+    while ((hm = dqHereRe.exec(cmd)) !== null) {
+      const body = hm[1] || "";
+      let hasUnescapedDollar = false;
+      for (let i = 0; i < body.length; i++) {
+        if (body[i] === "$") {
+          let backticks = 0;
+          for (let j = i - 1; j >= 0 && body[j] === "`"; j--) backticks++;
+          if (backticks % 2 === 0) {
+            hasUnescapedDollar = true;
+            break;
+          }
+        }
+      }
+      if (hasUnescapedDollar) {
+        return {
+          decision: "deny",
+          reason:
+            "PowerShell 5.1 `Add-Type` ヒアストリング展開ガード: ダブルクォートヒアストリング `@\"...\"@` 内に無エスケープの `$` が含まれています（PS変数展開でC#コードが破損します）。単一引用ヒアストリング `@'\\n...\\n'@` または `.cs` ファイル参照を使用してください。",
+        };
+      }
     }
   }
 
@@ -510,6 +553,162 @@ function findScriptCandidates(baseName, cwd) {
   }
 
   addIfFile(path.join(os.homedir(), ".local", "bin", baseName), null);
+  return found;
+}
+
+const GENERIC_READ_FILENAMES = new Set([
+  "skill.md",
+  "agents.md",
+  "readme.md",
+  "index.md",
+  "package.json",
+  "sidecar.json",
+  "plugin.json",
+  "hooks.json",
+]);
+
+function findReadFileCandidates(resolvedPath, cwd) {
+  if (!resolvedPath) return [];
+  const baseName = path.basename(resolvedPath);
+  if (!baseName) return [];
+  const baseLower = baseName.toLowerCase();
+  const extLower = path.extname(baseName).toLowerCase();
+  const stemLower = path.basename(baseName, extLower).toLowerCase();
+  const stemTokens = stemLower.split(/[-_.\s]+/).filter((t) => t.length >= 2);
+
+  const found = [];
+  const seen = new Set();
+  const addCand = (candPath) => {
+    if (found.length >= 3) return;
+    try {
+      if (fs.existsSync(candPath) && fs.statSync(candPath).isFile()) {
+        const normAbs = normalizePath(path.resolve(candPath));
+        const key = normAbs.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        found.push(normAbs);
+      }
+    } catch (_) {}
+  };
+
+  // 1. Sibling files in the immediate parent directory (bounded to 120 entries; no recursion)
+  const parentDir = path.dirname(resolvedPath);
+  try {
+    if (parentDir && fs.existsSync(parentDir) && fs.statSync(parentDir).isDirectory()) {
+      const scored = [];
+      for (const ent of fs.readdirSync(parentDir, { withFileTypes: true }).slice(0, 120)) {
+        if (!ent.isFile()) continue;
+        const eName = ent.name;
+        const eLower = eName.toLowerCase();
+        const eExt = path.extname(eName).toLowerCase();
+        const eStem = path.basename(eName, eExt).toLowerCase();
+        let score = 0;
+        if (eLower === baseLower) {
+          score = 100;
+        } else if (stemLower.length >= 3 && eStem === stemLower) {
+          score = 80;
+        } else if (
+          stemLower.length >= 4 &&
+          eStem.length >= 4 &&
+          (eStem.includes(stemLower) || stemLower.includes(eStem))
+        ) {
+          score = 60;
+        } else if (stemTokens.length >= 2) {
+          const eTokens = new Set(eStem.split(/[-_.\s]+/).filter((t) => t.length >= 2));
+          let overlap = 0;
+          for (const tk of stemTokens) {
+            if (eTokens.has(tk)) overlap++;
+          }
+          if (overlap >= 2) {
+            score = 40 + overlap;
+          }
+        }
+        if (score > 0) {
+          scored.push({ score, fullPath: path.join(parentDir, eName) });
+        }
+      }
+      scored.sort((a, b) => b.score - a.score || a.fullPath.localeCompare(b.fullPath));
+      for (const item of scored) {
+        addCand(item.fullPath);
+        if (found.length >= 3) break;
+      }
+    }
+  } catch (_) {}
+
+  // 2. Bounded repository lookup for exact filename matches (or matching skill/dept folder for generic names)
+  const rootsToCheck = [];
+  if (cwd) rootsToCheck.push(cwd);
+  if (parentDir) rootsToCheck.push(parentDir);
+  let repoRoot = null;
+  for (const startDir of rootsToCheck) {
+    let cur = path.resolve(startDir);
+    for (let d = 0; d < 6; d++) {
+      try {
+        if (fs.existsSync(path.join(cur, ".agents")) || fs.existsSync(path.join(cur, ".git"))) {
+          repoRoot = cur;
+          break;
+        }
+      } catch (_) {}
+      const p = path.dirname(cur);
+      if (!p || p === cur) break;
+      cur = p;
+    }
+    if (repoRoot) break;
+  }
+
+  if (repoRoot && found.length < 3) {
+    if (GENERIC_READ_FILENAMES.has(baseLower)) {
+      const parentSlug = path.basename(parentDir).toLowerCase().replace(/[-_\s]+/g, "");
+      if (parentSlug.length >= 3 && baseLower === "skill.md") {
+        const skillsRoot = path.join(repoRoot, ".agents", "skills");
+        try {
+          if (fs.existsSync(skillsRoot)) {
+            for (const ent of fs.readdirSync(skillsRoot, { withFileTypes: true })) {
+              if (!ent.isDirectory()) continue;
+              const entSlug = ent.name.toLowerCase().replace(/[-_\s]+/g, "");
+              if (entSlug === parentSlug || entSlug.includes(parentSlug) || parentSlug.includes(entSlug)) {
+                addCand(path.join(skillsRoot, ent.name, "SKILL.md"));
+              }
+              if (found.length >= 3) break;
+            }
+          }
+        } catch (_) {}
+      }
+    } else {
+      const directDirs = [
+        repoRoot,
+        path.join(repoRoot, ".agents", "scripts"),
+        path.join(repoRoot, ".agents", "rules"),
+        path.join(repoRoot, "05_System_Evolution_Dept", "scripts"),
+        path.join(repoRoot, "05_System_Evolution_Dept", "state"),
+        path.join(repoRoot, "05_System_Evolution_Dept", "evolution_logs"),
+        path.join(repoRoot, "05_System_Evolution_Dept", "workflows"),
+        path.join(repoRoot, "07_QA_Dept", "scripts"),
+        path.join(repoRoot, "00_COO", "task_logs"),
+        path.join(repoRoot, "00_COO", "task_logs", "sessions"),
+      ];
+      for (const d of directDirs) {
+        addCand(path.join(d, baseName));
+        if (found.length >= 3) break;
+      }
+      const scanSubdirs = (parent, tails) => {
+        if (found.length >= 3) return;
+        try {
+          if (!fs.existsSync(parent)) return;
+          for (const ent of fs.readdirSync(parent, { withFileTypes: true })) {
+            if (!ent.isDirectory()) continue;
+            for (const tail of tails) {
+              addCand(path.join(parent, ent.name, ...tail, baseName));
+              if (found.length >= 3) return;
+            }
+          }
+        } catch (_) {}
+      };
+      scanSubdirs(path.join(repoRoot, ".agents", "skills"), [["scripts"], ["references"], []]);
+      scanSubdirs(path.join(repoRoot, ".agents", "plugins"), [["scripts"], ["rules"], []]);
+      scanSubdirs(path.join(repoRoot, ".agents", "mcp"), [[]]);
+    }
+  }
   return found;
 }
 
@@ -1088,6 +1287,19 @@ function handlePostToolUse(payload) {
         "[Hook回復ガイド] Windows PowerShell 5.1 構文・クォート破損エラーを検知しました（" +
         errStr.slice(0, 160) +
         "）。複雑なインラインクォートや複数行ワンライナーをやめ、`write_file` で UTF-8 スクリプト（`.py` / 純粋ASCII `.ps1`）を作成して実行するか、単一引用ヒアストリング（`@'\\n...\\n'@ | python -`）を使用してください。",
+    };
+  }
+  if (
+    postToolName === "edit_file" &&
+    /no\s+edits\s+were\s+applied|target\s+content\s+not\s+found|target\s+must\s+exactly\s+match|could\s+not\s+find\s+target/i.test(
+      errStr
+    )
+  ) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] `edit_file` の `Target` 不一致エラーを検知しました（" +
+        errStr.slice(0, 160) +
+        "）。推測での再編集を中止し、行範囲付き `read_file`（`StartLine`/`EndLine` 指定）で最新の対象行を再取得してから、空白・インデント完全一致の `Target` を送信してください。",
     };
   }
   return {};
@@ -1818,13 +2030,32 @@ process.stdin.on("end", async () => {
             ") が不正です（1以上かつ StartLine <= EndLine で指定してください）。",
         });
       }
-      // Token-bloat guard: block unbounded full reads of huge text files (>32KB) and oversized images (>1.5MiB)
+      // Missing-file self-recovery guard + Token-bloat guard (>32KB text auto-clamp & >1.5MiB image auto-downscale)
       if (rawReadPath) {
         try {
-          if (fs.existsSync(rawReadPath) && fs.statSync(rawReadPath).isFile()) {
-            const fileBytes = fs.statSync(rawReadPath).size;
+          const readCwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
+          const resolvedReadPath = path.isAbsolute(rawReadPath)
+            ? rawReadPath
+            : readCwd
+              ? path.resolve(readCwd, rawReadPath)
+              : rawReadPath;
+          if (!fs.existsSync(resolvedReadPath)) {
+            const readCands = findReadFileCandidates(resolvedReadPath, readCwd);
+            if (readCands.length > 0) {
+              return respond({
+                decision: "deny",
+                reason:
+                  "ファイル不在事前ガード（file_not_found 防止）: 指定されたパス `" +
+                  readPath +
+                  "` は存在しません。実在候補パス: " +
+                  readCands.map((c) => "`" + c + "`").join(", ") +
+                  " を確認して `read_file` を再実行してください。",
+              });
+            }
+          } else if (fs.statSync(resolvedReadPath).isFile()) {
+            const fileBytes = fs.statSync(resolvedReadPath).size;
             if (/\.(?:png|jpe?g|webp|bmp|tiff?)$/i.test(readPath) && fileBytes > 1572864) {
-              const previewJpg = tryCreateDownscaledImagePreview(rawReadPath, payload);
+              const previewJpg = tryCreateDownscaledImagePreview(resolvedReadPath, payload);
               if (previewJpg) {
                 const overwriteKey = Object.prototype.hasOwnProperty.call(args, "path") && !Object.prototype.hasOwnProperty.call(args, "Path")
                   ? "path"

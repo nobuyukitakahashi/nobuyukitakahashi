@@ -368,10 +368,10 @@ function runDoctor(opts = {}) {
   const installedPlugins = agyConfig.plugins && typeof agyConfig.plugins === "object" ? agyConfig.plugins : {};
   const requiredOnPlugins = [
     "global-master-rules",
-    "gdocs",
-    "gsheets",
   ];
   const recommendedOffPlugins = [
+    "gdocs",
+    "gsheets",
     "canva",
     "figma",
     "neon-db-plugin",
@@ -1021,15 +1021,14 @@ function reconcilePlugins() {
   const agyConfig = readJsonSafe(path.join(globalCfgDir, "config.json")) || {};
   const installedPlugins = agyConfig.plugins && typeof agyConfig.plugins === "object" ? agyConfig.plugins : {};
 
-  const coreCatalog = [
-    { name: "gdocs", id: "gdocs" },
-    { name: "gsheets", id: "gsheets" },
-  ];
+  const coreCatalog = [];
   const uninstallList = [
     "gcalendar",
     "gmail",
   ];
   const disableList = [
+    "gdocs",
+    "gsheets",
     "canva",
     "figma",
     "neon-db-plugin",

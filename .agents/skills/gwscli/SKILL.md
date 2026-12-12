@@ -11,7 +11,7 @@ description: 公式gwscliによるCalendar・Tasks・Workspace横断操作と公
 | 用途 | 標準ツール | 運用理由 |
 | :--- | :--- | :--- |
 | **ローカル横断操作（Calendar・Tasks・Chat・People・Gmail・Drive）** | **`gwscli`** | 1認証で9サービスを横断し `<skills>` 予算を節約 |
-| **精密 Docs 組版 / Sheets 書式・複数アカウント・Remote Agents** | **`gdocs` / `gsheets` 公式プラグイン** | `v2.39.0` 粒度別権限（`readonly` 無承認 / `write` / `delete`）と `AGY_ACCOUNT` 切替に対応 |
+| **精密 Docs 組版 / Sheets 書式・複数アカウント・Remote Agents** | **`gdocs` / `gsheets` 公式プラグイン**（普段 OFF・必要時 `agy plugin enable`） | `v2.39.0` 粒度別権限（`readonly` 無承認 / `write` / `delete`）と `AGY_ACCOUNT` 切替に対応 |
 
 ## 2. Headless / HITL 安全規約（厳守）
 1. **事前認証確認**: `gwscli` は `gwscli auth status`、公式プラグイン CLI は `list_plugin_accounts` で事前確認する。

@@ -304,8 +304,8 @@ def run_audit(root: Path) -> dict:
         metrics["index_bytes"] = idx_sz
         if has_utf8_bom(idx_path):
             errors.append("UTF-8 BOM detected in 04_Delivery_Dept/outputs/INDEX.md")
-        if idx_sz > 30_000:
-            warnings.append(f"INDEX.md is large ({idx_sz}B > 30KB); summarize remarks.")
+        if idx_sz > 20_000:
+            warnings.append(f"INDEX.md is large ({idx_sz}B > 20KB); summarize remarks.")
         idx_text = idx_path.read_text(encoding="utf-8")
         for g in GENRES:
             if f"`outputs/{g}/`" not in idx_text:
