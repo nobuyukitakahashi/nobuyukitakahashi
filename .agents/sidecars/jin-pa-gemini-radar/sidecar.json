@@ -1,0 +1,29 @@
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=Asia/Tokyo 30 8 * * 1,4",
+    "agentapi",
+    "new-conversation",
+    "--",
+    "G:/マイドライブ/git/antigravity/pa の Gemini 最新情報＆利用効率化パトロールを実行してください。具体的には：(1) python G:/マイドライブ/git/antigravity/pa/scripts/gemini_radar_patrol.py --days 7 を実行して Antigravity 公式 Changelog と Gemini API 公式 Release Notes の差分を取得、(2) Web 検索（search_web：ai.google.dev / antigravity.google / blog.google 等の一次公式ソース）を用いて、最新の Gemini LLM モデル仕様・Implicit Caching / Interactions API・プロンプト/コスト最適化に関する公式ベストプラクティスと、Google Keep 最新動向（Keep API 個人アカウント開放の有無・Gemini×Keep 連携・時間指定アクション・Google Tasks 統合）を調査、(3) 生成された G:/マイドライブ/obsidian/JIN_PA/Research/ 内の当日レポート（Obsidian Flavored Markdown：YAML Properties・Callouts・内部リンク維持）および G:/マイドライブ/git/antigravity/pa/outputs/research/ 内の同ファイルへ、JIN PA 機能（GAS / Pixel / Keep 記憶テンプレート）や日常開発に即導入できる具体的な効率化・PA機能改善アクション（1〜3件）を追記して仕上げてください。無人実行のため既存コードの破壊的変更や対外送信は行わないでください。"
+  ],
+  "restart_policy": "always",
+  "display_name": "JIN PA Gemini & Efficiency Radar",
+  "description": "毎週月曜・木曜 08:30 (Asia/Tokyo) に Gemini LLM 公式最新情報と Antigravity 効率的利用ノウハウを自動巡回し、Obsidian Vault (JIN_PA/Research) へ洗練された改善提案レポートを蓄積します。",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///G:/マイドライブ/git/antigravity/pa"
+    ],
+    "access_grants": [
+      "command(python G:/マイドライブ/git/antigravity/pa/scripts/gemini_radar_patrol.py)",
+      "read_file(G:/マイドライブ/git/antigravity/pa)",
+      "read_file(G:/マイドライブ/obsidian/JIN_PA/Research)",
+      "write_file(G:/マイドライブ/git/antigravity/pa/outputs/research)",
+      "write_file(G:/マイドライブ/git/antigravity/pa/state)",
+      "write_file(G:/マイドライブ/obsidian/JIN_PA/Research)",
+      "read_url(antigravity.google)",
+      "read_url(ai.google.dev)",
+      "read_url(blog.google)"
+    ]
+  }
+}

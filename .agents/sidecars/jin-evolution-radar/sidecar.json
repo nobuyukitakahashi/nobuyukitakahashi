@@ -1,0 +1,27 @@
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=Asia/Tokyo 0 9 * * 1",
+    "agentapi",
+    "new-conversation",
+    "--",
+    "G:/マイドライブ/git/nobuyukitakahashi の system-evolution スキル（Unattended Radar モード：完全読み取り＆提案レポート作成専用）を実行してください。具体的には：(1) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/check_upstream_radar.py、(2) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/mine_trajectories.py --days 14 --dormant-days 30、(3) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_org.py --json、(4) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_all_projects.py を実行し、05_System_Evolution_Dept/state/rejected_proposals.json を確認した上で、必要に応じ Web 検索で Claude Code / Cursor / Codex 等の最新ハーネス工学（Context Rot対策・Immutable Test Invariant・Hookによる決定論的ガードレール）や公式ベストプラクティスを調査し、Zero-Net-Bloat 原則に基づく改善提案レポート（Tier 0/1/2 分類・削除統合候補付き）を G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md に保存してください。無人実行のため既存のルール・スキル・スクリプトの編集や git commit/push は絶対に行わないでください。"
+  ],
+  "restart_policy": "always",
+  "display_name": "JIN Self-Evolution Radar",
+  "description": "毎週月曜 09:00 (Asia/Tokyo) に AGY公式差分・競合LLM/ハーネス工学動向・実行ログマイニング・コンテキスト予算を自動診断し、読み取り専用で自己改善提案レポートを生成します。",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///G:/マイドライブ/git/nobuyukitakahashi"
+    ],
+    "access_grants": [
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/check_upstream_radar.py)",
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/mine_trajectories.py)",
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_org.py)",
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_all_projects.py)",
+      "read_file(G:/マイドライブ/git/nobuyukitakahashi)",
+      "write_file(G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs)",
+      "read_url(antigravity.google)"
+    ]
+  }
+}

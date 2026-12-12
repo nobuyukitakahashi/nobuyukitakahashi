@@ -910,14 +910,15 @@ for helper_name in colab_api.py nb.py banana_image.py memory_ctl.py web_guidance
   fi
 done
 if [ -d "$WORKSPACE_ROOT/.agents/sidecars" ]; then
+  GDRIVE_ROOT="$(dirname "$(dirname "$WORKSPACE_ROOT")")"
   for sc_dir in "$WORKSPACE_ROOT/.agents/sidecars"/*; do
     if [ -f "$sc_dir/sidecar.json" ]; then
       sc_name="$(basename "$sc_dir")"
       mkdir -p "$HOME/.gemini/config/sidecars/$sc_name"
       if command -v python3 >/dev/null 2>&1; then
-        python3 -c 'import pathlib, re, sys; raw = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"); raw = re.sub(r"file:///G:/[^\"/]+/git/nobuyukitakahashi", "file://" + sys.argv[3], raw); raw = re.sub(r"G:/[^\"/]+/git/nobuyukitakahashi", sys.argv[3], raw); pathlib.Path(sys.argv[2]).write_text(raw, encoding="utf-8")' "$sc_dir/sidecar.json" "$HOME/.gemini/config/sidecars/$sc_name/sidecar.json" "$WORKSPACE_ROOT"
+        python3 -c 'import pathlib, re, sys; raw = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"); raw = re.sub(r"file:///G:/[^\"/]+/git/nobuyukitakahashi", "file://" + sys.argv[3], raw); raw = re.sub(r"G:/[^\"/]+/git/nobuyukitakahashi", sys.argv[3], raw); raw = re.sub(r"file:///G:/[^\"/]+/", "file://" + sys.argv[4].rstrip("/") + "/", raw); raw = re.sub(r"G:/[^\"/]+/", sys.argv[4].rstrip("/") + "/", raw); pathlib.Path(sys.argv[2]).write_text(raw, encoding="utf-8")' "$sc_dir/sidecar.json" "$HOME/.gemini/config/sidecars/$sc_name/sidecar.json" "$WORKSPACE_ROOT" "$GDRIVE_ROOT"
       elif [ -n "${NODE_BIN:-}" ]; then
-        "$NODE_BIN" -e 'const fs=require("fs"); let raw=fs.readFileSync(process.argv[1],"utf8"); raw=raw.replace(/file:\/\/\/G:\/[^"\/]+\/git\/nobuyukitakahashi/g,"file://"+process.argv[3]).replace(/G:\/[^"\/]+\/git\/nobuyukitakahashi/g,process.argv[3]); fs.writeFileSync(process.argv[2],raw,"utf8");' "$sc_dir/sidecar.json" "$HOME/.gemini/config/sidecars/$sc_name/sidecar.json" "$WORKSPACE_ROOT"
+        "$NODE_BIN" -e 'const fs=require("fs"); const gd=process.argv[4].replace(/\/+$/,""); let raw=fs.readFileSync(process.argv[1],"utf8"); raw=raw.replace(/file:\/\/\/G:\/[^"\/]+\/git\/nobuyukitakahashi/g,"file://"+process.argv[3]).replace(/G:\/[^"\/]+\/git\/nobuyukitakahashi/g,process.argv[3]).replace(/file:\/\/\/G:\/[^"\/]+\//g,"file://"+gd+"/").replace(/G:\/[^"\/]+\//g,gd+"/"); fs.writeFileSync(process.argv[2],raw,"utf8");' "$sc_dir/sidecar.json" "$HOME/.gemini/config/sidecars/$sc_name/sidecar.json" "$WORKSPACE_ROOT" "$GDRIVE_ROOT"
       else
         cp "$sc_dir/sidecar.json" "$HOME/.gemini/config/sidecars/$sc_name/sidecar.json"
       fi

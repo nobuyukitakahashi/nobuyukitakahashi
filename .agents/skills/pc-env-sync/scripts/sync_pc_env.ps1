@@ -1399,14 +1399,26 @@ foreach ($helperName in @("colab_api.py", "nb.py", "banana_image.py", "memory_ct
 $SidecarSrcRoot = Join-Path $WorkspaceRoot ".agents\sidecars"
 $SidecarDstRoot = Join-Path $env:USERPROFILE ".gemini\config\sidecars"
 if (Test-Path $SidecarSrcRoot) {
-    $wsPosix = ($WorkspaceRoot -replace "\\", "/")
+    $wsPosix = ($WorkspaceRoot -replace "\\", "/").TrimEnd('/')
+    $wsParent = Split-Path -Parent $WorkspaceRoot
+    $wsGrandParent = if ($wsParent) { Split-Path -Parent $wsParent } else { "" }
+    $gdrivePosix = if ($wsGrandParent) { ($wsGrandParent -replace "\\", "/").TrimEnd('/') } else { "" }
     Get-ChildItem -Path $SidecarSrcRoot -Directory | ForEach-Object {
         $srcJson = Join-Path $_.FullName "sidecar.json"
         if (Test-Path $srcJson) {
             $dstDir = Join-Path $SidecarDstRoot $_.Name
             if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
             $rawSidecar = [System.IO.File]::ReadAllText($srcJson, [System.Text.UTF8Encoding]::new($false))
-            $rawSidecar = [regex]::Replace($rawSidecar, 'G:/[^"/]+/git/nobuyukitakahashi', $wsPosix)
+            $rawSidecar = [regex]::Replace($rawSidecar, 'G:/[^"/]+(/git/nobuyukitakahashi|/)', {
+                param($m)
+                if ($m.Groups[1].Value -eq '/git/nobuyukitakahashi') {
+                    return $wsPosix
+                }
+                if ($gdrivePosix) {
+                    return ($gdrivePosix + '/')
+                }
+                return $m.Value
+            })
             [System.IO.File]::WriteAllText((Join-Path $dstDir "sidecar.json"), $rawSidecar, [System.Text.UTF8Encoding]::new($false))
             Write-Host "  [OK] Synced scheduled automation template -> $dstDir\sidecar.json (enable in Automations Dashboard)"
         }
