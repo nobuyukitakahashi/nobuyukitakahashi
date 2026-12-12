@@ -49,7 +49,7 @@ function main() {
     console.log(`Usage:
   node .agents/mcp/aftereffects-mcp/cli.js status
   node .agents/mcp/aftereffects-mcp/cli.js summary [--file <aep_path>]
-  node .agents/mcp/aftereffects-mcp/cli.js exec --code "<jsx>" | --file <script.jsx> [--timeout <ms>]
+  node .agents/mcp/aftereffects-mcp/cli.js exec --code "<jsx>" | --file <script.jsx> [--timeout <ms>] [--strict]
   node .agents/mcp/aftereffects-mcp/cli.js export-png --out <png_path> [--comp <name>] [--time <sec>]
   node .agents/mcp/aftereffects-mcp/cli.js save [--out <aep_path>] [--render-comp <name>] [--render-out <mp4_or_mov_path>] [--om-template <tpl>]
   node .agents/mcp/aftereffects-mcp/cli.js render --project <aep_path> [--comp <name>] --out <mp4_or_mov_path> [--om-template <tpl>] [--timeout <ms>]
@@ -70,7 +70,8 @@ function main() {
         script: parsed.code || parsed.script,
         script_path: parsed.file || parsed["script-path"],
         wrap_try_catch: parseBool(parsed.wrap, true),
-        timeout_ms: parsed.timeout !== undefined ? Number(parsed.timeout) : 60000
+        timeout_ms: parsed.timeout !== undefined ? Number(parsed.timeout) : 60000,
+        strict: parseBool(parsed.strict, false)
       });
       break;
     case "export-png":

@@ -20,39 +20,89 @@ const REQ_DIR = path.join(BRIDGE_ROOT, "requests");
 const RES_DIR = path.join(BRIDGE_ROOT, "responses");
 const HEARTBEAT_PATH = path.join(BRIDGE_ROOT, "heartbeat.json");
 const STARTUP_BRIDGE_SRC = path.join(__dirname, "startup_bridge.jsx");
+const CEP_BRIDGE_SRC_DIR = path.join(__dirname, "cep", "com.antigravity.ae.mcp");
+
+function copyDirSyncOverwrite(srcDir, dstDir) {
+  if (!fs.existsSync(srcDir)) return false;
+  if (!fs.existsSync(dstDir)) fs.mkdirSync(dstDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const s = path.join(srcDir, entry.name);
+    const d = path.join(dstDir, entry.name);
+    if (entry.isDirectory()) {
+      copyDirSyncOverwrite(s, d);
+    } else {
+      const srcBuf = fs.readFileSync(s);
+      let needWrite = true;
+      if (fs.existsSync(d)) {
+        try {
+          if (fs.readFileSync(d).equals(srcBuf)) needWrite = false;
+        } catch (_) {}
+      }
+      if (needWrite) fs.writeFileSync(d, srcBuf);
+    }
+  }
+  return true;
+}
 
 /**
- * Deploy startup_bridge.jsx into user's After Effects Scripts/Startup folder(s)
- * so AE handles MCP requests via app.scheduleTask() without spawning "AfterFX.exe -r"
- * relay processes (which create false crash records in HKCU\...\After Effects\AppStates).
+ * Deploy invisible auto-start CEP extension (com.antigravity.ae.mcp) AND startup_bridge.jsx
+ * so After Effects handles MCP requests & clean app.quit() directly inside the GUI process
+ * without spawning "AfterFX.exe -r" relay processes.
  */
 function ensureStartupBridgeInstalled() {
   const deployed = [];
   try {
-    if (!fs.existsSync(STARTUP_BRIDGE_SRC)) return deployed;
-    const srcBuf = fs.readFileSync(STARTUP_BRIDGE_SRC);
-    const roots = [];
-    if (process.platform === "win32" && process.env.APPDATA) {
-      roots.push(path.join(process.env.APPDATA, "Adobe", "After Effects"));
-    } else if (process.platform === "darwin") {
-      roots.push(path.join(os.homedir(), "Library", "Preferences", "Adobe", "After Effects"));
-    }
-    for (const root of roots) {
-      if (!fs.existsSync(root)) continue;
-      for (const ver of fs.readdirSync(root)) {
-        if (!/^\d+(\.\d+)?$/.test(ver)) continue;
-        const startupDir = path.join(root, ver, "Scripts", "Startup");
+    // 1. Deploy user-level auto-start CEP extension (no admin privileges required!)
+    if (fs.existsSync(CEP_BRIDGE_SRC_DIR)) {
+      let cepRoot = null;
+      if (process.platform === "win32" && process.env.APPDATA) {
+        cepRoot = path.join(process.env.APPDATA, "Adobe", "CEP", "extensions", "com.antigravity.ae.mcp");
+      } else if (process.platform === "darwin") {
+        cepRoot = path.join(os.homedir(), "Library", "Application Support", "Adobe", "CEP", "extensions", "com.antigravity.ae.mcp");
+      }
+      if (cepRoot) {
         try {
-          if (!fs.existsSync(startupDir)) fs.mkdirSync(startupDir, { recursive: true });
-          const dst = path.join(startupDir, "ag_ae_mcp_bridge.jsx");
-          let needWrite = true;
-          if (fs.existsSync(dst)) {
-            const curBuf = fs.readFileSync(dst);
-            if (curBuf.equals(srcBuf)) needWrite = false;
-          }
-          if (needWrite) fs.writeFileSync(dst, srcBuf);
-          deployed.push(dst);
+          copyDirSyncOverwrite(CEP_BRIDGE_SRC_DIR, cepRoot);
+          deployed.push(cepRoot);
         } catch (_) {}
+      }
+      // Ensure CSXS PlayerDebugMode=1 on Windows (CSXS.10..16)
+      if (process.platform === "win32") {
+        try {
+          spawnSync("powershell.exe", [
+            "-NoProfile", "-Command",
+            "10..16 | ForEach-Object { $k = \"HKCU:\\Software\\Adobe\\CSXS.$_\"; if (-not (Test-Path $k)) { New-Item -Path $k -Force | Out-Null }; New-ItemProperty -Path $k -Name PlayerDebugMode -Value '1' -PropertyType String -Force | Out-Null }"
+          ], { encoding: "utf8", timeout: 5000, windowsHide: true });
+        } catch (_) {}
+      }
+    }
+
+    // 2. Also keep startup_bridge.jsx synced to AppData (and Program Files if writable)
+    if (fs.existsSync(STARTUP_BRIDGE_SRC)) {
+      const srcBuf = fs.readFileSync(STARTUP_BRIDGE_SRC);
+      const roots = [];
+      if (process.platform === "win32" && process.env.APPDATA) {
+        roots.push(path.join(process.env.APPDATA, "Adobe", "After Effects"));
+      } else if (process.platform === "darwin") {
+        roots.push(path.join(os.homedir(), "Library", "Preferences", "Adobe", "After Effects"));
+      }
+      for (const root of roots) {
+        if (!fs.existsSync(root)) continue;
+        for (const ver of fs.readdirSync(root)) {
+          if (!/^\d+(\.\d+)?$/.test(ver)) continue;
+          const startupDir = path.join(root, ver, "Scripts", "Startup");
+          try {
+            if (!fs.existsSync(startupDir)) fs.mkdirSync(startupDir, { recursive: true });
+            const dst = path.join(startupDir, "ag_ae_mcp_bridge.jsx");
+            let needWrite = true;
+            if (fs.existsSync(dst)) {
+              const curBuf = fs.readFileSync(dst);
+              if (curBuf.equals(srcBuf)) needWrite = false;
+            }
+            if (needWrite) fs.writeFileSync(dst, srcBuf);
+            deployed.push(dst);
+          } catch (_) {}
+        }
       }
     }
   } catch (_) {}
@@ -60,8 +110,8 @@ function ensureStartupBridgeInstalled() {
 }
 
 /**
- * Remove stale false-crash AppStates entries caused by short-lived "AfterFX.exe -r"
- * relay processes (SessionDuration === 0 and missing GUIShutdownEndTimeInMS for dead PIDs).
+ * Remove stale false-crash AppStates entries for DEAD AfterFX processes that lack
+ * GUIShutdownEndTimeInMS (regardless of SessionDuration — fixes Dur>0 leak!).
  */
 function cleanStaleRelayAppStates() {
   if (process.platform !== "win32") return 0;
@@ -75,9 +125,8 @@ Get-ChildItem $root -ErrorAction SilentlyContinue | ForEach-Object {
   $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
   if ($null -ne $p) {
     $hasGuiShut = ($p.PSObject.Properties.Name -contains 'GUIShutdownEndTimeInMS')
-    $dur = $p.SessionDuration
     $pidVal = $p.ProcessID
-    if ((-not $hasGuiShut) -and ($dur -eq 0) -and ($alive -notcontains $pidVal)) {
+    if ((-not $hasGuiShut) -and ($alive -notcontains $pidVal)) {
       Remove-Item $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
       $removed++
     }
@@ -413,8 +462,8 @@ function ensureWindowsAfterEffectsReady(exePath, waitTimeoutMs = 90000) {
     }
     if (info.running && info.ready) {
       if (!mainReadyAt) mainReadyAt = Date.now();
-      // Give startup_bridge.jsx up to 3.5s after main window appears to emit its first heartbeat
-      if (Date.now() - mainReadyAt >= 3500) {
+      // Give invisible CEP auto-start extension up to 10s after main window appears to emit its first heartbeat
+      if (Date.now() - mainReadyAt >= 10000) {
         return { ok: true, launched, bridgeActive: getBridgeHeartbeatStatus().active, processes: info.processes };
       }
     }
@@ -446,7 +495,8 @@ function sleepSync(ms) {
 /**
  * Execute ExtendScript (JSX) in Adobe After Effects
  */
-function executeAfterEffectsJsx({ script, script_path, wrap_try_catch = true, timeout_ms = 60000 }) {
+function executeAfterEffectsJsx({ script, script_path, wrap_try_catch = true, timeout_ms = 60000, strict = false }) {
+  const isStrict = Boolean(strict) || String(process.env.AGY_NO_FALLBACK || "") === "1";
   let rawCode = "";
   if (script_path) {
     const absPath = path.resolve(script_path);
@@ -480,6 +530,16 @@ function executeAfterEffectsJsx({ script, script_path, wrap_try_catch = true, ti
 
   // Prefer Startup/CEP Bridge if active (zero secondary "AfterFX.exe -r" relay processes!)
   const hb = getBridgeHeartbeatStatus();
+  if (!hb.active && isStrict) {
+    return {
+      ok: false,
+      viaBridge: false,
+      fallbackUsed: false,
+      fallbackBlocked: true,
+      fallbackReason: hb.reason || "bridge_inactive",
+      error: `Strict mode (no-fallback) blocked legacy 'AfterFX.exe -r' fallback because CEP/Startup bridge heartbeat is inactive (${hb.reason || "unknown"}).`
+    };
+  }
   if (hb.active) {
     ensureBridgeDirs();
     let bridgeJsx = rawCode;
@@ -544,12 +604,16 @@ ${rawCode}
           if (parsed && typeof parsed.result === "string") {
             try { parsed.data = JSON.parse(parsed.result); } catch (_) { parsed.data = parsed.result; }
           }
+          if (parsed && typeof parsed === "object") {
+            parsed.viaBridge = true;
+            parsed.bridgeExtensionId = rawResponse.extensionId || hb.extensionId || null;
+          }
           return parsed;
         } catch (_) {
-          return { ok: true, result: rawText, data: rawText };
+          return { ok: true, viaBridge: true, bridgeExtensionId: rawResponse.extensionId || hb.extensionId || null, result: rawText, data: rawText };
         }
       }
-      return { ok: true, result: rawText, data: rawText };
+      return { ok: true, viaBridge: true, bridgeExtensionId: rawResponse.extensionId || hb.extensionId || null, result: rawText, data: rawText };
     } finally {
       for (const f of [reqPath, tmpReqPath, resPath]) {
         try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch (_) {}
@@ -663,6 +727,10 @@ ${rawCode}
         };
       }
 
+      // If legacy -r relay fallback was used, clean its dead relay AppStates record immediately
+      sleepSync(450);
+      cleanStaleRelayAppStates();
+
       if (wrap_try_catch) {
         try {
           const parsed = JSON.parse(rawText);
@@ -673,12 +741,17 @@ ${rawCode}
               parsed.data = parsed.result;
             }
           }
+          if (parsed && typeof parsed === "object") {
+            parsed.viaBridge = false;
+            parsed.fallbackUsed = true;
+            parsed.fallbackReason = hb.reason || "bridge_inactive";
+          }
           return parsed;
         } catch (_) {
-          return { ok: true, result: rawText, data: rawText };
+          return { ok: true, viaBridge: false, fallbackUsed: true, fallbackReason: hb.reason || "bridge_inactive", result: rawText, data: rawText };
         }
       }
-      return { ok: true, result: rawText, data: rawText };
+      return { ok: true, viaBridge: false, fallbackUsed: true, fallbackReason: hb.reason || "bridge_inactive", result: rawText, data: rawText };
     } else if (process.platform === "darwin") {
       const appleScript = `tell application "Adobe After Effects" to DoScriptFile POSIX file ${toAsciiJsString(jsxPath)}`;
       const proc = spawnSync("osascript", ["-e", appleScript], {

@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-12T21:08:54",
+  "updated_at": "2026-12-12T21:11:30",
+  "records": [
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdVVGtkYTVQbEJhU1YxZThQdGF5OWdBaxIXVVRrZGE1UGxCYVNWMWU4UHRheTlnQWs",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut1.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut1.wav",
+        "exists": true,
+        "size_bytes": 447920,
+        "size_mb": 0.427,
+        "duration_sec": 9.17,
+        "bit_rate": 390769,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -2.2
+        }
+      },
+      "timestamp": "2026-12-12T21:08:54"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdXRGtkYTl1Rk5jM3JyZmNQLTg3Q29RMBIXV0RrZGE5dUZOYzNycmZjUC04N0NvUTA",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut2.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut2.wav",
+        "exists": true,
+        "size_bytes": 361040,
+        "size_mb": 0.344,
+        "duration_sec": 7.36,
+        "bit_rate": 392434,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.7
+        }
+      },
+      "timestamp": "2026-12-12T21:09:02"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdZVGtkYTdXV0VxeVF2cjBQOXNxZWtBWRIXWVRrZGE3V1dFcXlRdnIwUDlzcWVrQVk",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut3.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut3.wav",
+        "exists": true,
+        "size_bytes": 603920,
+        "size_mb": 0.576,
+        "duration_sec": 12.42,
+        "bit_rate": 388998,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -2.6
+        }
+      },
+      "timestamp": "2026-12-12T21:09:12"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdhamtkYTd5SE1ZYVQwLWtQOU1IbjhRYxIXYWprZGE3eUhNWWFUMC1rUDlNSG44UWM",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut4.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut4.wav",
+        "exists": true,
+        "size_bytes": 406640,
+        "size_mb": 0.388,
+        "duration_sec": 8.31,
+        "bit_rate": 391470,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.3
+        }
+      },
+      "timestamp": "2026-12-12T21:09:20"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdjemtkYTVYSERLeWQwLWtQeHJtejBRZxIXY3prZGE1WEhES3lkMC1rUHhybXowUWc",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut5.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut5.wav",
+        "exists": true,
+        "size_bytes": 98480,
+        "size_mb": 0.094,
+        "duration_sec": 1.89,
+        "bit_rate": 416846,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -3.1
+        }
+      },
+      "timestamp": "2026-12-12T21:09:27"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChcxVGtkYV92U0pkem8xZThQc195Ui1RSRIXMVRrZGFfdlNKZHpvMWU4UHNfeVItUUk",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut1.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut1.wav",
+        "exists": true,
+        "size_bytes": 330320,
+        "size_mb": 0.315,
+        "duration_sec": 6.72,
+        "bit_rate": 393238,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -2.1
+        }
+      },
+      "timestamp": "2026-12-12T21:11:07"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChczVGtkYTZqMkZLRHoycm9QZ3V5X29RYxIXM1RrZGE2ajJGS0R6MnJvUGd1eV9vUWM",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut2.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut2.wav",
+        "exists": true,
+        "size_bytes": 255920,
+        "size_mb": 0.244,
+        "duration_sec": 5.17,
+        "bit_rate": 396007,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.4
+        }
+      },
+      "timestamp": "2026-12-12T21:11:14"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_Chc1RGtkYTRIbE90M2I5dE1QdFluR3VRTRIXNURrZGE0SGxPdDNiOXRNUHRZbkd1UU0",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut3.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut3.wav",
+        "exists": true,
+        "size_bytes": 348080,
+        "size_mb": 0.332,
+        "duration_sec": 7.09,
+        "bit_rate": 392755,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.4
+        }
+      },
+      "timestamp": "2026-12-12T21:11:22"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_Chc3RGtkYTQ2U0dPV252cjBQeHVpemlRbxIXN0RrZGE0NlNHT1dudnIwUHh1aXppUW8",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut4.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\audio\\na_cut4.wav",
+        "exists": true,
+        "size_bytes": 287600,
+        "size_mb": 0.274,
+        "duration_sec": 5.83,
+        "bit_rate": 394648,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": 0.1
+        }
+      },
+      "timestamp": "2026-12-12T21:11:30"
+    }
+  ]
+}

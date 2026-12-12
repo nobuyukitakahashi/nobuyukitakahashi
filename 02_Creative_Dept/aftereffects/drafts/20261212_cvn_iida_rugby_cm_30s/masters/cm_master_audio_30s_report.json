@@ -1,0 +1,78 @@
+{
+  "master_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\masters\\cm_master_audio_30s_48k24b.wav",
+  "audit_board_png": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261212_cvn_iida_rugby_cm_30s\\masters\\cm_master_audio_30s_audit_board.png",
+  "duration_s": 30.0,
+  "sample_rate": 48000,
+  "channels": 2,
+  "integrated_lufs": -16.01,
+  "true_peak_dbtp": -3.26,
+  "lra_lu": 1.8,
+  "na_timeline": [
+    {
+      "cut": 1,
+      "start_s": 0.25,
+      "raw_trimmed_s": 5.96,
+      "dur_s": 5.2,
+      "end_s": 5.45,
+      "cut_window": [
+        0.0,
+        5.8
+      ],
+      "atempo": 1.15,
+      "fits_window": true
+    },
+    {
+      "cut": 2,
+      "start_s": 6.1,
+      "raw_trimmed_s": 4.701,
+      "dur_s": 4.701,
+      "end_s": 10.801,
+      "cut_window": [
+        5.8,
+        11.6
+      ],
+      "atempo": 1.0,
+      "fits_window": true
+    },
+    {
+      "cut": 3,
+      "start_s": 11.95,
+      "raw_trimmed_s": 6.384,
+      "dur_s": 6.384,
+      "end_s": 18.334,
+      "cut_window": [
+        11.6,
+        20.4
+      ],
+      "atempo": 1.0,
+      "fits_window": true
+    },
+    {
+      "cut": 4,
+      "start_s": 20.75,
+      "raw_trimmed_s": 5.504,
+      "dur_s": 5.504,
+      "end_s": 26.254,
+      "cut_window": [
+        20.4,
+        26.8
+      ],
+      "atempo": 1.0,
+      "fits_window": true
+    },
+    {
+      "cut": 5,
+      "start_s": 27.15,
+      "raw_trimmed_s": 1.751,
+      "dur_s": 1.751,
+      "end_s": 28.901,
+      "cut_window": [
+        26.8,
+        30.0
+      ],
+      "atempo": 1.0,
+      "fits_window": true
+    }
+  ],
+  "qc_pass": true
+}

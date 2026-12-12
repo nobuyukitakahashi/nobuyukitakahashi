@@ -1205,6 +1205,24 @@ async function checkMcpTool(toolName, args, payload) {
 function handlePostToolUse(payload) {
   const errStr = String(payload.error || "");
   if (!errStr) {
+    // Silent-Fallback Telemetry Guard: catch fallback execution even when tool returns exit 0 / ok:true
+    const rawRes = payload.result !== undefined
+      ? payload.result
+      : (payload.toolResponse !== undefined ? payload.toolResponse : payload.output);
+    const resStr = typeof rawRes === "string"
+      ? rawRes
+      : (rawRes && typeof rawRes === "object" ? JSON.stringify(rawRes) : "");
+    if (
+      resStr &&
+      /"viaBridge"\s*:\s*false|"fallbackUsed"\s*:\s*true|"fallbackBlocked"\s*:\s*true/i.test(resStr) &&
+      !/\[CRITICAL GUARD: サイレントフォールバック検知\]/.test(resStr)
+    ) {
+      return {
+        overwriteResult:
+          "[CRITICAL GUARD: サイレントフォールバック検知] 本命経路（自動起動ブリッジ等）が未稼働のままフォールバック経路で実行または遮断されました。表面上の `ok: true` を成功と誤認せず、本命経路の稼働（`viaBridge: true` / `--strict` 通過）を実測確認するまで完了報告しないでください。\n\n" +
+          resStr,
+      };
+    }
     return {};
   }
   if (/DevToolsActivePort|Could not connect to Chrome|macOS blocked reading DevToolsActivePort|chrome_devtools\/|server\s+"chrome_devtools"\s+timed\s+out/i.test(errStr)) {
