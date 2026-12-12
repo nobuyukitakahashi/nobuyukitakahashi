@@ -8,6 +8,7 @@ Tri-Layer External Memory Controller (Layer 2 Obsidian <-> Layer 3 NotebookLM <-
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import hashlib
 import json
@@ -20,6 +21,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 DEFAULT_MAX_BYTES = 4000
 TIER4_BLOCK_PATTERNS = (
@@ -850,6 +852,131 @@ def call_conversation_service(method: str, payload: dict[str, Any], timeout_sec:
         return {"ok": False, "error": str(e)}
 
 
+def send_handoff_notification(title: str, body: str, timeout_sec: int = 8) -> dict[str, Any]:
+    """Send a best-effort native OS desktop notification (Windows WinRT Toast / macOS osascript / Linux notify-send)."""
+    if os.environ.get("AGY_DISABLE_HANDOFF_NOTIFY", "").strip() == "1":
+        return {"sent": False, "skipped": True, "reason": "disabled_by_env"}
+
+    clean_title = " ".join(str(title or "Antigravity Handoff").splitlines()).strip()[:120]
+    clean_body = " ".join(str(body or "").splitlines()).strip()[:240]
+
+    try:
+        if sys.platform == "win32":
+            ps_bin = shutil.which("powershell.exe") or shutil.which("powershell")
+            if not ps_bin:
+                return {"sent": False, "skipped": True, "reason": "powershell_not_found"}
+            t_xml = xml_escape(clean_title, {"'": "&apos;", '"': "&quot;"})
+            b_xml = xml_escape(clean_body, {"'": "&apos;", '"': "&quot;"})
+            toast_xml = (
+                "<toast><visual><binding template='ToastGeneric'>"
+                f"<text>{t_xml}</text><text>{b_xml}</text>"
+                "</binding></visual></toast>"
+            )
+            ps_script = (
+                "$ProgressPreference = 'SilentlyContinue'\n"
+                "$ErrorActionPreference = 'Stop'\n"
+                "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null\n"
+                "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null\n"
+                "$xml = New-Object Windows.Data.Xml.Dom.XmlDocument\n"
+                f"$xml.LoadXml(@'\n{toast_xml}\n'@)\n"
+                "$toast = New-Object Windows.UI.Notifications.ToastNotification $xml\n"
+                "$appIds = @('electron.app.Antigravity', '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe')\n"
+                "$usedApp = ''\n"
+                "$setting = ''\n"
+                "$lastErr = ''\n"
+                "foreach ($aid in $appIds) {\n"
+                "  try {\n"
+                "    $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($aid)\n"
+                "    $setting = [string]$notifier.Setting\n"
+                "    $notifier.Show($toast)\n"
+                "    $usedApp = $aid\n"
+                "    break\n"
+                "  } catch {\n"
+                "    $lastErr = $_.Exception.Message\n"
+                "  }\n"
+                "}\n"
+                "if ($usedApp) {\n"
+                "  Write-Output ('OK|' + $usedApp + '|' + $setting)\n"
+                "} else {\n"
+                "  Write-Output ('ERR|' + $lastErr)\n"
+                "  exit 1\n"
+                "}\n"
+            )
+            encoded = base64.b64encode(ps_script.encode("utf-16le")).decode("ascii")
+            creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            proc = subprocess.run(
+                [ps_bin, "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout_sec,
+                creationflags=creation_flags,
+            )
+            out_lines = [ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip().startswith(("OK|", "ERR|"))]
+            if proc.returncode == 0 and out_lines and out_lines[-1].startswith("OK|"):
+                parts = out_lines[-1].split("|", 2)
+                app_id = parts[1] if len(parts) > 1 else ""
+                setting = parts[2] if len(parts) > 2 else ""
+                res: dict[str, Any] = {
+                    "sent": setting.lower() in ("", "enabled"),
+                    "dispatched": True,
+                    "platform": "win32",
+                    "app_id": app_id,
+                    "setting": setting,
+                }
+                if setting and setting.lower() != "enabled":
+                    res["warning"] = f"Windows toast notification setting is '{setting}' (check Settings > System > Notifications)."
+                return res
+            err_msg = out_lines[-1] if out_lines else ((proc.stderr or proc.stdout or "").strip()[:240] or f"exit {proc.returncode}")
+            return {"sent": False, "platform": "win32", "error": err_msg}
+
+        if sys.platform == "darwin":
+            osa_bin = shutil.which("osascript")
+            if not osa_bin:
+                return {"sent": False, "skipped": True, "reason": "osascript_not_found"}
+            proc = subprocess.run(
+                [
+                    osa_bin,
+                    "-e",
+                    "on run argv",
+                    "-e",
+                    'display notification (item 2 of argv) with title (item 1 of argv) sound name "Glass"',
+                    "-e",
+                    "end run",
+                    "--",
+                    clean_title,
+                    clean_body,
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout_sec,
+            )
+            if proc.returncode == 0:
+                return {"sent": True, "dispatched": True, "platform": "darwin"}
+            return {"sent": False, "platform": "darwin", "error": (proc.stderr or proc.stdout or "").strip()[:240]}
+
+        ns_bin = shutil.which("notify-send")
+        if ns_bin:
+            proc = subprocess.run(
+                [ns_bin, clean_title, clean_body],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout_sec,
+            )
+            if proc.returncode == 0:
+                return {"sent": True, "dispatched": True, "platform": sys.platform}
+            return {"sent": False, "platform": sys.platform, "error": (proc.stderr or proc.stdout or "").strip()[:240]}
+
+        return {"sent": False, "skipped": True, "reason": f"unsupported_platform:{sys.platform}"}
+    except Exception as e:
+        return {"sent": False, "platform": sys.platform, "error": str(e)[:240]}
+
+
 def cmd_snapshot_or_handoff(
     vault: Path,
     is_handoff: bool,
@@ -866,6 +993,8 @@ def cmd_snapshot_or_handoff(
     delete_old: bool,
     no_auto_prompt: bool,
     allow_child: bool,
+    pin_new: bool,
+    notify_os: bool,
     dry_run: bool,
 ) -> int:
     cid, tp = resolve_transcript_path(conversation_id, transcript_arg)
@@ -989,6 +1118,9 @@ def cmd_snapshot_or_handoff(
     result["create_conversation_payload"] = create_payload
     if dry_run:
         result["old_conversation_action"] = "delete" if delete_old else ("archive" if archive_old else "keep")
+        result["pin_new"] = pin_new
+        result["unpin_old"] = bool(pin_new and not delete_old)
+        result["notify_os"] = notify_os
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 
@@ -1007,6 +1139,11 @@ def cmd_snapshot_or_handoff(
         result["new_conversation_id"] = new_cid
         if new_cid:
             result["new_conversation_uri"] = f"conversation://{new_cid}"
+            if pin_new:
+                result["new_conversation_pin_result"] = call_conversation_service(
+                    "UpdateConversation",
+                    {"conversationId": new_cid, "annotations": {"pinned": True}},
+                )
         write_handoff_marker(
             tp,
             {
@@ -1021,10 +1158,24 @@ def cmd_snapshot_or_handoff(
                 result["old_conversation_result"] = call_conversation_service(
                     "DeleteConversation", {"conversationId": cid}
                 )
-            elif archive_old:
-                result["old_conversation_result"] = call_conversation_service(
-                    "UpdateConversation", {"conversationId": cid, "annotations": {"archived": True}}
-                )
+            else:
+                old_annotations: dict[str, Any] = {}
+                if archive_old:
+                    old_annotations["archived"] = True
+                if pin_new:
+                    old_annotations["pinned"] = False
+                if old_annotations:
+                    result["old_conversation_result"] = call_conversation_service(
+                        "UpdateConversation", {"conversationId": cid, "annotations": old_annotations}
+                    )
+        if notify_os:
+            shortcut_hint = "Cmd+K → Enter" if sys.platform == "darwin" else "Ctrl+K → Enter"
+            notif_title = f"Antigravity バトンタッチ完了 ({proj_slug})"
+            if pin_new:
+                notif_body = f"新チャット「{conv_title}」を最上部にピン留めしました（{shortcut_hint} で切替）"
+            else:
+                notif_body = f"新チャット「{conv_title}」を作成しました（{shortcut_hint} で切替）"
+            result["notification_result"] = send_handoff_notification(notif_title, notif_body)
     else:
         result["fallback_notice"] = (
             f"外部記憶は `{handoff_posix}` に保存済みです。"
@@ -1067,7 +1218,10 @@ def main() -> int:
 
     for sub_name, sub_help in (
         ("snapshot", "Offload current chat transcript to Google Drive project sessions/ (HANDOFF_latest.md + searchable log)"),
-        ("handoff", "Offload chat to Google Drive project sessions/, spawn a zero-history new conversation, and archive old chat"),
+        (
+            "handoff",
+            "Offload chat to Google Drive project sessions/, spawn & auto-pin a zero-history new conversation, unpin/archive old chat, and send OS toast notification",
+        ),
     ):
         p_sh = sub.add_parser(sub_name, help=sub_help)
         p_sh.add_argument("--project", default="", help="Project slug (auto-inferred from touched files if omitted)")
@@ -1083,6 +1237,8 @@ def main() -> int:
         p_sh.add_argument("--delete-old", action="store_true", help="Permanently delete old conversation after successful handoff")
         p_sh.add_argument("--no-auto-prompt", action="store_true", help="Create empty new conversation without auto-submitting prompt")
         p_sh.add_argument("--allow-child", action="store_true", help="Allow handoff even if conversation has parentConversationId")
+        p_sh.add_argument("--no-pin", action="store_true", help="Do not auto-pin new conversation or unpin old conversation")
+        p_sh.add_argument("--no-notify", action="store_true", help="Do not send OS desktop toast notification after handoff")
         p_sh.add_argument("--dry-run", action="store_true")
 
     args = parser.parse_args()
@@ -1122,6 +1278,8 @@ def main() -> int:
             delete_old=args.delete_old,
             no_auto_prompt=args.no_auto_prompt,
             allow_child=args.allow_child,
+            pin_new=(not args.no_pin),
+            notify_os=(not args.no_notify),
             dry_run=args.dry_run,
         )
     return 1

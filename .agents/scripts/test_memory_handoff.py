@@ -4,7 +4,9 @@ Unit & E2E tests for memory_ctl.py snapshot / handoff (Google Drive chat externa
 """
 from __future__ import annotations
 
+import base64
 import http.server
+import importlib.util
 import json
 import os
 import shutil
@@ -14,6 +16,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parent / "memory_ctl.py"
 
@@ -151,6 +154,7 @@ class TestMemoryHandoff(unittest.TestCase):
                 env["ANTIGRAVITY_LS_ADDRESS"] = f"127.0.0.1:{port}"
                 env["ANTIGRAVITY_CSRF_TOKEN"] = "test-csrf-token"
                 env["ANTIGRAVITY_PROJECT_ID"] = "proj-agy-001"
+                env["AGY_DISABLE_HANDOFF_NOTIFY"] = "1"
                 proc = subprocess.run(
                     [
                         sys.executable,
@@ -172,18 +176,25 @@ class TestMemoryHandoff(unittest.TestCase):
                 out = json.loads(proc.stdout)
                 self.assertEqual(out["new_conversation_id"], "conv-new-zero-history-001")
                 self.assertEqual(out["new_conversation_uri"], "conversation://conv-new-zero-history-001")
+                self.assertTrue((out.get("new_conversation_pin_result") or {}).get("ok"))
+                self.assertTrue((out.get("notification_result") or {}).get("skipped"))
                 create_calls = [c for c in _MockConversationHandler.calls if c[0].endswith("/CreateConversation")]
                 update_calls = [c for c in _MockConversationHandler.calls if c[0].endswith("/UpdateConversation")]
                 self.assertEqual(len(create_calls), 1)
-                self.assertEqual(len(update_calls), 1)
+                self.assertEqual(len(update_calls), 2)
                 c_path, c_hdr, c_body = create_calls[0]
                 self.assertTrue(c_path.endswith("/CreateConversation"))
                 self.assertEqual(c_hdr.get("x-antigravity-csrf-token"), "test-csrf-token")
                 self.assertEqual(c_body.get("projectId"), "proj-agy-001")
                 self.assertEqual(c_body.get("model"), "gemini-4-neon-high")
-                u_path, _, u_body = update_calls[0]
-                self.assertTrue(u_path.endswith("/UpdateConversation"))
-                self.assertEqual(u_body, {"conversationId": "conv-old-12345678", "annotations": {"archived": True}})
+                self.assertEqual(
+                    update_calls[0][2],
+                    {"conversationId": "conv-new-zero-history-001", "annotations": {"pinned": True}},
+                )
+                self.assertEqual(
+                    update_calls[1][2],
+                    {"conversationId": "conv-old-12345678", "annotations": {"archived": True, "pinned": False}},
+                )
                 marker = json.loads((tp.parent / "handoff_state.json").read_text(encoding="utf-8"))
                 self.assertTrue(marker.get("done"))
                 self.assertEqual(marker.get("new_conversation_id"), "conv-new-zero-history-001")
@@ -304,6 +315,7 @@ class TestMemoryHandoff(unittest.TestCase):
                 env = os.environ.copy()
                 env["ANTIGRAVITY_LS_ADDRESS"] = f"127.0.0.1:{port}"
                 env["ANTIGRAVITY_CSRF_TOKEN"] = "csrf-tok"
+                env["AGY_DISABLE_HANDOFF_NOTIFY"] = "1"
                 proc = subprocess.run(
                     [
                         sys.executable,
@@ -352,6 +364,7 @@ class TestMemoryHandoff(unittest.TestCase):
                 env = os.environ.copy()
                 env["ANTIGRAVITY_LS_ADDRESS"] = f"127.0.0.1:{port}"
                 env["ANTIGRAVITY_CSRF_TOKEN"] = "csrf-tok"
+                env["AGY_DISABLE_HANDOFF_NOTIFY"] = "1"
                 proc = subprocess.run(
                     [
                         sys.executable,
@@ -452,6 +465,169 @@ class TestMemoryHandoff(unittest.TestCase):
             self.assertEqual(Path(out["sessions_dir"]).resolve(), expected_sessions)
             self.assertTrue((expected_sessions / "HANDOFF_latest.md").is_file())
             self.assertFalse((fake_home / "02_Creative_Dept").exists())
+
+    def test_08_handoff_no_pin_and_no_notify_flags(self) -> None:
+        _MockConversationHandler.calls = []
+        _MockConversationHandler.get_conv_response = {}
+        _MockConversationHandler.fail_non_pro_create = False
+        server = http.server.HTTPServer(("127.0.0.1", 0), _MockConversationHandler)
+        port = server.server_port
+        th = threading.Thread(target=server.serve_forever, daemon=True)
+        th.start()
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                tmp = Path(td)
+                tp = self._make_sample_transcript(tmp)
+                env = os.environ.copy()
+                env["ANTIGRAVITY_LS_ADDRESS"] = f"127.0.0.1:{port}"
+                env["ANTIGRAVITY_CSRF_TOKEN"] = "csrf-tok"
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "handoff",
+                        "--transcript",
+                        str(tp),
+                        "--conversation-id",
+                        "conv-old-12345678",
+                        "--project-dir",
+                        str(tmp / "proj"),
+                        "--no-pin",
+                        "--no-notify",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    env=env,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                out = json.loads(proc.stdout)
+                self.assertNotIn("new_conversation_pin_result", out)
+                self.assertNotIn("notification_result", out)
+                update_calls = [c for c in _MockConversationHandler.calls if c[0].endswith("/UpdateConversation")]
+                self.assertEqual(len(update_calls), 1)
+                self.assertEqual(
+                    update_calls[0][2],
+                    {"conversationId": "conv-old-12345678", "annotations": {"archived": True}},
+                )
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_09_handoff_keep_old_still_unpins_old_when_pin_enabled(self) -> None:
+        _MockConversationHandler.calls = []
+        _MockConversationHandler.get_conv_response = {}
+        _MockConversationHandler.fail_non_pro_create = False
+        server = http.server.HTTPServer(("127.0.0.1", 0), _MockConversationHandler)
+        port = server.server_port
+        th = threading.Thread(target=server.serve_forever, daemon=True)
+        th.start()
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                tmp = Path(td)
+                tp = self._make_sample_transcript(tmp)
+                env = os.environ.copy()
+                env["ANTIGRAVITY_LS_ADDRESS"] = f"127.0.0.1:{port}"
+                env["ANTIGRAVITY_CSRF_TOKEN"] = "csrf-tok"
+                proc = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "handoff",
+                        "--transcript",
+                        str(tp),
+                        "--conversation-id",
+                        "conv-old-12345678",
+                        "--project-dir",
+                        str(tmp / "proj"),
+                        "--keep-old",
+                        "--no-notify",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    env=env,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                update_calls = [c for c in _MockConversationHandler.calls if c[0].endswith("/UpdateConversation")]
+                self.assertEqual(len(update_calls), 2)
+                self.assertEqual(
+                    update_calls[0][2],
+                    {"conversationId": "conv-new-zero-history-001", "annotations": {"pinned": True}},
+                )
+                self.assertEqual(
+                    update_calls[1][2],
+                    {"conversationId": "conv-old-12345678", "annotations": {"pinned": False}},
+                )
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_10_send_handoff_notification_cross_platform_mocked(self) -> None:
+        spec = importlib.util.spec_from_file_location("memory_ctl_mod", SCRIPT)
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        # Case A: Env opt-out
+        with mock.patch.dict(os.environ, {"AGY_DISABLE_HANDOFF_NOTIFY": "1"}):
+            res_skip = mod.send_handoff_notification("T", "B")
+            self.assertFalse(res_skip["sent"])
+            self.assertTrue(res_skip["skipped"])
+
+        # Case B: Windows WinRT Toast XML escaping + Enabled / DisabledForUser handling
+        captured: dict[str, list[str]] = {}
+
+        def fake_win_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            return subprocess.CompletedProcess(cmd, 0, stdout="OK|electron.app.Antigravity|Enabled\n", stderr="")
+
+        with (
+            mock.patch.dict(os.environ, {"AGY_DISABLE_HANDOFF_NOTIFY": ""}),
+            mock.patch.object(mod.sys, "platform", "win32"),
+            mock.patch.object(mod.shutil, "which", return_value="C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"),
+            mock.patch.object(mod.subprocess, "run", side_effect=fake_win_run),
+        ):
+            res_win = mod.send_handoff_notification("Title <A> & 'B'", 'Body "C" > D')
+            self.assertTrue(res_win["sent"])
+            self.assertTrue(res_win["dispatched"])
+            self.assertEqual(res_win["app_id"], "electron.app.Antigravity")
+            enc_idx = captured["cmd"].index("-EncodedCommand") + 1
+            decoded_ps = base64.b64decode(captured["cmd"][enc_idx]).decode("utf-16le")
+            self.assertIn("Title &lt;A&gt; &amp; &apos;B&apos;", decoded_ps)
+            self.assertIn("Body &quot;C&quot; &gt; D", decoded_ps)
+
+        def fake_win_disabled(cmd, **kwargs):
+            return subprocess.CompletedProcess(cmd, 0, stdout="OK|electron.app.Antigravity|DisabledForUser\n", stderr="")
+
+        with (
+            mock.patch.dict(os.environ, {"AGY_DISABLE_HANDOFF_NOTIFY": ""}),
+            mock.patch.object(mod.sys, "platform", "win32"),
+            mock.patch.object(mod.shutil, "which", return_value="powershell.exe"),
+            mock.patch.object(mod.subprocess, "run", side_effect=fake_win_disabled),
+        ):
+            res_dis = mod.send_handoff_notification("T", "B")
+            self.assertFalse(res_dis["sent"])
+            self.assertTrue(res_dis["dispatched"])
+            self.assertIn("DisabledForUser", res_dis.get("warning", ""))
+
+        # Case C: macOS osascript argv passing (no AppleScript injection)
+        mac_cmd: dict[str, list[str]] = {}
+
+        def fake_mac_run(cmd, **kwargs):
+            mac_cmd["cmd"] = cmd
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        with (
+            mock.patch.dict(os.environ, {"AGY_DISABLE_HANDOFF_NOTIFY": ""}),
+            mock.patch.object(mod.sys, "platform", "darwin"),
+            mock.patch.object(mod.shutil, "which", return_value="/usr/bin/osascript"),
+            mock.patch.object(mod.subprocess, "run", side_effect=fake_mac_run),
+        ):
+            res_mac = mod.send_handoff_notification('T "quoted"', "B 'single'")
+            self.assertTrue(res_mac["sent"])
+            self.assertEqual(res_mac["platform"], "darwin")
+            self.assertEqual(mac_cmd["cmd"][-3:], ["--", 'T "quoted"', "B 'single'"])
 
 
 if __name__ == "__main__":
