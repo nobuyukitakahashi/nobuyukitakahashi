@@ -1,0 +1,71 @@
+# Genre E：エディトリアル・ブランド・LP・ポスター・高テンション表現規約（脱・安全枠収まり）
+
+公文書・業務ダッシュボード（`genre-print.md` / `genre-web.md` の Utility レーン）とは意図的に分離した、**「切れ味・ダイナミズム・人間の審美眼に響く空間設計」** を実現するための表現レーン。固定化せず、`design_radar.py`（動的コーパス＋Taste Ledger）から着手時に最新トレンド構造を取得して進化させる。
+
+---
+
+## 1. Anti-Box ＆ Editorial Tension 6大鉄則（安全収まりバイアス打破）
+1. **カード枠・角丸ボックスのデフォルト禁止**: 情報を枠線・角丸カードに閉じ込めない。区切りは **余白・タイポグラフィの対比・`1px` 極細罫線（Hairline）** のみで構成する。
+2. **極端なジャンプ率（$4\text{x}$〜$8\text{x}$）**: 見出しと本文の落差を大胆に開ける（例：ディスプレイ見出し `clamp(52px, 8vw, 132px)` × `line-height: 0.94` × `letter-spacing: -0.03em` vs 本文 `14〜16px` × `line-height: 1.75`）。
+3. **非対称グリッド強制**: `50:50` や `3等分均等カード` の羅列を禁止し、**`7:5` / `8:4` / `62:38`（黄金比）** の非対称カラムで視線の主役（Focal Point）を明確化する。
+4. **Full-Bleed（裁ち落とし）＆ 意図的オーバーラップ**: 写真・ビジュアルを画面端まで突き抜けさせ、見出し文字や番号をビジュアル上へ **負のマージン／レイヤー重ね** で意図的に交差させる（安全マージン内にお行儀よく収めない）。
+5. **大型ネガティブスペース（余白率 35〜45%）**: 空間を埋め尽くさず、「何もない大きな余白」と「高密度な主役」のコントラストで緊張感を作る。
+6. **厳格な色数制限（2色＋鋭い1アクセント）**: 無難なパステル多用・汎用AIグラデーションを排し、高コントラストな地色＋墨/紙色＋エッジの効いたアクセント1色へ絞り込む。
+
+---
+
+## 2. 標準プリセット 3種（着手時に `design_radar.py brief` で最新重みを動的適用）
+
+### Preset 1: `editorial-bold`（Web LP・ブランドサイト・プロモーション）
+```css
+:root {
+  --font-display: "Syne", "Helvetica Neue", "Hiragino Kaku Gothic ProN", sans-serif;
+  --font-body: "Inter", "Noto Sans JP", "Hiragino Sans", sans-serif;
+  --bg-canvas: #0D0E11;          /* または #F5F3EE (Warm Paper) */
+  --ink-primary: #F5F3EE;
+  --ink-muted: #9CA3AF;
+  --hairline: rgba(245, 243, 238, 0.22);
+  --accent-edge: #FF4D2D;        /* 鋭い1点アクセント（案件ごとにHEX上書き） */
+  --type-hero: clamp(52px, 8vw, 132px);
+  --type-body: clamp(14px, 1.05vw, 16px);
+  --grid-asym: minmax(0, 7fr) minmax(0, 5fr);
+}
+```
+
+### Preset 2: `jp-magazine`（日本語エディトリアル・和文ブランド・ストーリーLP）
+```css
+:root {
+  --font-display: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", sans-serif;
+  --bg-canvas: #F6F4EF;          /* 和紙系オフホワイト */
+  --ink-primary: #141413;
+  --ink-muted: #6B675E;
+  --hairline: rgba(20, 20, 19, 0.18);
+  --accent-edge: #B8332A;        /* 朱・藍など1色限定 */
+  --type-hero: clamp(44px, 6.4vw, 96px);
+  --vertical-accent: vertical-rl; /* 縦書き見出し/柱 × 横書き本文の異種リズム */
+}
+```
+
+### Preset 3: `swiss-poster`（印刷ポスター・ブランド冊子・サムネイル・キービジュアル）
+- **構成**: 12カラム極細罫線グリッド＋対角線の視線誘導＋特大ナンバリング/タイポ＋写真裁ち落とし（出血3mm）。
+- **文字配置**: タイトルを枠外ギリギリまたは被写体の背面/前面にレイヤー合成（Nano Banana 3 `--decompose-layers` / `--svg-layers` と直結）。
+
+---
+
+## 3. Visual Anchor First 制作プロトコル（コード直書き禁止）
+1. **動的レーダー照会（普段0トークン）**:
+   ```powershell
+   python "$HOME/.local/bin/design_radar.py" brief "<案件ジャンル・狙う質感>" --lane editorial --top 3
+   ```
+2. **ビジュアルアンカー先行**: 取得した最新リファレンス構造（またはユーザー提示の参考スクショ）を基に、まず **Nano Banana 3（`--svg-layers` または `--decompose-layers 4`）** で大胆な構図・タイポ・重なりの「1号機ビジュアル」を生成する。
+3. **組版・実装**: 1号機ビジュアルの比率・ジャンプ率・重なりを基準に HTML/CSS/SVG/Adobe へ落とし込む。
+4. **5軸審美QA ＆ Taste Ledger 還流**: `qa-verifier` の第5軸（`Tension & Anti-Template`）で4点以上を確認し、完了後に `design_radar.py feedback` で評価を還流する。
+
+---
+
+## 4. 常時巡回リファレンスソース（週次自動更新対象）
+- **Web・インタラクティブ**: `Siteinspire` / `Godly` / `Awwwards` / `Codrops`
+- **日本語タイポ・和文余白**: `SANKOU!` / `MUUUUU.ORG` / `I/O 3000` / `81-web.com`
+- **グラフィック・書体・組版**: `Fonts In Use` / `Are.na` / `BP&O` / `Behance`
+- **プロダクトUI**: `Mobbin`（プラグイン連携可）

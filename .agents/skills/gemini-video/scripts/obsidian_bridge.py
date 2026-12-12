@@ -513,10 +513,12 @@ tags:
 ### Cut 01: オープニング（ヒーローカット）
 - engine: flow
 - duration: 8
-- flow_model: Veo
+- flow_model: Veo 3.1
+- flow_mode: text_to_video
 - flow_thinking: 高
 - flow_count: 1
 - first_frame:
+- ingredients:
 - visual_ja: 朝の柔らかな光が差し込む象徴的な導入カット。
 - narration_ja: （導入ナレーション）
 
@@ -546,10 +548,12 @@ Photorealistic close-up frame with shallow depth of field and warm natural light
 ### Cut 03: クライマックス・結び（ヒーローカット）
 - engine: flow
 - duration: 8
-- flow_model: Veo
+- flow_model: Veo 3.1
+- flow_mode: text_to_video
 - flow_thinking: 高
 - flow_count: 1
 - first_frame:
+- ingredients:
 - visual_ja: 希望と余韻を残すフィナーレカット。
 - narration_ja: （結びナレーション）
 
@@ -804,11 +808,18 @@ def _render_storyboard_markdown_from_board(
             eng = "flow"
         dur = int(sc.get("duration") or 8)
         fset = sc.get("flow_settings") or {}
-        flow_model = fset.get("model_family", "Veo")
+        flow_model = fset.get("model_family", "Veo 3.1")
+        flow_mode = fset.get("flow_mode") or ""
         flow_thinking = fset.get("thinking", "高")
         flow_count = fset.get("count", 1)
+        flow_upscale_4k = bool(fset.get("upscale_4k"))
         first_frame = sc.get("first_frame") or ""
         last_frame = sc.get("last_frame") or ""
+        ingredients = sc.get("ingredients") or []
+        if isinstance(ingredients, list):
+            ingredients_str = ", ".join(str(x).strip() for x in ingredients if str(x).strip())
+        else:
+            ingredients_str = str(ingredients).strip()
         visual_ja = sc.get("visual_ja") or sc.get("description_ja") or ""
         narration_ja = sc.get("narration_ja") or ""
         prompt_text = (sc.get("prompt") or "").strip()
@@ -819,14 +830,20 @@ def _render_storyboard_markdown_from_board(
         lines.append(f"- duration: {dur}")
         if eng == "flow":
             lines.append(f"- flow_model: {flow_model}")
+            if flow_mode:
+                lines.append(f"- flow_mode: {flow_mode}")
             lines.append(f"- flow_thinking: {flow_thinking}")
             lines.append(f"- flow_count: {flow_count}")
+            if flow_upscale_4k:
+                lines.append("- flow_upscale_4k: true")
         if first_frame:
             lines.append(f"- first_frame: {first_frame}")
         else:
             lines.append("- first_frame:")
         if last_frame:
             lines.append(f"- last_frame: {last_frame}")
+        if ingredients_str:
+            lines.append(f"- ingredients: {ingredients_str}")
         lines.append(f"- visual_ja: {visual_ja}")
         lines.append(f"- narration_ja: {narration_ja}")
         lines.append("")
@@ -887,7 +904,7 @@ def init_obsidian_project(
                     "narration_ja": "",
                     "prompt": f"Cinematic scene {i} for {display_title}, natural lighting, 35mm film aesthetic",
                     "keyframe_prompt": f"Photorealistic keyframe for scene {i} of {display_title}",
-                    "flow_settings": {"model_family": "Veo", "thinking": "高", "count": 1},
+                    "flow_settings": {"model_family": "Veo 3.1", "thinking": "高", "count": 1},
                 }
             )
         effective_board: dict[str, Any] = {
@@ -1183,15 +1200,23 @@ def parse_obsidian_storyboard_project(
             scene_obj["first_frame"] = meta["first_frame"]
         if meta.get("last_frame"):
             scene_obj["last_frame"] = meta["last_frame"]
+        if meta.get("ingredients"):
+            ing_list = [x.strip() for x in meta["ingredients"].split(",") if x.strip()]
+            if ing_list:
+                scene_obj["ingredients"] = ing_list
 
         if sc_engine == "flow":
             flow_settings: dict[str, Any] = {}
             if meta.get("flow_model"):
                 flow_settings["model_family"] = meta["flow_model"]
+            if meta.get("flow_mode"):
+                flow_settings["flow_mode"] = meta["flow_mode"]
             if meta.get("flow_thinking"):
                 flow_settings["thinking"] = meta["flow_thinking"]
             if meta.get("flow_count") and meta["flow_count"].isdigit():
                 flow_settings["count"] = int(meta["flow_count"])
+            if str(meta.get("flow_upscale_4k") or "").strip().lower() in ("true", "yes", "1"):
+                flow_settings["upscale_4k"] = True
             if flow_settings:
                 scene_obj["flow_settings"] = flow_settings
 

@@ -151,10 +151,26 @@ MIN_DURATION_SECONDS = 3
 MAX_DURATION_SECONDS = 15
 MAX_INTERPOLATION_OR_EXTEND_SECONDS = 10
 MAX_REFERENCE_IMAGES = 6
+MAX_KEYFRAME_REFERENCE_IMAGES = 14
 MAX_REFERENCE_VIDEOS_SHORT = 3
 MAX_REFERENCE_VIDEOS_LONG = 1
 VALID_RESOLUTIONS = {"360p", "720p", "1080p", "4k"}
 VALID_ASPECT_RATIOS = {"16:9", "9:16"}
+MIN_GENAI_VERSION = (3, 8, 0)
+MIN_GENAI_VERSION_STR = "3.8.0"
+
+
+def _parse_version_tuple(ver_str: str | None) -> tuple[int, ...]:
+    if not ver_str:
+        return (0, 0, 0)
+    nums = [int(x) for x in re.findall(r"\d+", str(ver_str))[:3]]
+    while len(nums) < 3:
+        nums.append(0)
+    return tuple(nums)
+
+
+def _is_genai_version_current(ver_str: str | None) -> bool:
+    return _parse_version_tuple(ver_str) >= MIN_GENAI_VERSION
 
 
 def find_managed_venv_python() -> Path | None:
@@ -172,17 +188,19 @@ def find_managed_venv_python() -> Path | None:
 
 def _maybe_reexec_in_managed_venv(argv: list[str] | None) -> int | None:
     """
-    If invoked with a bare system Python lacking `google-genai` or `ffmpeg`,
+    If invoked with a bare system Python lacking `google-genai >= 3.8.0` or `ffmpeg`,
     transparently delegates execution to `~/.gemini/venvs/gemini-video` when available.
     """
     if argv is not None or os.environ.get("GEMINI_VIDEO_NO_REEXEC") == "1":
         return None
     has_genai = False
+    genai_up_to_date = False
     has_ffmpeg = False
     try:
-        import google.genai  # noqa: F401
+        import google.genai as _gg
 
         has_genai = True
+        genai_up_to_date = _is_genai_version_current(getattr(_gg, "__version__", None))
     except ImportError:
         pass
     try:
@@ -193,7 +211,7 @@ def _maybe_reexec_in_managed_venv(argv: list[str] | None) -> int | None:
     except Exception:
         pass
 
-    if has_genai and has_ffmpeg:
+    if has_genai and genai_up_to_date and has_ffmpeg:
         return None
 
     venv_py = find_managed_venv_python()
@@ -752,42 +770,191 @@ def execute_video_interaction(
     }
 
 
+def _extract_keyframe_media(interaction: Any) -> list[dict[str, str]]:
+    """Extracts one or more image/SVG outputs from a Nano Banana Interactions API response."""
+    items: list[dict[str, str]] = []
+    for step in getattr(interaction, "steps", None) or []:
+        stype = getattr(step, "type", None) if not isinstance(step, dict) else step.get("type")
+        if stype not in ("model_output", None):
+            continue
+        content = getattr(step, "content", None) if not isinstance(step, dict) else step.get("content")
+        for part in content or []:
+            ptype = getattr(part, "type", None) if not isinstance(part, dict) else part.get("type")
+            pdata = getattr(part, "data", None) if not isinstance(part, dict) else part.get("data")
+            pmime = getattr(part, "mime_type", None) if not isinstance(part, dict) else part.get("mime_type")
+            if ptype == "image" and pdata:
+                items.append({"mime_type": str(pmime or "image/png"), "data": str(pdata)})
+    if not items:
+        img = getattr(interaction, "output_image", None)
+        if img and getattr(img, "data", None):
+            items.append(
+                {
+                    "mime_type": str(getattr(img, "mime_type", None) or "image/png"),
+                    "data": str(img.data),
+                }
+            )
+    return items
+
+
+def _decode_keyframe_bytes(data_str: str, mime_type: str) -> bytes:
+    stripped = data_str.lstrip()
+    if "svg" in mime_type.lower() and (stripped.startswith("<svg") or stripped.startswith("<?xml")):
+        return data_str.encode("utf-8")
+    return base64.b64decode(data_str)
+
+
 def generate_keyframe_image(
     prompt: str,
     output_path: str | Path,
     model: str = DEFAULT_IMAGE_MODEL,
     reference_images: list[str] | None = None,
+    base_image: str | None = None,
+    mask_image: str | None = None,
     aspect_ratio: str = "16:9",
     image_size: str | None = None,
+    transparent: bool = False,
+    background: str | None = None,
+    svg_layers: bool = False,
+    upscale: bool = False,
+    decompose_layers: int | None = None,
+    hex_colors: list[str] | None = None,
+    font: str | None = None,
+    previous_interaction_id: str | None = None,
     raw_prompt: bool = False,
     timeout_sec: int = 180,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Generates a keyframe or character reference image using the latest Nano Banana + GPT-Image 2.6+ detail density."""
+    """Generates or edits a keyframe / reference asset using Nano Banana 3 full capabilities + GPT-Image 2.6+ density."""
     dst = Path(output_path)
-    resolved_model = resolve_latest_image_model(model, dry_run=dry_run)
-    base_prompt = prompt.strip()
-    full_prompt = base_prompt if raw_prompt else f"{base_prompt}\n\n{KEYFRAME_DENSE_DIRECTIVE}"
+    if background is not None and background not in ("auto", "opaque", "transparent"):
+        raise ValueError(f"Invalid background '{background}'. Choose from: auto, opaque, transparent.")
+    if transparent and background and background != "transparent":
+        raise ValueError("Cannot combine --transparent with --background other than 'transparent'.")
+    eff_bg = "transparent" if transparent else background
 
-    input_parts: list[dict[str, Any]] = []
-    for ref in _as_list(reference_images):
-        p = Path(ref)
+    if svg_layers and upscale:
+        raise ValueError("--svg-layers and --upscale are mutually exclusive.")
+    if svg_layers and decompose_layers is not None:
+        raise ValueError("--svg-layers and --decompose-layers are mutually exclusive.")
+    if upscale and decompose_layers is not None:
+        raise ValueError("--upscale and --decompose-layers are mutually exclusive.")
+    if svg_layers and previous_interaction_id:
+        raise ValueError("--svg-layers supports single-turn requests only.")
+    if decompose_layers is not None and previous_interaction_id:
+        raise ValueError("--decompose-layers supports single-turn requests only.")
+    if decompose_layers is not None and not (3 <= decompose_layers <= 6):
+        raise ValueError(f"--decompose-layers must be between 3 and 6 (got {decompose_layers}).")
+    if mask_image and not base_image:
+        raise ValueError("--mask requires --base-image.")
+
+    refs = _as_list(reference_images)
+    total_imgs = len(refs) + (1 if base_image else 0) + (1 if mask_image else 0)
+    if total_imgs > MAX_KEYFRAME_REFERENCE_IMAGES:
+        raise ValueError(
+            f"Up to {MAX_KEYFRAME_REFERENCE_IMAGES} reference images are supported for Nano Banana 3 (got {total_imgs})."
+        )
+    if upscale and total_imgs == 0:
+        raise ValueError("--upscale requires at least one input image via -i / --base-image.")
+
+    eff_size = image_size
+    if eff_size is None and (upscale or svg_layers or decompose_layers is not None):
+        eff_size = "2K"
+    if upscale and eff_size not in ("2K", "4K", "8K"):
+        raise ValueError(f"--upscale requires --image-size in 2K, 4K, 8K (got '{eff_size}').")
+    if decompose_layers is not None and eff_bg is None:
+        eff_bg = "transparent"
+    if svg_layers or upscale or decompose_layers is not None:
+        timeout_sec = max(int(timeout_sec), 300)
+
+    resolved_model = resolve_latest_image_model(model, dry_run=dry_run)
+    base_prompt = (prompt or "").strip()
+    if upscale and not base_prompt:
+        base_prompt = f"Upscale this keyframe image to {eff_size} preserving exact composition and aspect ratio."
+    if not base_prompt:
+        raise ValueError("Prompt text is required (unless using --upscale).")
+
+    directives: list[str] = []
+    if not raw_prompt and not upscale:
+        directives.append(KEYFRAME_DENSE_DIRECTIVE)
+    if mask_image:
+        directives.append(
+            "[Bounded Hard-Mask Edit Rule]: Modify ONLY the masked region; preserve all unmasked pixels identically."
+        )
+    if decompose_layers is not None:
+        directives.append(
+            f"[Raster Layer Decomposition Rule]: Split this frame into exactly {decompose_layers} registered, "
+            "full-canvas RGBA PNG layers (inpainted background, subject, graphic/text overlays)."
+        )
+    if eff_bg == "transparent":
+        directives.append(
+            "[Alpha Cutout Rule]: Isolate subject on a true transparent background with crisp silhouette edges and zero halo."
+        )
+    norm_hex: list[str] = []
+    for raw_h in hex_colors or []:
+        for tok in str(raw_h).split(","):
+            s = tok.strip()
+            if not s:
+                continue
+            if not s.startswith("#"):
+                s = f"#{s}"
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", s):
+                raise ValueError(f"Invalid HEX color '{tok}'. Expected #RRGGBB.")
+            norm_hex.append(s.upper())
+    if norm_hex:
+        directives.append(f"[Brand Color Fidelity Rule]: Strictly apply the exact HEX palette: {', '.join(norm_hex)}.")
+    if font and font.strip():
+        directives.append(f"[Typography Font Rule]: Render typography faithfully matching '{font.strip()}'.")
+
+    full_prompt = base_prompt if not directives else (f"{base_prompt}\n\n" + "\n".join(directives) if base_prompt else "\n".join(directives))
+
+    def _encode_img(path_str: str, ref_type: str | None = None) -> dict[str, Any]:
+        p = Path(path_str)
         if not dry_run and not p.exists():
             raise FileNotFoundError(f"Reference image not found: {p}")
-        if dry_run:
-            input_parts.append({"type": "image", "data": f"[DRY_RUN_BASE64:{p}]", "mime_type": detect_mime_type(p)})
-        else:
-            b64 = base64.b64encode(p.read_bytes()).decode("ascii")
-            input_parts.append({"type": "image", "data": b64, "mime_type": detect_mime_type(p)})
+        part: dict[str, Any] = {
+            "type": "image",
+            "data": f"[DRY_RUN_BASE64:{p}]" if dry_run else base64.b64encode(p.read_bytes()).decode("ascii"),
+            "mime_type": detect_mime_type(p),
+        }
+        if ref_type:
+            part["annotations"] = [{"type": "image_metadata", "reference_type": ref_type}]
+        return part
+
+    input_parts: list[dict[str, Any]] = []
+    if base_image:
+        input_parts.append(_encode_img(base_image, ref_type="base_image"))
+    if mask_image:
+        input_parts.append(_encode_img(mask_image, ref_type="mask"))
+    for ref in refs:
+        input_parts.append(_encode_img(ref))
     input_parts.append({"type": "text", "text": full_prompt})
 
     response_format: dict[str, Any] = {"type": "image"}
-    if aspect_ratio:
+    if aspect_ratio and not upscale:
         response_format["aspect_ratio"] = aspect_ratio
-    if image_size:
-        response_format["image_size"] = image_size
+    if eff_size:
+        response_format["image_size"] = eff_size
+    if eff_bg:
+        response_format["background"] = eff_bg
+    if eff_bg == "transparent" and not svg_layers:
+        response_format["mime_type"] = "image/png"
 
     generation_config: dict[str, Any] = {"thinking_level": "high"}
+    if svg_layers:
+        generation_config["image_config"] = {"task": "svg_layering"}
+    elif upscale:
+        generation_config["image_config"] = {"task": "upscale"}
+
+    create_kwargs: dict[str, Any] = {
+        "model": resolved_model,
+        "input": input_parts,
+        "generation_config": generation_config,
+        "response_format": response_format,
+    }
+    if svg_layers or decompose_layers is not None or mask_image:
+        create_kwargs["response_modalities"] = ["text", "image"]
+    if previous_interaction_id:
+        create_kwargs["previous_interaction_id"] = previous_interaction_id
 
     if dry_run:
         return {
@@ -795,37 +962,56 @@ def generate_keyframe_image(
             "model": resolved_model,
             "output_path": str(dst),
             "input_parts_count": len(input_parts),
+            "timeout_sec": timeout_sec,
             "prompt": full_prompt,
             "generation_config": generation_config,
             "response_format": response_format,
+            "request": create_kwargs,
         }
 
     client = build_client(timeout_sec=timeout_sec)
     _, _, errors = _import_genai()
     dst.parent.mkdir(parents=True, exist_ok=True)
-    print(f"[Keyframe] Generating image ({resolved_model}, ar={aspect_ratio}) -> {dst.name}")
+    print(f"[Keyframe] Generating image ({resolved_model}, ar={aspect_ratio}, size={eff_size or 'default'}) -> {dst.name}")
     try:
-        interaction = client.interactions.create(
-            model=resolved_model,
-            input=input_parts,
-            generation_config=generation_config,
-            response_format=response_format,
-        )
+        interaction = client.interactions.create(**create_kwargs)
     except errors.APIError as exc:
         raise RuntimeError(f"Keyframe generation API error: {sanitize_error(exc)}") from exc
 
-    img = getattr(interaction, "output_image", None)
-    if not img or not getattr(img, "data", None):
+    media_items = _extract_keyframe_media(interaction)
+    if not media_items:
         raise RuntimeError("No image returned by keyframe model.")
 
-    dst.write_bytes(base64.b64decode(img.data))
+    saved_files: list[dict[str, Any]] = []
+    svg_items = [im for im in media_items if "svg" in im["mime_type"].lower()]
+    raster_items = [im for im in media_items if "svg" not in im["mime_type"].lower()]
+
+    if svg_items:
+        svg_dst = dst.with_suffix(".svg")
+        svg_bytes = _decode_keyframe_bytes(svg_items[0]["data"], svg_items[0]["mime_type"])
+        svg_dst.write_bytes(svg_bytes)
+        saved_files.append({"path": str(svg_dst), "mime_type": svg_items[0]["mime_type"], "size_bytes": len(svg_bytes)})
+
+    for r_idx, rim in enumerate(raster_items):
+        mime_l = rim["mime_type"].lower()
+        ext = ".jpg" if ("jpeg" in mime_l or "jpg" in mime_l) else (".webp" if "webp" in mime_l else ".png")
+        if len(raster_items) == 1:
+            r_dst = dst.with_suffix(ext) if (svg_items and dst.suffix.lower() == ".svg") else dst
+        else:
+            r_dst = dst.with_name(f"{dst.stem}_layer{r_idx + 1}{ext}")
+        raw_bytes = _decode_keyframe_bytes(rim["data"], rim["mime_type"])
+        r_dst.write_bytes(raw_bytes)
+        saved_files.append({"path": str(r_dst), "mime_type": rim["mime_type"], "size_bytes": len(raw_bytes)})
+
+    primary_path = Path(saved_files[0]["path"])
     return {
         "status": "SUCCESS",
         "interaction_id": getattr(interaction, "id", None),
         "model": resolved_model,
-        "output_path": str(dst),
+        "output_path": str(primary_path),
+        "saved_files": saved_files,
         "response_format": response_format,
-        "size_bytes": dst.stat().st_size,
+        "size_bytes": primary_path.stat().st_size,
     }
 
 
@@ -1231,9 +1417,15 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     }
     try:
         genai, _, _ = _import_genai()
-        report["google_genai_version"] = getattr(genai, "__version__", "unknown")
+        ver = getattr(genai, "__version__", "unknown")
+        report["google_genai_version"] = ver
+        report["google_genai_recommended_min"] = MIN_GENAI_VERSION_STR
+        report["google_genai_up_to_date"] = _is_genai_version_current(ver)
     except Exception as exc:
         report["google_genai_version"] = f"MISSING ({exc})"
+        report["google_genai_recommended_min"] = MIN_GENAI_VERSION_STR
+        report["google_genai_up_to_date"] = False
+    report["latest_banana_model"] = resolve_latest_image_model(dry_run=not bool(get_api_key()))
 
     for b in ("ffmpeg", "ffprobe"):
         try:
@@ -1396,15 +1588,27 @@ def cmd_edit(args: argparse.Namespace) -> int:
 
 def cmd_keyframe(args: argparse.Namespace) -> int:
     args.genre = args.genre or "davinci"
-    slug = safe_slug(args.prompt, max_len=36)
-    out_path, manifest_path = _resolve_output_and_manifest(args, f"keyframe_{slug}.png")
+    slug = safe_slug(args.prompt or "keyframe", max_len=36)
+    default_ext = ".svg" if args.svg_layers else ".png"
+    out_path, manifest_path = _resolve_output_and_manifest(args, f"keyframe_{slug}{default_ext}")
     res = generate_keyframe_image(
         prompt=args.prompt,
         output_path=out_path,
         model=args.model,
         reference_images=args.image,
+        base_image=args.base_image,
+        mask_image=args.mask,
         aspect_ratio=args.aspect_ratio,
         image_size=args.image_size,
+        transparent=args.transparent,
+        background=args.background,
+        svg_layers=args.svg_layers,
+        upscale=args.upscale,
+        decompose_layers=args.decompose_layers,
+        hex_colors=args.hex_color,
+        font=args.font,
+        previous_interaction_id=args.previous_interaction_id,
+        raw_prompt=args.raw,
         timeout_sec=args.timeout,
         dry_run=args.dry_run,
     )
@@ -1719,7 +1923,7 @@ def cmd_flow_prep(args: argparse.Namespace) -> int:
                 prompt=kf_prompt,
                 output_path=kf_out,
                 model=args.image_model,
-                reference_images=prev_kf[:4] if prev_kf else None,
+                reference_images=prev_kf[:MAX_KEYFRAME_REFERENCE_IMAGES] if prev_kf else None,
                 aspect_ratio=ar,
                 dry_run=args.dry_run,
             )
@@ -2144,7 +2348,7 @@ def cmd_storyboard_run(args: argparse.Namespace) -> int:
                 prompt=kf_prompt,
                 output_path=kf_out,
                 model=args.image_model,
-                reference_images=prev_kf[:4] if prev_kf else None,
+                reference_images=prev_kf[:MAX_KEYFRAME_REFERENCE_IMAGES] if prev_kf else None,
                 aspect_ratio=ar,
                 dry_run=args.dry_run,
             )
@@ -2370,11 +2574,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_plan.set_defaults(func=cmd_plan)
 
     # keyframe
-    p_kf = sub.add_parser("keyframe", help="Generate a keyframe or character reference image")
-    p_kf.add_argument("prompt", help="Image prompt")
-    p_kf.add_argument("--image", "-i", action="append", help="Optional reference image(s)")
+    p_kf = sub.add_parser("keyframe", help="Generate or edit a keyframe/asset with Nano Banana 3 full capabilities")
+    p_kf.add_argument("prompt", nargs="?", default="", help="Image prompt (optional with --upscale)")
+    p_kf.add_argument("--image", "-i", action="append", help="Optional reference image(s) (up to 14 total inputs)")
+    p_kf.add_argument("--base-image", default=None, help="Base image path for bounded hard-mask edit (Nano Banana 3)")
+    p_kf.add_argument("--mask", default=None, help="Binary PNG mask path for hard-mask edit (requires --base-image)")
     p_kf.add_argument("--aspect-ratio", default="16:9")
-    p_kf.add_argument("--image-size", choices=["512", "1K", "2K", "4K"], default=None)
+    p_kf.add_argument("--image-size", choices=["512", "1K", "2K", "4K", "8K"], default=None)
+    p_kf.add_argument("--transparent", action="store_true", help="Native RGBA transparent PNG (Nano Banana 3)")
+    p_kf.add_argument("--background", choices=["auto", "opaque", "transparent"], default=None)
+    p_kf.add_argument("--svg-layers", action="store_true", help="Editable layered SVG + PNG preview (Nano Banana 3)")
+    p_kf.add_argument("--upscale", action="store_true", help="Direct upscaling to 2K/4K/8K (Nano Banana 3)")
+    p_kf.add_argument("--decompose-layers", type=int, default=None, metavar="N", help="Split into 3-6 RGBA PNG layers (Nano Banana 3)")
+    p_kf.add_argument("--hex-color", action="append", default=[], help="Exact brand HEX color(s) e.g. #0F4C81")
+    p_kf.add_argument("--font", default=None, help="Target font family / typographic style")
+    p_kf.add_argument("--previous-interaction-id", default=None, help="Continue multi-turn keyframe edit")
+    p_kf.add_argument("--raw", action="store_true", help="Disable default GPT-Image 2.6+ density directive")
     p_kf.add_argument("--model", default=DEFAULT_IMAGE_MODEL)
     p_kf.add_argument("--project", default=None)
     p_kf.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")

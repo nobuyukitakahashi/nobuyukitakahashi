@@ -1053,5 +1053,219 @@ Macro slow-motion shot of clear mountain river sparkling in morning light
             self.assertIn("flow_agent_brief.md", sbr_body)
 
 
+class TestNanoBanana3AndFlowUpdates(unittest.TestCase):
+    def _run_cli(self, *args: str) -> dict:
+        proc = subprocess.run(
+            [sys.executable, str(SCRIPT_DIR / "gemini_video.py"), *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(proc.returncode, 0, f"CLI failed: {proc.stderr}\n{proc.stdout}")
+        return json.loads(proc.stdout)
+
+    def test_genai_version_check_helper_and_reexec_delegation(self):
+        self.assertFalse(gv._is_genai_version_current("3.3.0"))
+        self.assertFalse(gv._is_genai_version_current("3.7.0"))
+        self.assertTrue(gv._is_genai_version_current("3.8"))
+        self.assertTrue(gv._is_genai_version_current("3.8.0"))
+        self.assertTrue(gv._is_genai_version_current("3.9.0"))
+        self.assertTrue(gv._is_genai_version_current("4.0.1"))
+
+        # Verify <3.8.0 triggers managed venv delegation when venv python exists
+        fake_venv = Path(tempfile.gettempdir()) / "fake_gv_venv_python.exe"
+        fake_proc = mock.Mock(returncode=0)
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GEMINI_VIDEO_NO_REEXEC", None)
+            with mock.patch.object(gv, "_is_genai_version_current", return_value=False), \
+                 mock.patch.object(gv, "find_managed_venv_python", return_value=fake_venv), \
+                 mock.patch("subprocess.run", return_value=fake_proc) as m_run:
+                rc = gv._maybe_reexec_in_managed_venv(None)
+                if sys.platform == "win32":
+                    self.assertEqual(rc, 0)
+                    self.assertTrue(m_run.called)
+                    self.assertEqual(m_run.call_args[0][0][0], str(fake_venv))
+
+    def test_keyframe_nano_banana_3_capabilities_dry_run(self):
+        # 1. 8K + transparent + HEX + font
+        kf_tr = self._run_cli(
+            "keyframe",
+            "Hero bottle shot",
+            "--image-size",
+            "8K",
+            "--transparent",
+            "--hex-color",
+            "#0F4C81",
+            "--font",
+            "Noto Sans JP",
+            "--dry-run",
+        )
+        self.assertEqual(kf_tr["response_format"]["image_size"], "8K")
+        self.assertEqual(kf_tr["response_format"]["background"], "transparent")
+        self.assertEqual(kf_tr["response_format"]["mime_type"], "image/png")
+        self.assertIn("#0F4C81", kf_tr["prompt"])
+        self.assertIn("Noto Sans JP", kf_tr["prompt"])
+
+        # 2. SVG layering + timeout >= 300
+        kf_svg = self._run_cli("keyframe", "Editable title card", "--svg-layers", "--dry-run")
+        self.assertEqual(kf_svg["generation_config"]["image_config"]["task"], "svg_layering")
+        self.assertGreaterEqual(kf_svg["timeout_sec"], 300)
+        self.assertEqual(kf_svg["request"]["response_modalities"], ["text", "image"])
+
+        # 3. Direct upscale (task=upscale, 4K, strips aspect_ratio)
+        kf_up = self._run_cli(
+            "keyframe",
+            "-i",
+            "frame.png",
+            "--upscale",
+            "--image-size",
+            "4K",
+            "--dry-run",
+        )
+        self.assertEqual(kf_up["generation_config"]["image_config"]["task"], "upscale")
+        self.assertEqual(kf_up["response_format"]["image_size"], "4K")
+        self.assertNotIn("aspect_ratio", kf_up["response_format"])
+
+        # 4. Hard mask editing (--base-image + --mask)
+        kf_mask = self._run_cli(
+            "keyframe",
+            "Swap lantern",
+            "--base-image",
+            "base.png",
+            "--mask",
+            "mask.png",
+            "--dry-run",
+        )
+        inp = kf_mask["request"]["input"]
+        self.assertEqual(inp[0]["annotations"], [{"type": "image_metadata", "reference_type": "base_image"}])
+        self.assertEqual(inp[1]["annotations"], [{"type": "image_metadata", "reference_type": "mask"}])
+
+        # 5. Raster layer decomposition (3-6 layers)
+        kf_dec = self._run_cli(
+            "keyframe",
+            "Split hero scene",
+            "-i",
+            "scene.png",
+            "--decompose-layers",
+            "4",
+            "--dry-run",
+        )
+        self.assertEqual(kf_dec["response_format"]["background"], "transparent")
+        self.assertIn("exactly 4 registered", kf_dec["prompt"])
+
+        # 6. Guardrails: empty prompt, exclusions, svg_layers+transparent mime_type, >14 refs, mask, decompose range
+        kf_svg_tr = gv.generate_keyframe_image("Card", "c.svg", svg_layers=True, transparent=True, dry_run=True)
+        self.assertNotIn("mime_type", kf_svg_tr["response_format"])
+        self.assertEqual(kf_svg_tr["response_format"]["background"], "transparent")
+
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("", "out.png", dry_run=True)
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("", "out.png", upscale=True, dry_run=True)
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("t", "out.svg", svg_layers=True, upscale=True, reference_images=["a.png"], dry_run=True)
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("t", "out.svg", svg_layers=True, decompose_layers=3, dry_run=True)
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("t", "out.png", decompose_layers=2, dry_run=True)
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("t", "out.png", decompose_layers=7, dry_run=True)
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("t", "out.png", decompose_layers=3, previous_interaction_id="v1_x", dry_run=True)
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("test", "out.png", reference_images=[f"r{i}.png" for i in range(15)], dry_run=True)
+        with self.assertRaises(ValueError):
+            gv.generate_keyframe_image("test", "out.png", mask_image="m.png", dry_run=True)
+
+    def test_flow_veo31_ingredients_frames_canvas_and_obsidian_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            vault = t / "FlowVault"
+            vault.mkdir()
+            work_dir = t / "work"
+            work_dir.mkdir()
+            for name in ("char.png", "bg.png", "prop.png", "end.png"):
+                (work_dir / name).write_bytes(b"png")
+
+            sb_path = work_dir / "storyboard.json"
+            board = {
+                "title": "flow_v31_test",
+                "aspect_ratio": "9:16",
+                "resolution": "4k",
+                "scenes": [
+                    {
+                        "scene_id": 1,
+                        "title_ja": "素材統合カット",
+                        "engine": "flow",
+                        "duration": 8,
+                        "prompt": "Character walks through sunlit courtyard holding prop",
+                        "ingredients": ["char.png", "bg.png", "prop.png"],
+                        "flow_settings": {"model_family": "Veo 3.1", "upscale_4k": True},
+                    },
+                    {
+                        "scene_id": 2,
+                        "title_ja": "開始終了遷移＋キャンバス修正",
+                        "engine": "flow",
+                        "duration": 6,
+                        "prompt": "Smooth push-in transition to twilight finale",
+                        "first_frame": "bg.png",
+                        "last_frame": "end.png",
+                        "flow_settings": {
+                            "model_family": "Veo 3.1 Fast",
+                            "flow_mode": "nano_banana_3_canvas",
+                        },
+                    },
+                    {
+                        "scene_id": 3,
+                        "title_ja": "開始終了自動推論カット",
+                        "engine": "flow",
+                        "duration": 6,
+                        "prompt": "Seamless day-to-night dissolve",
+                        "first_frame": "bg.png",
+                        "last_frame": "end.png",
+                    },
+                ],
+            }
+            sb_path.write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+
+            prep = fb.init_or_update_flow_session(
+                board=board,
+                storyboard_path=sb_path,
+                work_dir=work_dir,
+                project_name="flow_v31_test",
+                genre="davinci",
+                downloads_dir=t / "dl",
+            )
+            sess = prep["session"]
+            brief = prep["brief_markdown"]
+
+            self.assertEqual(sess["scenes"][0]["flow_mode"], "ingredients_to_video")
+            self.assertEqual(len(sess["scenes"][0]["ingredient_paths"]), 3)
+            self.assertEqual(sess["scenes"][1]["flow_mode"], "nano_banana_3_canvas")
+            self.assertEqual(sess["scenes"][2]["flow_mode"], "frames_to_video")
+            self.assertIsNotNone(sess["scenes"][1]["last_frame_path"])
+            self.assertIn("Ingredients-to-Video", brief)
+            self.assertIn("Frames-to-Video", brief)
+            self.assertIn("Veo 3.1", brief)
+            self.assertIn("4Kアップスケール有効", brief)
+            self.assertIn("終了フレーム", brief)
+            self.assertIn("Nano Banana 3 キャンバス事前修正", brief)
+
+            # Obsidian roundtrip preserves ingredients, flow_mode, flow_upscale_4k
+            ob.init_obsidian_project(
+                project_name="flow_v31_obs",
+                board=board,
+                vault_path=vault,
+                overwrite=True,
+            )
+            compiled_out = t / "compiled_sb.json"
+            ob.compile_obsidian_to_storyboard("flow_v31_obs", vault_path=vault, output_path=compiled_out)
+            compiled = json.loads(compiled_out.read_text(encoding="utf-8"))
+            self.assertEqual(compiled["scenes"][0]["ingredients"], ["char.png", "bg.png", "prop.png"])
+            self.assertTrue(compiled["scenes"][0]["flow_settings"]["upscale_4k"])
+            self.assertEqual(compiled["scenes"][1]["flow_settings"]["flow_mode"], "nano_banana_3_canvas")
+            self.assertEqual(compiled["scenes"][1]["last_frame"], "end.png")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

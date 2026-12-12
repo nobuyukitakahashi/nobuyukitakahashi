@@ -1,0 +1,30 @@
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=Asia/Tokyo 30 7 * * 0,3",
+    "agentapi",
+    "new-conversation",
+    "--",
+    "G:/マイドライブ/git/nobuyukitakahashi の Google AIメディア＆Notebook機能（Nano Banana / Google Flow / Veo / Gemini Omni / TTS / Lyria / Gemini Notebook API・公式リモートMCP / google-genai SDK）自動巡回・取り込みを実行してください。(1) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/ai_capability_radar.py scan --out G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/ai_capability_latest.md を実行し、ライブモデル一覧・PyPI google-genai最新版・Gemini Notebook API Discovery・リポジトリ実装（banana_image.py / gemini_video.py / flow_bridge.py / gemini-notebook-mcp/cli.js / nb.py）との差分を検出する。(2) 必要に応じ Web 検索で ai.google.dev の最新リリースノートと blog.google の Nano Banana / Google Flow / Veo / Gemini Notebook API（削除・Q&Aクエリ・Audio/Video Overview・Workspace対応・600ソース上限・notebook.googleapis.com/mcp）発表を確認する。(3) 差分ゼロなら1行要約のみで終了。Tier 1（SDK最小バージョン・新GAモデルID・廃止モデル除外）の変更があれば安全に原本更新・全ユニットテスト実行・qa-verifier 独立検収・PASS後に --save-snapshot でベースライン更新と全PC同期/commitを実施する。Tier 2（新APIパラメータ・新CLIタスク・Flow新モード・Gemini Notebook API新エンドポイントの cli.js/nb.py 取り込み）の変更は専用ブランチで実装＋ユニットテスト＋qa-verifier 検収まで完了し、05_System_Evolution_Dept/evolution_logs/ai_updates_YYYY-MM-DD.md へ検収済みマージ提案レポートを出力する。"
+  ],
+  "restart_policy": "always",
+  "display_name": "Google AI Media Capability Watcher",
+  "description": "毎週水曜・日曜 07:30 (Asia/Tokyo) に Nano Banana / Google Flow / Veo / Omni / TTS / Lyria / Gemini Notebook API / google-genai SDK の最新公式アップデートを自動検知し、Tier 1 自動適用・Tier 2 検収済み実装レポートを生成します。",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///G:/マイドライブ/git/nobuyukitakahashi"
+    ],
+    "access_grants": [
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/ai_capability_radar.py)",
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/test_banana_image.py)",
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/test_ai_capability_radar.py)",
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/.agents/skills/gemini-video/scripts/test_gemini_video.py)",
+      "read_file(G:/マイドライブ/git/nobuyukitakahashi)",
+      "write_file(G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs)",
+      "write_file(G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/state)",
+      "read_url(ai.google.dev)",
+      "read_url(blog.google)",
+      "read_url(pypi.org)"
+    ]
+  }
+}

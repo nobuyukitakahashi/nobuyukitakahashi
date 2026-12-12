@@ -311,14 +311,14 @@ else
 fi
 
 GEMINI_VIDEO_VENV="$HOME/.gemini/venvs/gemini-video"
-if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import google.genai, imageio_ffmpeg" >/dev/null 2>&1; then
-  echo "  [OK] gemini-video hybrid venv ready: $GEMINI_VIDEO_VENV/bin/python"
+if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 8, 0) else 1)" >/dev/null 2>&1; then
+  echo "  [OK] gemini-video hybrid venv ready (>=3.8.0): $GEMINI_VIDEO_VENV/bin/python"
 elif [ -n "$UV_BIN" ]; then
   echo "  Setting up Python 3.12 venv for gemini-video (google-genai + imageio-ffmpeg)..."
   mkdir -p "$HOME/.gemini/venvs"
   "$UV_BIN" venv "$GEMINI_VIDEO_VENV" --python 3.12 >/dev/null 2>&1 || true
   "$UV_BIN" pip install --python "$GEMINI_VIDEO_VENV/bin/python" -U google-genai imageio-ffmpeg >/dev/null 2>&1 || true
-  if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import google.genai, imageio_ffmpeg" >/dev/null 2>&1; then
+  if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 8, 0) else 1)" >/dev/null 2>&1; then
     FF_STATIC="$("$GEMINI_VIDEO_VENV/bin/python" -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())" 2>/dev/null || true)"
     if [ -n "$FF_STATIC" ] && [ -x "$FF_STATIC" ] && ! command -v ffmpeg >/dev/null 2>&1; then
       mkdir -p "$HOME/.local/bin"
@@ -902,13 +902,29 @@ echo ""
 echo "=== [7.9/7] Syncing Helper Scripts (colab_api.py / nb.py / banana_image.py / memory_ctl.py / web_guidance.py), Auto-Installing clasp/colab/gwscli & Setting Colab Project ==="
 mkdir -p "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
-for helper_name in colab_api.py nb.py banana_image.py memory_ctl.py web_guidance.py; do
+for helper_name in colab_api.py nb.py banana_image.py memory_ctl.py web_guidance.py ai_capability_radar.py design_radar.py; do
   if [ -f "$WORKSPACE_ROOT/.agents/scripts/$helper_name" ]; then
     cp "$WORKSPACE_ROOT/.agents/scripts/$helper_name" "$HOME/.local/bin/$helper_name"
     chmod 755 "$HOME/.local/bin/$helper_name"
     echo "  [OK] Synced helper script -> $HOME/.local/bin/$helper_name"
   fi
 done
+if [ -d "$WORKSPACE_ROOT/.agents/sidecars" ]; then
+  for sc_dir in "$WORKSPACE_ROOT/.agents/sidecars"/*; do
+    if [ -f "$sc_dir/sidecar.json" ]; then
+      sc_name="$(basename "$sc_dir")"
+      mkdir -p "$HOME/.gemini/config/sidecars/$sc_name"
+      if command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import pathlib, re, sys; raw = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"); raw = re.sub(r"file:///G:/[^\"/]+/git/nobuyukitakahashi", "file://" + sys.argv[3], raw); raw = re.sub(r"G:/[^\"/]+/git/nobuyukitakahashi", sys.argv[3], raw); pathlib.Path(sys.argv[2]).write_text(raw, encoding="utf-8")' "$sc_dir/sidecar.json" "$HOME/.gemini/config/sidecars/$sc_name/sidecar.json" "$WORKSPACE_ROOT"
+      elif [ -n "${NODE_BIN:-}" ]; then
+        "$NODE_BIN" -e 'const fs=require("fs"); let raw=fs.readFileSync(process.argv[1],"utf8"); raw=raw.replace(/file:\/\/\/G:\/[^"\/]+\/git\/nobuyukitakahashi/g,"file://"+process.argv[3]).replace(/G:\/[^"\/]+\/git\/nobuyukitakahashi/g,process.argv[3]); fs.writeFileSync(process.argv[2],raw,"utf8");' "$sc_dir/sidecar.json" "$HOME/.gemini/config/sidecars/$sc_name/sidecar.json" "$WORKSPACE_ROOT"
+      else
+        cp "$sc_dir/sidecar.json" "$HOME/.gemini/config/sidecars/$sc_name/sidecar.json"
+      fi
+      echo "  [OK] Synced scheduled automation template -> $HOME/.gemini/config/sidecars/$sc_name/sidecar.json"
+    fi
+  done
+fi
 if ! command -v clasp >/dev/null 2>&1 && command -v npm >/dev/null 2>&1; then
   echo "  Installing @google/clasp@3..."
   npm install -g @google/clasp@3 >/dev/null 2>&1 || true

@@ -7,9 +7,15 @@ Zero-dependency cross-platform CLI (Windows / macOS / Linux) enforcing:
    with 24h local cache and automatic 503 fallback (excludes deprecated 2.5 models).
 2. Default GPT-Image 2.6+ Intricate Illustration Density profile (`gpt26-dense`
    + `thinking_level="high"`), prioritizing drawing detail density over raw pixel bloat.
-3. Accurate Japanese typography workflows: native RGBA transparency (`--transparent`),
-   editable layered SVG output (`--svg-layers`), text-free base illustration mode
-   (`--no-embedded-text`) for crisp vector/HTML post-compositing, and multi-layer saving.
+3. Full Gemini Nano Banana 3 (`gemini-nano-banana-3`) production workflow support:
+   - Native RGBA transparency / background control (`--transparent` / `--background auto|opaque|transparent`)
+   - Editable layered SVG output (`--svg-layers`, single-turn, >=300s timeout)
+   - Raster layer decomposition (`--decompose-layers 3..6`) & multi-layer auto-saving
+   - Direct asset upscaling (`--upscale`, 2K / 4K / 8K)
+   - Hard mask-based localized editing (`--base-image` + `--mask` via `image_metadata` annotations)
+   - Visual perception maps (`--perception-map depth|normal|segmentation`)
+   - Precision HEX color (`--hex-color`) & typography (`--font`) directives + up to 14 reference images
+   - Text-free base illustration mode (`--no-embedded-text`) for crisp vector/HTML post-compositing
 4. Optional OpenAI `gpt-image-2.6` engine support when `OPENAI_API_KEY` is configured.
 """
 from __future__ import annotations
@@ -77,7 +83,31 @@ VALID_ASPECT_RATIOS = {
     "1:4", "4:1", "1:8", "8:1",
 }
 VALID_IMAGE_SIZES = {"512", "1K", "2K", "4K", "8K"}
+VALID_UPSCALE_SIZES = {"2K", "4K", "8K"}
+VALID_BACKGROUNDS = {"auto", "opaque", "transparent"}
+VALID_PERCEPTION_MAPS = {"depth", "normal", "segmentation"}
 VALID_THINKING_LEVELS = {"minimal", "low", "medium", "high"}
+MAX_REFERENCE_IMAGES = 14
+LONG_TASK_MIN_TIMEOUT_SEC = 300
+
+PERCEPTION_MAP_DIRECTIVES: dict[str, str] = {
+    "depth": (
+        "[Visual Perception Task — Pixel-Aligned Depth Map]: "
+        "Output a clean, pixel-aligned grayscale/RGB depth map of the input scene where closer surfaces "
+        "are brighter and farther surfaces smoothly recede to darker values. Preserve exact geometry and alignment; "
+        "do not add artistic textures, text, borders, or stylization."
+    ),
+    "normal": (
+        "[Visual Perception Task — Camera-Space 3D Surface Normal Map]: "
+        "Output an accurate, pixel-aligned camera-space 3D surface normal RGB map (standard tangent/camera normal encoding) "
+        "matching the exact geometry and perspective of the input scene. Do not add text, labels, or artistic stylization."
+    ),
+    "segmentation": (
+        "[Visual Perception Task — Instance Segmentation Map]: "
+        "Output a crisp, pixel-aligned instance segmentation RGB map assigning a distinct flat solid color to each "
+        "individual object instance with razor-sharp boundaries and zero anti-aliased artistic shading or text labels."
+    ),
+}
 
 
 def get_default_cache_path() -> Path:
@@ -147,13 +177,24 @@ def _prepare_model_request_body(base_body: dict[str, Any], cand_model: str) -> d
             rf["image_size"] = "4K"
         req_body["response_format"] = rf
         gc = dict(req_body.get("generation_config") or {})
-        if isinstance(gc.get("image_config"), dict) and gc["image_config"].get("task") == "svg_layering":
+        img_cfg = gc.get("image_config")
+        if isinstance(img_cfg, dict) and img_cfg.get("task") in ("svg_layering", "upscale"):
             gc.pop("image_config", None)
-            req_body.pop("response_modalities", None)
+        req_body.pop("response_modalities", None)
         if gc:
             req_body["generation_config"] = gc
         else:
             req_body.pop("generation_config", None)
+        cleaned_inputs: list[dict[str, Any]] = []
+        for part in req_body.get("input") or []:
+            if isinstance(part, dict) and "annotations" in part:
+                p_copy = dict(part)
+                p_copy.pop("annotations", None)
+                cleaned_inputs.append(p_copy)
+            else:
+                cleaned_inputs.append(part)
+        if cleaned_inputs:
+            req_body["input"] = cleaned_inputs
     return req_body
 
 
@@ -264,24 +305,81 @@ def resolve_latest_banana_model(
     }
 
 
+def _normalize_hex_colors(hex_colors: list[str] | None) -> list[str]:
+    normalized: list[str] = []
+    for raw in hex_colors or []:
+        for tok in str(raw).split(","):
+            s = tok.strip()
+            if not s:
+                continue
+            if not s.startswith("#"):
+                s = f"#{s}"
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", s):
+                raise ValueError(f"Invalid HEX color '{tok}'. Expected 6-digit hex like #1A2B3C.")
+            normalized.append(s.upper())
+    return normalized
+
+
 def build_enhanced_prompt(
     prompt: str,
     style_profile: str = "gpt26-dense",
     no_embedded_text: bool = False,
     transparent: bool = False,
+    background: str | None = None,
+    hex_colors: list[str] | None = None,
+    font: str | None = None,
+    decompose_layers: int | None = None,
+    perception_map: str | None = None,
+    upscale: bool = False,
+    has_mask: bool = False,
 ) -> str:
-    """Applies the default GPT-Image 2.6+ detail density & Japanese text safety directives."""
-    base = prompt.strip()
+    """Applies the default GPT-Image 2.6+ detail density & Nano Banana 3 precision directives."""
+    base = (prompt or "").strip()
     directives: list[str] = []
 
-    profile_text = STYLE_PROFILES.get(style_profile, "")
-    if profile_text:
-        directives.append(profile_text)
+    if perception_map:
+        if perception_map not in PERCEPTION_MAP_DIRECTIVES:
+            raise ValueError(
+                f"Invalid perception_map '{perception_map}'. Choose from: {', '.join(sorted(PERCEPTION_MAP_DIRECTIVES))}."
+            )
+        directives.append(PERCEPTION_MAP_DIRECTIVES[perception_map])
+    elif not upscale:
+        profile_text = STYLE_PROFILES.get(style_profile, "")
+        if profile_text:
+            directives.append(profile_text)
 
-    if transparent:
+    if has_mask:
+        directives.append(
+            "[Bounded Hard-Mask Edit Rule]: Modify ONLY the region indicated by the mask image; "
+            "preserve all unmasked pixels, lighting, framing, and surrounding textures identically."
+        )
+
+    if decompose_layers is not None:
+        if not (3 <= decompose_layers <= 6):
+            raise ValueError(f"--decompose-layers must be between 3 and 6 (got {decompose_layers}).")
+        directives.append(
+            f"[Raster Layer Decomposition Rule]: Split this scene into exactly {decompose_layers} registered, "
+            "full-canvas RGBA PNG layers (e.g., cleanly inpainted background plate with foreground objects removed, "
+            "isolated midground/subject layers on transparent backgrounds, and separate graphic/typography overlays). "
+            "Ensure all layers share identical canvas dimensions and exact spatial registration."
+        )
+
+    eff_bg = background or ("transparent" if transparent else None)
+    if eff_bg == "transparent" and not perception_map:
         directives.append(
             "[Alpha Cutout Rule]: Isolate subject cleanly on a true transparent background "
             "with crisp silhouette edges, zero white halo/outline, and zero outer glow."
+        )
+
+    norm_hex = _normalize_hex_colors(hex_colors)
+    if norm_hex:
+        directives.append(
+            f"[Brand Color Fidelity Rule]: Strictly apply the exact HEX palette: {', '.join(norm_hex)}."
+        )
+
+    if font and font.strip():
+        directives.append(
+            f"[Typography Font Rule]: Render typography faithfully matching the font family / style '{font.strip()}'."
         )
 
     if no_embedded_text:
@@ -292,6 +390,8 @@ def build_enhanced_prompt(
 
     if not directives:
         return base
+    if not base:
+        return "\n".join(directives)
     return f"{base}\n\n" + "\n".join(directives)
 
 
@@ -413,17 +513,33 @@ def _create_audit_preview_if_needed(img_path: Path, size_bytes: int) -> str | No
     return None
 
 
+def _decode_media_bytes(data_str: str, mime_type: str) -> bytes:
+    """Decodes base64 media payloads, with raw XML fallback for inline SVG strings."""
+    stripped = data_str.lstrip()
+    if "svg" in mime_type.lower() and (stripped.startswith("<svg") or stripped.startswith("<?xml")):
+        return data_str.encode("utf-8")
+    return base64.b64decode(data_str)
+
+
 def generate_with_banana(
     prompt: str,
     output_path: Path,
     model: str = "auto",
     reference_images: list[str] | None = None,
-    aspect_ratio: str = "1:1",
-    image_size: str = "1K",
+    base_image: str | None = None,
+    mask_image: str | None = None,
+    aspect_ratio: str | None = "1:1",
+    image_size: str | None = None,
     style_profile: str = "gpt26-dense",
     thinking_level: str = "high",
     transparent: bool = False,
+    background: str | None = None,
     svg_layers: bool = False,
+    upscale: bool = False,
+    decompose_layers: int | None = None,
+    perception_map: str | None = None,
+    hex_colors: list[str] | None = None,
+    font: str | None = None,
     no_embedded_text: bool = False,
     google_search: bool = False,
     previous_interaction_id: str | None = None,
@@ -431,6 +547,58 @@ def generate_with_banana(
     timeout_sec: int = 240,
     dry_run: bool = False,
 ) -> dict[str, Any]:
+    # Validate mutually exclusive / Nano Banana 3 task constraints before any API call
+    if background is not None and background not in VALID_BACKGROUNDS:
+        raise ValueError(f"Invalid background '{background}'. Choose from: auto, opaque, transparent.")
+    if transparent and background and background != "transparent":
+        raise ValueError("Cannot combine --transparent with --background other than 'transparent'.")
+    eff_background = "transparent" if transparent else background
+
+    if svg_layers and upscale:
+        raise ValueError("--svg-layers and --upscale are mutually exclusive.")
+    if svg_layers and decompose_layers is not None:
+        raise ValueError("--svg-layers and --decompose-layers are mutually exclusive.")
+    if upscale and decompose_layers is not None:
+        raise ValueError("--upscale and --decompose-layers are mutually exclusive.")
+    if perception_map and (svg_layers or upscale or decompose_layers is not None):
+        raise ValueError("--perception-map cannot be combined with --svg-layers, --upscale, or --decompose-layers.")
+    if svg_layers and previous_interaction_id:
+        raise ValueError("--svg-layers supports single-turn requests only (cannot combine with --previous-interaction-id).")
+    if svg_layers and google_search:
+        raise ValueError("--svg-layers cannot be combined with --google-search.")
+    if decompose_layers is not None and previous_interaction_id:
+        raise ValueError("--decompose-layers supports single-turn requests only (cannot combine with --previous-interaction-id).")
+    if mask_image and not base_image:
+        raise ValueError("--mask requires --base-image for hard mask-based editing.")
+
+    refs = list(reference_images or [])
+    total_input_images = len(refs) + (1 if base_image else 0) + (1 if mask_image else 0)
+    if total_input_images > MAX_REFERENCE_IMAGES:
+        raise ValueError(
+            f"Up to {MAX_REFERENCE_IMAGES} total input images are supported (got {total_input_images})."
+        )
+    if upscale and total_input_images == 0:
+        raise ValueError("--upscale requires at least one source image via --input (-i) or --base-image.")
+    if perception_map and total_input_images == 0:
+        raise ValueError("--perception-map requires at least one source image via --input (-i) or --base-image.")
+
+    eff_image_size = image_size
+    if eff_image_size is None:
+        if upscale or svg_layers or decompose_layers is not None:
+            eff_image_size = "2K"
+        else:
+            eff_image_size = "1K"
+    if eff_image_size not in VALID_IMAGE_SIZES:
+        raise ValueError(f"Invalid image_size '{eff_image_size}'. Supported: {sorted(VALID_IMAGE_SIZES)}.")
+    if upscale and eff_image_size not in VALID_UPSCALE_SIZES:
+        raise ValueError(f"--upscale requires --image-size in {sorted(VALID_UPSCALE_SIZES)} (got '{eff_image_size}').")
+
+    if decompose_layers is not None and eff_background is None:
+        eff_background = "transparent"
+
+    if svg_layers or upscale or decompose_layers is not None:
+        timeout_sec = max(int(timeout_sec), LONG_TASK_MIN_TIMEOUT_SEC)
+
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     resolution_info = resolve_latest_banana_model(
         api_key=api_key,
@@ -451,51 +619,78 @@ def generate_with_banana(
     if not allow_fallback:
         candidate_chain = [chosen_model]
 
+    effective_prompt_in = (prompt or "").strip()
+    if upscale and not effective_prompt_in:
+        effective_prompt_in = (
+            f"Upscale this image to {eff_image_size} while strictly preserving composition, "
+            "aspect ratio, color fidelity, and fine details."
+        )
+    if not effective_prompt_in and not perception_map:
+        raise ValueError("Prompt text is required (unless using --upscale or --perception-map).")
+
+    effective_style_profile = "none" if (upscale or perception_map) else style_profile
     final_prompt = build_enhanced_prompt(
-        prompt=prompt,
-        style_profile=style_profile,
+        prompt=effective_prompt_in,
+        style_profile=effective_style_profile,
         no_embedded_text=no_embedded_text,
-        transparent=transparent,
+        transparent=(eff_background == "transparent"),
+        background=eff_background,
+        hex_colors=hex_colors,
+        font=font,
+        decompose_layers=decompose_layers,
+        perception_map=perception_map,
+        upscale=upscale,
+        has_mask=bool(mask_image),
     )
 
-    input_parts: list[dict[str, Any]] = []
-    refs = reference_images or []
-    if len(refs) > 14:
-        raise ValueError(f"Up to 14 reference images are supported (got {len(refs)}).")
-
-    for r in refs:
-        rp = Path(r)
+    def _encode_image_part(path_str: str, reference_type: str | None = None) -> dict[str, Any]:
+        rp = Path(path_str)
         if not dry_run and not rp.is_file():
-            raise FileNotFoundError(f"Reference image not found: {rp}")
+            raise FileNotFoundError(f"Input image not found: {rp}")
         mime = detect_mime_type(rp)
-        if dry_run:
-            input_parts.append({"type": "image", "mime_type": mime, "data": f"[DRY_RUN_BASE64:{rp}]"})
-        else:
-            b64 = base64.b64encode(rp.read_bytes()).decode("ascii")
-            input_parts.append({"type": "image", "mime_type": mime, "data": b64})
+        part: dict[str, Any] = {
+            "type": "image",
+            "mime_type": mime,
+            "data": f"[DRY_RUN_BASE64:{rp}]" if dry_run else base64.b64encode(rp.read_bytes()).decode("ascii"),
+        }
+        if reference_type:
+            part["annotations"] = [{"type": "image_metadata", "reference_type": reference_type}]
+        return part
+
+    input_parts: list[dict[str, Any]] = []
+    if base_image:
+        input_parts.append(_encode_image_part(base_image, reference_type="base_image"))
+    if mask_image:
+        input_parts.append(_encode_image_part(mask_image, reference_type="mask"))
+    for r in refs:
+        input_parts.append(_encode_image_part(r))
 
     input_parts.append({"type": "text", "text": final_prompt})
 
     response_format: dict[str, Any] = {"type": "image"}
-    if aspect_ratio:
+    if aspect_ratio and not upscale:
         response_format["aspect_ratio"] = aspect_ratio
-    if image_size:
-        response_format["image_size"] = image_size
-    if transparent:
-        response_format["background"] = "transparent"
-        response_format["mime_type"] = "image/png"
-    elif not svg_layers:
-        ext_lower = output_path.suffix.lower()
-        if ext_lower in (".jpg", ".jpeg"):
-            response_format["mime_type"] = "image/jpeg"
-        else:
+    if eff_image_size:
+        response_format["image_size"] = eff_image_size
+    if eff_background:
+        response_format["background"] = eff_background
+    if not svg_layers:
+        if eff_background == "transparent":
             response_format["mime_type"] = "image/png"
+        else:
+            ext_lower = output_path.suffix.lower()
+            if ext_lower in (".jpg", ".jpeg"):
+                response_format["mime_type"] = "image/jpeg"
+            else:
+                response_format["mime_type"] = "image/png"
 
     generation_config: dict[str, Any] = {}
     if thinking_level:
         generation_config["thinking_level"] = thinking_level
     if svg_layers:
         generation_config["image_config"] = {"task": "svg_layering"}
+    elif upscale:
+        generation_config["image_config"] = {"task": "upscale"}
 
     body: dict[str, Any] = {
         "model": chosen_model,
@@ -504,7 +699,7 @@ def generate_with_banana(
     }
     if generation_config:
         body["generation_config"] = generation_config
-    if svg_layers:
+    if svg_layers or decompose_layers is not None or mask_image:
         body["response_modalities"] = ["text", "image"]
     if google_search:
         body["tools"] = [{"type": "google_search"}]
@@ -518,7 +713,8 @@ def generate_with_banana(
             "resolved_model": chosen_model,
             "resolution_source": resolution_info.get("source"),
             "fallback_chain": candidate_chain,
-            "style_profile": style_profile,
+            "style_profile": effective_style_profile,
+            "timeout_sec": timeout_sec,
             "output_path": str(output_path),
             "request": _prepare_model_request_body(body, chosen_model),
         }
@@ -581,7 +777,7 @@ def generate_with_banana(
 
     if svg_items:
         svg_dst = output_path.with_suffix(".svg")
-        svg_bytes = base64.b64decode(svg_items[0]["data"])
+        svg_bytes = _decode_media_bytes(svg_items[0]["data"], svg_items[0]["mime_type"])
         svg_dst.write_bytes(svg_bytes)
         saved_files.append(
             {"path": str(svg_dst), "mime_type": svg_items[0]["mime_type"], "size_bytes": len(svg_bytes)}
@@ -595,7 +791,7 @@ def generate_with_banana(
             dst = output_path.with_suffix(ext)
         else:
             dst = output_path.with_name(f"{output_path.stem}_layer{r_idx + 1}{ext}")
-        raw_bytes = base64.b64decode(rim["data"])
+        raw_bytes = _decode_media_bytes(rim["data"], rim["mime_type"])
         dst.write_bytes(raw_bytes)
         audit_preview = _create_audit_preview_if_needed(dst, len(raw_bytes))
         entry: dict[str, Any] = {
@@ -614,7 +810,7 @@ def generate_with_banana(
         "model": used_model,
         "resolution_source": resolution_info.get("source"),
         "interaction_id": resp_json.get("id"),
-        "style_profile": style_profile,
+        "style_profile": effective_style_profile,
         "thinking_level": thinking_level,
         "saved_files": saved_files,
         "primary_output": saved_files[0]["path"],
@@ -707,15 +903,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_res.add_argument("--refresh", action="store_true", help="Force live API refresh of model cache")
     p_res.add_argument("--json", action="store_true", help="Print full JSON metadata")
 
-    p_gen = sub.add_parser("generate", help="Generate or edit an image with GPT-Image 2.6+ detail density defaults")
-    p_gen.add_argument("prompt", help="Image or illustration prompt")
+    p_gen = sub.add_parser("generate", help="Generate or edit an image with Nano Banana 3 + GPT-Image 2.6+ detail density defaults")
+    p_gen.add_argument("prompt", nargs="?", default="", help="Image or illustration prompt (optional for --upscale / --perception-map)")
     p_gen.add_argument("-o", "--output", required=True, help="Output file path (e.g., draft.png or poster.svg)")
     p_gen.add_argument("-m", "--model", default="auto", help="Model ID ('auto' resolves latest gemini-nano-banana-*)")
     p_gen.add_argument("--engine", choices=["auto", "banana", "openai"], default="auto")
     p_gen.add_argument("--openai-model", default="gpt-image-2.6", help="OpenAI image model when --engine openai")
-    p_gen.add_argument("-i", "--input", action="append", default=[], help="Reference image path (repeatable, up to 14)")
+    p_gen.add_argument("-i", "--input", action="append", default=[], help="Reference image path (repeatable, up to 14 total inputs)")
+    p_gen.add_argument("--base-image", default=None, help="Base image path for bounded hard-mask editing (Nano Banana 3)")
+    p_gen.add_argument("--mask", default=None, help="Binary PNG mask path for bounded hard-mask editing (requires --base-image)")
     p_gen.add_argument("--aspect-ratio", choices=sorted(VALID_ASPECT_RATIOS), default="1:1")
-    p_gen.add_argument("--image-size", choices=["512", "1K", "2K", "4K", "8K"], default="1K")
+    p_gen.add_argument(
+        "--image-size",
+        choices=["512", "1K", "2K", "4K", "8K"],
+        default=None,
+        help="Output resolution (default: 1K; 2K for --upscale/--svg-layers/--decompose-layers)",
+    )
     p_gen.add_argument(
         "--style-profile",
         choices=list(STYLE_PROFILES.keys()),
@@ -724,8 +927,35 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_gen.add_argument("--raw", action="store_true", help="Disable default style profile enhancement (alias for --style-profile none)")
     p_gen.add_argument("--thinking-level", choices=["minimal", "low", "medium", "high"], default="high")
-    p_gen.add_argument("--transparent", action="store_true", help="Generate native RGBA transparent PNG")
-    p_gen.add_argument("--svg-layers", action="store_true", help="Generate editable layered SVG + PNG preview (Nano Banana 3)")
+    p_gen.add_argument("--transparent", action="store_true", help="Generate native RGBA transparent PNG (alias for --background transparent)")
+    p_gen.add_argument(
+        "--background",
+        choices=["auto", "opaque", "transparent"],
+        default=None,
+        help="Explicit background control for Nano Banana 3 (auto | opaque | transparent)",
+    )
+    p_gen.add_argument("--svg-layers", action="store_true", help="Generate editable layered SVG + PNG preview (Nano Banana 3, single-turn)")
+    p_gen.add_argument("--upscale", action="store_true", help="Direct upscaling to 2K/4K/8K preserving composition (Nano Banana 3)")
+    p_gen.add_argument(
+        "--decompose-layers",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Split image into N (3-6) registered full-canvas RGBA PNG layers (Nano Banana 3)",
+    )
+    p_gen.add_argument(
+        "--perception-map",
+        choices=["depth", "normal", "segmentation"],
+        default=None,
+        help="Generate pixel-aligned depth / camera-space 3D normal / instance segmentation RGB map (Nano Banana 3)",
+    )
+    p_gen.add_argument(
+        "--hex-color",
+        action="append",
+        default=[],
+        help="Exact brand HEX color code(s) e.g. #0F4C81 (repeatable or comma-separated)",
+    )
+    p_gen.add_argument("--font", default=None, help="Target font family / typographic style directive")
     p_gen.add_argument(
         "--no-embedded-text",
         action="store_true",
@@ -791,12 +1021,20 @@ def main(argv: list[str] | None = None) -> int:
                     output_path=out_p,
                     model=args.model,
                     reference_images=args.input,
+                    base_image=args.base_image,
+                    mask_image=args.mask,
                     aspect_ratio=args.aspect_ratio,
                     image_size=args.image_size,
                     style_profile=profile,
                     thinking_level=args.thinking_level,
                     transparent=args.transparent,
+                    background=args.background,
                     svg_layers=args.svg_layers,
+                    upscale=args.upscale,
+                    decompose_layers=args.decompose_layers,
+                    perception_map=args.perception_map,
+                    hex_colors=args.hex_color,
+                    font=args.font,
                     no_embedded_text=args.no_embedded_text,
                     google_search=args.google_search,
                     previous_interaction_id=args.previous_interaction_id,

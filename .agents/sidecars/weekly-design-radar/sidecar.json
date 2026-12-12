@@ -1,0 +1,30 @@
+{
+  "builtin": "schedule",
+  "args": [
+    "CRON_TZ=Asia/Tokyo 30 8 * * 1",
+    "agentapi",
+    "new-conversation",
+    "--",
+    "G:/マイドライブ/git/nobuyukitakahashi の自律進化型デザインセンス巡回（Weekly Design Sense Radar）を実行してください。(1) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/design_radar.py evolve-summary を実行して Taste Ledger の直近評価傾向と Anti-Pattern を確認する。(2) Web 検索で Siteinspire / Godly / Awwwards / SANKOU! / I/O 3000 / Fonts In Use / Codrops の最新注目デザイン事例を調査し、大胆なジャンプ率・非対称グリッド・余白設計・タイポグラフィ手法を構造化JSONにまとめて python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/design_radar.py ingest --json-file <temp.json> で動的コーパスへ取り込む（古い低スコア事例は自動淘汰）。(3) 週次デザイン進化レポートを G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/design_radar_YYYY-MM-DD.md へ保存する。"
+  ],
+  "restart_policy": "always",
+  "display_name": "Weekly Design Sense Radar",
+  "description": "毎週月曜 08:30 (Asia/Tokyo) に国内外のトップデザインギャラリーと Taste Ledger を巡回・分析し、動的デザインコーパスと Anti-Pattern を継続進化させます。",
+  "agent_permissions": {
+    "workspace_uris": [
+      "file:///G:/マイドライブ/git/nobuyukitakahashi"
+    ],
+    "access_grants": [
+      "command(python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/design_radar.py)",
+      "read_file(G:/マイドライブ/git/nobuyukitakahashi)",
+      "write_file(G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs)",
+      "write_file(G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/state)",
+      "read_url(siteinspire.com)",
+      "read_url(godly.website)",
+      "read_url(awwwards.com)",
+      "read_url(sankoudesign.com)",
+      "read_url(fontsinuse.com)",
+      "read_url(tympanus.net)"
+    ]
+  }
+}

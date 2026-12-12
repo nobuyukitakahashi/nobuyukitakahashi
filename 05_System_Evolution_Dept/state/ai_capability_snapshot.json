@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-12T18:44:20",
+  "pypi_google_genai_latest": "3.9.0",
+  "notebook_api_version": "v1",
+  "notebook_api_methods": [
+    "notebook.media.upload",
+    "notebook.notebooks.create",
+    "notebook.notebooks.get",
+    "notebook.notebooks.list",
+    "notebook.notebooks.patch",
+    "notebook.notebooks.sources.create",
+    "notebook.notebooks.sources.get",
+    "notebook.notebooks.sources.list"
+  ],
+  "repo_state": {
+    "banana_fallback_primary": "gemini-nano-banana-3",
+    "video_default_model": "gemini-omni-1.2-flash",
+    "tts_default_model": "gemini-3.8-flash-tts",
+    "bgm_default_model": "lyria-3.5",
+    "min_genai_version": "3.8.0",
+    "flow_default_model_family": "Veo 3.1",
+    "notebook_capabilities": {
+      "crud_basic": true,
+      "delete": false,
+      "batch_create": false,
+      "query_api": false,
+      "audio_overview_api": false
+    }
+  },
+  "models": {
+    "nano_banana": [
+      "gemini-nano-banana-2.1",
+      "gemini-nano-banana-3",
+      "nano-banana-pro-preview"
+    ],
+    "omni_video": [
+      "gemini-omni-1.1-flash",
+      "gemini-omni-1.2-flash",
+      "gemini-omni-flash-preview"
+    ],
+    "veo_video": [],
+    "tts": [
+      "gemini-2.5-flash-preview-tts",
+      "gemini-2.5-pro-preview-tts",
+      "gemini-3.1-flash-tts-preview",
+      "gemini-3.8-flash-lite-tts",
+      "gemini-3.8-flash-tts"
+    ],
+    "lyria_music": [
+      "lyria-3-clip-preview",
+      "lyria-3-pro-preview",
+      "lyria-3.5",
+      "lyria-realtime-exp"
+    ],
+    "gemini_4": [
+      "gemini-4-argon",
+      "gemini-4-carbon",
+      "gemini-4-hydrogen",
+      "gemini-4-live",
+      "gemini-4-live-translate",
+      "gemini-4-neon"
+    ]
+  }
+}

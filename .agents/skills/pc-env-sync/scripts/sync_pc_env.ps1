@@ -530,7 +530,7 @@ if ($UvExe) {
     if (Test-Path $GeminiVideoPy) {
         $ErrorActionPreference = "Continue"
         try {
-            & $GeminiVideoPy -c "import google.genai, imageio_ffmpeg" 2>$null
+            & $GeminiVideoPy -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 8, 0) else 1)" 2>$null
             if ($LASTEXITCODE -eq 0) { $gvReady = $true }
         } catch {
             $gvBlocked = $true
@@ -579,7 +579,7 @@ if ($UvExe) {
         if ($gvRunnable -and (Test-Path $GeminiVideoPy)) {
             & $UvExe pip install --python $GeminiVideoPy -U google-genai imageio-ffmpeg 2>&1 | Out-Null
             try {
-                & $GeminiVideoPy -c "import google.genai, imageio_ffmpeg" 2>$null
+                & $GeminiVideoPy -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 8, 0) else 1)" 2>$null
                 if ($LASTEXITCODE -eq 0) { $gvReady = $true }
             } catch {}
         }
@@ -1389,11 +1389,27 @@ if (-not (($currentUserPath -split ";") | Where-Object { $_.TrimEnd("\") -ieq $L
     $env:Path = "$env:Path;$LocalBinDir3Kit"
     Write-Host "  [OK] Added $LocalBinDir3Kit to User PATH"
 }
-foreach ($helperName in @("colab_api.py", "nb.py", "banana_image.py", "memory_ctl.py", "web_guidance.py")) {
+foreach ($helperName in @("colab_api.py", "nb.py", "banana_image.py", "memory_ctl.py", "web_guidance.py", "ai_capability_radar.py", "design_radar.py")) {
     $helperSrc = Join-Path $WorkspaceRoot ".agents\scripts\$helperName"
     if (Test-Path $helperSrc) {
         Copy-Item -Path $helperSrc -Destination (Join-Path $LocalBinDir3Kit $helperName) -Force
         Write-Host "  [OK] Synced helper script -> $LocalBinDir3Kit\$helperName"
+    }
+}
+$SidecarSrcRoot = Join-Path $WorkspaceRoot ".agents\sidecars"
+$SidecarDstRoot = Join-Path $env:USERPROFILE ".gemini\config\sidecars"
+if (Test-Path $SidecarSrcRoot) {
+    $wsPosix = ($WorkspaceRoot -replace "\\", "/")
+    Get-ChildItem -Path $SidecarSrcRoot -Directory | ForEach-Object {
+        $srcJson = Join-Path $_.FullName "sidecar.json"
+        if (Test-Path $srcJson) {
+            $dstDir = Join-Path $SidecarDstRoot $_.Name
+            if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Path $dstDir -Force | Out-Null }
+            $rawSidecar = [System.IO.File]::ReadAllText($srcJson, [System.Text.UTF8Encoding]::new($false))
+            $rawSidecar = [regex]::Replace($rawSidecar, 'G:/[^"/]+/git/nobuyukitakahashi', $wsPosix)
+            [System.IO.File]::WriteAllText((Join-Path $dstDir "sidecar.json"), $rawSidecar, [System.Text.UTF8Encoding]::new($false))
+            Write-Host "  [OK] Synced scheduled automation template -> $dstDir\sidecar.json (enable in Automations Dashboard)"
+        }
     }
 }
 $claspCmdObj = Get-Command clasp.cmd -ErrorAction SilentlyContinue

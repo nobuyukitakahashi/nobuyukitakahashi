@@ -52,7 +52,11 @@ OS ごとのパス・権限・インストーラー差異を Python 側で吸収
 
 ## 3. `storyboard.json` シーン別ハイブリッド指定スキーマ
 
-`scenes[]` の各要素に `"engine": "flow"` または `"engine": "api"` を指定することで、**「重要なヒーローカットはサブスク枠の Google Flow（Veo）」「素早いトランジションやインサートは Gemini Omni API」** のような混在制作ができる（省略時は `--engine` 引数に従う）。
+`scenes[]` の各要素に `"engine": "flow"` または `"engine": "api"` を指定することで、**「重要なヒーローカットはサブスク枠の Google Flow（Veo 3.1 / Ingredients-to-Video / Nano Banana 3 統合キャンバス）」「素早いトランジションやインサートは Gemini Omni API」** のような混在制作ができる（省略時は `--engine` 引数に従う）。
+
+- **`flow_settings.model_family`**: `Veo 3.1`（既定） / `Veo 3.1 Fast` / `Veo 3.1 Lite` / `Nano Banana 3`
+- **`flow_settings.flow_mode`**: `text_to_video` / `frames_to_video`（`first_frame`＋`last_frame`） / `ingredients_to_video`（`ingredients` 複数素材統合） / `nano_banana_3_canvas`（Flow 内投げ縄・ブラシ部分修正 ➔ Veo 3.1 動画化）
+- **`flow_settings.upscale_4k`**: `true` で 4K アップスケーリング指示を `flow_agent_brief.md` へ出力
 
 ```json
 {
@@ -67,15 +71,18 @@ OS ごとのパス・権限・インストーラー差異を Python 側で吸収
   "scenes": [
     {
       "scene_id": 1,
-      "title_ja": "朝霧の稜線（ヒーローカット）",
+      "title_ja": "朝霧の稜線（ヒーローカット / Ingredients-to-Video）",
       "engine": "flow",
       "duration": 8,
       "prompt": "Sweeping aerial drone shot over misty mountain ridges at golden sunrise, 35mm cinema lens",
       "keyframe_prompt": "Photorealistic golden sunrise over misty Japanese Alps",
+      "ingredients": ["hero_char.png", "alps_bg.png"],
       "flow_settings": {
-        "model_family": "Veo",
+        "model_family": "Veo 3.1",
+        "flow_mode": "ingredients_to_video",
         "thinking": "高",
-        "count": 1
+        "count": 1,
+        "upscale_4k": false
       }
     },
     {

@@ -321,22 +321,52 @@ def build_flow_agent_brief(session: dict[str, Any]) -> str:
         fset = sc.get("flow_settings") or {}
         thinking = fset.get("thinking", "高")
         count = fset.get("count", 1)
-        model_fam = fset.get("model_family", "既定（Veo 最新）")
+        model_fam = fset.get("model_family", "Veo 3.1")
+        flow_mode = fset.get("flow_mode") or sc.get("flow_mode") or "text_to_video"
+        upscale_4k = bool(fset.get("upscale_4k")) or str(res).lower() == "4k"
         kf_path = sc.get("keyframe_path")
         kf_exists = bool(kf_path and Path(kf_path).exists())
+        lf_path = sc.get("last_frame_path")
+        lf_exists = bool(lf_path and Path(lf_path).exists())
+        ingredients = list(sc.get("ingredient_paths") or [])
+
+        mode_label_map = {
+            "text_to_video": "Text-to-Video（テキストから動画）",
+            "frames_to_video": "Frames-to-Video（開始・終了フレーム指定）",
+            "ingredients_to_video": "Ingredients-to-Video（動画の素材・複数要素統合）",
+            "nano_banana_3_canvas": "Nano Banana 3 統合キャンバス編集 ➔ Veo 3.1 動画化",
+        }
+        mode_label = mode_label_map.get(flow_mode, flow_mode)
 
         lines.extend(
             [
                 f"### Scene {sid:02d}: {sc.get('title_ja') or f'Cut {sid}'} （目標尺: {dur}秒）",
-                f"- **設定トリガー**: `動画` / アスペクト比 `{ar}` / モデル `{model_fam}` / 思考レベル `{thinking}` / 生成数 `x{count}`",
+                f"- **設定トリガー**: モード `{mode_label}` / アスペクト比 `{ar}` / モデル `{model_fam}` / 思考レベル `{thinking}` / 生成数 `x{count}`"
+                + (" / **4Kアップスケール有効**" if upscale_4k else ""),
             ]
         )
+        if ingredients:
+            lines.append(f"- **Ingredients-to-Video 参照素材（計 {len(ingredients)} 点）**:")
+            for idx_ing, ing_p in enumerate(ingredients, start=1):
+                ing_st = "存在確認済" if Path(ing_p).exists() else "予定パス"
+                lines.append(f"  {idx_ing}. `{ing_p}` （{ing_st}）")
+            lines.append("  - Google Flow の `Ingredients-to-Video`（動画の素材）モードで上記キャラクター・背景・小物画像をすべて投入して一貫性を維持する。")
         if kf_path:
             status_note = "生成済み・添付可" if kf_exists else "予定パス（必要時添付）"
-            lines.append(f"- **参照キーフレーム添付（任意・推奨 / {status_note}）**: `{kf_path}`")
+            lines.append(f"- **開始フレーム / 参照キーフレーム（{status_note}）**: `{kf_path}`")
             lines.append("  - 「プロンプト ボックスに素材を追加」から上記画像ファイルを指定して開始フレーム／参照素材にする。")
-        else:
-            lines.append("- **参照キーフレーム添付**: なし（Text-to-Video）")
+        if lf_path:
+            lf_note = "生成済み・添付可" if lf_exists else "予定パス（必要時添付）"
+            lines.append(f"- **終了フレーム（Last Frame / {lf_note}）**: `{lf_path}`")
+            lines.append("  - 開始フレームと終了フレームの両方を指定し、Veo 3.1 の滑らかなフレーム間遷移を生成する。")
+        if not ingredients and not kf_path and not lf_path:
+            lines.append("- **参照素材・フレーム添付**: なし（Text-to-Video）")
+        if flow_mode == "nano_banana_3_canvas":
+            lines.append(
+                "- **Nano Banana 3 キャンバス事前修正**: Flow 内の投げ縄ツール／ブラシまたは部分指定プロンプトで不要オブジェクト削除・パーツ差し替えを確定してから Veo 3.1 動画化を実行する。"
+            )
+        if upscale_4k:
+            lines.append("- **4K書き出し**: クリップ生成後、Flow UI の 4K アップスケーリングを適用してからダウンロードする。")
 
         lines.extend(
             [
@@ -447,6 +477,20 @@ def init_or_update_flow_session(
             if default_kf.exists():
                 kf_candidate = default_kf
 
+        lf_candidate = (
+            resolve_scene_asset_path(sc.get("last_frame"), work_dir, storyboard_path)
+            if sc.get("last_frame")
+            else None
+        )
+        raw_ingredients = sc.get("ingredients") or sc.get("reference_images") or []
+        if isinstance(raw_ingredients, str):
+            raw_ingredients = [x.strip() for x in raw_ingredients.split(",") if x.strip()]
+        ingredient_paths: list[str] = []
+        for item_ing in raw_ingredients:
+            resolved_ing = resolve_scene_asset_path(str(item_ing), work_dir, storyboard_path)
+            if resolved_ing is not None:
+                ingredient_paths.append(str(resolved_ing.resolve()))
+
         prev = existing_scenes_by_id.get(sid, {})
         if target_clip.exists():
             status = "ingested" if eng == "flow" else "ready_api"
@@ -459,7 +503,16 @@ def init_or_update_flow_session(
         flow_cfg.update(sc.get("flow_settings") or {})
         flow_cfg.setdefault("thinking", "高")
         flow_cfg.setdefault("count", 1)
-        flow_cfg.setdefault("model_family", "Veo")
+        flow_cfg.setdefault("model_family", "Veo 3.1")
+        if "flow_mode" not in flow_cfg:
+            if ingredient_paths:
+                flow_cfg["flow_mode"] = "ingredients_to_video"
+            elif kf_candidate and lf_candidate:
+                flow_cfg["flow_mode"] = "frames_to_video"
+            else:
+                flow_cfg["flow_mode"] = "text_to_video"
+        if str(res).lower() == "4k":
+            flow_cfg.setdefault("upscale_4k", True)
 
         scenes_out.append(
             {
@@ -471,6 +524,9 @@ def init_or_update_flow_session(
                 "prompt": sc["prompt"],
                 "keyframe_prompt": sc.get("keyframe_prompt") or sc["prompt"],
                 "keyframe_path": str(kf_candidate.resolve()) if kf_candidate else None,
+                "last_frame_path": str(lf_candidate.resolve()) if lf_candidate else None,
+                "ingredient_paths": ingredient_paths,
+                "flow_mode": flow_cfg["flow_mode"],
                 "flow_settings": flow_cfg,
                 "raw_clip_path": str(raw_clip.resolve()),
                 "target_clip_path": str(target_clip.resolve()),

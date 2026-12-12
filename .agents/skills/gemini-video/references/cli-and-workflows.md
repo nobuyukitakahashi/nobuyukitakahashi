@@ -26,9 +26,12 @@
    python3 "$GV" plan "飯田市の四季を紹介する30秒PR動画" --preset cm_30s_storyboard --with-narration --with-bgm --project 2026-12-06_seasons
    python3 "$GV" storyboard-run 02_Creative_Dept/aftereffects/drafts/2026-12-06_seasons/storyboard.json --project 2026-12-06_seasons --genre aftereffects --generate-keyframes --with-narration --with-bgm
    ```
-5. **単体補助ツール（キーフレーム / TTS / BGM / 結合MA / QA監査）**:
+5. **単体補助ツール（Nano Banana 3 キーフレーム / 透過 / レイヤーSVG / ハードマスク / 8Kアップスケール / TTS / BGM / 結合MA / QA監査）**:
    ```bash
    python3 "$GV" keyframe "Photorealistic studio shot of a green tea cup" --aspect-ratio 16:9 --image-size 2K -o start.png
+   python3 "$GV" keyframe "Editable broadcast title card" --svg-layers --aspect-ratio 16:9 -o title.svg
+   python3 "$GV" keyframe "Replace mug with brass compass" --base-image start.png --mask mask.png -o edited.png
+   python3 "$GV" keyframe -i start.png --upscale --image-size 4K -o start_4k.png
    python3 "$GV" tts "ようこそ、南信州飯田市へ。" --voice Kore --style "warm and clear Japanese announcer" -o narration.wav
    python3 "$GV" bgm "Uplifting acoustic guitar and soft piano corporate BGM, instrumental" -o bgm.mp3
    python3 "$GV" compose scene_01.mp4 scene_02.mp4 --transition fade --narration narration.wav --bgm bgm.mp3 --target-lufs -14 -o master.mp4 --audit
