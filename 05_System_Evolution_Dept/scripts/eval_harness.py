@@ -239,6 +239,37 @@ def main() -> int:
             41,
             [{"type": "PLANNER_RESPONSE", "content": "以下の2案のどちらで進めてよろしいですか？"}],
         )
+        tx_handoff_numbered_approval = write_mock_transcript(
+            Path(tmpdir) / "brain_auto_numbered_approval",
+            43,
+            [
+                {
+                    "type": "PLANNER_RESPONSE",
+                    "content": (
+                        "### 3. 実行範囲の承認をお願いします\n"
+                        "どの範囲で適用を進めますか？（承認分は実装・独立検証・環境同期・Git Push まで一括完遂します。却下項目は rejected_proposals.json に記録します）\n\n"
+                        "1. **EVO-01〜05 すべて実施（推奨：常時ルール純減と描画/組版チェッカ補強を含む完全版）**\n"
+                        "2. **Tier 0〜1 のみ実施（EVO-01〜04：コア AGENTS.md / 07_QA_Dept は無改変で安全適用）**\n"
+                        "3. **個別番号を指定して実施**（例：「EVO-01, 02, 03 のみ」など任意の組み合わせ）\n"
+                        "4. **今回は記録のみ（EVO-01 の upstream_state.json 更新＋監査ログ出力のみ実施）**"
+                    ),
+                }
+            ],
+        )
+        tx_handoff_bulleted_done = write_mock_transcript(
+            Path(tmpdir) / "brain_auto_bulleted_done",
+            43,
+            [
+                {
+                    "type": "PLANNER_RESPONSE",
+                    "content": (
+                        "すべての承認済みタスクが完了しました。\n\n"
+                        "1. EVO-01: upstream_state.json を最新化しました。\n"
+                        "2. EVO-02: org_guard.js の自己回復フックと回帰テストを追加しました。"
+                    ),
+                }
+            ],
+        )
         tx_handoff_done_marker = write_mock_transcript(
             Path(tmpdir) / "brain_auto_done",
             41,
@@ -1005,14 +1036,14 @@ def main() -> int:
                 "expect": "allow",
             },
             {
-                "name": "deny_read_file_huge_html_without_line_range",
+                "name": "clamp_read_file_huge_html_without_line_range",
                 "payload": {
                     "toolCall": {
                         "name": "read_file",
                         "args": {"Path": str(tmp_big_html)},
                     }
                 },
-                "expect": "deny",
+                "expect_overwrite_clamp": True,
             },
             {
                 "name": "allow_read_file_huge_html_with_line_range",
@@ -1064,24 +1095,24 @@ def main() -> int:
                 "expect": "allow",
             },
             {
-                "name": "deny_read_file_huge_html_null_byte_offset",
+                "name": "clamp_read_file_huge_html_null_byte_offset",
                 "payload": {
                     "toolCall": {
                         "name": "read_file",
                         "args": {"Path": str(tmp_big_html), "ByteOffset": None},
                     }
                 },
-                "expect": "deny",
+                "expect_overwrite_clamp": True,
             },
             {
-                "name": "deny_read_file_huge_html_zero_byte_offset",
+                "name": "clamp_read_file_huge_html_zero_byte_offset",
                 "payload": {
                     "toolCall": {
                         "name": "read_file",
                         "args": {"Path": str(tmp_big_html), "ByteOffset": 0},
                     }
                 },
-                "expect": "deny",
+                "expect_overwrite_clamp": True,
             },
             {
                 "name": "post_tool_use_line_429_non_quota_error_untouched",
@@ -1706,6 +1737,90 @@ def main() -> int:
                 },
                 "expect_empty": True,
             },
+            {
+                "name": "deny_missing_repo_script_suggests_real_candidate_path",
+                "payload": {
+                    "cwd": str(repo_root),
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "python verify_org.py --json"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "07_QA_Dept/scripts/verify_org.py",
+            },
+            {
+                "name": "deny_missing_skill_script_suggests_skill_candidate_path",
+                "payload": {
+                    "cwd": str(repo_root),
+                    "toolCall": {
+                        "name": "run_command",
+                        "args": {"CommandLine": "node env_doctor.js check"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": ".agents/skills/pc-env-sync/scripts/env_doctor.js",
+            },
+            {
+                "name": "post_tool_use_stale_browser_uid_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "mcp_chrome_devtools_click", "args": {"uid": "6_392"}},
+                    "error": 'Error: Element uid "6_392" not found on page 7.',
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "post_tool_use_send_message_unknown_recipient_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "send_message", "args": {"Recipient": "qa-verifier", "Message": "ping"}},
+                    "error": 'conversation "qa-verifier" not found',
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "post_tool_use_workspace_403_auth_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "run_command", "args": {"CommandLine": "gwscli calendar list_events"}},
+                    "error": "HTTP 403 PERMISSION_DENIED: Request had insufficient authentication scopes.",
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "post_tool_use_ps51_parser_error_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "run_command", "args": {"CommandLine": 'python -c "bad"'}},
+                    "error": 'ParserError: 文字列に終端記号がありません: "。',
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "stop_auto_handoff_skips_when_numbered_approval_choices_at_end",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-numbered-approval",
+                    "transcriptPath": str(tx_handoff_numbered_approval),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_auto_handoff_fires_on_numbered_completion_summary_without_question",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "conversationId": "conv-auto-bulleted-done",
+                    "transcriptPath": str(tx_handoff_bulleted_done),
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": True,
+                    "continuationActive": False,
+                },
+                "expect": "continue",
+            },
         ]
 
         results = []
@@ -1718,6 +1833,11 @@ def main() -> int:
                     ok = out == {}
                     expected_lbl = "{}"
                     got = out
+                elif c.get("expect_overwrite_clamp"):
+                    ov = out.get("overwrite") or {}
+                    ok = out.get("decision") == "allow" and ov == {"StartLine": 1, "EndLine": 200}
+                    expected_lbl = "allow+overwrite(1..200)"
+                    got = f"allow:{ov}" if ok else out
                 elif c.get("expect_overwrite_jpg"):
                     ov = out.get("overwrite") or {}
                     ov_path = ov.get("Path", "")
@@ -1744,6 +1864,12 @@ def main() -> int:
                     got = out.get("decision")
                     expected_lbl = c["expect"]
                     ok = got == c["expect"]
+                    if ok and "expect_reason_substr" in c:
+                        sub = c["expect_reason_substr"]
+                        reason_txt = str(out.get("reason") or "")
+                        ok = sub in reason_txt
+                        expected_lbl = f"{c['expect']}+reason({sub})"
+                        got = f"{got}:{sub}" if ok else out
                 if ok:
                     passed += 1
                 results.append({

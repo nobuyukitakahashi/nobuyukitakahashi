@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-12 (v58.4): `/system-evolution` 自己回復フック・Blender描画/印刷組版プリフライト強化・軌跡回帰比較ゲート ＆ 常時ルール `-744 B` 純減（`eval_harness` 136/136 PASS）
+
+### 変更理由
+1. 直近14日・213会話の内部軌跡マイニングで判明したツール摩擦（`>32KB read_file` ハード拒否リトライ、不在スクリプト `file_not_found`、ブラウザ UID 失効、`send_message` 宛先不明、Workspace `401/403`、PS 5.1 構文破損、および番号付き承認選択肢末尾での `Stop` 自動バトンタッチ誤発火）をフック層で自己回復化し、かつフック正常拒否と真のツールエラーを分離集計して改訂前後の退行を機械検知するため。
+2. 独立QA（`qa-verifier`）合格率 `60.6%` の2大FAIL主因である①Blender 透過 `.mov`/PNG の上端 `y=0` 見切れ・白飛び・`Solidify` 底辺輪郭埋没と、②印刷組版のヘッダ右端横溢れ・表第1列1文字落ち・短尺ボックス末尾1〜2文字追い出しを提出前に決定論的プリフライトで遮断し、同時に毎ターン常時ロードされるコア `AGENTS.md` を純減圧縮するため。
+
+### Before / After
+- **`org_guard.js` 自己回復化 ＆ 回帰テスト拡充（[`org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js)・[`eval_harness.py`](05_System_Evolution_Dept/scripts/eval_harness.py)）**: ①行範囲未指定の `>32KB read_file` をハード `deny` から公式 `PreToolUse` `overwrite: { StartLine: 1, EndLine: 200 }` 自動クランプへ置換、②不在スクリプト実行時にリポジトリ内実在候補パスを自動提示、③`PostToolUse` にブラウザ UID 失効・`send_message` 宛先不明・`401/403` 認証診断・PS 5.1 `ParserError` 回復ガイドを追加、④番号付き承認選択肢末尾での `handleStop` 誤発火を修正（`eval_harness.py` **`128` ➔ `136/136 PASS`**）。
+- **Blender 描画品質プリフライト新設 ＆ 印刷組版チェッカ補強（[`verify_render_frame.py`](.agents/skills/blender/scripts/verify_render_frame.py)・[`blender/SKILL.md`](.agents/skills/blender/SKILL.md)・[`verify_layout_geometry.py`](07_QA_Dept/scripts/verify_layout_geometry.py)）**: PNG/連番/透過 `.mov` の4辺見切れ接触幅・白飛び率・底辺輪郭埋没を検査する `verify_render_frame.py`（Silent Success / Loud Failure）を新設して `blender/SKILL.md`（`3,600 B < 4,000 B`）へ統合。`verify_layout_geometry.py` にページ右パディング基準線を超える `contentRightOverflows`・表 `th`/第1列の `table_label_runt_wrap`・`.telop-legal`/`.se-box`/`td` 等の末尾1〜2文字追い出し検知を追加（[`test_verifiers_evo58.py`](05_System_Evolution_Dept/scripts/test_verifiers_evo58.py) **3/3 PASS**）。
+- **軌跡分離・回帰比較・プラグイン整理 ＆ 常時ルール `-744 B` 純減**: [`mine_trajectories.py`](05_System_Evolution_Dept/scripts/mine_trajectories.py) に `hook_guard_denial` 分離と `--compare-baseline` 退行検知を追加。[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)（`agy 1.5.30` / App `v2.40.0`）・[`rejected_proposals.json`](05_System_Evolution_Dept/state/rejected_proposals.json) を更新し、重複 `gcalendar` / `gmail` プラグインをアンインストール（[`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js)・[`fleet-and-governance.md`](.agents/skills/pc-env-sync/references/fleet-and-governance.md) に全PC自動削除統制を追加）。[`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md)（`4,458` ➔ `4,013 B`）とルート [`AGENTS.md`](AGENTS.md)（`3,240` ➔ `2,941 B`）を圧縮し、`verify_org.py` **`PASS`**（常時ルール `18,998` ➔ **`18,254 B`［`-744 B` / `-203 tokens` 純減］**、有効 Frontmatter `5,338 B`［`±0 B`］、常駐 MCP `1` 維持）。進化ログ [`evolution_20261212_v58_4_meta_harness.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261212_v58_4_meta_harness.md) 記録。
+
+---
+
 ## 2026-12-11 (v58.3): 長期会話の外部記憶退避 ＆ 新チャット自動バトンタッチ（Auto-Handoff）完全自動化（`eval_harness` 128/128 PASS・常時ルール `±0 B`）
 
 ### 変更理由

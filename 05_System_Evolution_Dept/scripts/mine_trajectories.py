@@ -85,13 +85,14 @@ def extract_qa_fail_excerpt(content: str, max_len: int = 400) -> str:
 def classify_failure(content: str) -> str:
     low = content.lower()
     if (
-        "単一ソース原則違反" in content
+        "tool call denied by pre-tool hook" in low
+        or "blocked by pre-tool hook" in low
+        or "単一ソース原則違反" in content
         or "納品サブフォルダ規約違反" in content
         or "ps1非ascii禁止" in low
-        or "powershell 5.1構文ガード" in low
-        or "powershell 5.1文字化けガード" in low
+        or "ガード:" in content
     ):
-        return "hook_governance_deny"
+        return "hook_guard_denial"
     if "safety block" in low:
         return "billing_safety_cap_block"
     if "mcp tool call to server" in low and ("timed out" in low or "deadline exceeded" in low):
@@ -131,6 +132,76 @@ def classify_failure(content: str) -> str:
     return "other_tool_error"
 
 
+def compute_baseline_comparison(curr: dict, prev: dict) -> dict:
+    def _metrics(rep: dict) -> dict:
+        steps = max(1, int(rep.get("steps_scanned_recent") or 0))
+        convos = max(1, int(rep.get("conversations_scanned_recent") or 0))
+        if "true_tool_errors_total" in rep and "hook_guard_denials_total" in rep:
+            true_errs = int(rep["true_tool_errors_total"])
+            hook_denials = int(rep["hook_guard_denials_total"])
+        else:
+            hotspots = rep.get("failure_hotspots") or []
+            hook_denials = sum(
+                int(h.get("count") or 0)
+                for h in hotspots
+                if h.get("category") in ("hook_guard_denial", "hook_governance_deny")
+            )
+            true_errs = sum(
+                int(h.get("count") or 0)
+                for h in hotspots
+                if h.get("category") not in ("hook_guard_denial", "hook_governance_deny")
+            )
+        qa = rep.get("qa_verifier") or {}
+        qa_rate = qa.get("pass_rate")
+        return {
+            "avg_steps_per_conversation": round(steps / convos, 2),
+            "true_error_rate_per_100_steps": round((true_errs / steps) * 100.0, 3),
+            "hook_denial_rate_per_100_steps": round((hook_denials / steps) * 100.0, 3),
+            "qa_pass_rate": qa_rate,
+        }
+
+    cm = _metrics(curr)
+    pm = _metrics(prev)
+    qa_delta = (
+        round(cm["qa_pass_rate"] - pm["qa_pass_rate"], 3)
+        if (cm["qa_pass_rate"] is not None and pm["qa_pass_rate"] is not None)
+        else None
+    )
+    err_delta = round(cm["true_error_rate_per_100_steps"] - pm["true_error_rate_per_100_steps"], 3)
+    hook_delta = round(cm["hook_denial_rate_per_100_steps"] - pm["hook_denial_rate_per_100_steps"], 3)
+    steps_delta = round(cm["avg_steps_per_conversation"] - pm["avg_steps_per_conversation"], 2)
+
+    regressions: list[str] = []
+    if qa_delta is not None and qa_delta <= -0.05:
+        regressions.append(
+            f"QA pass rate regressed by {qa_delta * 100:.1f}pt ({pm['qa_pass_rate']} -> {cm['qa_pass_rate']})"
+        )
+    if err_delta >= 1.0:
+        regressions.append(
+            f"True tool error rate worsened by +{err_delta:.2f}/100 steps "
+            f"({pm['true_error_rate_per_100_steps']} -> {cm['true_error_rate_per_100_steps']})"
+        )
+    if pm["avg_steps_per_conversation"] > 0 and (steps_delta / pm["avg_steps_per_conversation"]) >= 0.25 and steps_delta >= 10.0:
+        regressions.append(
+            f"Avg steps per conversation bloated by +{steps_delta} "
+            f"({pm['avg_steps_per_conversation']} -> {cm['avg_steps_per_conversation']})"
+        )
+
+    return {
+        "previous_generated_at": prev.get("generated_at"),
+        "current": cm,
+        "previous": pm,
+        "deltas": {
+            "qa_pass_rate": qa_delta,
+            "true_error_rate_per_100_steps": err_delta,
+            "hook_denial_rate_per_100_steps": hook_delta,
+            "avg_steps_per_conversation": steps_delta,
+        },
+        "regression_detected": len(regressions) > 0,
+        "regressions": regressions,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Mine local Antigravity trajectories for self-evolution insights")
     parser.add_argument("--root", default="", help="Repository root")
@@ -138,6 +209,8 @@ def main() -> int:
     parser.add_argument("--dormant-days", type=int, default=30, help="Lookback window in days for dormant skill detection (default 30)")
     parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
     parser.add_argument("--emit-eval-candidates", default="", help="Write redacted regression eval candidate JSON derived from failure hotspots and QA fails")
+    parser.add_argument("--compare-baseline", default="", help="Compare metrics against a previous trajectories JSON snapshot")
+    parser.add_argument("--fail-on-regression", action="store_true", help="Exit with code 1 if --compare-baseline detects a regression")
     args = parser.parse_args()
 
     repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
@@ -228,6 +301,7 @@ def main() -> int:
                     status in ("ERROR", "CANCELED")
                     or (exit_m and exit_m.group(1) != "0")
                     or "Encountered error in tool execution" in content
+                    or "Encountered error in step execution" in content
                 )
                 if has_err:
                     bucket = classify_failure(content)
@@ -273,8 +347,13 @@ def main() -> int:
         }
 
     dormant_skills = [sk for sk in org_skills if skill_hits_dormant_window[sk] == 0]
+    hook_denial_count = int(failure_buckets.get("hook_guard_denial", 0))
+    true_failure_buckets = collections.Counter(
+        {k: v for k, v in failure_buckets.items() if k != "hook_guard_denial"}
+    )
+    true_errors_total = sum(true_failure_buckets.values())
 
-    report = {
+    report: dict = {
         "ok": True,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "window_days": args.days,
@@ -282,6 +361,12 @@ def main() -> int:
         "conversations_scanned_recent": recent_convos,
         "conversations_scanned_dormant_window": len(all_files),
         "steps_scanned_recent": total_steps,
+        "true_tool_errors_total": true_errors_total,
+        "hook_guard_denials_total": hook_denial_count,
+        "hook_guard_denials": {
+            "count": hook_denial_count,
+            "samples": failure_samples.get("hook_guard_denial", []),
+        },
         "qa_verifier": {
             "pass_count": qa_pass,
             "fail_count": qa_fail,
@@ -294,7 +379,7 @@ def main() -> int:
                 "count": cnt,
                 "samples": failure_samples[cat],
             }
-            for cat, cnt in failure_buckets.most_common(10)
+            for cat, cnt in true_failure_buckets.most_common(10)
         ],
         "skill_usage": {
             "total_org_skills": len(org_skills),
@@ -304,15 +389,23 @@ def main() -> int:
         },
         "model_usage": model_summary,
     }
+    if args.compare_baseline:
+        base_p = Path(args.compare_baseline).expanduser().resolve()
+        if not base_p.exists():
+            print(json.dumps({"ok": False, "error": f"Baseline file not found: {base_p}"}), file=sys.stderr)
+            return 2
+        prev_rep = json.loads(base_p.read_text(encoding="utf-8"))
+        report["baseline_comparison"] = compute_baseline_comparison(report, prev_rep)
+
     if args.emit_eval_candidates:
         candidates = []
-        for cat, cnt in failure_buckets.most_common(6):
+        for cat, cnt in true_failure_buckets.most_common(6):
             candidates.append({
                 "source": "failure_hotspot",
                 "category": cat,
                 "occurrences": cnt,
                 "samples": failure_samples[cat][:2],
-                "suggested_layer": "org_guard.js (PreToolUse/PostToolUse/Stop)" if cat in ("hook_governance_deny", "other_tool_error", "file_not_found", "resource_or_path_mismatch") else "skill_or_script_unit_test",
+                "suggested_layer": "org_guard.js (PreToolUse/PostToolUse/Stop)" if cat in ("other_tool_error", "file_not_found", "resource_or_path_mismatch") else "skill_or_script_unit_test",
             })
         for idx, sample in enumerate(qa_fail_samples[:5], start=1):
             candidates.append({
@@ -347,6 +440,8 @@ def main() -> int:
         print(f"WROTE: {out_p} ({out_p.stat().st_size}B, convos={recent_convos})")
     else:
         print(payload)
+    if args.fail_on_regression and report.get("baseline_comparison", {}).get("regression_detected"):
+        return 1
     return 0
 
 

@@ -28,6 +28,6 @@ description: Blender 5.3/5.2（MCP・Headless CLI）による3Dモデリング�
 - 複数面図からの造形は正面・側面輪郭LUT＋コンフォーマル曲面投影、空間曲線パーツ（アンテナ・尻尾等）と球体は3D球心へ貫入接続。
 - **マスコット造形・3Dアニメ（v7/v8しわゼロ変形）・同期SE生成**: 着手前に必ず [`references/mascot-animation-v8.md`](references/mascot-animation-v8.md) を参照。
 
-## 4. 視覚監査 ＆ 納品
-1. レンダリングした `.png`（またはキーフレーム比較ボード）を `read_file` で正面・側面・斜め3/4・背面まで目視監査し、破綻ゼロまで改修（4K 等の高解像度・大容量画像は読込上限エラー防止のため監査用に長辺 2000px 以下へ縮小してから `read_file` する）。
+## 4. 機械プリフライト ＆ 視覚監査・納品
+1. 書き出した `.png` / 透過 `.mov` / `.mp4` に `python .agents/skills/blender/scripts/verify_render_frame.py <path>`（Solidify輪郭案件は `--check-outline` 併用）を実行し、4辺見切れ（特に `y=0` 上端切断）・白飛び・底辺輪郭埋没が `PASS` であることを確認後、`read_file` で正面・側面・斜め3/4・背面まで目視監査する。
 2. `qa-verifier`（`global-master-rules` §5）で検収後、`.blend` / `.glb` / `.png` / `.mp4` / `content_[テーマ名].md` を `final_outputs/` ➔ `04_Delivery_Dept/outputs/blender/<案件サブフォルダ>/` へ納品し `INDEX.md` を更新。

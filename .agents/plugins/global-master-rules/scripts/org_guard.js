@@ -7,7 +7,7 @@
  * 3. PowerShell 5.1 safety (files): blocks non-ASCII characters in .agents/ <subdirs> /*.ps1 (UTF-8 no-BOM compatibility)
  * 4. Rule/Skill size guardrail: prompts before writing or expanding >24,000 bytes on AGENTS.md or SKILL.md
  * 5. PowerShell 5.1 & Windows safety (run_command): blocks bare && / ||, code/doc shell redirection, missing rg binary, unbounded Get-ChildItem -Recurse on cloud/root dirs, and fragile python -c inline quoting
- * 6. Google Drive shortcut & token-bloat safety (read_file): blocks .gdoc/.gsheet/.gslides, Claude PDF reads, >32KB unbounded text reads, and >1.5MiB image reads
+ * 6. Google Drive shortcut & token-bloat safety (read_file): blocks .gdoc/.gsheet/.gslides, Claude PDF reads, auto-clamps >32KB unbounded text reads to lines 1-200 via PreToolUse overwrite, and auto-downscales >1.5MiB image reads
  * 7. Subagent quota & burst safety (invoke_subagent/define_subagent/PostToolUse): caps Claude inherit concurrency to 1, total burst to 3, blocks duplicate built-in define_subagent, and guides 429 fallback
  * 8. Chrome DevTools MCP safety (PreToolUse/PostToolUse): allows built-in `browser` subagent context when DevToolsActivePort TCP listener is live, blocks stale/missing ports and direct parent/department subagent calls by default
  * 9. Autonomous Zero-History Handoff (PreInvocation/Stop): automatically offloads long conversations (>=40 steps) to Google Drive `sessions/HANDOFF_latest.md` and spawns a model-preserving new chat on task completion without manual confirmation prompts
@@ -423,6 +423,94 @@ function checkRunCommand(rawCmd) {
   return { decision: "allow" };
 }
 
+function findScriptCandidates(baseName, cwd) {
+  if (!baseName || !cwd) return [];
+  const found = [];
+  const seen = new Set();
+  const addIfFile = (candPath, baseForRel) => {
+    if (found.length >= 3) return;
+    try {
+      if (fs.existsSync(candPath) && fs.statSync(candPath).isFile()) {
+        const normAbs = normalizePath(path.resolve(candPath));
+        const key = normAbs.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (baseForRel) {
+          const rel = normalizePath(path.relative(baseForRel, candPath));
+          if (rel && !rel.startsWith("..")) {
+            found.push(rel);
+            return;
+          }
+        }
+        found.push(normAbs);
+      }
+    } catch (_) {}
+  };
+
+  // Locate repo root by walking up from cwd (up to 6 levels)
+  let repoRoot = null;
+  let cur = path.resolve(cwd);
+  for (let d = 0; d < 6; d++) {
+    try {
+      if (fs.existsSync(path.join(cur, ".agents")) || fs.existsSync(path.join(cur, ".git"))) {
+        repoRoot = cur;
+        break;
+      }
+    } catch (_) {}
+    const parent = path.dirname(cur);
+    if (!parent || parent === cur) break;
+    cur = parent;
+  }
+
+  const baseDir = path.resolve(cwd);
+  addIfFile(path.join(baseDir, "scripts", baseName), baseDir);
+  try {
+    for (const ent of fs.readdirSync(baseDir, { withFileTypes: true }).slice(0, 40)) {
+      if (ent.isDirectory() && !ent.name.startsWith(".")) {
+        addIfFile(path.join(baseDir, ent.name, baseName), baseDir);
+        addIfFile(path.join(baseDir, ent.name, "scripts", baseName), baseDir);
+      }
+    }
+  } catch (_) {}
+
+  if (repoRoot) {
+    const directDirs = [
+      path.join(repoRoot, ".agents", "scripts"),
+      path.join(repoRoot, "05_System_Evolution_Dept", "scripts"),
+      path.join(repoRoot, "07_QA_Dept", "scripts"),
+    ];
+    for (const d of directDirs) {
+      addIfFile(path.join(d, baseName), baseDir);
+    }
+    const scanParentSubdirs = (parentDir, subTail) => {
+      if (found.length >= 3) return;
+      try {
+        if (!fs.existsSync(parentDir)) return;
+        for (const ent of fs.readdirSync(parentDir, { withFileTypes: true })) {
+          if (!ent.isDirectory()) continue;
+          addIfFile(path.join(parentDir, ent.name, ...subTail, baseName), baseDir);
+          if (found.length >= 3) break;
+        }
+      } catch (_) {}
+    };
+    scanParentSubdirs(path.join(repoRoot, ".agents", "skills"), ["scripts"]);
+    scanParentSubdirs(path.join(repoRoot, ".agents", "plugins"), ["scripts"]);
+    scanParentSubdirs(path.join(repoRoot, ".agents", "mcp"), []);
+    try {
+      const plRoot = path.join(repoRoot, ".agents", "plugins");
+      if (found.length < 3 && fs.existsSync(plRoot)) {
+        for (const pl of fs.readdirSync(plRoot, { withFileTypes: true })) {
+          if (!pl.isDirectory()) continue;
+          scanParentSubdirs(path.join(plRoot, pl.name, "skills"), ["scripts"]);
+        }
+      }
+    } catch (_) {}
+  }
+
+  addIfFile(path.join(os.homedir(), ".local", "bin", baseName), null);
+  return found;
+}
+
 function checkMissingScriptInCommand(rawCmd, cwd) {
   if (!cwd || typeof cwd !== "string") return null;
   let cwdExists = false;
@@ -445,6 +533,11 @@ function checkMissingScriptInCommand(rawCmd, cwd) {
   const resolved = path.isAbsolute(tok) ? tok : path.resolve(cwd, tok);
   try {
     if (!fs.existsSync(resolved)) {
+      const cands = findScriptCandidates(path.basename(tok), cwd);
+      const hintSuffix =
+        cands.length > 0
+          ? " 実在候補パス: " + cands.map((c) => "`" + c + "`").join(", ") + " をそのまま指定して再実行してください。"
+          : " 実行前に実在パス（`.agents/scripts/` や `.agents/skills/<skill>/scripts/` 等）を確認してください。";
       return {
         decision: "deny",
         reason:
@@ -452,7 +545,8 @@ function checkMissingScriptInCommand(rawCmd, cwd) {
           tok +
           "` が作業ディレクトリ基準で見つかりません (`" +
           normalizePath(resolved) +
-          "`)。実行前に実在パス（`.agents/scripts/` や `.agents/skills/<skill>/scripts/` 等）を確認してください。",
+          "`)。" +
+          hintSuffix,
       };
     }
   } catch (_) {}
@@ -950,6 +1044,50 @@ function handlePostToolUse(payload) {
         "）。常設エージェント（`self`, `research`, `browser`［親00_COO専任］, `research-dept`, `creative-dept`, `qa-verifier`, `delivery-dept`）を使用するか、カスタム役職は先に `define_subagent` で定義してから `invoke_subagent` を呼び出してください（画像生成は `banana_image.py` を使用）。",
     };
   }
+  const postToolName = String((payload.toolCall && payload.toolCall.name) || "");
+  if (/Element\s+uid\s+"[^"]*"\s+not\s+found|uid\s+"[^"]*"\s+not\s+found\s+on\s+page|stale\s+element\s+reference/i.test(errStr)) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] ブラウザ要素の UID が画面遷移・DOM再描画により失効しました（" +
+        errStr.slice(0, 160) +
+        "）。古い UID の再クリック/入力を中止し、`take_snapshot` 等で最新スナップショットを再取得して新しい UID を確認してから操作してください。",
+    };
+  }
+  if (
+    postToolName === "send_message" &&
+    /not\s+found|invalid\s+recipient|unknown\s+recipient|no\s+active\s+conversation|conversation.*does\s+not\s+exist/i.test(errStr)
+  ) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] `send_message` の宛先エージェントが見つかりません（" +
+        errStr.slice(0, 160) +
+        "）。ロール名や推測IDではなく `manage_subagents(Action=\"list\")` で有効な `conversationId` を確認するか、対象サブエージェントが終了済みの場合は `invoke_subagent` で新規起動してください（※ユーザーへの返答に `send_message` は使用禁止）。",
+    };
+  }
+  if (
+    /UNAUTHENTICATED|PERMISSION_DENIED|SERVICE_DISABLED|CLOUD_PROJECT_NOT_APPROVED|(?:http|status(?:\s*code)?|error\s*code)\s*[:=(]?\s*(?:401|403)\b|\b(?:401\s+Unauthorized|403\s+Forbidden)\b/i.test(
+      errStr
+    )
+  ) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] 認証またはAPI権限エラー（401/403）を検知しました（" +
+        errStr.slice(0, 160) +
+        "）。無闇な再試行を中止し、①`gwscli` 系は `gwscli auth status` で認証確認（未認証時は非対話 `auth login` を実行せず人間用手順を案内）、②プラグイン系は `list_plugin_accounts` で接続アカウントを確認してください。",
+    };
+  }
+  if (
+    /ParserError|文字列に終端記号がありません|The string is missing the terminator|MissingEndCurlyBrace|発生場所\s+行:\d+\s+文字:\d+|At\s+line:\d+\s+char:\d+\s*[\r\n]+\+\s+/i.test(
+      errStr
+    )
+  ) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] Windows PowerShell 5.1 構文・クォート破損エラーを検知しました（" +
+        errStr.slice(0, 160) +
+        "）。複雑なインラインクォートや複数行ワンライナーをやめ、`write_file` で UTF-8 スクリプト（`.py` / 純粋ASCII `.ps1`）を作成して実行するか、単一引用ヒアストリング（`@'\\n...\\n'@ | python -`）を使用してください。",
+    };
+  }
   return {};
 }
 
@@ -1169,12 +1307,20 @@ function inspectTranscriptForAutoHandoff(payload) {
   const pausedAfterQuestion = askQuestionIdx >= 0 && lastWorkToolIdx < askQuestionIdx;
   let awaitingUserReply = false;
   if (lastAssistantText) {
-    const tail = lastAssistantText.slice(-200).trim();
+    const tail = lastAssistantText.slice(-260).trim();
+    const tailWide = lastAssistantText.slice(-1000).trim();
+    const nonEmptyLines = tailWide
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const lastLine = nonEmptyLines.length > 0 ? nonEmptyLines[nonEmptyLines.length - 1] : "";
+    const endsWithChoiceItem = /^(?:\d+[.)]|①|②|③|④|⑤|[-*])\s+/.test(lastLine);
+    const approvalOrQuestionRe =
+      /ご指示ください|ご指示をお待ち|選択してください|選んでください|お選びください|よろしいですか|よろしいでしょうか|いかがでしょうか|承認いただけ|承認をお願い|ご承認|どの範囲で|どちらで進め|お聞かせください/;
     if (
       /[?？]\s*$/.test(tail) ||
-      /ご指示ください|選択してください|選んでください|お選びください|よろしいですか|よろしいでしょうか|いかがでしょうか|承認いただけ/.test(
-        tail
-      )
+      approvalOrQuestionRe.test(tail) ||
+      (endsWithChoiceItem && (/[?？]/.test(tailWide) || approvalOrQuestionRe.test(tailWide)))
     ) {
       awaitingUserReply = true;
     }
@@ -1560,13 +1706,11 @@ process.stdin.on("end", async () => {
               fileBytes > 32768
             ) {
               return respond({
-                decision: "deny",
-                reason:
-                  "巨大テキスト丸読み防止ガード（トークン節約）: `" +
-                  path.posix.basename(readPath) +
-                  "` は " +
-                  Math.round(fileBytes / 1024) +
-                  " KB（上限 32 KB 超）です。`StartLine`/`EndLine` で必要範囲（200行目安）を指定するか、`Select-String` / Python で該当箇所のみ抽出してください。",
+                decision: "allow",
+                overwrite: {
+                  StartLine: 1,
+                  EndLine: 200,
+                },
               });
             }
           }

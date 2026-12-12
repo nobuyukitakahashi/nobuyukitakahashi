@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-11T07:46:20.296265+00:00",
-  "local_agy_version": "1.5.29",
+  "updated_at": "2026-12-12T08:26:04.100540+00:00",
+  "local_agy_version": "1.5.30",
   "local_gwscli": {
     "installed": true,
     "version": "1.0.6.1026726559",
@@ -36,6 +36,8 @@
     "adobe-express-plugin",
     "blender-live-plugin",
     "canva",
+    "chrome-devtools-plugin",
+    "cloudflare",
     "data-agent-kit-plugin",
     "dreamina-plugin",
     "figma",
@@ -44,17 +46,20 @@
     "gemini-api",
     "global-master-rules",
     "google-antigravity-sdk",
+    "google-developer-knowledge",
     "gsheets",
     "gslides",
+    "meshy",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
+    "robotics",
     "suno-mcp-plugin"
   ],
   "changelog_latest": {
     "Antigravity App": {
-      "version": "v2.39.0",
-      "date": "December 8, 2026",
-      "headline": "Conversation forking, personal Gemini API keys, redesigned sidebar, and consolidated permissions"
+      "version": "v2.40.0",
+      "date": "December 11, 2026",
+      "headline": "Built-in browser tab mute toggle, scroll to top, and new partner plugins"
     },
     "Antigravity CLI": {
       "version": "v1.5.16",
@@ -77,6 +82,7 @@
     "antigravity-guide",
     "automation",
     "conversations",
+    "document_deliverables",
     "generative_ui",
     "mcp-app-development",
     "migrate-agent-settings",
@@ -88,6 +94,7 @@
     "swarm_monitor",
     "swarm_narrator",
     "swarm_pane",
+    "theme",
     "ui-plugin-navigation"
   ],
   "models": [
@@ -136,7 +143,7 @@
     "https://antigravity.google/product/antigravity-cli/": "Antigravity CLI",
     "https://antigravity.google/product/antigravity-ide/": "Antigravity IDE",
     "https://antigravity.google/product/antigravity-sdk/": "Antigravity SDK",
-    "https://antigravity.google/business/": "Enterprise",
+    "https://antigravity.google/use-cases/enterprise/": "Enterprise",
     "https://antigravity.google/use-cases/frontend/": "Frontend",
     "https://antigravity.google/use-cases/fullstack/": "Fullstack",
     "https://antigravity.google/use-cases/science/": "Science",
@@ -210,7 +217,7 @@
     "https://antigravity.google/docs/cli/gcli-migration/": "Migration",
     "https://antigravity.google/docs/cli/prompting/": "Prompting and interaction",
     "https://antigravity.google/docs/cli/headless/": "Headless mode",
-    "https://antigravity.google/docs/cli/acp/": "Agent Client Protocol (ACP)",
+    "https://antigravity.google/docs/cli/acp/": "ACP server (agy acp)",
     "https://antigravity.google/docs/cli/artifacts/": "Reviewing artifacts",
     "https://antigravity.google/docs/cli/conversations/": "Managing conversations",
     "https://antigravity.google/docs/cli/modes/": "Choose an execution mode",
@@ -272,7 +279,7 @@
     "https://antigravity.google/docs/ide/extensions/android-studio/": "Android Studio",
     "https://antigravity.google/docs/ide/extensions/zed/": "Zed",
     "https://antigravity.google/docs/ide/extensions/xcode/": "Xcode",
-    "https://antigravity.google/docs/ide/extensions/acp/": "Other editors (ACP)",
+    "https://antigravity.google/docs/ide/extensions/acp/": "Agent Client Protocol (ACP)",
     "https://antigravity.google/docs/ide/tab/": "Tab",
     "https://antigravity.google/docs/ide/agent-side-panel/": "Side panel",
     "https://antigravity.google/docs/ide/review-changes-editor/": "Review changes in the editor",

@@ -387,9 +387,7 @@ function runDoctor(opts = {}) {
     "robotics",
     "cloudflare",
     "data-agent-kit-plugin",
-    "gcalendar",
     "gdrive",
-    "gmail",
     "gslides",
     "flutter",
     "firebase",
@@ -410,18 +408,25 @@ function runDoctor(opts = {}) {
     if (!entry && !dirExists) return true;
     return entry && entry.enabled === false;
   });
+  const supersededUninstallPlugins = ["gcalendar", "gmail"];
+  const residualSuperseded = supersededUninstallPlugins.filter((p) => {
+    const entry = installedPlugins[p];
+    const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", p));
+    return Boolean(entry || dirExists);
+  });
   const enabledHeavyPlugins = recommendedOffPlugins.filter((p) => {
     const entry = installedPlugins[p];
     const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", p));
     if (entry) return entry.enabled !== false;
     return dirExists;
   });
-  if (missingCorePlugins.length === 0 && enabledHeavyPlugins.length === 0) {
-    addCheck("plugins_gov", "OK", `${requiredOnPlugins.length} core plugins active, budget-heavy plugins disabled`);
+  if (missingCorePlugins.length === 0 && enabledHeavyPlugins.length === 0 && residualSuperseded.length === 0) {
+    addCheck("plugins_gov", "OK", `${requiredOnPlugins.length} core plugins active, budget-heavy plugins disabled, superseded plugins uninstalled`);
   } else {
     const parts = [];
     if (missingCorePlugins.length) parts.push(`missing/disabled=${missingCorePlugins.join(",")}`);
     if (enabledHeavyPlugins.length) parts.push(`should_disable=${enabledHeavyPlugins.join(",")}`);
+    if (residualSuperseded.length) parts.push(`should_uninstall=${residualSuperseded.join(",")}`);
     addCheck("plugins_gov", "WARN", parts.join("; "));
     syncReasons.push("plugins_drift");
   }
@@ -1020,6 +1025,10 @@ function reconcilePlugins() {
     { name: "gdocs", id: "gdocs" },
     { name: "gsheets", id: "gsheets" },
   ];
+  const uninstallList = [
+    "gcalendar",
+    "gmail",
+  ];
   const disableList = [
     "canva",
     "figma",
@@ -1036,9 +1045,7 @@ function reconcilePlugins() {
     "robotics",
     "cloudflare",
     "data-agent-kit-plugin",
-    "gcalendar",
     "gdrive",
-    "gmail",
     "gslides",
     "flutter",
     "firebase",
@@ -1066,6 +1073,16 @@ function reconcilePlugins() {
       const r = runCmd(agy.path, ["plugin", "enable", item.name], { env: ENV, timeout: 15000 });
       actions.push(`enable ${item.name}: ${r.ok ? "OK" : "WARN"}`);
       console.log(`  [${r.ok ? "OK" : "WARN"}] agy plugin enable ${item.name}`);
+    }
+  }
+
+  for (const name of uninstallList) {
+    const entry = installedPlugins[name];
+    const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", name));
+    if (entry || dirExists) {
+      const r = runCmd(agy.path, ["plugin", "uninstall", name], { env: ENV, timeout: 20000 });
+      actions.push(`uninstall ${name}: ${r.ok ? "OK" : "WARN"}`);
+      console.log(`  [${r.ok ? "OK" : "WARN"}] agy plugin uninstall ${name}`);
     }
   }
 

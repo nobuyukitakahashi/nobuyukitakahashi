@@ -1,6 +1,28 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01",
+  "updated_at": "2026-12-12",
   "description": "オーナーにより不採用（却下）とされた自己改善提案の記録。revisit_when 条件が満たされない限り再提案しない。",
-  "rejected": []
+  "rejected": [
+    {
+      "id": "auto_handoff_threshold_relax_40_to_80",
+      "rejected_at": "2026-12-12",
+      "proposal": "ORG_GUARD_AUTO_HANDOFF_STEPS の既定閾値を 40 steps から 80 steps へ緩和する",
+      "reason": "AGY App v2.40.0 の改善はアプリ側メモリであり、長期会話の毎ターン履歴再送トークン削減（Context Rot防止）とは別軸のため現行40ステップ維持を採用。",
+      "revisit_when": "AGY本体に会話履歴のネイティブ自動スライディング圧縮または公式Auto-Handoff機能が実装された場合"
+    },
+    {
+      "id": "post_tool_use_normal_stdout_16kb_compression",
+      "rejected_at": "2026-12-12",
+      "proposal": "PostToolUse フックで正常終了時の 16KB 超ツール出力を圧縮する",
+      "reason": "AGY公式 hooks.md 仕様上、PostToolUse の stdin には正常時の元ツール出力文字列が渡されず overwriteResult は全置換しかできないため実装不可。",
+      "revisit_when": "AGY Lifecycle Hooks の PostToolUse 入力スキーマに元の tool result フィールドが追加された場合"
+    },
+    {
+      "id": "split_8_dept_agents_md_for_root_per_turn_savings",
+      "rejected_at": "2026-12-12",
+      "proposal": "8部門サブフォルダ AGENTS.md を分割してルート作業時の毎ターン 1,500 tokens を削減する",
+      "reason": "ルート作業時に毎ターン常時ロードされるのは global-master-rules/rules/AGENTS.md・ルート AGENTS.md・global-policy.md（＋user_global）のみであり、部門別 AGENTS.md はルート常時ロード対象外のため前提不成立。",
+      "revisit_when": "特定の部門サブフォルダ AGENTS.md 単体が 12,000 B を超え、当該部門サブエージェント起動時のコンテキストを圧迫した場合"
+    }
+  ]
 }

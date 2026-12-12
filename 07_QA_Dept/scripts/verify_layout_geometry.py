@@ -75,6 +75,7 @@ MEASURE_JS = r"""
     docScroll: { w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight },
     horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
     pageOverflows: [],
+    contentRightOverflows: [],
     svgIssues: [],
     typographyIssues: [],
     footerIssues: []
@@ -92,6 +93,74 @@ MEASURE_JS = r"""
         clientH: el.clientHeight,
         scrollH: el.scrollHeight
       });
+    }
+
+    // Detect child blocks (e.g. nowrap .header-right) bleeding past page content right margin
+    const pRect = el.getBoundingClientRect();
+    if (pRect.width > 0 && pRect.height > 0) {
+      const cs = window.getComputedStyle(el);
+      const padLeft = parseFloat(cs.paddingLeft) || 0;
+      const padRight = parseFloat(cs.paddingRight) || 0;
+      const contentRight = pRect.right - padRight;
+      let worstBleed = null;
+
+      if (padRight >= 12) {
+        const blocks = el.querySelectorAll(
+          'header, .header, [class*="header"], table, .data-table, footer, .footer, [class*="box"], [class*="right"]'
+        );
+        blocks.forEach((bEl) => {
+          if (bEl.closest('.cover, .hero, .full-bleed, [class*="bleed"], svg')) return;
+          const bRect = bEl.getBoundingClientRect();
+          if (bRect.width <= 0 || bRect.height <= 0) return;
+          // Skip intentional full-bleed banners spanning edge-to-edge across the page
+          if (
+            bRect.left <= pRect.left + Math.max(4, padLeft * 0.25) &&
+            bRect.right >= pRect.right - Math.max(4, padRight * 0.25)
+          ) {
+            return;
+          }
+          let maxTextRight = 0;
+          const tw = document.createTreeWalker(bEl, NodeFilter.SHOW_TEXT, null);
+          const rg = document.createRange();
+          let tn;
+          while ((tn = tw.nextNode())) {
+            if (!(tn.nodeValue || '').trim()) continue;
+            rg.selectNodeContents(tn);
+            const tr = rg.getBoundingClientRect();
+            if (tr.width > 0 && tr.right > maxTextRight) maxTextRight = tr.right;
+          }
+          const effRight = maxTextRight > 0 ? maxTextRight : bRect.right;
+          const bleedPx = Math.round(effRight - contentRight);
+          if (bleedPx > 4 && (!worstBleed || bleedPx > worstBleed.bleedPx)) {
+            const cls = typeof bEl.className === 'string' && bEl.className.trim() ? '.' + bEl.className.trim().split(/\s+/)[0] : '';
+            worstBleed = {
+              pageIndex: idx + 1,
+              tag: bEl.tagName.toLowerCase() + cls,
+              bleedPx: bleedPx,
+              sample: (bEl.textContent || '').replace(/\s+/g, ' ').trim().slice(-28)
+            };
+          }
+        });
+      }
+
+      const headers = el.querySelectorAll('header, .header, [class*="header"]');
+      headers.forEach((hEl) => {
+        if (hEl.closest('.cover, .hero, .full-bleed, [class*="bleed"], svg')) return;
+        const hOvX = Math.round(hEl.scrollWidth - hEl.clientWidth);
+        if (hOvX > 3 && (!worstBleed || hOvX > worstBleed.bleedPx)) {
+          const cls = typeof hEl.className === 'string' && hEl.className.trim() ? '.' + hEl.className.trim().split(/\s+/)[0] : '';
+          worstBleed = {
+            pageIndex: idx + 1,
+            tag: hEl.tagName.toLowerCase() + cls,
+            bleedPx: hOvX,
+            sample: (hEl.textContent || '').replace(/\s+/g, ' ').trim().slice(-28)
+          };
+        }
+      });
+
+      if (worstBleed) {
+        result.contentRightOverflows.push(worstBleed);
+      }
     }
   });
 
@@ -214,6 +283,69 @@ MEASURE_JS = r"""
         type: 'widow_1char',
         severity: 'error',
         tag: tag,
+        lineCount: lines.length,
+        lastLine: lastLine,
+        sample: rawTxt.slice(-22)
+      });
+    }
+  });
+
+  // Table header (th) & first-column short label 1-2 char runt wrap check
+  const tableLabelCells = document.querySelectorAll('table th, table tr > td:first-child');
+  tableLabelCells.forEach((cell) => {
+    if (cell.querySelector('br, ul, ol, p, div') || cell.closest('svg, code, pre')) return;
+    const rawTxt = (cell.textContent || '').replace(/\s+/g, '');
+    const isTh = cell.tagName.toLowerCase() === 'th';
+    if (rawTxt.length < 2 || rawTxt.length > (isTh ? 14 : 10)) return;
+    const lines = measureRenderedLines(cell);
+    if (lines.length < 2) return;
+    const lastLine = lines[lines.length - 1];
+    if (lastLine.length === 1 || (isTh && lastLine.length <= 2 && rawTxt.length <= 8)) {
+      result.typographyIssues.push({
+        type: 'table_label_runt_wrap',
+        severity: 'error',
+        tag: cell.tagName.toLowerCase() + ':first-col',
+        lineCount: lines.length,
+        lastLine: lastLine,
+        sample: rawTxt
+      });
+    }
+  });
+
+  // Leaf box / telop / legal / table-cell 1-2 char trailing widow check (e.g. .telop-legal, .se-box)
+  const leafBoxTargets = document.querySelectorAll(
+    'td, [class*="telop"], [class*="legal"], [class*="box"], [class*="note"], figcaption'
+  );
+  leafBoxTargets.forEach((el) => {
+    if (el.matches('th, tr > td:first-child')) return;
+    if (el.querySelector('br, p, div, ul, ol, table, h1, h2, h3, h4') || el.closest('svg, code, pre')) return;
+    const rawTxt = (el.textContent || '').replace(/\s+/g, '');
+    if (rawTxt.length < 8 || rawTxt.length > 300) return;
+    const lines = measureRenderedLines(el);
+    if (lines.length < 2) return;
+    const lastLine = lines[lines.length - 1];
+    const cls = typeof el.className === 'string' ? el.className.trim() : '';
+    const tagDesc = el.tagName.toLowerCase() + (cls ? '.' + cls.split(/\s+/)[0] : '');
+    const isStrictSlot = /(?:telop|legal|se-box|caption|callout)/i.test(cls);
+    if (/^.[。、．，）)」』】\]｝}]?$/u.test(lastLine)) {
+      result.typographyIssues.push({
+        type: 'widow_1char',
+        severity: 'error',
+        tag: tagDesc,
+        lineCount: lines.length,
+        lastLine: lastLine,
+        sample: rawTxt.slice(-22)
+      });
+    } else if (
+      isStrictSlot &&
+      lines.length === 2 &&
+      lines[0].length >= 10 &&
+      /^.{1,2}[。、．，）)」』】\]｝}]?$/u.test(lastLine)
+    ) {
+      result.typographyIssues.push({
+        type: 'slot_2char_runt_wrap',
+        severity: 'error',
+        tag: tagDesc,
         lineCount: lines.length,
         lastLine: lastLine,
         sample: rawTxt.slice(-22)
@@ -380,10 +512,25 @@ def main() -> int:
                 elif si["type"] == "out_of_bounds":
                     errors.append(f"SVG#{si['svgIndex']} out_of_bounds: '{si['label']}' box={si['box']} viewBox={si['viewBox']}")
             if args.mode == "print":
+                for cro in rep.get("contentRightOverflows", []):
+                    errors.append(
+                        f"Print page {cro['pageIndex']} content-right margin bleed in <{cro['tag']}>: "
+                        f"+{cro['bleedPx']}px ('...{cro['sample']}')"
+                    )
                 for ti in rep.get("typographyIssues", []):
                     if ti["type"] == "widow_1char":
                         errors.append(
                             f"Print 1-char widow line in <{ti['tag']}>: lastLine='{ti['lastLine']}' (...{ti['sample']})"
+                        )
+                    elif ti["type"] == "table_label_runt_wrap":
+                        errors.append(
+                            f"Print table label runt wrap in <{ti['tag']}> ({ti['lineCount']} lines): "
+                            f"lastLine='{ti['lastLine']}' ('{ti['sample']}')"
+                        )
+                    elif ti["type"] == "slot_2char_runt_wrap":
+                        errors.append(
+                            f"Print slot/legal 1-2 char runt wrap in <{ti['tag']}> ({ti['lineCount']} lines): "
+                            f"lastLine='{ti['lastLine']}' (...{ti['sample']})"
                         )
                     elif ti["type"] in ("heading_runt_wrap", "overlay_heading_wrap"):
                         msg = (
