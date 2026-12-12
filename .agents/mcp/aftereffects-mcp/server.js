@@ -19,6 +19,82 @@ const BRIDGE_ROOT = path.join(os.tmpdir(), "antigravity-ae-mcp-bridge");
 const REQ_DIR = path.join(BRIDGE_ROOT, "requests");
 const RES_DIR = path.join(BRIDGE_ROOT, "responses");
 const HEARTBEAT_PATH = path.join(BRIDGE_ROOT, "heartbeat.json");
+const STARTUP_BRIDGE_SRC = path.join(__dirname, "startup_bridge.jsx");
+
+/**
+ * Deploy startup_bridge.jsx into user's After Effects Scripts/Startup folder(s)
+ * so AE handles MCP requests via app.scheduleTask() without spawning "AfterFX.exe -r"
+ * relay processes (which create false crash records in HKCU\...\After Effects\AppStates).
+ */
+function ensureStartupBridgeInstalled() {
+  const deployed = [];
+  try {
+    if (!fs.existsSync(STARTUP_BRIDGE_SRC)) return deployed;
+    const srcBuf = fs.readFileSync(STARTUP_BRIDGE_SRC);
+    const roots = [];
+    if (process.platform === "win32" && process.env.APPDATA) {
+      roots.push(path.join(process.env.APPDATA, "Adobe", "After Effects"));
+    } else if (process.platform === "darwin") {
+      roots.push(path.join(os.homedir(), "Library", "Preferences", "Adobe", "After Effects"));
+    }
+    for (const root of roots) {
+      if (!fs.existsSync(root)) continue;
+      for (const ver of fs.readdirSync(root)) {
+        if (!/^\d+(\.\d+)?$/.test(ver)) continue;
+        const startupDir = path.join(root, ver, "Scripts", "Startup");
+        try {
+          if (!fs.existsSync(startupDir)) fs.mkdirSync(startupDir, { recursive: true });
+          const dst = path.join(startupDir, "ag_ae_mcp_bridge.jsx");
+          let needWrite = true;
+          if (fs.existsSync(dst)) {
+            const curBuf = fs.readFileSync(dst);
+            if (curBuf.equals(srcBuf)) needWrite = false;
+          }
+          if (needWrite) fs.writeFileSync(dst, srcBuf);
+          deployed.push(dst);
+        } catch (_) {}
+      }
+    }
+  } catch (_) {}
+  return deployed;
+}
+
+/**
+ * Remove stale false-crash AppStates entries caused by short-lived "AfterFX.exe -r"
+ * relay processes (SessionDuration === 0 and missing GUIShutdownEndTimeInMS for dead PIDs).
+ */
+function cleanStaleRelayAppStates() {
+  if (process.platform !== "win32") return 0;
+  try {
+    const psScript = `
+$root = 'HKCU:\\Software\\Adobe\\After Effects\\AppStates'
+if (-not (Test-Path $root)) { Write-Output 0; exit 0 }
+$alive = @(Get-Process -Name 'AfterFX*' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+$removed = 0
+Get-ChildItem $root -ErrorAction SilentlyContinue | ForEach-Object {
+  $p = Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue
+  if ($null -ne $p) {
+    $hasGuiShut = ($p.PSObject.Properties.Name -contains 'GUIShutdownEndTimeInMS')
+    $dur = $p.SessionDuration
+    $pidVal = $p.ProcessID
+    if ((-not $hasGuiShut) -and ($dur -eq 0) -and ($alive -notcontains $pidVal)) {
+      Remove-Item $_.PSPath -Recurse -Force -ErrorAction SilentlyContinue
+      $removed++
+    }
+  }
+}
+Write-Output $removed
+`;
+    const res = spawnSync("powershell.exe", ["-NoProfile", "-Command", psScript], {
+      encoding: "utf8",
+      timeout: 6000,
+      windowsHide: true
+    });
+    return Number((res.stdout || "0").trim()) || 0;
+  } catch (_) {
+    return 0;
+  }
+}
 
 function ensureBridgeDirs() {
   for (const d of [BRIDGE_ROOT, REQ_DIR, RES_DIR]) {
@@ -265,7 +341,7 @@ function getWindowsAfterEffectsProcess() {
   try {
     const proc = spawnSync(
       TASKLIST_EXE,
-      ["/FI", "IMAGENAME eq AfterFX.exe", "/FO", "CSV", "/NH"],
+      ["/V", "/FI", "IMAGENAME eq AfterFX.exe", "/FO", "CSV", "/NH"],
       {
         encoding: "utf8",
         timeout: 5000,
@@ -280,16 +356,79 @@ function getWindowsAfterEffectsProcess() {
     const lines = out.split(/\r?\n/).filter((l) => l.includes("AfterFX.exe"));
     const processes = lines.map((line) => {
       const cols = line.split('","').map((c) => c.replace(/^"|"$/g, ""));
+      const windowTitle = cols[8] || "";
       return {
         imageName: cols[0] || "AfterFX.exe",
         pid: cols[1] ? Number(cols[1]) : null,
-        memory: cols[4] || null
+        memory: cols[4] || null,
+        status: cols[5] || null,
+        windowTitle: windowTitle === "N/A" ? "" : windowTitle
       };
     });
-    return { running: processes.length > 0, processes };
+    // Require main project window title ("Adobe After Effects ... - ... .aep"),
+    // NOT splash screen or startup-repair modal dialog which also contains "After Effects"
+    const ready = processes.some((p) => {
+      const t = (p.windowTitle || "").toLowerCase();
+      return t.includes("after effects") && (t.includes(".aep") || t.includes(" - "));
+    });
+    return { running: processes.length > 0, ready, processes };
   } catch (err) {
-    return { running: false, processes: [], error: String(err.message || err) };
+    return { running: false, ready: false, processes: [], error: String(err.message || err) };
   }
+}
+
+/**
+ * Safely ensure Adobe After Effects GUI is running and fully initialized on Windows.
+ * Never cold-starts AfterFX.exe with "-r" and windowsHide:true (which causes hidden modal hangs
+ * and leaves crash-recovery flags on next startup).
+ */
+function ensureWindowsAfterEffectsReady(exePath, waitTimeoutMs = 90000) {
+  ensureStartupBridgeInstalled();
+  let info = getWindowsAfterEffectsProcess();
+  if (info.running && (info.ready || getBridgeHeartbeatStatus().active)) {
+    return { ok: true, launched: false, bridgeActive: getBridgeHeartbeatStatus().active, processes: info.processes };
+  }
+
+  // Clean stale 0-second "-r" relay AppStates artifacts before cold-launching AE
+  cleanStaleRelayAppStates();
+
+  let launched = false;
+  if (!info.running) {
+    const child = spawn(exePath, [], {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: false
+    });
+    child.unref();
+    launched = true;
+  }
+
+  const deadline = Date.now() + Math.max(30000, Number(waitTimeoutMs || 90000));
+  let mainReadyAt = 0;
+  while (Date.now() < deadline) {
+    const hb = getBridgeHeartbeatStatus();
+    info = getWindowsAfterEffectsProcess();
+    if (info.running && hb.active) {
+      return { ok: true, launched, bridgeActive: true, processes: info.processes };
+    }
+    if (info.running && info.ready) {
+      if (!mainReadyAt) mainReadyAt = Date.now();
+      // Give startup_bridge.jsx up to 3.5s after main window appears to emit its first heartbeat
+      if (Date.now() - mainReadyAt >= 3500) {
+        return { ok: true, launched, bridgeActive: getBridgeHeartbeatStatus().active, processes: info.processes };
+      }
+    }
+    sleepSync(350);
+  }
+
+  return {
+    ok: false,
+    launched,
+    processes: info.processes,
+    error: info.running
+      ? "After Effects process is running but main window is not ready (likely waiting on a modal/crash-recovery dialog or hidden startup hang)."
+      : "After Effects failed to start within timeout."
+  };
 }
 
 function sleepSync(ms) {
@@ -327,7 +466,19 @@ function executeAfterEffectsJsx({ script, script_path, wrap_try_catch = true, ti
     }
   }
 
-  // Prefer CEP Bridge if active (fast, no "Allow Scripts to Write Files" pref required)
+  // On Windows, ensure startup bridge is installed and AE GUI is safely launched BEFORE checking bridge
+  if (process.platform === "win32") {
+    const installsPre = findWindowsAfterEffectsExecutables();
+    if (installsPre.length === 0) {
+      return { ok: false, error: "Adobe After Effects executable (AfterFX.exe) not found." };
+    }
+    const readyPre = ensureWindowsAfterEffectsReady(installsPre[0].path, Math.max(90000, Number(timeout_ms || 60000)));
+    if (!readyPre.ok) {
+      return { ok: false, error: readyPre.error, processes: readyPre.processes };
+    }
+  }
+
+  // Prefer Startup/CEP Bridge if active (zero secondary "AfterFX.exe -r" relay processes!)
   const hb = getBridgeHeartbeatStatus();
   if (hb.active) {
     ensureBridgeDirs();
@@ -465,6 +616,7 @@ ${rawCode}
 
   fs.writeFileSync(jsxPath, finalJsx, "utf8");
 
+  let gotResponse = false;
   try {
     if (process.platform === "win32") {
       const installs = findWindowsAfterEffectsExecutables();
@@ -472,10 +624,16 @@ ${rawCode}
         return { ok: false, error: "Adobe After Effects executable (AfterFX.exe) not found." };
       }
       const exePath = installs[0].path;
+      const readyRes = ensureWindowsAfterEffectsReady(exePath, Math.max(90000, Number(timeout_ms || 60000)));
+      if (!readyRes.ok) {
+        return { ok: false, error: readyRes.error, processes: readyRes.processes };
+      }
+
+      // AfterFX main window is confirmed ready; dispatch -r to the existing instance cleanly
       const child = spawn(exePath, ["-r", jsxPath], {
         detached: true,
         stdio: "ignore",
-        windowsHide: true
+        windowsHide: false
       });
       child.unref();
 
@@ -487,6 +645,7 @@ ${rawCode}
             rawText = fs.readFileSync(outPath, "utf8").replace(/^\uFEFF/, "").trim();
             if (rawText.length > 0) {
               JSON.parse(rawText);
+              gotResponse = true;
               break;
             }
           } catch (_) {
@@ -499,7 +658,8 @@ ${rawCode}
       if (!rawText) {
         return {
           ok: false,
-          error: `Timed out waiting for After Effects response (${timeout_ms}ms). Ensure After Effects is responsive and not blocked by a modal dialog.`
+          error: `Timed out waiting for After Effects response (${timeout_ms}ms). Ensure After Effects is responsive and not blocked by a modal dialog.`,
+          pendingScriptPath: jsxPath
         };
       }
 
@@ -557,12 +717,132 @@ ${rawCode}
       return { ok: false, error: `Unsupported platform: ${process.platform}` };
     }
   } finally {
-    for (const f of [jsxPath, outPath, tmpOutPath]) {
+    // Only delete jsxPath when AE already responded (prevents late-read crash on timeout)
+    const filesToClean = gotResponse ? [jsxPath, outPath, tmpOutPath] : [outPath, tmpOutPath];
+    for (const f of filesToClean) {
       try {
         if (fs.existsSync(f)) fs.unlinkSync(f);
       } catch (_) {}
     }
   }
+}
+
+/**
+ * Cleanly quit Adobe After Effects via app.quit() so preferences and Sentry/crash-recovery
+ * state flush properly (prevents "Safe Mode / Startup Repair" crash prompt on next launch).
+ */
+function quitAfterEffects({ save = false, timeout_ms = 30000 } = {}) {
+  const startedAt = Date.now();
+  if (process.platform === "win32") {
+    const pre = getWindowsAfterEffectsProcess();
+    if (!pre.running) {
+      return { ok: true, alreadyStopped: true, cleanExit: true, elapsedMs: 0 };
+    }
+    if (!pre.ready) {
+      return {
+        ok: false,
+        cleanExit: false,
+        processes: pre.processes,
+        error: "After Effects is running without an active main window (blocked on a modal dialog). Dismiss the dialog or close it cleanly first."
+      };
+    }
+
+    const installs = findWindowsAfterEffectsExecutables();
+    if (installs.length === 0) {
+      return { ok: false, cleanExit: false, error: "AfterFX.exe not found." };
+    }
+    const closeOpt = save ? "CloseOptions.SAVE_CHANGES" : "CloseOptions.DO_NOT_SAVE_CHANGES";
+    const quitJsx = `
+(function() {
+  try { app.beginSuppressDialogs(); } catch(_) {}
+  try {
+    if (app.project) {
+      app.project.close(${closeOpt});
+    }
+  } catch(_) {}
+  try { app.endSuppressDialogs(false); } catch(_) {}
+  return '{"ok":true,"quitting":true}';
+})();
+`;
+    // Prefer active startup/CEP bridge so ZERO secondary "AfterFX.exe -r" relay processes are spawned!
+    const hb = getBridgeHeartbeatStatus();
+    if (hb.active) {
+      ensureBridgeDirs();
+      const buid = `${Date.now()}_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
+      const reqPath = path.join(REQ_DIR, `${buid}.json`);
+      const tmpReqPath = reqPath + ".tmp";
+      const resPath = path.join(RES_DIR, `${buid}.json`);
+      fs.writeFileSync(tmpReqPath, JSON.stringify({ id: buid, action: "quit", script: quitJsx, createdAt: Date.now() }), "utf8");
+      fs.renameSync(tmpReqPath, reqPath);
+      try {
+        const deadline = Date.now() + Math.max(10000, Number(timeout_ms || 30000));
+        while (Date.now() < deadline) {
+          const cur = getWindowsAfterEffectsProcess();
+          if (!cur.running) {
+            sleepSync(600);
+            cleanStaleRelayAppStates();
+            return { ok: true, cleanExit: true, viaBridge: true, elapsedMs: Date.now() - startedAt };
+          }
+          sleepSync(200);
+        }
+      } finally {
+        for (const f of [reqPath, tmpReqPath, resPath]) {
+          try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch (_) {}
+        }
+      }
+      const remB = getWindowsAfterEffectsProcess();
+      return {
+        ok: false,
+        cleanExit: false,
+        viaBridge: true,
+        elapsedMs: Date.now() - startedAt,
+        processes: remB.processes,
+        error: `After Effects did not exit cleanly via bridge within ${timeout_ms}ms.`
+      };
+    }
+
+    // Legacy fallback if bridge is not active
+    const uid = `${Date.now()}_${process.pid}_${Math.random().toString(36).slice(2, 8)}`;
+    const quitJsxPath = path.join(os.tmpdir(), `ae_mcp_quit_${uid}.jsx`);
+    fs.writeFileSync(quitJsxPath, quitJsx + "\napp.quit();\n", "utf8");
+    try {
+      const child = spawn(installs[0].path, ["-r", quitJsxPath], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: false
+      });
+      child.unref();
+
+      const deadline = Date.now() + Math.max(10000, Number(timeout_ms || 30000));
+      while (Date.now() < deadline) {
+        const cur = getWindowsAfterEffectsProcess();
+        if (!cur.running) {
+          sleepSync(600);
+          cleanStaleRelayAppStates();
+          return { ok: true, cleanExit: true, viaBridge: false, elapsedMs: Date.now() - startedAt };
+        }
+        sleepSync(250);
+      }
+      const rem = getWindowsAfterEffectsProcess();
+      return {
+        ok: false,
+        cleanExit: false,
+        viaBridge: false,
+        elapsedMs: Date.now() - startedAt,
+        processes: rem.processes,
+        error: `After Effects did not exit cleanly within ${timeout_ms}ms.`
+      };
+    } finally {
+      try { if (fs.existsSync(quitJsxPath)) fs.unlinkSync(quitJsxPath); } catch (_) {}
+    }
+  } else if (process.platform === "darwin") {
+    const proc = spawnSync("osascript", ["-e", 'tell application "Adobe After Effects" to quit'], {
+      encoding: "utf8",
+      timeout: Number(timeout_ms || 30000)
+    });
+    return { ok: proc.status === 0, cleanExit: proc.status === 0, elapsedMs: Date.now() - startedAt, stderr: proc.stderr };
+  }
+  return { ok: false, cleanExit: false, error: `Unsupported platform: ${process.platform}` };
 }
 
 function getAfterEffectsStatus() {
@@ -926,6 +1206,18 @@ const TOOLS_DEFINITION = [
       required: ["project_path", "output_path"],
       additionalProperties: false
     }
+  },
+  {
+    name: "quit_aftereffects",
+    description: "Cleanly close the active project and quit Adobe After Effects via app.quit() until process exit, preventing crash-recovery/safe-mode prompts on next launch.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        save: { type: "boolean", default: false, description: "Save project changes before quitting (default false)." },
+        timeout_ms: { type: "number", default: 30000, description: "Max wait time in ms for clean process exit." }
+      },
+      additionalProperties: false
+    }
   }
 ];
 
@@ -1001,6 +1293,9 @@ function startMcpServer() {
             break;
           case "render_aftereffects_project":
             res = renderWithAerender(toolArgs);
+            break;
+          case "quit_aftereffects":
+            res = quitAfterEffects(toolArgs);
             break;
           default:
             res = { ok: false, error: `Unknown tool: ${toolName}` };
@@ -1122,6 +1417,7 @@ module.exports = {
   exportCompFramePng,
   saveAfterEffectsProject,
   renderWithAerender,
+  quitAfterEffects,
   findAerenderExecutable,
   cleanupOrphanRenderArtifacts,
   TOOLS_DEFINITION

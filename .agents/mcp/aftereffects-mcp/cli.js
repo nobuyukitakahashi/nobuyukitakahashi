@@ -9,7 +9,8 @@ const {
   getProjectSummary,
   exportCompFramePng,
   saveAfterEffectsProject,
-  renderWithAerender
+  renderWithAerender,
+  quitAfterEffects
 } = require("./server.js");
 
 function parseArgs(argv) {
@@ -51,7 +52,8 @@ function main() {
   node .agents/mcp/aftereffects-mcp/cli.js exec --code "<jsx>" | --file <script.jsx> [--timeout <ms>]
   node .agents/mcp/aftereffects-mcp/cli.js export-png --out <png_path> [--comp <name>] [--time <sec>]
   node .agents/mcp/aftereffects-mcp/cli.js save [--out <aep_path>] [--render-comp <name>] [--render-out <mp4_or_mov_path>] [--om-template <tpl>]
-  node .agents/mcp/aftereffects-mcp/cli.js render --project <aep_path> [--comp <name>] --out <mp4_or_mov_path> [--om-template <tpl>] [--timeout <ms>]`);
+  node .agents/mcp/aftereffects-mcp/cli.js render --project <aep_path> [--comp <name>] --out <mp4_or_mov_path> [--om-template <tpl>] [--timeout <ms>]
+  node .agents/mcp/aftereffects-mcp/cli.js quit [--save true|false] [--timeout <ms>]`);
     process.exit(0);
   }
 
@@ -95,6 +97,12 @@ function main() {
         om_template: parsed["om-template"],
         rs_template: parsed["rs-template"],
         timeout_ms: parsed.timeout !== undefined ? Number(parsed.timeout) : 600000
+      });
+      break;
+    case "quit":
+      res = quitAfterEffects({
+        save: parseBool(parsed.save, false),
+        timeout_ms: parsed.timeout !== undefined ? Number(parsed.timeout) : 30000
       });
       break;
     default:
