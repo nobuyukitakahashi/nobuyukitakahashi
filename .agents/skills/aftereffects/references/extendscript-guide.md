@@ -13,9 +13,9 @@ description: >
 
 ## 1. 概要とディレクトリ規約
 本スキルは、**Adobe After Effects 2027**（CEP Bridge `antigravity-ae-mcp-bridge` 優先、非アクティブ時は Windows `AfterFX.exe -r` / macOS `osascript` フォールバック）を以下の2経路で制御します：
-1. **MCPサーバー `aftereffects`**（[`.agents/mcp/aftereffects-mcp/server.js`](../../mcp/aftereffects-mcp/server.js)）:
+1. **MCPサーバー `aftereffects`**（[`.agents/mcp/aftereffects-mcp/server.js`](../../../mcp/aftereffects-mcp/server.js)）:
    - `call_mcp_tool` から `aftereffects` サーバーの5つのネイティブツールを呼び出す。
-2. **即時実行CLIブリッジ**（[`.agents/mcp/aftereffects-mcp/cli.js`](../../mcp/aftereffects-mcp/cli.js)）:
+2. **即時実行CLIブリッジ**（[`.agents/mcp/aftereffects-mcp/cli.js`](../../../mcp/aftereffects-mcp/cli.js)）:
    - MCP未接続時やバッチ処理時に、`run_command` から `node .agents/mcp/aftereffects-mcp/cli.js <subcommand>` を呼び出して同じ5つのツール機能を実行する。
 
 ### 実行方式の特徴（CEP Bridge ＆ 自動起動フォールバック）
@@ -74,5 +74,12 @@ node .agents/mcp/aftereffects-mcp/cli.js save --out "02_Creative_Dept/aftereffec
 - `execute_aftereffects_jsx`（`wrap_try_catch: true`）ではスクリプト全体が匿名関数でラップされるため、結果を返す際は `return JSON.stringify({...});` を使用します（サーバー側で ES3 用 `JSON.stringify` ポリフィルと `app.beginSuppressDialogs()` が付与されます）。
 - 複数操作を行うスクリプトでは `app.beginUndoGroup("...");` と `app.endUndoGroup();` で括ると安全です。
 
-### ③ 視覚監査ループ（`export-png` ＋ `read_file`）
-- コンポジションやモーションを組み立てた後は、複数タイムスタンプ（開始・中間・終盤など）を `export_comp_frame_png` / `export-png` で PNG 書き出しし、`read_file` で視覚確認してから最終レンダリングに進みます。
+### ③ 視覚監査 ＆ 強制減算ループ（`export-png` ＋ `read_file`）
+- コンポジションやモーションを組み立てた後は、複数タイムスタンプ（開始・中間・終盤・CTA完成など）を `export_comp_frame_png` / `export-png` で PNG 書き出しし、`read_file` で視覚確認してから最終レンダリングに進みます。
+
+### ④ JSX 実装前・監査時のデザイン自己改善5原則チェック
+- **1. 視覚先決の2段階制作**: アニメーション全編を書き切る前に、代表カットの低要素静止画ラフ（余白率 `35〜50%`・視線導線確認）を先行出力し視覚確認してから本実装する。
+- **2. 強制「減算パス」＋装飾キャップ**: 初稿後に「削れる飾り」を削除する減算パスを必ず1回実施。1カットの装飾シェイプ/ラインは**最大2個**とし、背景透かし英字・上下飾り帯・多重境界線は原則禁止（残す場合はJSXコメントへ理由を1行明記）。
+- **3. 素材アスペクト保護**: 支給写真・ロゴは `1920×1080` 全幅または画面 `60%` 以上で元比率維持をデフォルトとし、画面幅 `40%` 未満の端スリット枠への押し込み・縦長強制トリミングを**禁止**（例外時は事前ユーザー確認必須）。
+- **4. タイポ階層トークン固定**: 全要素の極太・斜体・帯乗せ・影付けによる画一化を**禁止**し、`Hero（Black・大）/ Sub（Medium〜Bold・小・広トラッキング）/ Caption（Regular・非斜体）` のウェイト差と、帯プレート乗せ文字＝**1カット最大1行**を固定する。
+- **5. リファレンスDNA数値抽出＋美的QA減点ゲート**: 制作前に参考CMから**余白率・色面積比（`70:25:5`）・装飾数**を数値抽出して設計基準化し、視覚監査および `qa-verifier` で美的減点ゲート（過剰装飾・`<40%` 端押し込み・色数超過・余白不足・タイポ画一化があれば技術合格でも即 `FAIL`）を通過させる。

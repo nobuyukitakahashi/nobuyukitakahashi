@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-12 (v58.6): デザイン品質 自己改善5対策（Anti-Slop・減算設計・美的QA即FAILゲート）の恒久組み込み（常時ルール `+19 B`・`verify_org` PASS）
+
+### 変更理由
+1. TVCM/グラフィック制作で露呈した LLM 固有の5大デザイン弱点（座標チェックリスト化・足し算装飾・写真の `<40%` 端押し込み・全極太/斜体タイポ画一化・商業テンプレ収束）を精神論ではなくワークフロー・定量キャップ・独立QA即FAILゲートとして構造的に防止するため。
+2. 併せて `qa_and_autofix.md` §4 に残っていた旧「4軸17点」記述を現行の「5軸21/25点」審美ルーブリックへ統一するため。
+
+### Before / After
+- **共通デザイン・映像スキル ＆ 詳細正本（[`design-system/SKILL.md`](.agents/skills/design-system/SKILL.md)・[`pipeline-and-rubric.md`](.agents/skills/design-system/references/pipeline-and-rubric.md)・[`aftereffects/SKILL.md`](.agents/skills/aftereffects/SKILL.md)・[`extendscript-guide.md`](.agents/skills/aftereffects/references/extendscript-guide.md)）**: ①視覚先決2段階（余白率 `35〜50%` ラフ先行）、②強制減算パス＋装飾上限2個（背景透かし英字/上下飾り帯/多重境界線の原則禁止）、③素材アスペクト保護（全幅または `60%` 以上既定・`<40%` 端スリット押し込み禁止）、④タイポ階層固定（`Hero/Sub/Caption` 落差＋帯乗せ文字1カット最大1行）、⑤リファレンスDNA数値抽出（余白率・色面積比 `70:25:5`・装飾数）を恒久規約化（2スキルとも `< 4,000 B`・Frontmatter `±0 B` 維持）。
+- **独立QA美的減点ゲート（[`07_QA_Dept/AGENTS.md`](07_QA_Dept/AGENTS.md)・[`qa_and_autofix.md`](.agents/skills/coo-orchestrator/references/qa_and_autofix.md)）**: 技術要件合格でも過剰装飾・`<40%` 端押し込み・色数超過・余白不足・タイポ画一化があれば一律 `FAIL` とする美的減点ゲートを統合し、`qa_and_autofix.md` §4 の5軸審美ルーブリック（21/25点）と完全整合化。
+- **Zero-Net-Bloat ＆ 検証**: `verify_org.py`（`eval_harness` 内蔵）**`PASS`**（`0 errors / 0 warnings`、常時有効ルール `19,218 ➔ 19,237 B`［`+19 B` / `+4 tokens`］、有効 Frontmatter `4,284 B`［`±0 B`］、常駐 MCP `1` 維持）。進化ログ [`evolution_20261212_v58_6_design_anti_slop.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261212_v58_6_design_anti_slop.md) 記録。
+
+---
+
 ## 2026-12-12 (v58.5): Unattended Radar 提案1〜5 全件適用（`org_guard.js` 自己回復拡張・軌跡ノイズ分離・3スキル＆`INDEX.md`減算・`gdocs`/`gsheets`オンデマンド化・テスト単一統合 / `eval_harness` 145/145 PASS）
 
 ### 変更理由

@@ -42,8 +42,8 @@
 | 領域 | 必須チェック項目 | 利用ツール / スクリプト |
 | :--- | :--- | :--- |
 | **組織・ルール・台帳** | 全ルール `24,000 B` 以下、UTF-8（BOMなし）、YAML Frontmatter 正常、`INDEX.md` 相対リンク実在・直置きゼロ、JSON/JS/PS1/PY 構文エラーゼロ | `python3 07_QA_Dept/scripts/verify_org.py` |
-| **映像・音声（DaVinci / Premiere / AE / Moho / Flow）** | 解像度・fps・尺・コーデック一致、黒画面/無音異常なし、ラウドネス基準適合、テロップ誤字・見切れ・透過破綻なし（代表フレーム目視） | `python3 07_QA_Dept/scripts/verify_media.py` ＋ `read_file` |
-| **3D・画像・印刷（Blender / Illustrator / Photoshop / AI画像）** | シルエット・隙間・破綻ゼロ、CMYK/RGB・解像度・容量制限適合、**AIイラストの GPT-Image 2.6+ 基準の描画緻密性（平坦ベタ塗り・細部省略なし）＆日本語文字崩れゼロ（文字後乗せ合成またはレイヤーSVG整合）**、余白・安全領域適合、**参考原本・派生間（PC/SP等）の処置一致（要素欠落・左右非対称なし）** | `banana_image.py` ＋ `read_file`（実画像・原本比較・拡大目視） |
+| **映像・音声（DaVinci / Premiere / AE / Moho / Flow）** | 解像度・fps・尺・コーデック一致、黒画面/無音異常なし、ラウドネス基準適合、テロップ誤字・見切れ・透過破綻なし（代表フレーム目視）、**美的減点即FAILゲート（1カット装飾上限2個・不要透かし英字/上下帯ゼロ・写真/ロゴ `<40%` 端押し込み禁止・`Hero/Sub/Caption` 階層＆帯乗せ最大1行・色面積比 `70:25:5`・余白率 `35〜50%` 目安）** | `python3 07_QA_Dept/scripts/verify_media.py` ＋ `read_file` |
+| **3D・画像・印刷（Blender / Illustrator / Photoshop / AI画像）** | シルエット・隙間・破綻ゼロ、CMYK/RGB・解像度・容量制限適合、**AIイラストの GPT-Image 2.6+ 基準の描画緻密性（平坦ベタ塗り・細部省略なし）＆日本語文字崩れゼロ（文字後乗せ合成またはレイヤーSVG整合）**、余白・安全領域適合、**参考原本・派生間（PC/SP等）の処置一致（要素欠落・左右非対称なし）＆美的減点即FAILゲート（過剰装飾・`<40%` 端押し込み・タイポ画一化・色数超過なし）** | `banana_image.py` ＋ `read_file`（実画像・原本比較・拡大目視） |
 | **360°VR（Pano2VR / krpano / PTGui）** | ブラウザ実機描画エラーゼロ、ホットスポット遷移・座標/方位整合、スティッチ破綻ゼロ | 実機スクショ `read_file` ＋ コンソール確認 |
 | **Web全般（静的HTML / WordPress・Avada）** | ①文書レイアウト・体裁常識（挨拶文・結び署名右寄せ、既存CSS活用、テーブル列幅揃え、PDF別タブ/`noopener`、全角/半角統一）、②WordPress/Avada は `wordpress-avada-maintenance` §2 の4大検証義務、③PC/SP 実描画目視（HTTP 200・HTML文字列のみの PASS 禁止） | ヘッドレス描画 / ブラウザ監査 ＋ `read_file` |
-| **文書・組版・図版（Writing / Design-System）** | ①`verify_layout_geometry.py` 0エラー通過、②出典裏付け（捏造ゼロ）・数値整合・法務修正反映、③`Carbon High` 4軸審美ルーブリック（Hierarchy / Whitespace / Precision / Fitness：各5点・全項目4点以上かつ合計17点以上で `PASS`） | `verify_layout_geometry.py` ＋ `read_file` |
+| **文書・組版・図版（Writing / Design-System）** | ①`verify_layout_geometry.py` 0エラー通過、②出典裏付け（捏造ゼロ）・数値整合・法務修正反映、③`Carbon High` **5軸審美ルーブリック**（Hierarchy / Whitespace / Precision / Fitness / Tension & Anti-Template：各5点・全項目4点以上かつ合計 **21/25点以上** で `PASS`）＋**美的減点即FAILゲート**（過剰装飾・`<40%` 端押し込み・色数超過・余白不足・タイポ画一化は即 `FAIL`、[`pipeline-and-rubric.md`](../../design-system/references/pipeline-and-rubric.md) §0・§3） | `verify_layout_geometry.py` ＋ `read_file` |
