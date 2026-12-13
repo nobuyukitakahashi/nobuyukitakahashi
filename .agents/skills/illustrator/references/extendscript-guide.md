@@ -1,31 +1,21 @@
----
-name: adobe-illustrator
-description: >
-  Adobe Illustrator 2027 をローカルMCPサーバー（illustrator）およびCLIブリッジ
-  （node .agents/mcp/illustrator-mcp/cli.js）経由で自動制御し、ベクターロゴ、DTP・印刷用CMYKデータ、
-  パッケージ・キャラクター図面、アウトライン化済み入稿データ（.ai / .pdf / .svg / .eps）および
-  視覚監査用高解像度PNGを生成・編集するスキル。
-  作業ディレクトリは 02_Creative_Dept/illustrator/{drafts,final_outputs}/、最終納品先は 04_Delivery_Dept/outputs/illustrator/。
-  Illustratorでのベクター制作、SVGからのCMYK .ai変換、テキストのアウトライン化、DTP入稿データ作成時に使用する。
----
+# Adobe Illustrator ExtendScript (JSX) ＆ MCP/CLI 実装リファレンス
 
-# Adobe Illustrator 自動制御スキル (`adobe-illustrator` / `/illustrator`)
+[`SKILL.md`](../SKILL.md) から参照される、**Adobe Illustrator 2027**（Windows COM `Illustrator.Application` / macOS `osascript`）のMCP/CLI全6ツール仕様と ExtendScript (JSX) 実装鉄則です。
 
-## 1. 概要とジャンル別ディレクトリ規約
-本スキルは、**Adobe Illustrator 2027**（Windows COM `Illustrator.Application` / macOS `osascript`）を以下の2経路でシームレスに制御します：
-1. **MCPサーバー `illustrator`**（[`.agents/mcp/illustrator-mcp/server.js`](../../mcp/illustrator-mcp/server.js)）:
-   - `call_mcp_tool` から `illustrator` サーバーの5つのネイティブツールを呼び出す。
-2. **即時実行CLIブリッジ**（[`.agents/mcp/illustrator-mcp/cli.js`](../../mcp/illustrator-mcp/cli.js)）:
-   - MCP未接続時やバッチ処理時に、`run_command` から `node .agents/mcp/illustrator-mcp/cli.js <subcommand>` を呼び出して全く同じ5つのツール機能を実行する。
+## 1. 制御経路とディレクトリ規約
+1. **MCPサーバー `illustrator`**（[`.agents/mcp/illustrator-mcp/server.js`](../../../mcp/illustrator-mcp/server.js)）:
+   - `call_mcp_tool` から `illustrator` サーバーの6つのネイティブツールを呼び出す。
+2. **即時実行CLIブリッジ**（[`.agents/mcp/illustrator-mcp/cli.js`](../../../mcp/illustrator-mcp/cli.js)）:
+   - MCP未接続時やバッチ処理時に、`run_command` から `node .agents/mcp/illustrator-mcp/cli.js <subcommand>` を呼び出して全く同じ6つのツール機能を実行する。
 
 ### 格納ディレクトリ規約（厳守）
-- **試作・JSXスクリプト置き場**: `02_Creative_Dept/illustrator/drafts/`
-- **制作部門の完成中間成果物置き場**: `02_Creative_Dept/illustrator/final_outputs/`
-- **最終納品フォルダ**: `04_Delivery_Dept/outputs/illustrator/`（`INDEX.md` の `## ✒️ 2. Adobe Illustrator` セクションへ登録）
+- **試作・JSXスクリプト置き場**: `02_Creative_Dept/illustrator/drafts/<案件サブフォルダ>/`
+- **制作部門の完成中間成果物置き場**: `02_Creative_Dept/illustrator/final_outputs/<案件サブフォルダ>/`
+- **最終納品フォルダ**: `04_Delivery_Dept/outputs/illustrator/<案件サブフォルダ>/`（`INDEX.md` の `## ✒️ 2. Adobe Illustrator` セクションへ登録）
 
 ---
 
-## 2. MCPサーバー `illustrator` の提供ツール（全5種）
+## 2. MCPサーバー `illustrator` の提供ツール（全6種）
 
 | ツール名 | 用途 | 主な引数 |
 | :--- | :--- | :--- |
@@ -33,7 +23,8 @@ description: >
 | `execute_illustrator_jsx` | ExtendScript（JSX）文字列または `.jsx` ファイルをUTF-8保護＆`try/catch` ラッパー付きで実行し、戻り値（JSON/文字列）とエラー行番号を取得 | `script` (string) または `script_path` (string), `wrap_try_catch` (boolean, default: `true`) |
 | `get_document_summary` | アクティブドキュメント（または指定ファイルを開いて）のカラースペース、アートボード座標、レイヤー構成、テキストフレーム、パス数、スウォッチ一覧を取得 | `file_path` (optional string: `.ai`/`.svg`/`.pdf`/`.eps`) |
 | `export_artboard_png` | 指定アートボードを `ExportType.PNG24` で高解像度PNG書き出しし、出力パスとピクセル寸法（`width`, `height`）を返す | `output_path` (required), `artboard_index` (default: `0`), `scale` (default: `200`), `transparency` (default: `true`) |
-| `save_illustrator_document` | アクティブドキュメントを `.ai` / `.pdf` / `.svg` / `.eps` で保存・書き出しする。保存前の全テキスト `createOutline()` やCMYK変換に対応 | `output_path` (required), `outline_text` (default: `false`), `cmyk_convert` (default: `false`) |
+| `preflight_illustrator_document` | CMYKカラースペース・総インキ量 `TAC <= 300%`・RGB残存ゼロ・Pathfinder針状鋭角スパイク（`< 6°`）ゼロ・孤立点を機械検査し `passed` を返す | `file_path` (optional), `max_tac` (default: `300`), `min_angle_deg` (default: `6`), `require_cmyk` (default: `true`) |
+| `save_illustrator_document` | アクティブドキュメントを `.ai` / `.pdf` / `.svg` / `.eps` で保存・書き出しする。保存前の全テキスト `createOutline()`・CMYK変換・自動プリフライトに対応 | `output_path` (required), `outline_text` (default: `false`), `cmyk_convert` (default: `false`), `preflight` (default: `false`) |
 
 ---
 
@@ -47,19 +38,22 @@ node .agents/mcp/illustrator-mcp/cli.js status
 
 # 2. アクティブドキュメント（または指定ファイル）の構造サマリーを取得
 node .agents/mcp/illustrator-mcp/cli.js summary
-node .agents/mcp/illustrator-mcp/cli.js summary --file "02_Creative_Dept/illustrator/final_outputs/logo.ai"
+node .agents/mcp/illustrator-mcp/cli.js summary --file "02_Creative_Dept/illustrator/final_outputs/<project>/logo.ai"
 
 # 3. ExtendScript (JSX) のインライン実行または .jsx ファイル実行
 node .agents/mcp/illustrator-mcp/cli.js exec --code "return app.version;"
-node .agents/mcp/illustrator-mcp/cli.js exec --file "02_Creative_Dept/illustrator/drafts/build_logo.jsx"
+node .agents/mcp/illustrator-mcp/cli.js exec --file "02_Creative_Dept/illustrator/drafts/<project>/build_logo.jsx"
 
-# 4. 視覚監査（read_file）用の高解像度アートボードPNG書き出し（200%スケール・透過あり）
-node .agents/mcp/illustrator-mcp/cli.js export-png --out "02_Creative_Dept/illustrator/final_outputs/preview.png" --scale 200 --transparent true
+# 4. 視覚監査（read_file）用の高解像度アートボードPNG書き出し（200%スケール）
+node .agents/mcp/illustrator-mcp/cli.js export-png --out "02_Creative_Dept/illustrator/final_outputs/<project>/preview_200.png" --scale 200 --transparent false
 
-# 5. ドキュメントの保存（.ai / .pdf / .svg / .eps）＋テキストのアウトライン化
-node .agents/mcp/illustrator-mcp/cli.js save --out "02_Creative_Dept/illustrator/final_outputs/master_editable.ai" --outline-text false
-node .agents/mcp/illustrator-mcp/cli.js save --out "02_Creative_Dept/illustrator/final_outputs/print_outlined.ai" --outline-text true
-node .agents/mcp/illustrator-mcp/cli.js save --out "02_Creative_Dept/illustrator/final_outputs/print_outlined.pdf" --outline-text true
+# 5. 印刷・ベクター機械プリフライト（CMYK・TAC<=300%・RGB残存0・鋭角スパイク0）
+node .agents/mcp/illustrator-mcp/cli.js preflight --max-tac 300 --min-angle 6 --require-cmyk true
+
+# 6. ドキュメントの保存（.ai / .pdf / .svg / .eps）＋テキストのアウトライン化＋プリフライト検証
+node .agents/mcp/illustrator-mcp/cli.js save --out "02_Creative_Dept/illustrator/final_outputs/<project>/master_editable.ai" --outline-text false --preflight true
+node .agents/mcp/illustrator-mcp/cli.js save --out "02_Creative_Dept/illustrator/final_outputs/<project>/print_outlined.ai" --outline-text true --preflight true
+node .agents/mcp/illustrator-mcp/cli.js save --out "02_Creative_Dept/illustrator/final_outputs/<project>/print_outlined.pdf" --outline-text true --preflight true
 ```
 
 ---
@@ -120,8 +114,10 @@ pt0.rightDirection = [100, -70];
 pt0.pointType = PointType.SMOOTH;
 ```
 
-### 鉄則④：テキスト生成と印刷入稿用アウトライン化（`createOutline()`）
-- フォント依存による文字化け・フォント置換事故を防ぐため、最終納品時は「フォント保持版（編集用 `.ai`）」と「全テキストアウトライン化済み版（入稿用 `.ai` / `.pdf`）」を書き分けます。
+### 鉄則④：商用DTPプロ書体プローブと印刷入稿用アウトライン化（`createOutline()`）
+- **フリー書体（`M PLUS` / `Noto Sans JP` / `Arial` / `MS Gothic`）の思考停止ハードコード禁止**: 着手時に必ず `app.textFonts` を走査して環境にインストールされている商用DTPプロ書体（例：`KozGoPr6N-Heavy`/`Bold`/`Medium`, `KozMinPr6N-Heavy`/`Bold`, `DNPShueiShogoMinStd-Hv`, `DNPShueiGoKinStd-B`, `RodinProN-DB`, `TsukuAOldMinPr6N-L`, 欧文数字 `DIN2014-Bold`, `FuturaBT-Bold`/`BoldItalic`, `FranklinGothic-Heavy` 等）を確認し、`Hero / Sub / Caption` と和欧混植（数字・単位のサイズ強弱）を設計する。
+- **光学センタリング**: フォント固有の上下仮想ボディ余白によるズレを防ぐため、バッジや帯内の文字は一時複製を `createOutline()` した `geometricBounds` の中心座標で配置する。
+- **アウトライン書き分け**: フォント依存による文字化け・フォント置換事故を防ぐため、最終納品時は「フォント保持版（編集用 `.ai`）」と「全テキストアウトライン化済み版（入稿用 `.ai` / `.pdf`）」を書き分けます。
 - `save_illustrator_document` で `outline_text: true`（または CLI `--outline-text true`）を指定すると、ドキュメント内の全 `textFrames` を末尾から安全に `createOutline()` してから保存します。
 
 ### 鉄則⑤：既存SVGのインポート・CMYK色を当て直して `.ai` / `.pdf` 入稿データ化
