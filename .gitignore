@@ -47,8 +47,8 @@
 02_Creative_Dept/illustrator/drafts/2027-01-01_cvn_yoshizawa_ad/*_preview.png
 02_Creative_Dept/illustrator/drafts/2026-12-19_minamishinshu_hanazono_ad/assets/IMG_9350*.jpg
 02_Creative_Dept/illustrator/drafts/2026-12-19_minamishinshu_hanazono_ad/assets/preview_*.png
-04_Delivery_Dept/outputs/illustrator/2026-12-19_minamishinshu_hanazono_ad/*.ai
-04_Delivery_Dept/outputs/illustrator/2026-12-19_minamishinshu_hanazono_ad/*.pdf
+04_Delivery_Dept/outputs/illustrator/2026-12-19_minamishinshu_hanazono_ad/**/*.ai
+04_Delivery_Dept/outputs/illustrator/2026-12-19_minamishinshu_hanazono_ad/**/*.pdf
 **/audit*/
 **/final_audit_frames*/
 **/frames_raw/

@@ -1,7 +1,7 @@
 // build_hanazono_ad.jsx
 // 第106回全国高等学校ラグビーフットボール大会 南信州新聞 広告（2026-12-19掲載用）
-// サイズ: 186.5mm x 65.0mm (CMYK / TAC <= 300%)
-// Design DNA v3.1: 前年実物見本 (DOC261211) のL字オーバーラップ骨格・2大主役フルスパン特大組版・商用DTPプロ書体混植
+// 仕上がりサイズ: 186.5mm x 65.0mm (塗り足し3mm / A4横トンボ台紙 297x210mm / CMYK / TAC <= 300%)
+// Design v4.0 Final: 高橋修正確定稿完全準拠（日本式二重トンボ・サテライトコース3行注記・K100単色フリーアクセスロゴ・営業時間上配置）
 
 #target illustrator
 
@@ -19,7 +19,24 @@
         return col;
     }
 
-    // 商用DTPプロ書体を優先順位リストから解決（フリー書体ハードコード排除）
+    function getRegistrationColor(doc) {
+        for (var i = 0; i < doc.spots.length; i++) {
+            if (doc.spots[i].colorType === ColorModel.REGISTRATION) {
+                var sc = new SpotColor();
+                sc.spot = doc.spots[i];
+                sc.tint = 100;
+                return sc;
+            }
+        }
+        var names = ["[レジストレーション]", "[Registration]"];
+        for (var n = 0; n < names.length; n++) {
+            try {
+                return doc.swatches.getByName(names[n]).color;
+            } catch (e) {}
+        }
+        return makeCMYK(100, 100, 100, 100);
+    }
+
     function resolveFont(candidates) {
         for (var i = 0; i < candidates.length; i++) {
             try {
@@ -34,11 +51,10 @@
     var FONT_BOLD_JP   = resolveFont(["KozGoPr6N-Bold", "KozGoPro-Bold", "SourceHanSansJP-Bold"]);
     var FONT_MED_JP    = resolveFont(["KozGoPr6N-Medium", "KozGoPro-Medium", "SourceHanSansJP-Medium"]);
     var FONT_NUM_BOLD  = resolveFont(["DIN2014-Bold", "FuturaBT-Bold", "FranklinGothic-Demi"]);
-    var FONT_NUM_DEMI  = resolveFont(["DIN2014-Demi", "FuturaBT-Medium", "KozGoPr6N-Bold"]);
     var FONT_CH_ITALIC = resolveFont(["FuturaBT-BoldItalic", "FranklinGothic-HeavyItalic", "FuturaBT-MediumItalic"]);
 
-    function createRect(layer, leftMm, topMm, widthMm, heightMm, fillCol, strokeCol, strokePt) {
-        var r = layer.pathItems.rectangle(mm(-topMm), mm(leftMm), mm(widthMm), mm(heightMm));
+    function createRect(container, leftMm, topMm, widthMm, heightMm, fillCol, strokeCol, strokePt) {
+        var r = container.pathItems.rectangle(mm(-topMm), mm(leftMm), mm(widthMm), mm(heightMm));
         if (fillCol) {
             r.filled = true;
             r.fillColor = fillCol;
@@ -55,8 +71,8 @@
         return r;
     }
 
-    function createRoundedRect(layer, leftMm, topMm, widthMm, heightMm, rMm, fillCol, strokeCol, strokePt) {
-        var rr = layer.pathItems.roundedRectangle(mm(-topMm), mm(leftMm), mm(widthMm), mm(heightMm), mm(rMm), mm(rMm));
+    function createRoundedRect(container, leftMm, topMm, widthMm, heightMm, rMm, fillCol, strokeCol, strokePt) {
+        var rr = container.pathItems.roundedRectangle(mm(-topMm), mm(leftMm), mm(widthMm), mm(heightMm), mm(rMm), mm(rMm));
         if (fillCol) {
             rr.filled = true;
             rr.fillColor = fillCol;
@@ -73,17 +89,24 @@
         return rr;
     }
 
-    function createLine(layer, x1Mm, y1Mm, x2Mm, y2Mm, strokeCol, strokePt) {
-        var p = layer.pathItems.add();
+    function createPolyline(container, ptsMm, strokeCol, strokePt) {
+        var p = container.pathItems.add();
         p.filled = false;
         p.stroked = true;
         p.strokeColor = strokeCol;
         p.strokeWidth = strokePt;
-        p.setEntirePath([[mm(x1Mm), mm(-y1Mm)], [mm(x2Mm), mm(-y2Mm)]]);
+        var arr = [];
+        for (var i = 0; i < ptsMm.length; i++) {
+            arr.push([mm(ptsMm[i][0]), mm(-ptsMm[i][1])]);
+        }
+        p.setEntirePath(arr);
         return p;
     }
 
-    // 仮アウトライン実測による精密バウンディング取得 [leftPt, topPt, rightPt, bottomPt]
+    function createLine(container, x1Mm, y1Mm, x2Mm, y2Mm, strokeCol, strokePt) {
+        return createPolyline(container, [[x1Mm, y1Mm], [x2Mm, y2Mm]], strokeCol, strokePt);
+    }
+
     function measureOutlinedBounds(tf) {
         var dup = tf.duplicate();
         var out = dup.createOutline();
@@ -92,8 +115,8 @@
         return b;
     }
 
-    function makeText(layer, str, fontObj, sizePt, colorObj, tracking, hScale) {
-        var tf = layer.textFrames.add();
+    function makeText(container, str, fontObj, sizePt, colorObj, tracking, hScale) {
+        var tf = container.textFrames.add();
         tf.contents = str;
         var ca = tf.textRange.characterAttributes;
         ca.textFont = fontObj;
@@ -110,10 +133,15 @@
         return measureOutlinedBounds(tf);
     }
 
-    function placeOpticalRightCenterY(tf, rightMm, centerYMm) {
+    function placeOpticalExactBox(tf, leftMm, topMm, widthMm, heightMm) {
         var b = measureOutlinedBounds(tf);
-        var curCy = (b[1] + b[3]) / 2.0;
-        tf.translate(mm(rightMm) - b[2], mm(-centerYMm) - curCy);
+        var curW = b[2] - b[0];
+        var curH = b[1] - b[3];
+        if (curW > 0 && curH > 0) {
+            tf.resize((mm(widthMm) / curW) * 100.0, (mm(heightMm) / curH) * 100.0, true, false, false, false, 100.0, Transformation.TOPLEFT);
+        }
+        var b2 = measureOutlinedBounds(tf);
+        tf.translate(mm(leftMm) - b2[0], mm(-topMm) - b2[1]);
         return measureOutlinedBounds(tf);
     }
 
@@ -121,6 +149,13 @@
         var b = measureOutlinedBounds(tf);
         var curCy = (b[1] + b[3]) / 2.0;
         tf.translate(mm(leftMm) - b[0], mm(-centerYMm) - curCy);
+        return measureOutlinedBounds(tf);
+    }
+
+    function placeOpticalRightCenterY(tf, rightMm, centerYMm) {
+        var b = measureOutlinedBounds(tf);
+        var curCy = (b[1] + b[3]) / 2.0;
+        tf.translate(mm(rightMm) - b[2], mm(-centerYMm) - curCy);
         return measureOutlinedBounds(tf);
     }
 
@@ -153,7 +188,6 @@
         return measureOutlinedBounds(tf);
     }
 
-    // 指定横幅 targetWMm に光学左右端が100%一致するようトラッキング反復収束で配置
     function fitTextSpanWidthExact(tf, leftMm, topMm, targetWMm) {
         var nChars = tf.contents.length;
         if (nChars > 1) {
@@ -175,144 +209,160 @@
         if (Math.abs(targetWMm - w2) > 0.15 && w2 > 0) {
             var curScale = tf.textRange.characterAttributes.horizontalScale || 100;
             var newScale = curScale * (targetWMm / w2);
-            if (newScale >= 82 && newScale <= 112) {
+            if (newScale >= 80 && newScale <= 115) {
                 tf.textRange.characterAttributes.horizontalScale = newScale;
             }
         }
         return placeOpticalTopLeft(tf, leftMm, topMm);
     }
 
-    function fitGroupToBox(groupItem, leftMm, topMm, maxWMm, maxHMm, centerH, centerV) {
+    function fitGroupExactBox(groupItem, leftMm, topMm, widthMm, heightMm) {
         var b = groupItem.geometricBounds;
         var w = b[2] - b[0];
         var h = b[1] - b[3];
         if (w <= 0 || h <= 0) return;
-        var scaleW = (mm(maxWMm) / w) * 100.0;
-        var scaleH = (mm(maxHMm) / h) * 100.0;
-        var scale = Math.min(scaleW, scaleH);
-        groupItem.resize(scale, scale, true, true, true, true, scale, Transformation.TOPLEFT);
-
+        var scaleX = (mm(widthMm) / w) * 100.0;
+        var scaleY = (mm(heightMm) / h) * 100.0;
+        groupItem.resize(scaleX, scaleY, true, true, true, true, (scaleX + scaleY) / 2.0, Transformation.TOPLEFT);
         var b2 = groupItem.geometricBounds;
-        var w2 = b2[2] - b2[0];
-        var h2 = b2[1] - b2[3];
-        var targetX = mm(leftMm) + (centerH ? (mm(maxWMm) - w2) / 2.0 : 0);
-        var targetY = mm(-topMm) - (centerV ? (mm(maxHMm) - h2) / 2.0 : 0);
-        groupItem.translate(targetX - b2[0], targetY - b2[1]);
+        groupItem.translate(mm(leftMm) - b2[0], mm(-topMm) - b2[1]);
+    }
+
+    function recolorItemSolid(item, targetCol) {
+        if (item.typename === "GroupItem") {
+            for (var i = 0; i < item.pageItems.length; i++) recolorItemSolid(item.pageItems[i], targetCol);
+        } else if (item.typename === "CompoundPathItem") {
+            for (var j = 0; j < item.pathItems.length; j++) recolorItemSolid(item.pathItems[j], targetCol);
+        } else if (item.typename === "PathItem") {
+            if (item.filled) item.fillColor = targetCol;
+            if (item.stroked) item.strokeColor = targetCol;
+        }
     }
 
     var BASE_DIR = "G:/マイドライブ/git/nobuyukitakahashi/02_Creative_Dept/illustrator/drafts/2026-12-19_minamishinshu_hanazono_ad";
     var ASSETS_DIR = BASE_DIR + "/assets";
 
-    var W_MM = 186.5;
-    var H_MM = 65.0;
+    var TRIM_W = 186.5;
+    var TRIM_H = 65.0;
+    var BLEED  = 3.0;
 
-    // 既存の同名ドキュメントをクリーンアップ
     for (var dIdx = app.documents.length - 1; dIdx >= 0; dIdx--) {
         if (app.documents[dIdx].name.indexOf("2026-12-19_minamishinshu_hanazono_ad") >= 0) {
             app.documents[dIdx].close(SaveOptions.DONOTSAVECHANGES);
         }
     }
 
-    // 1. 新規CMYKドキュメント作成
+    // 1. A4横 (297 x 210mm) CMYKドキュメント作成（原点 0,0..186.5,65.0 を中央配置）
     var preset = new DocumentPreset();
     preset.title = "2026-12-19_minamishinshu_hanazono_ad";
-    preset.width = mm(W_MM);
-    preset.height = mm(H_MM);
+    preset.width = mm(297.0);
+    preset.height = mm(210.0);
     preset.colorMode = DocumentColorSpace.CMYK;
     preset.units = RulerUnits.Millimeters;
 
     var doc = app.documents.addDocument(DocumentColorSpace.CMYK, preset);
-    doc.artboards[0].artboardRect = [0, 0, mm(W_MM), mm(-H_MM)];
+    doc.artboards[0].artboardRect = [mm(-55.25), mm(72.5), mm(241.75), mm(-137.5)];
 
-    // カラー定義 (すべて TAC <= 300% の純粋CMYK / 新聞見当ズレ防止のため小文字はK単色)
     var COL_WHITE      = makeCMYK(0, 0, 0, 0);
-    var COL_NAVY_BLACK = makeCMYK(86, 78, 45, 78); // TAC 287%: 前年見本準拠の重厚な濃紺黒
-    var COL_K100       = makeCMYK(0, 0, 0, 100);   // 単色スミ100%（極小文字・細罫線の滲み/版ズレゼロ）
-    var COL_K85        = makeCMYK(0, 0, 0, 85);    // 補足メタデータ用スミ85%
-    var COL_HAIRLINE   = makeCMYK(0, 0, 0, 32);    // 0.3pt 区切り極細罫線
-    var COL_OUTER_RULE = makeCMYK(0, 0, 0, 85);    // 新聞広告外枠罫線
-    var COL_J_RED      = makeCMYK(0, 100, 95, 0);  // TAC 195%: J SPORTS & 「生中継」鮮烈赤
-    var COL_J_NAVY     = makeCMYK(100, 92, 25, 20);// TAC 237%: J SPORTS 純正ネイビー
+    var COL_NAVY_BLACK = makeCMYK(86, 78, 45, 78); // TAC 287%
+    var COL_K100       = makeCMYK(0, 0, 0, 100);   // 単色スミ100%
+    var COL_J_RED      = makeCMYK(0, 100, 95, 0);  // TAC 195%
+    var COL_J_NAVY     = makeCMYK(100, 92, 25, 20);// TAC 237%
+    var COL_REG        = getRegistrationColor(doc);
 
-    // レイヤー構成
-    var lyrBg    = doc.layers[0]; lyrBg.name = "01_Background";
-    var lyrPhoto = doc.layers.add(); lyrPhoto.name = "02_Photo";
-    var lyrLogos = doc.layers.add(); lyrLogos.name = "03_Logos";
-    var lyrText  = doc.layers.add(); lyrText.name = "04_Typography";
-    var lyrFrame = doc.layers.add(); lyrFrame.name = "05_OuterFrame";
+    // レイヤー構成（高橋修正確定稿準拠：base 65-186.5 台紙 + アートワークレイヤー）
+    var lyrBase = doc.layers[0];
+    lyrBase.name = "base 65-186.5";
+    var lyrArt  = doc.layers.add();
+    lyrArt.name = "04_Typography";
 
-    // レイアウト骨格定数（前年実物見本 DNA 計測準拠）
-    var HEADER_H = 25.0;       // 上部濃紺黒帯の高さ (mm)
-    var PHOTO_L  = 2.8;        // 写真左マージン (mm)
-    var PHOTO_T  = 2.5;        // 写真上マージン (mm)
-    var PHOTO_W  = 79.2;       // 写真幅 (mm) -> X = 2.8 .. 82.0mm (画面幅の42.5%)
-    var PHOTO_H  = 45.8;       // 写真高 (mm) -> Y = 2.5 .. 48.3mm (黒帯と白場を跨ぐオーバーラップ配置)
+    // =========================================================
+    // base 65-186.5 (仕上がりガイド矩形 + 日本式二重トンボ [レジストレーション] 0.3pt)
+    // =========================================================
+    createRect(lyrBase, 0, 0, TRIM_W, TRIM_H, null, null, 0);
+    var trimGrp = lyrBase.groupItems.add();
+    // 4隅コーナートンボ
+    var gBR = trimGrp.groupItems.add();
+    createPolyline(gBR, [[186.5, 77], [186.5, 68], [198.5, 68]], COL_REG, 0.3);
+    createPolyline(gBR, [[198.5, 65], [189.5, 65], [189.5, 77]], COL_REG, 0.3);
+    var gTR = trimGrp.groupItems.add();
+    createPolyline(gTR, [[186.5, -12], [186.5, -3], [198.5, -3]], COL_REG, 0.3);
+    createPolyline(gTR, [[198.5, 0], [189.5, 0], [189.5, -12]], COL_REG, 0.3);
+    var gTL = trimGrp.groupItems.add();
+    createPolyline(gTL, [[0, -12], [0, -3], [-12, -3]], COL_REG, 0.3);
+    createPolyline(gTL, [[-12, 0], [-3, 0], [-3, -12]], COL_REG, 0.3);
+    var gBL = trimGrp.groupItems.add();
+    createPolyline(gBL, [[0, 77], [0, 68], [-12, 68]], COL_REG, 0.3);
+    createPolyline(gBL, [[-12, 65], [-3, 65], [-3, 77]], COL_REG, 0.3);
+    // 上下左右センタートンボ
+    var gCL = trimGrp.groupItems.add();
+    createLine(gCL, -6.35, 19.8, -6.35, 45.2, COL_REG, 0.3);
+    createLine(gCL, -12.7, 32.5, -4.2333, 32.5, COL_REG, 0.3);
+    var gCR = trimGrp.groupItems.add();
+    createLine(gCR, 192.85, 45.2, 192.85, 19.8, COL_REG, 0.3);
+    createLine(gCR, 199.2, 32.5, 190.7333, 32.5, COL_REG, 0.3);
+    var gCT = trimGrp.groupItems.add();
+    createLine(gCT, 93.25, -12.7, 93.25, -4.2333, COL_REG, 0.3);
+    createLine(gCT, 80.55, -6.35, 105.95, -6.35, COL_REG, 0.3);
+    var gCB = trimGrp.groupItems.add();
+    createLine(gCB, 93.25, 77.7, 93.25, 69.2333, COL_REG, 0.3);
+    createLine(gCB, 105.95, 71.35, 80.55, 71.35, COL_REG, 0.3);
 
-    var RX_LEFT  = 85.6;       // 右カラム左端 (mm)
-    var RX_RIGHT = 183.2;      // 右カラム右端 (mm)
+    // =========================================================
+    // アートワーク構築（3mm塗り足し濃紺黒帯 + 区切り線 + 写真 + ロゴ + 組版）
+    // =========================================================
+    var HEADER_H = 25.0;
+    var RX_LEFT  = 85.6;
+    var RX_RIGHT = 183.2;
     var RX_SPAN  = RX_RIGHT - RX_LEFT; // 97.6mm
 
-    // =========================================================
-    // 01_Background (黒帯×純白キャンバスのハイコントラスト2トーン)
-    // =========================================================
-    createRect(lyrBg, 0, 0, W_MM, H_MM, COL_WHITE, null, 0);
-    createRect(lyrBg, 0, 0, W_MM, HEADER_H, COL_NAVY_BLACK, null, 0);
+    // 上段濃紺黒帯（上・左・右に 3.0mm 塗り足し: L=-3, T=-3, W=192.5, H=28）
+    createRect(lyrArt, -BLEED, -BLEED, TRIM_W + BLEED * 2, HEADER_H + BLEED, COL_NAVY_BLACK, null, 0);
 
-    // =========================================================
-    // 02_Photo (350dpi CMYK TIFF を埋め込み＋スクラム主役フレーミング)
-    // =========================================================
+    // 区切り罫線2本（K100 単色スミ）
+    createLine(lyrArt, RX_LEFT, 43.7, RX_RIGHT, 43.7, COL_K100, 0.3);
+    createLine(lyrArt, 2.8, 50.85, 183.3, 50.85, COL_K100, 0.45);
+
+    // 写真（350dpi CMYK UCR補正済 TIFF を埋め込み・実測座標へ精密配置）
     var photoFile = new File(ASSETS_DIR + "/photo_cmyk_350dpi.tif");
     if (!photoFile.exists) {
         throw new Error("Photo file not found: " + photoFile.fsName);
     }
-    var placedPhoto = lyrPhoto.placedItems.add();
+    var placedPhoto = lyrArt.placedItems.add();
     placedPhoto.file = photoFile;
     placedPhoto.embed();
 
-    if (lyrPhoto.pageItems.length === 0) {
-        throw new Error("pageItems is empty after embed");
-    }
-    var raster = lyrPhoto.pageItems[0];
+    var raster = lyrArt.pageItems[0];
     var rb = raster.geometricBounds;
-    var rw = rb[2] - rb[0];
-    var rh = rb[1] - rb[3];
-    var rScale = Math.max((mm(PHOTO_W) / rw) * 100.0, (mm(PHOTO_H) / rh) * 100.0) * 1.03;
-    raster.resize(rScale, rScale, true, true, true, true, rScale, Transformation.CENTER);
-
+    var rScaleX = (mm(82.3617) / (rb[2] - rb[0])) * 100.0;
+    var rScaleY = (mm(54.6779) / (rb[1] - rb[3])) * 100.0;
+    raster.resize(rScaleX, rScaleY, true, true, true, true, (rScaleX + rScaleY) / 2.0, Transformation.TOPLEFT);
     var rb2 = raster.geometricBounds;
-    var targetCX = mm(PHOTO_L + PHOTO_W / 2.0);
-    var targetCY = mm(-(PHOTO_T + PHOTO_H / 2.0)) + mm(1.8);
-    var curCX = (rb2[0] + rb2[2]) / 2.0;
-    var curCY = (rb2[1] + rb2[3]) / 2.0;
-    raster.translate(targetCX - curCX, targetCY - curCY);
+    raster.translate(mm(1.8799) - rb2[0], mm(3.4336) - rb2[1]);
 
-    var clipGroup = lyrPhoto.groupItems.add();
+    var clipGroup = lyrArt.groupItems.add();
     raster.move(clipGroup, ElementPlacement.PLACEATEND);
-    var clipRect = clipGroup.pathItems.rectangle(mm(-PHOTO_T), mm(PHOTO_L), mm(PHOTO_W), mm(PHOTO_H));
+    var clipRect = clipGroup.pathItems.rectangle(mm(-2.6913), mm(3.0794), mm(79.9628), mm(46.0475));
     clipRect.filled = false;
     clipRect.stroked = false;
     clipRect.move(clipGroup, ElementPlacement.PLACEATBEGINNING);
     clipGroup.clipped = true;
 
-    // =========================================================
-    // 03_Logos (J SPORTS 白地純正配色・大型化 + CVN 緑ロゴ2種)
-    // =========================================================
-    var jsFile = new File(ASSETS_DIR + "/jsports.ai");
-    var jsDoc = null;
-    for (var i = 0; i < app.documents.length; i++) {
-        if (app.documents[i].name.indexOf("jsports") >= 0) {
-            jsDoc = app.documents[i];
-            break;
-        }
-    }
-    var openedJsHere = false;
-    if (!jsDoc) {
-        jsDoc = app.open(jsFile);
-        openedJsHere = true;
-    }
+    // CVN 緑ロゴ2種
+    var cvnFile = new File(ASSETS_DIR + "/cvn_logo_ver8.ai");
+    var cvnDoc = app.open(cvnFile);
+    var cvnRoot = cvnDoc.layers[0].pageItems[0];
+    var cvnSubGroup = cvnRoot.pageItems[0].duplicate(lyrArt, ElementPlacement.PLACEATBEGINNING);
+    fitGroupExactBox(cvnSubGroup, 38.2, 55.855, 26.2, 6.49);
+    var cvnMainGroup = cvnRoot.pageItems[5].duplicate(lyrArt, ElementPlacement.PLACEATBEGINNING);
+    fitGroupExactBox(cvnMainGroup, 2.8, 55.606, 32.0, 6.988);
+    cvnDoc.close(SaveOptions.DONOTSAVECHANGES);
 
-    var jsSrcGroup = jsDoc.layers[0].pageItems[0];
-    var jsGroup = jsSrcGroup.duplicate(lyrLogos, ElementPlacement.PLACEATEND);
+    // J SPORTS ロゴ（白地純正CMYK）
+    var jsFile = new File(ASSETS_DIR + "/jsports.ai");
+    var jsDoc = app.open(jsFile);
+    var jsGroup = jsDoc.layers[0].pageItems[0].duplicate(lyrArt, ElementPlacement.PLACEATBEGINNING);
+    jsDoc.close(SaveOptions.DONOTSAVECHANGES);
 
     function convertJsColors(item) {
         if (item.typename === "GroupItem") {
@@ -320,243 +370,139 @@
         } else if (item.typename === "CompoundPathItem") {
             for (var k = 0; k < item.pathItems.length; k++) convertJsColors(item.pathItems[k]);
         } else if (item.typename === "PathItem") {
-            if (item.filled) {
+            if (item.filled && item.fillColor.typename === "RGBColor") {
                 var fc = item.fillColor;
-                if (fc.typename === "RGBColor") {
-                    if (fc.red > 235 && fc.green > 235 && fc.blue > 235) {
-                        item.fillColor = COL_WHITE;
-                    } else if (fc.red > 150 && fc.green < 55 && fc.blue < 55) {
-                        item.fillColor = COL_J_RED;
-                    } else if (fc.blue > 50 && fc.red < 55) {
-                        item.fillColor = COL_J_NAVY;
-                    } else {
-                        item.fillColor = COL_WHITE;
-                    }
-                }
+                if (fc.red > 235 && fc.green > 235 && fc.blue > 235) item.fillColor = COL_WHITE;
+                else if (fc.red > 150 && fc.green < 55 && fc.blue < 55) item.fillColor = COL_J_RED;
+                else if (fc.blue > 50 && fc.red < 55) item.fillColor = COL_J_NAVY;
+                else item.fillColor = COL_WHITE;
             }
-            if (item.stroked) {
-                var sc = item.strokeColor;
-                if (sc.typename === "RGBColor") {
-                    item.strokeColor = COL_WHITE;
-                }
+            if (item.stroked && item.strokeColor.typename === "RGBColor") {
+                item.strokeColor = COL_WHITE;
             }
         }
     }
     convertJsColors(jsGroup);
+    fitGroupExactBox(jsGroup, 85.15, 34.525, 23.335, 8.35);
 
-    // J SPORTS ロゴを上下に美しい呼吸余白を保ちつつ堂々としたサイズ (高8.35mm) で白地生中継ブロック左端に配置
-    var LIVE_CY = 38.7;
-    fitGroupToBox(jsGroup, RX_LEFT - 0.45, LIVE_CY - 4.175, 36.0, 8.35, false, true);
-
-    if (openedJsHere) {
-        jsDoc.close(SaveOptions.DONOTSAVECHANGES);
-    }
-
-    // CVN ロゴ2種（左側に端正なペアで引き締め配置し、中央の特大フリーアクセスロゴ領域を最大化）
-    var cvnFile = new File(ASSETS_DIR + "/cvn_logo_ver8.ai");
-    var cvnDoc = null;
-    for (var i = 0; i < app.documents.length; i++) {
-        if (app.documents[i].name.indexOf("cvn_logo_ver8") >= 0) {
-            cvnDoc = app.documents[i];
-            break;
-        }
-    }
-    var openedCvnHere = false;
-    if (!cvnDoc) {
-        cvnDoc = app.open(cvnFile);
-        openedCvnHere = true;
-    }
-
-    var FOOTER_AXIS_Y = 59.1; // 下段フッター全要素の光学視覚センター軸 (mm)
-    var cvnRoot = cvnDoc.layers[0].pageItems[0];
-    var cvnMainGroup = cvnRoot.pageItems[5].duplicate(lyrLogos, ElementPlacement.PLACEATEND);
-    fitGroupToBox(cvnMainGroup, PHOTO_L, FOOTER_AXIS_Y - 3.5, 32.0, 7.0, false, true);
-
-    var cvnMainRightMm = ptToMm(cvnMainGroup.geometricBounds[2]);
-    var cvnSubGroup = cvnRoot.pageItems[0].duplicate(lyrLogos, ElementPlacement.PLACEATEND);
-    fitGroupToBox(cvnSubGroup, cvnMainRightMm + 3.4, FOOTER_AXIS_Y - 3.25, 26.2, 6.5, false, true);
-    var cvnSubRightMm = ptToMm(cvnSubGroup.geometricBounds[2]);
-
-    if (openedCvnHere) {
-        cvnDoc.close(SaveOptions.DONOTSAVECHANGES);
-    }
-
-    // 公式フリーアクセスロゴ (freeAccess_logo.ai: 全14パーツを1グループに統合して取り込み)
+    // フリーアクセスロゴ（freeAccess_logo.ai をマーク部と番号部 0800-800-2794 に分離し K100 単色スミで個別精密配置）
     var faFile = new File(ASSETS_DIR + "/freeAccess_logo.ai");
-    if (!faFile.exists) {
-        throw new Error("FreeAccess logo file not found: " + faFile.fsName);
-    }
-    var faDoc = null;
-    for (var i = 0; i < app.documents.length; i++) {
-        if (app.documents[i].name.indexOf("freeAccess_logo") >= 0) {
-            faDoc = app.documents[i];
-            break;
-        }
-    }
-    var openedFaHere = false;
-    if (!faDoc) {
-        faDoc = app.open(faFile);
-        openedFaHere = true;
-    }
-
-    var faGroup = lyrLogos.groupItems.add();
+    var faDoc = app.open(faFile);
+    var faMarkGroup = lyrArt.groupItems.add();
+    var faNumGroup  = lyrArt.groupItems.add();
     var faItems = faDoc.layers[0].pageItems;
     for (var fIdx = 0; fIdx < faItems.length; fIdx++) {
-        var dupFa = faItems[fIdx].duplicate(lyrLogos, ElementPlacement.PLACEATEND);
-        dupFa.move(faGroup, ElementPlacement.PLACEATEND);
+        var dupFa = faItems[fIdx].duplicate(lyrArt, ElementPlacement.PLACEATBEGINNING);
+        if (fIdx === 13) {
+            dupFa.move(faMarkGroup, ElementPlacement.PLACEATEND);
+        } else {
+            dupFa.move(faNumGroup, ElementPlacement.PLACEATEND);
+        }
     }
-
-    if (openedFaHere) {
-        faDoc.close(SaveOptions.DONOTSAVECHANGES);
-    }
+    faDoc.close(SaveOptions.DONOTSAVECHANGES);
+    recolorItemSolid(faMarkGroup, COL_K100);
+    recolorItemSolid(faNumGroup, COL_K100);
+    fitGroupExactBox(faMarkGroup, 69.392, 53.547, 16.969, 8.814);
+    fitGroupExactBox(faNumGroup, 88.626, 55.557, 74.775, 6.804);
 
     doc.activate();
 
-    // =========================================================
-    // 04_Typography (商用DTPプロ書体 × フルスパン光学実測組版)
-    // =========================================================
-
-    // --- [Photo Credit: 写真内右下クレジット（K100単色シャドウ＋高視認純白ゴシック）] ---
+    // 写真右下クレジット
     var creditStr = "写真提供：飯田高校ラグビー班";
-    var creditRightMm = PHOTO_L + PHOTO_W - 1.5;
-    var creditBottomMm = PHOTO_T + PHOTO_H - 1.25;
-
-    var tfCreditShadow = makeText(lyrText, creditStr, FONT_BOLD_JP, 5.4, COL_K100, 15, 100);
+    var tfCreditShadow = makeText(lyrArt, creditStr, FONT_BOLD_JP, 5.4, COL_K100, 15, 100);
     tfCreditShadow.opacity = 78;
-    placeOpticalRightBottom(tfCreditShadow, creditRightMm + 0.22, creditBottomMm + 0.22);
+    placeOpticalRightBottom(tfCreditShadow, 80.72, 47.27);
 
-    var tfCredit = makeText(lyrText, creditStr, FONT_BOLD_JP, 5.4, COL_WHITE, 15, 100);
-    placeOpticalRightBottom(tfCredit, creditRightMm, creditBottomMm);
+    var tfCredit = makeText(lyrArt, creditStr, FONT_BOLD_JP, 5.4, COL_WHITE, 15, 100);
+    placeOpticalRightBottom(tfCredit, 80.50, 47.05);
 
-    // --- [Zone 1: 濃紺黒ヘッダー帯 (Y = 0 .. 25.0mm)] ---
-    // 1-A. 大会名 -> 対戦カードの左右端 (RX_LEFT..RX_RIGHT = 97.6mm) と100%完全整列
-    var tfTourney = makeText(lyrText, "第106回 全国高等学校ラグビーフットボール大会", FONT_SUB_JP, 10.2, COL_WHITE, 20, 100);
+    // Zone 1: 大会名 + 対戦カード (飯田 × 松山聖陵)
+    var tfTourney = makeText(lyrArt, "第106回 全国高等学校ラグビーフットボール大会", FONT_SUB_JP, 10.2, COL_WHITE, 20, 100);
     for (var cIdx = 1; cIdx <= 3; cIdx++) {
         tfTourney.characters[cIdx].characterAttributes.textFont = FONT_NUM_BOLD;
         tfTourney.characters[cIdx].characterAttributes.size = 11.4;
     }
-    // 和欧境界の余分なアキを引き締め
     tfTourney.characters[0].characterAttributes.tracking = -80;
     tfTourney.characters[3].characterAttributes.tracking = -80;
     fitTextSpanWidthExact(tfTourney, RX_LEFT, 2.3, RX_SPAN);
 
-    // 1-B. 対戦カード Hero (飯田 × 松山聖陵) -> 特大 44.8pt + 極細シャープクロス
     var HERO_CY = 15.5;
-    var tfHome = makeText(lyrText, "飯田", FONT_HERO_JP, 44.8, COL_WHITE, -15, 96);
-    var bHome = placeOpticalLeftCenterY(tfHome, RX_LEFT - 0.1, HERO_CY);
+    var tfHome = makeText(lyrArt, "飯田", FONT_HERO_JP, 44.8, COL_WHITE, -15, 96);
+    placeOpticalLeftCenterY(tfHome, RX_LEFT - 0.1, HERO_CY);
 
-    var tfAway = makeText(lyrText, "松山聖陵", FONT_HERO_JP, 44.8, COL_WHITE, -38, 89);
-    var bAway = placeOpticalRightCenterY(tfAway, RX_RIGHT + 0.1, HERO_CY);
+    var tfAway = makeText(lyrArt, "松山聖陵", FONT_HERO_JP, 44.8, COL_WHITE, -38, 89);
+    placeOpticalRightCenterY(tfAway, RX_RIGHT + 0.1, HERO_CY);
 
-    var gapLeftMm  = ptToMm(bHome[2]);
-    var gapRightMm = ptToMm(bAway[0]);
-    var crossCxMm  = (gapLeftMm + gapRightMm) / 2.0;
-    var crossHalf  = 3.95;
-    createLine(lyrText, crossCxMm - crossHalf, HERO_CY - crossHalf, crossCxMm + crossHalf, HERO_CY + crossHalf, COL_WHITE, 1.05);
-    createLine(lyrText, crossCxMm + crossHalf, HERO_CY - crossHalf, crossCxMm - crossHalf, HERO_CY + crossHalf, COL_WHITE, 1.05);
+    createLine(lyrArt, 127.6471, 9.7345, 115.9182, 21.4634, COL_WHITE, 1.05);
+    createLine(lyrArt, 115.9182, 9.7345, 127.6471, 21.4634, COL_WHITE, 1.05);
 
-    // --- [Zone 2: 右側・純白キャンバス (Y = 25.0 .. 50.0mm)] ---
-    // 2-A. 1回戦キックオフ日時行 -> 前年同等の特大 27.8pt 数字で RX_LEFT..RX_RIGHT 全幅に緊張感あるリズムを展開
-    var DATE_BASE_Y = 33.25; // 光学下端ベースライン (mm)
+    // Zone 2 左ブロック上段: 12月28日 [月] AM 10:55
+    var DATE_BASE_Y = 33.25;
+    var tfMNum = makeText(lyrArt, "12", FONT_NUM_BOLD, 27.8, COL_NAVY_BLACK, -25, 100);
+    placeOpticalLeftBottom(tfMNum, 85.6, DATE_BASE_Y);
 
-    // 先に右端の 2段組み濃紺黒角丸バッジ [1回戦 / キックオフ] を確定 (装飾レイヤー 1/2)
-    var kickW = 19.2;
-    var kickH = 7.2;
-    var kickL = RX_RIGHT - kickW;
-    var kickT = DATE_BASE_Y - kickH + 0.15;
-    createRoundedRect(lyrText, kickL, kickT, kickW, kickH, 1.5, COL_NAVY_BLACK, null, 0);
+    var tfMKan = makeText(lyrArt, "月", FONT_HERO_JP, 15.8, COL_NAVY_BLACK, 0, 100);
+    placeOpticalLeftBottom(tfMKan, 95.132, 33.1);
 
-    var tfR1Top = makeText(lyrText, "1回戦", FONT_HERO_JP, 9.7, COL_WHITE, 18, 100);
+    var tfDNum = makeText(lyrArt, "28", FONT_NUM_BOLD, 27.8, COL_NAVY_BLACK, -20, 100);
+    placeOpticalLeftBottom(tfDNum, 101.073, DATE_BASE_Y);
+
+    var tfDKan = makeText(lyrArt, "日", FONT_HERO_JP, 15.8, COL_NAVY_BLACK, 0, 100);
+    placeOpticalLeftBottom(tfDKan, 111.585, 33.1);
+
+    // 曜日ボックス [月] (6.7 x 6.7mm)
+    createRoundedRect(lyrArt, 117.337, 26.537, 6.7, 6.7, 0.85, COL_WHITE, COL_NAVY_BLACK, 1.25);
+    var tfDow = makeText(lyrArt, "月", FONT_HERO_JP, 15.4, COL_NAVY_BLACK, 0, 100);
+    placeOpticalCenterInBox(tfDow, 117.337, 26.537, 6.7, 6.7);
+
+    // AM 縦積み
+    var tfAmM = makeText(lyrArt, "M", FONT_NUM_BOLD, 13.0, COL_NAVY_BLACK, 0, 104);
+    placeOpticalExactBox(tfAmM, 125.663, 30.132, 3.177, 3.242);
+    var tfAmA = makeText(lyrArt, "A", FONT_NUM_BOLD, 13.0, COL_NAVY_BLACK, 0, 104);
+    placeOpticalExactBox(tfAmA, 125.773, 26.371, 3.001, 3.241);
+
+    // 10:55
+    var tfTimeH = makeText(lyrArt, "10", FONT_NUM_BOLD, 28.2, COL_NAVY_BLACK, -25, 100);
+    placeOpticalExactBox(tfTimeH, 130.568, 26.347, 8.203, 7.039);
+
+    var tfColon = makeText(lyrArt, ":", FONT_NUM_BOLD, 23.0, COL_NAVY_BLACK, 0, 100);
+    placeOpticalExactBox(tfColon, 140.238, 27.84, 1.102, 4.053);
+
+    var tfTimeM = makeText(lyrArt, "55", FONT_NUM_BOLD, 28.2, COL_NAVY_BLACK, -20, 100);
+    placeOpticalExactBox(tfTimeM, 142.638, 26.437, 9.544, 6.949);
+
+    // Zone 2 左ブロック下段: [J SPORTS] 4 にて 生中継
+    var tfCh4 = makeText(lyrArt, "4", FONT_CH_ITALIC, 26.8, COL_NAVY_BLACK, 0, 100);
+    placeOpticalExactBox(tfCh4, 107.775, 34.912, 6.064, 7.376);
+
+    var tfNite = makeText(lyrArt, "にて", FONT_HERO_JP, 15.6, COL_NAVY_BLACK, -10, 100);
+    placeOpticalExactBox(tfNite, 116.379, 36.499, 9.894, 4.803);
+
+    var tfNama = makeText(lyrArt, "生中継", FONT_HERO_JP, 23.0, COL_J_RED, 10, 100);
+    placeOpticalExactBox(tfNama, 127.684, 34.793, 24.25, 7.714);
+
+    // Zone 2 右ブロック上段: [1回戦 / キックオフ] (シャープ矩形 K100)
+    createRect(lyrArt, 155.062, 26.437, 10.264, 6.937, COL_K100, null, 0);
+    var tfR1Top = makeText(lyrArt, "1回戦", FONT_HERO_JP, 9.5, COL_WHITE, 10, 100);
     tfR1Top.characters[0].characterAttributes.textFont = FONT_NUM_BOLD;
-    tfR1Top.characters[0].characterAttributes.size = 10.6;
-    placeOpticalCenterInBox(tfR1Top, kickL, kickT + 0.45, kickW, 3.75);
+    placeOpticalExactBox(tfR1Top, 155.928, 27.302, 8.443, 3.252);
 
-    var tfR1Bot = makeText(lyrText, "キックオフ", FONT_BOLD_JP, 5.9, COL_WHITE, -5, 96);
-    placeOpticalCenterInBox(tfR1Bot, kickL, kickT + 4.15, kickW, 2.55);
+    var tfR1Bot = makeText(lyrArt, "キックオフ", FONT_BOLD_JP, 5.2, COL_WHITE, -10, 95);
+    placeOpticalExactBox(tfR1Bot, 155.928, 31.176, 8.443, 1.631);
 
-    // 左端から日付・曜日・AM縦積み・時刻を大きなジャンプ率で連鎖配置
-    var curX = RX_LEFT;
-    var tfMNum = makeText(lyrText, "12", FONT_NUM_BOLD, 27.8, COL_NAVY_BLACK, -25, 100);
-    var bMNum = placeOpticalLeftBottom(tfMNum, curX, DATE_BASE_Y);
-    curX = ptToMm(bMNum[2]) + 0.95;
+    // Zone 2 右ブロック下段: サテライトコース注記3行 (K100 / Medium ウェイト)
+    var tfSat1 = makeText(lyrArt, "サテライトコースご契約者様も", FONT_MED_JP, 5.3, COL_K100, 0, 100);
+    placeOpticalExactBox(tfSat1, 154.932, 35.282, 26.302, 1.818);
 
-    var tfMKan = makeText(lyrText, "月", FONT_HERO_JP, 15.8, COL_NAVY_BLACK, 0, 100);
-    var bMKan = placeOpticalLeftBottom(tfMKan, curX, DATE_BASE_Y - 0.15);
-    curX = ptToMm(bMKan[2]) + 1.25;
+    var tfSat2 = makeText(lyrArt, "J-SPORTS4 のお申込みが必要です", FONT_MED_JP, 5.3, COL_K100, 0, 100);
+    placeOpticalExactBox(tfSat2, 154.872, 37.852, 29.241, 1.825);
 
-    var tfDNum = makeText(lyrText, "28", FONT_NUM_BOLD, 27.8, COL_NAVY_BLACK, -20, 100);
-    var bDNum = placeOpticalLeftBottom(tfDNum, curX, DATE_BASE_Y);
-    curX = ptToMm(bDNum[2]) + 0.95;
+    var tfSat3 = makeText(lyrArt, "詳しくはお問い合わせください", FONT_MED_JP, 5.3, COL_K100, 0, 100);
+    placeOpticalExactBox(tfSat3, 154.877, 40.444, 26.454, 1.804);
 
-    var tfDKan = makeText(lyrText, "日", FONT_HERO_JP, 15.8, COL_NAVY_BLACK, 0, 100);
-    var bDKan = placeOpticalLeftBottom(tfDKan, curX, DATE_BASE_Y - 0.15);
-    curX = ptToMm(bDKan[2]) + 1.65;
-
-    // 曜日白抜き太黒枠ボックス [月] (装飾レイヤー 2/2)
-    var dowSize = 6.0;
-    var dowTop  = DATE_BASE_Y - dowSize - 0.2;
-    createRoundedRect(lyrText, curX, dowTop, dowSize, dowSize, 0.8, COL_WHITE, COL_NAVY_BLACK, 1.25);
-    var tfDow = makeText(lyrText, "月", FONT_HERO_JP, 12.2, COL_NAVY_BLACK, 0, 100);
-    placeOpticalCenterInBox(tfDow, curX, dowTop, dowSize, dowSize);
-    curX += dowSize + 3.4;
-
-    // AM 縦2段積み (同一中心X amCenterMm に A と M を精密上下積み)
-    var tfAmM = makeText(lyrText, "M", FONT_NUM_BOLD, 9.8, COL_NAVY_BLACK, 0, 104);
-    var bAmM = placeOpticalLeftBottom(tfAmM, curX, DATE_BASE_Y);
-    var amCenterMm = ptToMm((bAmM[0] + bAmM[2]) / 2.0);
-
-    var tfAmA = makeText(lyrText, "A", FONT_NUM_BOLD, 9.8, COL_NAVY_BLACK, 0, 104);
-    var numTopMm = ptToMm(-bMNum[1]); // 数字 "12" の上端Y (mm)
-    placeOpticalCenterBottom(tfAmA, amCenterMm, numTopMm + ptToMm(bAmM[1] - bAmM[3]));
-    curX = ptToMm(bAmM[2]) + 1.6;
-
-    // キックオフ時刻 10:55 (特大 28.2pt DIN Bold)
-    var tfTimeH = makeText(lyrText, "10", FONT_NUM_BOLD, 28.2, COL_NAVY_BLACK, -25, 100);
-    var bTimeH = placeOpticalLeftBottom(tfTimeH, curX, DATE_BASE_Y);
-    curX = ptToMm(bTimeH[2]) + 1.05;
-
-    var tfColon = makeText(lyrText, ":", FONT_NUM_BOLD, 23.0, COL_NAVY_BLACK, 0, 100);
-    var numMidY = ptToMm(-(bTimeH[1] + bTimeH[3]) / 2.0);
-    var bColon = placeOpticalLeftCenterY(tfColon, curX, numMidY);
-    curX = ptToMm(bColon[2]) + 1.05;
-
-    var tfTimeM = makeText(lyrText, "55", FONT_NUM_BOLD, 28.2, COL_NAVY_BLACK, -20, 100);
-    placeOpticalLeftBottom(tfTimeM, curX, DATE_BASE_Y);
-
-    // 2-B. メイン生中継行：[J SPORTS] 4 にて 生中継（間延びゼロの凝縮感で上の日時塊と垂直ライン整列）
-    var jsRightMm = ptToMm(jsGroup.geometricBounds[2]);
-    var tfCh4  = makeText(lyrText, "4", FONT_CH_ITALIC, 26.8, COL_NAVY_BLACK, 0, 100);
-    var bCh4   = placeOpticalLeftCenterY(tfCh4, jsRightMm + 2.8, LIVE_CY - 0.1);
-
-    var tfNite = makeText(lyrText, "にて", FONT_HERO_JP, 15.6, COL_NAVY_BLACK, -10, 100);
-    var bNite  = placeOpticalLeftCenterY(tfNite, ptToMm(bCh4[2]) + 2.5, LIVE_CY + 0.2);
-
-    var tfNama = makeText(lyrText, "生中継", FONT_HERO_JP, 23.0, COL_J_RED, 10, 100);
-    placeOpticalLeftCenterY(tfNama, ptToMm(bNite[2]) + 1.5, LIVE_CY - 0.05);
-
-    // 2-C. 最下段・補足メタデータ2行（極細ヘアライン下に会場・2回戦予定・録画再放送を端正に集約）
-    createLine(lyrBg, RX_LEFT, 43.7, RX_RIGHT, 43.7, COL_HAIRLINE, 0.3);
-
-    function placeFittedMetaLine(textStr, boldRanges, cyMm) {
-        var tf = makeText(lyrText, textStr, FONT_MED_JP, 5.25, COL_K100, -5, 97);
-        for (var r = 0; r < boldRanges.length; r++) {
-            var st = boldRanges[r][0];
-            var len = boldRanges[r][1];
-            for (var c = st; c < st + len && c < tf.characters.length; c++) {
-                tf.characters[c].characterAttributes.textFont = FONT_BOLD_JP;
-            }
-        }
-        var b = measureOutlinedBounds(tf);
-        var curW = ptToMm(b[2] - b[0]);
-        if (curW > RX_SPAN && curW > 0) {
-            tf.textRange.characterAttributes.horizontalScale = Math.max(82, 97 * (RX_SPAN / curW));
-        }
-        return placeOpticalLeftCenterY(tf, RX_LEFT, cyMm);
-    }
-
-    // 1行目: 会場 + 2回戦予定（"2"の前後の和欧アキも引き締め）
+    // メタデータ2行 (K100)
     var metaLine1 = "■会場：東大阪市花園ラグビー場 第2グラウンド   ■2回戦予定：勝利時 12/30(水) 13:15〜 第2グラウンド vs 長崎北陽台(長崎県代表)";
-    var tfMeta1 = makeText(lyrText, metaLine1, FONT_MED_JP, 5.25, COL_K100, -5, 97);
+    var tfMeta1 = makeText(lyrArt, metaLine1, FONT_MED_JP, 5.25, COL_K100, -5, 97);
     var boldR1 = [[0, 4], [26, 7]];
     for (var br = 0; br < boldR1.length; br++) {
         for (var bc = boldR1[br][0]; bc < boldR1[br][0] + boldR1[br][1] && bc < tfMeta1.characters.length; bc++) {
@@ -564,69 +510,23 @@
         }
     }
     var idx2R = metaLine1.indexOf("■2回戦");
-    if (idx2R >= 0) {
-        tfMeta1.characters[idx2R + 1].characterAttributes.tracking = -90;
-    }
-    var bM1 = measureOutlinedBounds(tfMeta1);
-    var wM1 = ptToMm(bM1[2] - bM1[0]);
-    if (wM1 > RX_SPAN && wM1 > 0) {
-        tfMeta1.textRange.characterAttributes.horizontalScale = Math.max(82, 97 * (RX_SPAN / wM1));
-    }
-    placeOpticalLeftCenterY(tfMeta1, RX_LEFT, 45.45);
+    if (idx2R >= 0) tfMeta1.characters[idx2R + 1].characterAttributes.tracking = -90;
+    placeOpticalExactBox(tfMeta1, 85.6, 44.513, 97.606, 1.874);
 
-    // 2行目: 録画再放送
     var metaLine2 = "■録画再放送：J SPORTS 1 ｜ 2027年1月21日(木) 14:30〜16:00『花園全試合一挙放送！ 1回戦 #14』";
-    placeFittedMetaLine(metaLine2, [[0, 7]], 48.05);
+    var tfMeta2 = makeText(lyrArt, metaLine2, FONT_MED_JP, 5.25, COL_K100, -5, 97);
+    for (var mc = 0; mc < 7 && mc < tfMeta2.characters.length; mc++) {
+        tfMeta2.characters[mc].characterAttributes.textFont = FONT_BOLD_JP;
+    }
+    placeOpticalExactBox(tfMeta2, 85.6, 46.756, 82.787, 1.882);
 
-    // --- [Zone 3: 下段 CVN ＆ 特大フリーアクセス フッターエリア (Y = 50.8 .. 65.0mm / 空きスペース完全ゼロ)] ---
-    var INQ_CY = 50.85;
-    var dotR = 1.05;
-    var dot = lyrText.pathItems.ellipse(mm(-(INQ_CY - dotR)), mm(PHOTO_L), mm(dotR * 2), mm(dotR * 2));
-    dot.filled = true;
-    dot.fillColor = COL_NAVY_BLACK;
-    dot.stroked = false;
-
-    var tfInq = makeText(lyrText, "J SPORTS視聴に関するお問い合わせは", FONT_SUB_JP, 6.5, COL_K100, 5, 100);
-    var bInq = placeOpticalLeftCenterY(tfInq, PHOTO_L + 2.6, INQ_CY);
-    var ruleStartX = ptToMm(bInq[2]) + 1.8;
-    createLine(lyrBg, ruleStartX, INQ_CY, RX_RIGHT, INQ_CY, COL_K100, 0.45);
-
-    // 右端（フリーアクセスロゴの右横）：お問い合わせ時間を電話番号数字の上下高にピタッと凝縮2段組みで整列
-    var tfHours1 = makeText(lyrText, "AM9:00〜PM5:00", FONT_NUM_BOLD, 7.6, COL_K100, 8, 98);
+    // Zone 3: 営業時間（フリーアクセス番号の真上左揃え K100）
+    var tfHours1 = makeText(lyrArt, "AM9:00〜PM5:00", FONT_NUM_BOLD, 6.2, COL_K100, 8, 98);
     tfHours1.characters[6].characterAttributes.textFont = FONT_BOLD_JP;
-    tfHours1.characters[6].characterAttributes.size = 7.0;
-    var bHours1 = placeOpticalRightCenterY(tfHours1, RX_RIGHT, FOOTER_AXIS_Y - 1.55);
-    var hoursLeftMm = ptToMm(bHours1[0]);
-    var hoursCxMm   = (hoursLeftMm + RX_RIGHT) / 2.0;
+    placeOpticalExactBox(tfHours1, 88.723, 52.397, 19.664, 1.898);
 
-    var tfHours2 = makeText(lyrText, "〈年中無休〉", FONT_BOLD_JP, 7.0, COL_K100, 10, 100);
-    var bH2 = measureOutlinedBounds(tfHours2);
-    var curH2Cx = (bH2[0] + bH2[2]) / 2.0;
-    var curH2Cy = (bH2[1] + bH2[3]) / 2.0;
-    tfHours2.translate(mm(hoursCxMm) - curH2Cx, mm(-(FOOTER_AXIS_Y + 1.55)) - curH2Cy);
+    var tfHours2 = makeText(lyrArt, "〈年中無休〉", FONT_BOLD_JP, 5.4, COL_K100, 10, 100);
+    placeOpticalExactBox(tfHours2, 109.701, 52.445, 9.35, 1.826);
 
-    // 下段センター：公式フリーアクセスロゴ (freeAccess_logo.ai) を空きスペースなしの特大サイズで配置
-    var faLeftMm  = cvnSubRightMm + 3.9;
-    var faRightMm = hoursLeftMm - 3.2;
-    var faMaxWMm  = faRightMm - faLeftMm;
-
-    var faOrigB = faGroup.geometricBounds;
-    var faOrigW = faOrigB[2] - faOrigB[0];
-    var faOrigH = faOrigB[1] - faOrigB[3];
-    var faScale = (mm(faMaxWMm) / faOrigW) * 100.0;
-    faGroup.resize(faScale, faScale, true, true, true, true, faScale, Transformation.TOPLEFT);
-
-    // 電波突起を除いた数字 "0800-800-2794" 本体中心（上端から全高の63.0%）を FOOTER_AXIS_Y に一致させる
-    var faNewB = faGroup.geometricBounds;
-    var faNewH = faNewB[1] - faNewB[3];
-    var faTargetLeftPt = mm(faLeftMm);
-    var faTargetTopPt  = mm(-FOOTER_AXIS_Y) + (faNewH * 0.630);
-    faGroup.translate(faTargetLeftPt - faNewB[0], faTargetTopPt - faNewB[1]);
-
-    // =========================================================
-    // 05_OuterFrame (新聞紙面引き締め用の極細外枠)
-    // =========================================================
-    createRect(lyrFrame, 0.1, 0.1, W_MM - 0.2, H_MM - 0.2, null, COL_OUTER_RULE, 0.45);
-
-    return "BUILD_V3_1_OK";
+    return "BUILD_V4_0_FINAL_OK";
 })();
