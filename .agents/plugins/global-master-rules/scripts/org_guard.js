@@ -23,7 +23,18 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 function normalizePath(p) {
-  return String(p || "").replace(/\\/g, "/");
+  const s = String(p || "").replace(/\\/g, "/");
+  if (!s.trim()) return s;
+  const keepUnc = s.startsWith("//") && !s.startsWith("///");
+  const keepTrailing = s.length > 1 && s.endsWith("/");
+  let norm = path.posix.normalize(s);
+  if (keepUnc && !norm.startsWith("//")) {
+    norm = "/" + norm;
+  }
+  if (keepTrailing && !norm.endsWith("/")) {
+    norm += "/";
+  }
+  return norm;
 }
 
 function respond(obj) {
@@ -1320,6 +1331,19 @@ function handlePostToolUse(payload) {
         "）。推測での再編集を中止し、行範囲付き `read_file`（`StartLine`/`EndLine` 指定）で最新の対象行を再取得してから、空白・インデント完全一致の `Target` を送信してください。",
     };
   }
+  if (
+    (postToolName === "call_mcp_tool" || /^mcp_/i.test(postToolName)) &&
+    /is\s+not\s+enabled\s+for\s+server|unknown\s+tool|tool\s+["']?[^"'\s]+["']?\s+not\s+found|invalid\s+tool\s+call\s+error/i.test(
+      errStr
+    )
+  ) {
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] 未有効または存在しない MCP ツール呼び出しエラーを検知しました（" +
+        errStr.slice(0, 160) +
+        "）。推測でのツール名リトライを中止し、`<mcp_servers>` 一覧と `<appDataDir>/mcp/<serverName>/` 配下のスキーマ JSON を `read_file` で確認するか、対応する CLI ブリッジ（`.agents/mcp/<name>-mcp/cli.js` 等）を使用してください。",
+    };
+  }
   return {};
 }
 
@@ -2245,13 +2269,30 @@ process.stdin.on("end", async () => {
       }
     }
 
-    // 4b. Immutable Test Invariants: prompt human before modifying core QA verifiers or governance eval harness
-    if (/(?:^|\/)(?:07_QA_Dept\/scripts\/verify_[^/]+\.py|05_System_Evolution_Dept\/scripts\/eval_harness\.py)$/i.test(targetPath)) {
+    // 4b. Immutable Test Invariants: block subagent tampering (deny) and prompt human on parent edits (ask)
+    if (
+      /(?:^|\/)(?:07_QA_Dept\/scripts\/verify_[^/]+\.py|05_System_Evolution_Dept\/scripts\/(?:eval_harness|test_[^/]+)\.py|\.agents\/skills\/[^/]+\/scripts\/verify_[^/]+\.py)$/i.test(
+        targetPath
+      )
+    ) {
+      const callerSubagent = detectSubagentType(payload);
+      const verifierName = path.posix.basename(targetPath);
+      if (callerSubagent && !/^system-evolution(?:-dept)?$/i.test(callerSubagent)) {
+        return respond({
+          decision: "deny",
+          reason:
+            "不変検証器改ざん防止ガード（Immutable Test Invariants）: サブエージェント (`" +
+            callerSubagent +
+            "`) から品質検証・回帰テストスクリプト (`" +
+            verifierName +
+            "`) を変更・緩和することは厳禁です。検証スクリプトではなく成果物側を修正してください。",
+        });
+      }
       return respond({
         decision: "ask",
         reason:
-          "不変検証器保護ゲート（Immutable Test Invariants）: 品質検証スクリプト (`" +
-          path.posix.basename(targetPath) +
+          "不変検証器保護ゲート（Immutable Test Invariants）: 品質検証・回帰テストスクリプト (`" +
+          verifierName +
           "`) の変更は検証基準の無断緩和（Goodhart化）を防ぐため、オーナーの明示承認が必要です。",
       });
     }

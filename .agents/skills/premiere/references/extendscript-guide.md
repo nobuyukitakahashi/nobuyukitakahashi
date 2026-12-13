@@ -1,20 +1,11 @@
----
-name: adobe-premiere
-description: >
-  Adobe Premiere Pro 2027 をローカルMCPサーバー（premiere）およびCLIブリッジ
-  （node .agents/mcp/premiere-mcp/cli.js）経由で自動制御し、タイムライン・シーケンス編集、
-  クリップ操作、フレームPNG書き出し（視覚監査）、.prproj 保存、および exportAsMediaDirect による
-  映像書き出しを実行するスキル。作業ディレクトリは 02_Creative_Dept/premiere/{drafts,final_outputs}/、
-  最終納品先は 04_Delivery_Dept/outputs/premiere/。Premiere Pro での映像編集・プロジェクト操作時に使用する。
----
+# Adobe Premiere Pro ExtendScript (JSX) ＆ MCP/CLI 実装リファレンス
 
-# Adobe Premiere Pro 自動制御スキル (`adobe-premiere` / `/premiere`)
+[`SKILL.md`](../SKILL.md) から参照される、**Adobe Premiere Pro 2027**（CEP Bridge 拡張 `com.antigravity.premiere.mcp.panel` 経由）のMCP/CLI全5ツール仕様と実装リファレンスです。
 
 ## 1. 概要とディレクトリ規約
-本スキルは、**Adobe Premiere Pro 2027**（CEP Bridge 拡張 `com.antigravity.premiere.mcp.panel` 経由）を以下の2経路で制御します：
-1. **MCPサーバー `premiere`**（[`.agents/mcp/premiere-mcp/server.js`](../../mcp/premiere-mcp/server.js)）:
+1. **MCPサーバー `premiere`**（[`.agents/mcp/premiere-mcp/server.js`](../../../mcp/premiere-mcp/server.js)）:
    - `call_mcp_tool` から `premiere` サーバーの5つのネイティブツールを呼び出す。
-2. **即時実行CLIブリッジ**（[`.agents/mcp/premiere-mcp/cli.js`](../../mcp/premiere-mcp/cli.js)）:
+2. **即時実行CLIブリッジ**（[`.agents/mcp/premiere-mcp/cli.js`](../../../mcp/premiere-mcp/cli.js)）:
    - MCP未接続時やバッチ処理時に、`run_command` から `node .agents/mcp/premiere-mcp/cli.js <subcommand>` を呼び出して同じ5つのツール機能を実行する。
 
 ### 前提条件（CEP Bridge の起動）

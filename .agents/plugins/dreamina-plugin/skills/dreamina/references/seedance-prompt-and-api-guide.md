@@ -43,3 +43,22 @@ Dreamina 本体には個人向けパブリック API がないため、コード
   - ペイロード構造：`content` 配列に `{"type": "text", "text": "..."}` と、`first_frame` / `last_frame` / `reference_image` の `role` を持つ `image_url` オブジェクト（HTTPS URL または `data:image/png;base64,...`）を格納し、`ratio`（フレーム拘束時は `"adaptive"`）、`resolution`、`duration`、`return_last_frame` を指定する。
 - **画像生成エンドポイント（Seedream）**:
   - `POST {ARK_BASE_URL}/images/generations`
+
+---
+
+## 4. `dreamina_studio.py` CLI クイックスタート（Win/Mac共通）
+```powershell
+$DRM = "$HOME/.gemini/config/plugins/dreamina-plugin/skills/dreamina/scripts/dreamina_studio.py"
+# 0. Chrome DevToolsActivePort・FFmpeg・Downloads・ModelArk API 診断
+python $DRM doctor
+# 1. シネマティックコンテ設計・検証 ➔ browser指示書生成
+python $DRM plan --preset cm_16_9_seedance --title "product_reveal" --theme "朝霧を抜ける次世代EVの走行" --scenes 3 --genre davinci
+python $DRM validate <dreamina_spec.json>
+python $DRM prep <dreamina_spec.json> --project product_reveal --genre davinci
+# 2. (任意: ARK_API_KEY 設定時) 公式 ModelArk API 実行
+python $DRM api-run <dreamina_spec.json> --dry-run
+# 3. Downloads 回収・CFR/48kHzマスタリング・視覚QAボード生成
+python $DRM ingest <dreamina_spec.json> --project product_reveal --genre davinci --from-downloads --master --codec h264 --fps 24 --audit
+# 4. DaVinci Resolve (FCPXML) / Premiere Pro (EDL) 連携書き出し
+python $DRM export-nle <dreamina_spec.json> --project product_reveal --genre davinci --target all
+```

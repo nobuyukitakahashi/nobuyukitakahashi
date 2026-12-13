@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import socket
 import struct
 import subprocess
@@ -45,9 +46,47 @@ def main() -> int:
 
     repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
     guard_js = repo_root / ".agents" / "plugins" / "global-master-rules" / "scripts" / "org_guard.js"
+    hooks_json_p = repo_root / ".agents" / "plugins" / "global-master-rules" / "hooks.json"
 
     if not guard_js.exists():
         print(json.dumps({"ok": False, "error": f"Missing {guard_js}"}))
+        return 1
+    if not hooks_json_p.exists():
+        print(json.dumps({"ok": False, "error": f"Missing {hooks_json_p}"}))
+        return 1
+
+    # Wiring Invariant: ensure hooks.json PreToolUse / PostToolUse matchers cover every tool handled by org_guard.js
+    hooks_cfg = json.loads(hooks_json_p.read_text(encoding="utf-8")).get("org-governance-guard") or {}
+    pre_matchers = [re.compile(f"^(?:{m['matcher']})$") for m in (hooks_cfg.get("PreToolUse") or []) if m.get("matcher")]
+    post_matchers = [re.compile(f"^(?:{m['matcher']})$") for m in (hooks_cfg.get("PostToolUse") or []) if m.get("matcher")]
+    required_pre_tools = [
+        "write_file",
+        "edit_file",
+        "read_file",
+        "run_command",
+        "invoke_subagent",
+        "define_subagent",
+        "call_mcp_tool",
+        "mcp_illustrator_status",
+    ]
+    required_post_tools = [
+        "run_command",
+        "browser_click",
+        "invoke_subagent",
+        "call_mcp_tool",
+        "mcp_chrome_devtools_click",
+        "edit_file",
+        "send_message",
+    ]
+    unwired_pre = [t for t in required_pre_tools if not any(rx.match(t) for rx in pre_matchers)]
+    unwired_post = [t for t in required_post_tools if not any(rx.match(t) for rx in post_matchers)]
+    if unwired_pre or unwired_post:
+        print(
+            json.dumps({
+                "ok": False,
+                "error": f"hooks.json wiring mismatch: unwired_pre={unwired_pre}, unwired_post={unwired_post}",
+            })
+        )
         return 1
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -1929,6 +1968,119 @@ def main() -> int:
                     "error": "no edits were applied: target content not found in the file",
                 },
                 "expect_key": "overwriteResult",
+            },
+            {
+                "name": "post_tool_use_disabled_mcp_tool_recovery_guide",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "toolCall": {"name": "call_mcp_tool", "args": {"ServerName": "gemini-api", "ToolName": "gemini_search_docs", "Arguments": {}}},
+                    "error": "invalid tool call error (invalid_args) tool gemini_search_docs is not enabled for server gemini-api",
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "ask_immutable_verifier_edit_test_verifiers_parent",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/05_System_Evolution_Dept/scripts/test_verifiers.py", "Target": "a", "Replacement": "b"},
+                    },
+                },
+                "expect": "ask",
+            },
+            {
+                "name": "ask_immutable_verifier_edit_skill_verifier_parent",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/.agents/skills/blender/scripts/verify_render_frame.py", "Target": "a", "Replacement": "b"},
+                    },
+                },
+                "expect": "ask",
+            },
+            {
+                "name": "deny_immutable_verifier_tamper_from_creative_subagent",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "conversationId": "conv-creative-sub",
+                    "artifactDirectoryPath": str(tmp_creative_brain),
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/07_QA_Dept/scripts/verify_org.py", "Target": "a", "Replacement": "b"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "creative-dept",
+            },
+            {
+                "name": "deny_immutable_skill_verifier_tamper_from_creative_subagent",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "conversationId": "conv-creative-sub",
+                    "artifactDirectoryPath": str(tmp_creative_brain),
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {"Path": "G:/repo/.agents/skills/blender/scripts/verify_render_frame.py", "Content": "# tampered"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "verify_render_frame.py",
+            },
+            {
+                "name": "deny_immutable_verifier_dot_segment_bypass_subagent",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "conversationId": "conv-creative-sub",
+                    "artifactDirectoryPath": str(tmp_creative_brain),
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/07_QA_Dept/scripts/./verify_org.py", "Target": "a", "Replacement": "b"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "verify_org.py",
+            },
+            {
+                "name": "deny_immutable_verifier_parent_dotdot_bypass_subagent",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "conversationId": "conv-creative-sub",
+                    "artifactDirectoryPath": str(tmp_creative_brain),
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/07_QA_Dept/sub/../scripts/verify_org.py", "Target": "a", "Replacement": "b"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "verify_org.py",
+            },
+            {
+                "name": "deny_immutable_verifier_from_self_subagent",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "subagentType": "self",
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/07_QA_Dept/scripts/verify_org.py", "Target": "a", "Replacement": "b"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "self",
+            },
+            {
+                "name": "deny_immutable_verifier_from_dynamic_dept_subagent",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "subagentType": "marketing-dept",
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "G:/repo/05_System_Evolution_Dept/scripts/eval_harness.py", "Target": "a", "Replacement": "b"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "marketing-dept",
             },
         ]
 

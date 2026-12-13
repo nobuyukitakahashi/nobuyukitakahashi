@@ -39,10 +39,12 @@ RULE_LIMIT_BYTES = 24_000
 RULE_TOTAL_WARN_BYTES = 38_500
 RULE_BUDGET_WARN_TOKENS = 12_000  # Leaves ~8,000 tokens headroom under AGY defaultRulesBudget (20,000)
 SKILL_FM_SINGLE_WARN_BYTES = 400
+SKILL_BODY_SINGLE_WARN_BYTES = 4_500
 SKILL_FM_TOTAL_WARN_BYTES = 16_000
 ACTIVE_TOTAL_SKILLS_WARN_COUNT = 60
 ACTIVE_TOTAL_SKILL_FM_WARN_BYTES = 20_000
 MAX_ALWAYS_ON_MCP_SERVERS_WARN = 2
+INDEX_SINGLE_LINE_WARN_BYTES = 850
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 
 
@@ -83,7 +85,9 @@ def check_relative_links(md_path: Path, root: Path) -> list[str]:
     cleaned = INLINE_CODE_RE.sub("", FENCE_RE.sub("", text))
     for m in LINK_RE.finditer(cleaned):
         raw_target = m.group(1).strip()
-        if not raw_target or raw_target.startswith(("http://", "https://", "mailto:", "#", "file:///")):
+        if not raw_target or raw_target.startswith(
+            ("http://", "https://", "mailto:", "#", "file:///", "customization://", "conversation://")
+        ):
             continue
         target = raw_target.split("#", 1)[0].strip()
         if not target:
@@ -212,8 +216,22 @@ def run_audit(root: Path) -> dict:
                 fm_total_bytes += fm_bytes
                 if fm_bytes > SKILL_FM_SINGLE_WARN_BYTES:
                     warnings.append(f"Skill frontmatter is verbose ({fm_bytes}B > {SKILL_FM_SINGLE_WARN_BYTES}B): {sd.name}/SKILL.md")
+            sk_sz = sk.stat().st_size
+            if sk_sz > SKILL_BODY_SINGLE_WARN_BYTES:
+                warnings.append(
+                    f"Skill body is large ({sk_sz}B > {SKILL_BODY_SINGLE_WARN_BYTES}B): {sd.name}/SKILL.md; extract details to references/."
+                )
             for brk in check_relative_links(sk, root):
                 errors.append(f"Broken skill link: {brk}")
+            # Deep audit all markdown docs under the skill directory (e.g. references/*.md)
+            for sub_md in sorted(sd.rglob("*.md")):
+                if sub_md == sk:
+                    continue
+                sub_rel = sub_md.relative_to(root).as_posix()
+                if has_utf8_bom(sub_md):
+                    errors.append(f"UTF-8 BOM detected: {sub_rel}")
+                for brk in check_relative_links(sub_md, root):
+                    errors.append(f"Broken skill reference link: {brk}")
     if fm_total_bytes > SKILL_FM_TOTAL_WARN_BYTES:
         warnings.append(f"Total skill frontmatter bytes ({fm_total_bytes}B) exceeds {SKILL_FM_TOTAL_WARN_BYTES}B.")
     metrics["skills_count"] = skill_count
@@ -281,18 +299,21 @@ def run_audit(root: Path) -> dict:
             f"<skills> frontmatter budget warning: active frontmatter bytes ({active_total_fm_bytes}B) exceeds {ACTIVE_TOTAL_SKILL_FM_WARN_BYTES}B."
         )
 
-    # 2.5 Declarative custom subagents (.agents/agents/*.md) validation
+    # 2.5 Declarative custom subagents (.agents/agents/**/*.md) validation
     custom_agents_dir = root / ".agents" / "agents"
     custom_agents_count = 0
     if custom_agents_dir.exists():
-        for af in sorted(custom_agents_dir.glob("*.md")):
-            custom_agents_count += 1
+        for af in sorted(custom_agents_dir.rglob("*.md")):
             rel = af.relative_to(root).as_posix()
             if has_utf8_bom(af):
                 errors.append(f"UTF-8 BOM detected: {rel}")
-            ok, msg = parse_frontmatter(af)
-            if not ok:
-                errors.append(f"Invalid agent frontmatter in {rel}: {msg}")
+            if af.parent == custom_agents_dir:
+                custom_agents_count += 1
+                ok, msg = parse_frontmatter(af)
+                if not ok:
+                    errors.append(f"Invalid agent frontmatter in {rel}: {msg}")
+            for brk in check_relative_links(af, root):
+                errors.append(f"Broken agent link: {brk}")
     metrics["custom_agents_count"] = custom_agents_count
 
     # 3. Delivery INDEX.md & 12-genre integrity
@@ -312,6 +333,12 @@ def run_audit(root: Path) -> dict:
                 errors.append(f"INDEX.md missing section header for genre: outputs/{g}/")
         for brk in check_relative_links(idx_path, root):
             errors.append(f"Broken INDEX.md link: {brk}")
+        for ln_no, ln_txt in enumerate(idx_text.splitlines(), 1):
+            ln_b = len(ln_txt.encode("utf-8"))
+            if ln_b > INDEX_SINGLE_LINE_WARN_BYTES:
+                warnings.append(
+                    f"INDEX.md L{ln_no} is verbose ({ln_b}B > {INDEX_SINGLE_LINE_WARN_BYTES}B); summarize remarks and point to full.md."
+                )
 
     # 4. Direct files in 04_Delivery_Dept/outputs/<genre>/
     direct_violations: list[str] = []
@@ -348,8 +375,23 @@ def run_audit(root: Path) -> dict:
         if proc.returncode != 0:
             errors.append(f"org_guard.js syntax error: {proc.stderr.strip()}")
 
-    # 5.5 Official `agy plugin validate` check for all repo plugins (when agy CLI is installed locally)
+    # 5.5 Repo plugins markdown/size deep audit (always run) & official `agy plugin validate` (when agy CLI is installed)
     plugins_root = root / ".agents" / "plugins"
+    if plugins_root.exists():
+        for p_dir in sorted(plugins_root.iterdir()):
+            if not p_dir.is_dir() or not (p_dir / "plugin.json").exists():
+                continue
+            for p_md in sorted(p_dir.rglob("*.md")):
+                p_rel = p_md.relative_to(root).as_posix()
+                if has_utf8_bom(p_md):
+                    errors.append(f"UTF-8 BOM detected in plugin doc: {p_rel}")
+                for brk in check_relative_links(p_md, root):
+                    errors.append(f"Broken plugin doc link: {brk}")
+                if p_md.name == "SKILL.md" and p_md.stat().st_size > SKILL_BODY_SINGLE_WARN_BYTES:
+                    warnings.append(
+                        f"Plugin skill body is large ({p_md.stat().st_size}B > {SKILL_BODY_SINGLE_WARN_BYTES}B): {p_rel}; extract details to references/."
+                    )
+
     if agy_bin and plugins_root.exists():
         all_plugins_valid = True
         validated_plugins = 0
@@ -373,6 +415,14 @@ def run_audit(root: Path) -> dict:
                 warnings.append(f"agy plugin validate skipped ({p_dir.name}): {exc}")
         metrics["agy_plugin_valid"] = all_plugins_valid
         metrics["repo_plugins_validated"] = validated_plugins
+
+    # 5.55 Root AICHANGELOG.md & evolution_logs/*.md BOM and relative link check
+    changelog_p = root / "AICHANGELOG.md"
+    if changelog_p.exists():
+        if has_utf8_bom(changelog_p):
+            errors.append("UTF-8 BOM detected in AICHANGELOG.md")
+        for brk in check_relative_links(changelog_p, root):
+            errors.append(f"Broken AICHANGELOG.md link: {brk}")
 
     # 5.6 Global always-on MCP server budget guard (~/.gemini/config/mcp_config.json + enabled plugins)
     global_mcp_cfg = Path.home() / ".gemini" / "config" / "mcp_config.json"

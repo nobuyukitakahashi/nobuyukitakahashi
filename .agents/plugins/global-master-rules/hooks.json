@@ -44,7 +44,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "run_command|browser.*|invoke_subagent|call_mcp_tool|mcp_.*",
+        "matcher": "run_command|browser.*|invoke_subagent|call_mcp_tool|mcp_.*|edit_file|send_message",
         "hooks": [
           {
             "type": "command",

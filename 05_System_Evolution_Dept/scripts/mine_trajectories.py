@@ -29,6 +29,11 @@ SECRET_PATTERNS = [
 SKILL_PATH_RE = re.compile(r"[\\/](?:skills)[\\/]([a-z0-9_-]+)[\\/]SKILL\.md", re.I)
 SLASH_CMD_RE = re.compile(r"(?:^|\s)/([a-z][a-z0-9_-]{1,32})\b")
 EXIT_CODE_RE = re.compile(r"Command exited with code (\d+)")
+HEADER_EXIT_CODE_RE = re.compile(r"^Command exited with code (\d+)\.?\s*$", re.M)
+HEADER_STEP_ERR_RE = re.compile(r"^Encountered error in (?:tool|step) execution\b", re.I)
+BENIGN_SUCCESS_HEAD_RE = re.compile(
+    r"^(?:Showing lines \d+-\d+ of \d+|Created file\.|Made \d+ replacement|Applied \d+ edits|OK\b|Tool is running as a background task\b)",
+)
 NON_TRUE_ERROR_BUCKETS = frozenset({"hook_guard_denial", "hook_governance_deny", "benign_probe_exit_1"})
 
 BENIGN_PROBE_CMD_RE = re.compile(
@@ -168,6 +173,42 @@ def extract_qa_fail_excerpt(content: str, max_len: int = 400) -> str:
             break
     focused = " | ".join(lines[start_idx or 0:]) if lines else body
     return redact(focused, max_len=max_len)
+
+
+def strip_step_timestamps(content: str) -> str:
+    lines = str(content or "").splitlines()
+    idx = 0
+    while idx < len(lines):
+        s = lines[idx].strip()
+        if not s or s.startswith(("Created At:", "Completed At:", "Duration:")):
+            idx += 1
+            continue
+        break
+    return "\n".join(lines[idx:])
+
+
+def detect_generic_step_failure(status: str, content: str) -> tuple[bool, re.Match[str] | None, str]:
+    """
+    Determine whether a GENERIC tool-result step actually failed, without false-positiving
+    on error strings quoted inside normal `read_file` ('Showing lines...') or `exit 0` stdout.
+    """
+    body = strip_step_timestamps(content)
+    # Remove any trailing <SYSTEM_MESSAGE> wakeups appended to the tool output block
+    body_main = body.split("\nThe following is a <SYSTEM_MESSAGE>", 1)[0]
+    head_before_stdout = body_main.split("Command output:", 1)[0][:600]
+    exit_m = HEADER_EXIT_CODE_RE.search(head_before_stdout)
+
+    if status in ("ERROR", "CANCELED"):
+        return True, exit_m, body_main
+    if HEADER_STEP_ERR_RE.match(body_main.lstrip()):
+        return True, exit_m, body_main
+    if exit_m is not None:
+        if exit_m.group(1) == "0":
+            return False, exit_m, body_main
+        return True, exit_m, body_main
+    if BENIGN_SUCCESS_HEAD_RE.match(body_main.lstrip()):
+        return False, None, body_main
+    return False, None, body_main
 
 
 def classify_failure(content: str) -> str:
@@ -366,32 +407,26 @@ def process_transcript_lines(
         elif stype == "GENERIC" and is_recent:
             tc_name, matched_cmd = pending_tool_calls.popleft() if pending_tool_calls else ("", "")
             status = str(obj.get("status") or "")
-            exit_m = EXIT_CODE_RE.search(content)
-            has_err = (
-                status in ("ERROR", "CANCELED")
-                or (exit_m and exit_m.group(1) != "0")
-                or "Encountered error in tool execution" in content
-                or "Encountered error in step execution" in content
-            )
+            has_err, exit_m, err_body = detect_generic_step_failure(status, content)
             if has_err:
-                bucket = classify_failure(content)
+                bucket = classify_failure(err_body)
                 if (
                     bucket == "nonzero_exit_1"
                     and tc_name == "run_command"
                     and exit_m is not None
-                    and is_benign_probe_exit_1(matched_cmd, content)
+                    and is_benign_probe_exit_1(matched_cmd, err_body)
                 ):
                     bucket = "benign_probe_exit_1"
                 failure_buckets[bucket] += 1
                 if len(failure_samples[bucket]) < 3:
                     first_err_line = ""
-                    for cl in content.splitlines():
+                    for cl in err_body.splitlines():
                         cl_s = cl.strip()
                         if cl_s and not cl_s.startswith(("Created At:", "Completed At:", "Showing lines")):
                             first_err_line = cl_s
                             if any(k in cl_s.lower() for k in ("error", "fail", "exception", "denied", "block", "exited with code")):
                                 break
-                    sample_str = redact(first_err_line or content[:160])
+                    sample_str = redact(first_err_line or err_body[:160])
                     if sample_str and sample_str not in failure_samples[bucket]:
                         failure_samples[bucket].append(sample_str)
 

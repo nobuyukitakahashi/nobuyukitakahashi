@@ -1,20 +1,11 @@
----
-name: adobe-photoshop
-description: >
-  Adobe Photoshop 2027 (v28.0) をローカルMCPサーバー（photoshop）およびCLIブリッジ
-  （node .agents/mcp/photoshop-mcp/cli.js）経由で自動制御し、画像編集、フォトレタッチ、
-  マルチレイヤーPSD合成、バナー・サムネイル生成、RGB/CMYK変換、および視覚監査用PNG書き出しを実行するスキル。
-  作業ディレクトリは 02_Creative_Dept/photoshop/{drafts,final_outputs}/、最終納品先は 04_Delivery_Dept/outputs/photoshop/。
-  PhotoshopでのPSD作成、バナーデザイン、画像合成、フォトレタッチ時に使用する。
----
+# Adobe Photoshop ExtendScript (JSX) ＆ MCP/CLI 実装リファレンス
 
-# Adobe Photoshop 自動制御スキル (`adobe-photoshop` / `/photoshop`)
+[`SKILL.md`](../SKILL.md) から参照される、**Adobe Photoshop 2027 (v28.0)**（Windows COM `Photoshop.Application` / macOS `osascript`）のMCP/CLI全5ツール仕様と実装リファレンスです。
 
 ## 1. 概要とジャンル別ディレクトリ規約
-本スキルは、**Adobe Photoshop 2027 (v28.0)**（Windows COM `Photoshop.Application` / macOS `osascript`）を以下の2経路でシームレスに制御します：
-1. **MCPサーバー `photoshop`**（[`.agents/mcp/photoshop-mcp/server.js`](../../mcp/photoshop-mcp/server.js)）:
+1. **MCPサーバー `photoshop`**（[`.agents/mcp/photoshop-mcp/server.js`](../../../mcp/photoshop-mcp/server.js)）:
    - `call_mcp_tool` から `photoshop` サーバーの5つのネイティブツールを呼び出す。
-2. **即時実行CLIブリッジ**（[`.agents/mcp/photoshop-mcp/cli.js`](../../mcp/photoshop-mcp/cli.js)）:
+2. **即時実行CLIブリッジ**（[`.agents/mcp/photoshop-mcp/cli.js`](../../../mcp/photoshop-mcp/cli.js)）:
    - MCP未接続時やバッチ処理時に、`run_command` から `node .agents/mcp/photoshop-mcp/cli.js <subcommand>` を呼び出して全く同じ5つのツール機能を実行する。
 
 ### 格納ディレクトリ規約（厳守）

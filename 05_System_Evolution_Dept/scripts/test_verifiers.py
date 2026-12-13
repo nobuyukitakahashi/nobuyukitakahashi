@@ -497,5 +497,187 @@ class TestEvo59Verifiers(unittest.TestCase):
         )
 
 
+class TestEvo60Verifiers(unittest.TestCase):
+    def test_01_mine_trajectories_ignores_quoted_errors_in_read_file_and_exit_0(self) -> None:
+        mod = _load_module("mine_trajectories", MINE_TRAJ)
+        mock_lines = [
+            json.dumps({
+                "type": "PLANNER_RESPONSE",
+                "model": "gemini-4-carbon-high",
+                "tool_calls": [
+                    {"name": "read_file", "args": {"Path": "scratch/trajectories.json"}},
+                    {"name": "run_command", "args": {"CommandLine": "python test_verifiers.py"}},
+                    {"name": "read_file", "args": {"Path": "missing_file.md"}},
+                ],
+            }),
+            # 1) Normal read_file quoting error strings and hook guard messages -> must NOT be counted
+            json.dumps({
+                "type": "GENERIC",
+                "status": "DONE",
+                "content": (
+                    "Created At: 2026-12-13T12:00:00+09:00\n"
+                    "Completed At: 2026-12-13T12:00:01+09:00\n"
+                    "Showing lines 1-25 of 25\n"
+                    '9: "true_tool_errors_total": 753,\n'
+                    '15: "Encountered error in step execution: tool call denied by pre-tool hook: 仮想FSハング防止ガード:"\n'
+                    '43: "Command exited with code 1."\n'
+                ),
+            }),
+            # 2) Normal exit 0 run_command whose stdout mentions exit 1 and missing files -> must NOT be counted
+            json.dumps({
+                "type": "GENERIC",
+                "status": "DONE",
+                "content": (
+                    "Created At: 2026-12-13T12:00:02+09:00\n"
+                    "Completed At: 2026-12-13T12:00:05+09:00\n"
+                    "Command exited with code 0.\n\n"
+                    "Command output:\n"
+                    "Simulated log: Command exited with code 1. Encountered error in step execution: file does not exist\n"
+                    "OK (all tests passed)\n"
+                ),
+            }),
+            # 3) Real read_file failure -> MUST be counted once as file_not_found
+            json.dumps({
+                "type": "GENERIC",
+                "status": "ERROR",
+                "content": "Encountered error in step execution: file does not exist",
+            }),
+        ]
+        scan = mod.process_transcript_lines(mock_lines, set(), True)
+        self.assertEqual(scan["failure_buckets"].get("hook_guard_denial", 0), 0, scan["failure_buckets"])
+        self.assertEqual(scan["failure_buckets"].get("nonzero_exit_1", 0), 0, scan["failure_buckets"])
+        self.assertEqual(scan["failure_buckets"].get("file_not_found", 0), 1, scan["failure_buckets"])
+
+    def test_02_illustrator_raster_cmyk_tac_and_rgb_preflight_two_cycles(self) -> None:
+        from PIL import Image
+
+        ai_server_js = REPO_ROOT / ".agents" / "mcp" / "illustrator-mcp" / "server.js"
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            # CMYK 0..255 maps to 0..100%: (178, 153, 153, 204) -> 70+60+60+80 = 270% (<= 300% PASS)
+            tif_ok = d / "photo_ucr_270.tif"
+            Image.new("CMYK", (32, 32), (178, 153, 153, 204)).save(tif_ok, "TIFF")
+
+            # (242, 227, 204, 230) -> 94.9+89.0+80.0+90.2 = 354.1% (> 300% FAIL)
+            tif_bad = d / "photo_raw_354.tif"
+            im_bad_cmyk = Image.new("CMYK", (32, 32), (242, 227, 204, 230))
+            im_bad_cmyk.save(tif_bad, "TIFF")
+
+            # Embedded CMYK PDF with TAC 354.1%
+            pdf_bad = d / "embedded_354.pdf"
+            im_bad_cmyk.save(pdf_bad, "PDF")
+
+            # RGB PNG placed in CMYK print doc -> RGB violation
+            png_rgb = d / "rgb_photo.png"
+            Image.new("RGB", (24, 24), (30, 120, 220)).save(png_rgb, "PNG")
+
+            # Synthetic .ai (PDF-compatible) with IndirectObject(/ICCBased N=4 & N=3) and APP14-stripped CMYK JPEG (/Decode [1 0 ...])
+            import io
+            import pypdf
+            from pypdf.generic import ArrayObject, DecodedStreamObject, DictionaryObject, EncodedStreamObject, NameObject, NumberObject
+
+            ai_icc_bad = d / "indirect_icc_and_noapp14.ai"
+            writer = pypdf.PdfWriter()
+            page = writer.add_blank_page(width=100, height=100)
+
+            icc_cmyk = DecodedStreamObject()
+            icc_cmyk.set_data(b"\x00" * 64)
+            icc_cmyk[NameObject("/N")] = NumberObject(4)
+            icc_cmyk_ref = writer._add_object(icc_cmyk)
+            cs_cmyk_arr_ref = writer._add_object(ArrayObject([NameObject("/ICCBased"), icc_cmyk_ref]))
+
+            icc_rgb = DecodedStreamObject()
+            icc_rgb.set_data(b"\x00" * 64)
+            icc_rgb[NameObject("/N")] = NumberObject(3)
+            icc_rgb_ref = writer._add_object(icc_rgb)
+            cs_rgb_arr_ref = writer._add_object(ArrayObject([NameObject("/ICCBased"), icc_rgb_ref]))
+
+            # Strip APP14 (0xFFEE) marker from Pillow CMYK JPEG while keeping /Decode [1 0 1 0 1 0 1 0]
+            jpeg_buf = io.BytesIO()
+            im_bad_cmyk.save(jpeg_buf, "JPEG", quality=100)
+            jb = jpeg_buf.getvalue()
+            if jb[2:4] == b"\xff\xee":
+                seg_len = int.from_bytes(jb[4:6], "big")
+                jb_no_app14 = jb[:2] + jb[4 + seg_len :]
+            else:
+                jb_no_app14 = jb
+
+            im_x1 = EncodedStreamObject()
+            im_x1._data = jb_no_app14
+            im_x1[NameObject("/Type")] = NameObject("/XObject")
+            im_x1[NameObject("/Subtype")] = NameObject("/Image")
+            im_x1[NameObject("/Width")] = NumberObject(32)
+            im_x1[NameObject("/Height")] = NumberObject(32)
+            im_x1[NameObject("/BitsPerComponent")] = NumberObject(8)
+            im_x1[NameObject("/Filter")] = NameObject("/DCTDecode")
+            im_x1[NameObject("/ColorSpace")] = cs_cmyk_arr_ref
+            im_x1[NameObject("/Decode")] = writer._add_object(
+                ArrayObject([NumberObject(v) for v in (1, 0, 1, 0, 1, 0, 1, 0)])
+            )
+            im_x1_ref = writer._add_object(im_x1)
+
+            im_x2 = DecodedStreamObject()
+            im_x2.set_data(bytes([20, 100, 200] * 16))
+            im_x2[NameObject("/Type")] = NameObject("/XObject")
+            im_x2[NameObject("/Subtype")] = NameObject("/Image")
+            im_x2[NameObject("/Width")] = NumberObject(4)
+            im_x2[NameObject("/Height")] = NumberObject(4)
+            im_x2[NameObject("/BitsPerComponent")] = NumberObject(8)
+            im_x2[NameObject("/ColorSpace")] = cs_rgb_arr_ref
+            im_x2_ref = writer._add_object(im_x2)
+
+            xobj_dict = DictionaryObject({NameObject("/ImCmykIcc"): im_x1_ref, NameObject("/ImRgbIcc"): im_x2_ref})
+            page[NameObject("/Resources")] = DictionaryObject({NameObject("/XObject"): writer._add_object(xobj_dict)})
+            with ai_icc_bad.open("wb") as wf:
+                writer.write(wf)
+
+            runner_js = d / "run_tac_check.js"
+            runner_js.write_text(
+                f"const s = require({json.dumps(ai_server_js.as_posix())});\n"
+                f"const okRes = s.inspectRasterTargetsTac([{{item:'ok', file:{json.dumps(tif_ok.as_posix())}}}], 300, true);\n"
+                f"const badRes = s.inspectRasterTargetsTac([\n"
+                f"  {{item:'tif354', file:{json.dumps(tif_bad.as_posix())}}},\n"
+                f"  {{item:'pdf354', file:{json.dumps(pdf_bad.as_posix())}}},\n"
+                f"  {{item:'aiIcc', file:{json.dumps(ai_icc_bad.as_posix())}}},\n"
+                f"  {{item:'rgbPng', file:{json.dumps(png_rgb.as_posix())}}}\n"
+                f"], 300, true);\n"
+                "console.log(JSON.stringify({okRes, badRes}));\n",
+                encoding="utf-8",
+            )
+            # 2-cycle deterministic verification
+            for _ in range(2):
+                proc = subprocess.run(["node", str(runner_js)], capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                out = json.loads(proc.stdout)
+                self.assertTrue(out["okRes"]["ok"])
+                self.assertEqual(out["okRes"]["highTacItems"], [])
+                self.assertEqual(out["okRes"]["rgbItems"], [])
+                self.assertEqual(out["badRes"]["warnings"], [], out["badRes"])
+                self.assertEqual(len(out["badRes"]["highTacItems"]), 3, out["badRes"])
+                for h_item in out["badRes"]["highTacItems"]:
+                    self.assertGreater(h_item["tac"], 345.0, h_item)
+                self.assertEqual(len(out["badRes"]["rgbItems"]), 2, out["badRes"])
+
+    def test_03_verify_org_deep_reference_link_check(self) -> None:
+        verify_org_mod = _load_module("verify_org", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_org.py")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            ref_dir = root / ".agents" / "skills" / "demo" / "references"
+            mcp_dir = root / ".agents" / "mcp" / "demo-mcp"
+            ref_dir.mkdir(parents=True)
+            mcp_dir.mkdir(parents=True)
+            (mcp_dir / "server.js").write_text("// ok\n", encoding="utf-8")
+            guide = ref_dir / "guide.md"
+            guide.write_text(
+                "Valid: [srv](../../../mcp/demo-mcp/server.js)\n"
+                "Custom scheme: [theme](customization://my-theme) and [chat](conversation://abc-123)\n"
+                "Broken depth-2: [bad](../../mcp/demo-mcp/server.js)\n",
+                encoding="utf-8",
+            )
+            broken = verify_org_mod.check_relative_links(guide, root)
+            self.assertEqual(len(broken), 1, broken)
+            self.assertIn("../../mcp/demo-mcp/server.js", broken[0])
+
+
 if __name__ == "__main__":
     unittest.main()

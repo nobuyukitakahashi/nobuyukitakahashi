@@ -781,6 +781,29 @@ function saveIllustratorDocument(args = {}) {
     if (!fs.existsSync(tmpSave)) {
       return { ok: false, error: `Illustrator save completed but temporary file (${ ext }) was not found.` };
     }
+    if (args.preflight === true && (ext === ".ai" || ext === ".pdf")) {
+      const maxTacVal = typeof args.max_tac === "number" && isFinite(args.max_tac) ? args.max_tac : 300;
+      const savedScan = inspectRasterTargetsTac(
+        [{ item: path.basename(outResolved), file: tmpSave, pos: [0, 0] }],
+        maxTacVal,
+        true
+      );
+      const savedWarns = Array.isArray(savedScan.warnings) ? savedScan.warnings : [];
+      if (!savedScan.ok || savedWarns.length > 0 || savedScan.rgbItems.length > 0 || savedScan.highTacItems.length > 0) {
+        try { fs.unlinkSync(tmpSave); } catch (_) {}
+        return {
+          ok: false,
+          error: `Illustrator raster preflight blocked save (ok=${ Boolean(savedScan.ok) }, parseErrors=${ savedWarns.length }, RGB=${ savedScan.rgbItems.length }, highTAC=${ savedScan.highTacItems.length })`,
+          preflight: {
+            passed: false,
+            maxTacLimit: maxTacVal,
+            warnings: savedWarns,
+            rgbColorItems: savedScan.rgbItems,
+            highTacItems: savedScan.highTacItems
+          }
+        };
+      }
+    }
     fs.copyFileSync(tmpSave, outResolved);
     fs.unlinkSync(tmpSave);
     const stat = fs.statSync(outResolved);
@@ -791,8 +814,192 @@ function saveIllustratorDocument(args = {}) {
       save_info: res.data
     };
   } catch (e) {
+    try { if (fs.existsSync(tmpSave)) fs.unlinkSync(tmpSave); } catch (_) {}
     return { ok: false, error: String(e.message || e) };
   }
+}
+
+/**
+ * Deterministic CMYK TAC & RGB raster inspector for linked images (.tif/.jpg/.png/.psd)
+ * and PDF-compatible documents (.ai/.pdf) via Python (Pillow + numpy + pypdf).
+ */
+function inspectRasterTargetsTac(targets, maxTac = 300, requireCmyk = true) {
+  const cleanTargets = Array.isArray(targets) ? targets.filter((t) => t && t.file && fs.existsSync(t.file)) : [];
+  if (cleanTargets.length === 0) {
+    return { ok: true, inspectedCount: 0, highTacItems: [], rgbItems: [], warnings: [] };
+  }
+  const pyCode = [
+    "import io, json, os, sys",
+    "req = json.loads(sys.stdin.read())",
+    "targets = req.get('targets') or []",
+    "max_tac = float(req.get('maxTac', 300))",
+    "req_cmyk = bool(req.get('requireCmyk', True))",
+    "high_tac, rgb_items, warns = [], [], []",
+    "inspected = 0",
+    "try:",
+    "    import numpy as np",
+    "    from PIL import Image",
+    "except Exception as e:",
+    "    print(json.dumps({'ok': False, 'warnings': ['Python Pillow/numpy unavailable: ' + str(e)], 'inspectedCount': 0, 'highTacItems': [], 'rgbItems': []}))",
+    "    sys.exit(0)",
+    "def deref(v):",
+    "    for _ in range(8):",
+    "        if type(v).__name__ == 'IndirectObject' and hasattr(v, 'get_object'):",
+    "            v = v.get_object()",
+    "        else:",
+    "            break",
+    "    return v",
+    "def classify_pdf_cs(cs_val):",
+    "    c = deref(cs_val)",
+    "    if isinstance(c, list) and len(c) >= 1:",
+    "        head = str(deref(c[0]))",
+    "        if head in ('/DeviceRGB', '/CalRGB'): return ('RGB', None)",
+    "        if head == '/DeviceCMYK': return ('CMYK', None)",
+    "        if head == '/ICCBased' and len(c) >= 2:",
+    "            icc = deref(c[1])",
+    "            n_ch = int(deref(icc.get('/N', 0)) or 0) if hasattr(icc, 'get') else 0",
+    "            if n_ch == 3: return ('RGB', None)",
+    "            if n_ch == 4: return ('CMYK', None)",
+    "            return ('OTHER', None)",
+    "        if head == '/Indexed' and len(c) >= 4:",
+    "            b_kind, _ = classify_pdf_cs(c[1])",
+    "            if b_kind in ('RGB', 'RGB_INDEXED'): return ('RGB_INDEXED', None)",
+    "            if b_kind == 'CMYK':",
+    "                hival = int(deref(c[2]))",
+    "                lut_o = deref(c[3])",
+    "                lut_b = lut_o.get_data() if hasattr(lut_o, 'get_data') else (bytes(lut_o) if isinstance(lut_o, (bytes, bytearray)) else str(lut_o).encode('latin1'))",
+    "                return ('CMYK_INDEXED', (hival, lut_b))",
+    "        return ('OTHER', None)",
+    "    s = str(c or '')",
+    "    if s in ('/DeviceRGB', '/CalRGB'): return ('RGB', None)",
+    "    if s == '/DeviceCMYK': return ('CMYK', None)",
+    "    return ('OTHER', None)",
+    "def check_cmyk_arr(arr, label, role, pos):",
+    "    if arr.size == 0: return",
+    "    tac_u16 = arr.sum(axis=-1, dtype=np.uint16)",
+    "    mx = float(tac_u16.max()) * (100.0 / 255.0)",
+    "    thresh_u16 = int((max_tac + 0.05) * 255.0 / 100.0)",
+    "    over = int((tac_u16 > thresh_u16).sum())",
+    "    if over > 0 and len(high_tac) < 25:",
+    "        high_tac.append({'item': label, 'role': role, 'tac': round(mx, 2), 'overPixels': over, 'overRatioPct': round(over * 100.0 / tac_u16.size, 3), 'pos': pos})",
+    "def scan_pdf_xobjects(xobjs, base_label, pos, seen):",
+    "    global inspected",
+    "    xdict = deref(xobjs)",
+    "    if not hasattr(xdict, 'items'): return",
+    "    for name, ref in list(xdict.items()):",
+    "        try:",
+    "            obj = deref(ref)",
+    "            oid = id(obj)",
+    "            if oid in seen: continue",
+    "            seen.add(oid)",
+    "            sub = str(deref(obj.get('/Subtype', '')))",
+    "            if sub == '/Form':",
+    "                res = deref(obj.get('/Resources'))",
+    "                if hasattr(res, 'get') and '/XObject' in res:",
+    "                    scan_pdf_xobjects(deref(res['/XObject']), base_label, pos, seen)",
+    "                continue",
+    "            if sub != '/Image': continue",
+    "            inspected += 1",
+    "            cs_kind, cs_meta = classify_pdf_cs(obj.get('/ColorSpace'))",
+    "            lbl = f'{base_label}{name}'",
+    "            if req_cmyk and cs_kind in ('RGB', 'RGB_INDEXED'):",
+    "                if len(rgb_items) < 25: rgb_items.append({'item': lbl, 'role': f'pdfEmbeddedRaster({cs_kind})', 'pos': pos})",
+    "                continue",
+    "            if cs_kind == 'CMYK_INDEXED' and cs_meta:",
+    "                hival, lut_b = cs_meta",
+    "                n_ent = min(hival + 1, len(lut_b) // 4)",
+    "                if n_ent > 0:",
+    "                    pal = np.frombuffer(lut_b[:n_ent * 4], dtype=np.uint8).reshape((n_ent, 4))",
+    "                    idx_raw = obj.get_data()",
+    "                    idx_arr = np.frombuffer(idx_raw, dtype=np.uint8)",
+    "                    idx_arr = idx_arr[idx_arr < n_ent]",
+    "                    check_cmyk_arr(pal[idx_arr] if idx_arr.size > 0 else pal, lbl, 'pdfEmbeddedRaster(CMYK_Indexed)', pos)",
+    "                continue",
+    "            if cs_kind == 'CMYK':",
+    "                w = int(deref(obj.get('/Width', 0)))",
+    "                h = int(deref(obj.get('/Height', 0)))",
+    "                bpc = int(deref(obj.get('/BitsPerComponent', 8)))",
+    "                dec = deref(obj.get('/Decode'))",
+    "                inv = bool(dec and len(dec) >= 8 and float(deref(dec[0])) == 1.0 and float(deref(dec[1])) == 0.0)",
+    "                raw = obj.get_data()",
+    "                arr = None",
+    "                if bpc == 8 and w > 0 and h > 0 and len(raw) == w * h * 4:",
+    "                    arr = np.frombuffer(raw, dtype=np.uint8).reshape((h, w, 4))",
+    "                    if inv: arr = 255 - arr",
+    "                else:",
+    "                    with Image.open(io.BytesIO(raw)) as pim:",
+    "                        if pim.mode == 'CMYK':",
+    "                            arr = np.asarray(pim, dtype=np.uint8)",
+    "                            if pim.format == 'JPEG':",
+    "                                if (not inv) and ('adobe' not in pim.info): arr = 255 - arr",
+    "                            else:",
+    "                                if inv: arr = 255 - arr",
+    "                if arr is None:",
+    "                    warns.append(f'{lbl}: unsupported CMYK stream encoding (len={len(raw)}, bpc={bpc})')",
+    "                else:",
+    "                    check_cmyk_arr(arr, lbl, 'pdfEmbeddedRaster(CMYK)', pos)",
+    "        except Exception as xe:",
+    "            warns.append(f'{base_label}{name}: {xe}')",
+    "for t in targets:",
+    "    fp = t.get('file', '')",
+    "    lbl = t.get('item') or os.path.basename(fp)",
+    "    pos = t.get('pos') or [0, 0]",
+    "    ext = os.path.splitext(fp)[1].lower()",
+    "    try:",
+    "        if ext in ('.pdf', '.ai'):",
+    "            import pypdf",
+    "            reader = pypdf.PdfReader(fp)",
+    "            seen = set()",
+    "            for pi, pg in enumerate(reader.pages):",
+    "                res_obj = deref(pg.get('/Resources'))",
+    "                if hasattr(res_obj, 'get') and '/XObject' in res_obj:",
+    "                    scan_pdf_xobjects(deref(res_obj['/XObject']), f'{lbl}[p{pi+1}]', pos, seen)",
+    "        else:",
+    "            inspected += 1",
+    "            with Image.open(fp) as im:",
+    "                if im.mode == 'CMYK':",
+    "                    check_cmyk_arr(np.asarray(im, dtype=np.uint8), lbl, 'placedRaster(CMYK)', pos)",
+    "                elif req_cmyk and im.mode in ('RGB', 'RGBA', 'P'):",
+    "                    if len(rgb_items) < 25: rgb_items.append({'item': lbl, 'role': f'placedRaster({im.mode})', 'pos': pos})",
+    "    except Exception as fe:",
+    "        warns.append(f'{lbl}: {fe}')",
+    "print(json.dumps({'ok': True, 'inspectedCount': inspected, 'highTacItems': high_tac, 'rgbItems': rgb_items, 'warnings': warns}))"
+  ].join("\n");
+
+  const pyBins = process.platform === "win32" ? ["python", "python3"] : ["python3", "python"];
+  let lastErr = "Python runtime not available for raster TAC inspection";
+  for (const bin of pyBins) {
+    try {
+      const proc = spawnSync(bin, ["-c", pyCode], {
+        input: JSON.stringify({ targets: cleanTargets, maxTac, requireCmyk }),
+        encoding: "utf8",
+        timeout: 60000,
+        maxBuffer: 10 * 1024 * 1024
+      });
+      if (proc.error) {
+        if (proc.error.code === "ENOENT") continue;
+        lastErr = `Python raster TAC inspection failed (${ proc.error.code || proc.error.message })`;
+        break;
+      }
+      if (proc.status === 0 && proc.stdout && proc.stdout.trim()) {
+        return JSON.parse(proc.stdout.trim());
+      }
+      if (proc.stderr && proc.stderr.trim()) {
+        lastErr = `Python raster TAC error: ${ proc.stderr.trim().slice(0, 200) }`;
+        break;
+      }
+    } catch (e) {
+      lastErr = String(e.message || e);
+      break;
+    }
+  }
+  return {
+    ok: false,
+    inspectedCount: 0,
+    highTacItems: [],
+    rgbItems: [],
+    warnings: [lastErr]
+  };
 }
 
 /**
@@ -960,6 +1167,61 @@ function preflightIllustratorDocument(args = {}) {
       } catch (tfe) {}
     }
 
+    var rItems = doc.rasterItems;
+    var inspectedRasters = 0;
+    var embeddedCmykRasters = 0;
+    for (var riIdx = 0; riIdx < rItems.length; riIdx++) {
+      var ri = rItems[riIdx];
+      if (ri.hidden) continue;
+      if (ri.layer && !ri.layer.visible) continue;
+      inspectedRasters++;
+      var riLayer = ri.layer ? String(ri.layer.name) : "";
+      var riLabel = (riLayer ? riLayer + "/" : "") + (ri.name ? String(ri.name) : ("Raster#" + riIdx));
+      var riPos = [Math.round(ri.left * 100) / 100, Math.round(ri.top * 100) / 100];
+      var rcs = "";
+      try { rcs = String(ri.imageColorSpace); } catch (rce) {}
+      if (requireCmyk && rcs.indexOf("RGB") >= 0) {
+        if (rgbColorItems.length < 25) {
+          rgbColorItems.push({ item: riLabel, role: "embeddedRaster(RGB)", pos: riPos });
+        }
+      } else if (rcs.indexOf("CMYK") >= 0) {
+        embeddedCmykRasters++;
+      }
+    }
+
+    var plItems = doc.placedItems;
+    var inspectedPlaced = 0;
+    var placedTargets = [];
+    for (var piIdx = 0; piIdx < plItems.length; piIdx++) {
+      var pli = plItems[piIdx];
+      if (pli.hidden) continue;
+      if (pli.layer && !pli.layer.visible) continue;
+      inspectedPlaced++;
+      var pliLayer = pli.layer ? String(pli.layer.name) : "";
+      var pliLabel = (pliLayer ? pliLayer + "/" : "") + (pli.name ? String(pli.name) : ("Placed#" + piIdx));
+      var pliPos = [Math.round(pli.left * 100) / 100, Math.round(pli.top * 100) / 100];
+      var pPath = "";
+      var pExists = false;
+      try {
+        if (pli.file) {
+          pPath = String(pli.file.fsName);
+          pExists = Boolean(pli.file.exists);
+        }
+      } catch (ple) {}
+      if (!pPath || !pExists) {
+        errors.push("Missing linked placedItem file: " + pliLabel);
+      } else {
+        placedTargets.push({ item: pliLabel, file: pPath, pos: pliPos });
+      }
+    }
+
+    var savedDocPath = "";
+    try {
+      if (doc.saved && doc.fullName && doc.fullName.exists) {
+        savedDocPath = String(doc.fullName.fsName);
+      }
+    } catch (sde) {}
+
     if (rgbColorItems.length > 0) {
       errors.push("Found " + rgbColorItems.length + "+ RGB-colored item(s) in CMYK print check");
     }
@@ -976,9 +1238,14 @@ function preflightIllustratorDocument(args = {}) {
     return JSON.stringify({
       passed: errors.length === 0,
       documentName: String(doc.name),
+      savedDocPath: savedDocPath,
       colorSpace: cs,
       inspectedPaths: inspectedPaths,
       inspectedTextFrames: inspectedTextFrames,
+      inspectedRasters: inspectedRasters,
+      embeddedCmykRasters: embeddedCmykRasters,
+      inspectedPlacedItems: inspectedPlaced,
+      placedTargets: placedTargets,
       maxTacLimit: maxTac,
       minAngleLimitDeg: minAngle,
       errorCount: errors.length,
@@ -992,7 +1259,55 @@ function preflightIllustratorDocument(args = {}) {
     });
   `;
 
-  return runExtendScript(jsx, { wrap_try_catch: true });
+  const jsxRes = runExtendScript(jsx, { wrap_try_catch: true });
+  if (!jsxRes.ok || !jsxRes.data) return jsxRes;
+
+  const d = jsxRes.data;
+  const rasterTargets = Array.isArray(d.placedTargets) ? d.placedTargets.slice() : [];
+  const docCandidate = filePath || d.savedDocPath || "";
+  if (d.embeddedCmykRasters > 0 && docCandidate && /\.(?:ai|pdf)$/i.test(docCandidate) && fs.existsSync(docCandidate)) {
+    rasterTargets.push({ item: path.basename(docCandidate), file: docCandidate, pos: [0, 0] });
+  } else if (d.embeddedCmykRasters > 0 && !docCandidate) {
+    d.warnings.push(
+      "Unsaved document contains embedded CMYK raster(s); pixel TAC will be verified upon save_illustrator_document(preflight: true)."
+    );
+  }
+  delete d.placedTargets;
+
+  if (rasterTargets.length > 0) {
+    const rScan = inspectRasterTargetsTac(rasterTargets, maxTac, requireCmyk);
+    d.inspectedRasterStreams = rScan.inspectedCount || 0;
+    const scanWarns = Array.isArray(rScan.warnings) ? rScan.warnings : [];
+    for (const w of scanWarns) d.warnings.push(w);
+    if (!rScan.ok || scanWarns.length > 0) {
+      d.errors.push(
+        `Raster preflight inspection error (${ scanWarns[0] || "Python raster scanner unavailable" })`
+      );
+    }
+    if (Array.isArray(rScan.rgbItems) && rScan.rgbItems.length > 0) {
+      const prevRgbLen = d.rgbColorItems.length;
+      for (const it of rScan.rgbItems) {
+        if (d.rgbColorItems.length < 25) d.rgbColorItems.push(it);
+      }
+      if (prevRgbLen === 0) {
+        d.errors.push(`Found ${ d.rgbColorItems.length }+ RGB-colored item(s) in CMYK print check`);
+      }
+    }
+    if (Array.isArray(rScan.highTacItems) && rScan.highTacItems.length > 0) {
+      const prevTacLen = d.highTacItems.length;
+      for (const it of rScan.highTacItems) {
+        if (d.highTacItems.length < 25) d.highTacItems.push(it);
+      }
+      if (prevTacLen === 0) {
+        d.errors.push(`Found ${ d.highTacItems.length }+ item(s) exceeding max TAC ${ maxTac }%`);
+      }
+    }
+    d.errorCount = d.errors.length;
+    d.warningCount = d.warnings.length;
+    d.passed = d.errors.length === 0;
+  }
+
+  return jsxRes;
 }
 
 const TOOLS_DEFINITION = [
@@ -1358,5 +1673,6 @@ module.exports = {
   exportArtboardPng,
   saveIllustratorDocument,
   preflightIllustratorDocument,
+  inspectRasterTargetsTac,
   TOOLS_DEFINITION
 };

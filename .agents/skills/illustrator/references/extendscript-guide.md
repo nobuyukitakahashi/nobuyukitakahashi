@@ -146,3 +146,8 @@ for (var i = 0; i < doc.pathItems.length; i++) {
    - 文字やベクターパーツ同士の重なり・潰れ・カーニング不良がないか。
    - 指定したCMYK配色・線幅・角丸半径がデザイン意図通りか。
 3. 視覚監査に合格したら、`save_illustrator_document`（または `cli.js save`）で `.ai` / `.pdf` / `.svg` を `02_Creative_Dept/illustrator/final_outputs/` に保存し、`04_Delivery_Dept` を通じて `04_Delivery_Dept/outputs/illustrator/` へ最終納品する。
+
+### 鉄則⑦：配置・埋め込みラスタ画像（TIFF/PSD/PDF）の CMYK 総インキ量（TAC ≦ 300%）管理
+- `Japan Color 2001 Coated` 等の標準プロファイル変換直後のCMYK写真は、濃紺や黒暗部で `C+M+Y+K` が `330〜355%` に達することがある。
+- `preflight_illustrator_document`（`cli.js preflight --max-tac 300`）はベクター・テキストに加え、`doc.placedItems`（リンク画像）および `doc.rasterItems`（埋め込みラスタ画像）の RGB 混入と CMYK 画素最大 TAC を自動検査する。
+- `TAC > maxTac` が検出された場合は、配置元 TIFF/PSD に対して UCR/GCR（CMY暗部のK版置換・上限クランプ）を施してから再配置・再埋め込みし、`preflight` が `passed: true` になるまで保存・入稿しないこと。
