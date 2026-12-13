@@ -1642,11 +1642,11 @@ function inspectTranscriptForAutoHandoff(payload) {
     const lastLine = nonEmptyLines.length > 0 ? nonEmptyLines[nonEmptyLines.length - 1] : "";
     const endsWithChoiceItem = /^(?:\d+[.)]|①|②|③|④|⑤|[-*])\s+/.test(lastLine);
     const approvalOrQuestionRe =
-      /ご指示ください|ご指示をお待ち|選択してください|選んでください|お選びください|よろしいですか|よろしいでしょうか|いかがでしょうか|承認いただけ|承認をお願い|ご承認|どの範囲で|どちらで進め|お聞かせください/;
+      /ご指示ください|ご指示をお待ち|選択してください|選んでください|お選びください|よろしいですか|よろしいでしょうか|いかがでしょうか|承認いただけ|承認をお願い|ご承認|どの範囲で|どちらで進め|お聞かせください|ご返信ください|返信ください|返信いただき次第|お知らせください|クリックしてください|押してください|ご対応をお願い|ご対応のお願い|一時停止しています|一時停止中です|承認待ちで一時停止|権限確認待ちで一時停止/;
     if (
       /[?？]\s*$/.test(tail) ||
-      approvalOrQuestionRe.test(tail) ||
-      (endsWithChoiceItem && (/[?？]/.test(tailWide) || approvalOrQuestionRe.test(tailWide)))
+      approvalOrQuestionRe.test(tailWide) ||
+      (endsWithChoiceItem && /[?？]/.test(tailWide))
     ) {
       awaitingUserReply = true;
     }
@@ -1737,7 +1737,7 @@ function handlePreInvocation(payload) {
           systemMessage: {
             systemMessage:
               `[長期会話・自動バトンタッチ実行モード: 現在 ${numSteps} steps >= 閾値 ${threshold}] 会話履歴が蓄積し毎ターンの再送トークンが増加しています。推測編集を控えディスク正本を再確認してください。` +
-              `【完了時の自動バトンタッチ（オーナー確認不要）】「バトンタッチしますか？」という手動確認提案は廃止（完全自動化）されました。本ターンで依頼作業と回答がすべて完了する際（質問/承認待ち中断・サブエージェントや非同期タスク待機中を除く）は、確認なしで \`python "$HOME/.local/bin/memory_ctl.py" handoff --note "<確定事項1行要約>" --next "<次タスクまたは待機>"\` を1回実行し、出力された \`new_conversation_uri\` を用いて回答末尾に \`🔄 会話が長期化したため外部記憶（HANDOFF_latest.md）へ保存し、[新しいチャットを開く](conversation://<id>) へ自動バトンタッチしました。\` と1文添えて完了してください。`,
+              `【完了時の自動バトンタッチ（オーナー確認不要）】「バトンタッチしますか？」という手動確認提案は廃止（完全自動化）されました。本ターンで依頼作業と回答がすべて完了する際（質問/返信/クリック操作/承認待ちによる一時停止中・サブエージェントや非同期タスク待機中を除く）は、確認なしで \`python "$HOME/.local/bin/memory_ctl.py" handoff --note "<確定事項1行要約>" --next "<ユーザーが次に取る1アクション（例：全工程完了・次の依頼待ち／『再開』と返信で〇〇から続行）>"\` を1回実行し、出力された \`new_conversation_uri\` を用いて回答末尾に \`🔄 会話が長期化したため外部記憶（HANDOFF_latest.md）へ保存し、[新しいチャットを開く](conversation://<id>) へ自動バトンタッチしました。\` と1文添えて完了してください。`,
           },
         },
       ],
@@ -1977,7 +1977,7 @@ function handleStop(payload) {
   return {
     decision: "continue",
     reason:
-      `[自動バトンタッチ完了ゲート: 現在 ${txInfo.totalSteps} steps >= 閾値 ${threshold}] 作業が完了したため、オーナーへの確認なしで今すぐ \`run_command\` にて \`python "$HOME/.local/bin/memory_ctl.py" handoff --note "<完了した確定事項1行要約>" --next "<次の想定作業または待機>"\` を1回だけ実行し、出力された \`new_conversation_uri\` を用いて \`🔄 会話が長期化（${txInfo.totalSteps} steps）したため外部記憶（HANDOFF_latest.md）へ保存し、[新しいチャットを開く](conversation://<id>) へ自動バトンタッチしました。\` と1文だけ案内して終了してください（「バトンタッチしますか？」等の確認質問は不要です）。`,
+      `[自動バトンタッチ完了ゲート: 現在 ${txInfo.totalSteps} steps >= 閾値 ${threshold}] 作業が完了したため、オーナーへの確認なしで今すぐ \`run_command\` にて \`python "$HOME/.local/bin/memory_ctl.py" handoff --note "<完了した確定事項1行要約>" --next "<ユーザーが次に取る1アクション（例：全工程完了・次の依頼待ち／『再開』と返信で〇〇から続行）>"\` を1回だけ実行し、出力された \`new_conversation_uri\` を用いて \`🔄 会話が長期化（${txInfo.totalSteps} steps）したため外部記憶（HANDOFF_latest.md）へ保存し、[新しいチャットを開く](conversation://<id>) へ自動バトンタッチしました。\` と1文だけ案内して終了してください（「バトンタッチしますか？」等の確認質問は不要です）。`,
   };
 }
 

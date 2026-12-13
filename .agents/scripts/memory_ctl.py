@@ -773,7 +773,13 @@ def build_external_memory_files(
             handoff_lines.append(f"- `{fp}`")
         handoff_lines.append("")
 
-    handoff_lines.extend(["## 直近の完了状態サマリー", last_reply, ""])
+    handoff_lines.extend(
+        [
+            "## 直近の完了状態サマリー（※旧セッション終了時点の記録。新チャットでは旧プロセス・旧承認ダイアログはすべて終了済）",
+            last_reply,
+            "",
+        ]
+    )
     handoff_content = truncate_utf8("\n".join(handoff_lines), max_handoff_bytes)
 
     if not dry_run:
@@ -1101,7 +1107,13 @@ def cmd_snapshot_or_handoff(
     init_prompt = (
         f"前セッション（`{cid[:8]}`）から自動バトンタッチされました。"
         f"まず `{handoff_posix}` のみを read_file で読み（詳細ログ `{archive_posix}` は必要時のみ検索）、"
-        f"引き継ぎ完了と次の作業準備（または待機状態）を2〜3文で簡潔に報告してください。"
+        f"以下の3点のみを計2〜3文・平易な日本語で簡潔に案内してください：\n"
+        f"1. 前セッションでどこまで完了したかの要約（1文）。\n"
+        f"2. 旧セッションの実行中プロセスや承認ダイアログ等は新チャット移行時点で既にすべて終了しているため、"
+        f"「現在〜承認待ちで一時停止中」「許可設定の確認待ち」等の誤解を招く表現や内部ツール名の丸投げは一切書かないこと。\n"
+        f"3. **ユーザーが次に何をすればよいか**を迷わない具体的1アクションで明示すること"
+        f"（全工程完了後の待機なら『前作業はすべて完了済みです。次の依頼を入力してください』、"
+        f"途中再開が必要なら『このチャットに「再開」とだけ返信してください（〇〇から自動続行します）』のように具体的に案内すること）。"
     )
 
     create_payload: dict[str, Any] = {

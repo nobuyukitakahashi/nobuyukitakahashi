@@ -629,6 +629,81 @@ class TestMemoryHandoff(unittest.TestCase):
             self.assertEqual(res_mac["platform"], "darwin")
             self.assertEqual(mac_cmd["cmd"][-3:], ["--", 'T "quoted"', "B 'single'"])
 
+    def test_11_handoff_actionable_init_prompt_and_org_guard_pause_protection(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            tp = self._make_sample_transcript(tmp)
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "handoff",
+                    "--transcript",
+                    str(tp),
+                    "--project-dir",
+                    str(tmp / "proj"),
+                    "--dry-run",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            out = json.loads(proc.stdout)
+            prompt_text = out["create_conversation_payload"]["prompt"][0]["text"]
+            self.assertIn("ユーザーが次に何をすればよいか", prompt_text)
+            self.assertIn("既にすべて終了しているため", prompt_text)
+            self.assertIn("「再開」とだけ返信してください", prompt_text)
+
+            # Verify org_guard.js never auto-handoffs while awaiting user reply/click even with trailing footnote
+            guard_js = SCRIPT.parent.parent / "plugins" / "global-master-rules" / "scripts" / "org_guard.js"
+            node_bin = shutil.which("node")
+            if node_bin and guard_js.is_file():
+                tx_paused = tmp / "conv_paused" / ".system_generated" / "logs" / "transcript.jsonl"
+                tx_paused.parent.mkdir(parents=True, exist_ok=True)
+                events = [{"step_index": 0, "type": "USER_INPUT", "content": "<USER_REQUEST>動画生成して</USER_REQUEST>"}]
+                for idx in range(1, 45):
+                    events.append({"step_index": idx, "type": "GENERIC", "content": "ok"})
+                events.append(
+                    {
+                        "step_index": 45,
+                        "type": "PLANNER_RESPONSE",
+                        "tool_calls": [],
+                        "content": (
+                            "権限確認待ちで一時停止しています。\n\n"
+                            "### ご対応のお願い\n"
+                            "1. 「OK」（または再開）とご返信ください。\n"
+                            "2. 確認ダイアログが表示されたらクリックしてください。\n\n"
+                            + ("※作成済みの設計図および中間ファイル一式は全カット完了後に一括コミットするため意図的に未コミットで保留しています。" * 6)
+                        ),
+                    }
+                )
+                tx_paused.write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events) + "\n", encoding="utf-8")
+                env = os.environ.copy()
+                env["ORG_GUARD_STATE_DIR"] = str(tmp / "guard_state")
+                env["ORG_GUARD_DISABLE_GIT_CLEAN_GATE"] = "1"
+                g_proc = subprocess.run(
+                    [node_bin, str(guard_js)],
+                    input=json.dumps(
+                        {
+                            "hookEventName": "Stop",
+                            "conversationId": "conv_paused",
+                            "transcriptPath": str(tx_paused),
+                            "terminationReason": "NO_TOOL_CALL",
+                            "fullyIdle": True,
+                            "continuationActive": False,
+                            "_testGitStatusLines": [],
+                        }
+                    ),
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    env=env,
+                )
+                self.assertEqual(g_proc.returncode, 0, g_proc.stderr)
+                g_out = json.loads(g_proc.stdout.strip() or "{}")
+                self.assertNotEqual(g_out.get("decision"), "continue", f"Should NOT auto-handoff on pause: {g_out}")
+
 
 if __name__ == "__main__":
     unittest.main()
