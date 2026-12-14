@@ -19,6 +19,7 @@ PRUNE_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", "ve
 OLD_TOOLS_RE = re.compile(r"\b(write_to_file|replace_file_content|view_file|multi_replace_file_content)\b")
 STALE_REF_RE = re.compile(r"(global-master-rules`?\s*§6|user_global`?\s*§3|user_global`?\s*§8)", re.I)
 SECRET_NAME_RE = re.compile(r"(^\.env($|\.(?!example$|sample$|template$))|wp-config\.php$|\.(sql|sql\.gz|key|pem|ppk|wpress|bak|pfx)$)", re.I)
+HARDCODED_WIN_BIN_RE = re.compile(r"[A-Za-z]:\\Users\\[^\"'\r\n]+?\.(?:exe|phar)\b", re.I)
 
 
 def run_git(cwd: Path, args: list[str], retries: int = 2) -> tuple[int, str, str]:
@@ -118,6 +119,21 @@ def audit_all(git_base: Path, obsidian_dir: Path) -> dict:
             legacy = [d.name for d in sk_dir.iterdir() if d.is_dir() and d.name in ("loop-step", "plan", "review")]
             if legacy:
                 msg = f"{label}: legacy duplicated skills {legacy}"
+                issues_warn.append(msg)
+                rec["issues"].append(msg)
+
+        # Wrapper hardcoded user-specific binary path drift check (*.bat / *.ps1 at project root)
+        for wf in sorted(path.glob("*.bat")) + sorted(path.glob("*.ps1")):
+            try:
+                wtxt = wf.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            for m_bin in HARDCODED_WIN_BIN_RE.finditer(wtxt):
+                raw_bin = m_bin.group(0)
+                if os.name == "nt" and not Path(raw_bin).exists():
+                    msg = f"{label}: broken hardcoded binary path in {wf.name} ({raw_bin})"
+                else:
+                    msg = f"{label}: non-portable hardcoded user binary path in {wf.name} ({raw_bin})"
                 issues_warn.append(msg)
                 rec["issues"].append(msg)
 

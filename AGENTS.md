@@ -4,7 +4,7 @@
 
 ## 1. 12大制作ジャンル ＆ 単一正本パス
 - **主要5（未指定時 `ask_question`）**: `blender`, `illustrator`, `photoshop`, `davinci`, `writing`（各 `/<genre>`）
-- **拡張7（明示時直行）**: `premiere`, `aftereffects`, `moho`, `pano2vr`, `krpano`, `ptgui`（各 `/<genre>`）, `web`（`/wordpress-avada-maintenance`・HTML/Webアプリ）
+- **拡張7（明示時直行）**: `premiere`, `aftereffects`, `moho`, `ptgui`（各 `/<genre>`）, `pano2vr`・`krpano`（`/vr-tour`）, `web`（`/wordpress-avada-maintenance`・HTML/Webアプリ）
 - **正本パス**: 作業 `02_Creative_Dept/<genre>/drafts/<案件>/` ➔ 納品 **`04_Delivery_Dept/outputs/<genre>/<案件>/`**（複製禁止・[`INDEX.md`](04_Delivery_Dept/outputs/INDEX.md) 更新）。
 
 ## 2. 3レーン制

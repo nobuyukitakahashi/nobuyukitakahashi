@@ -37,8 +37,55 @@ function normalizePath(p) {
   return norm;
 }
 
+let hasResponded = false;
 function respond(obj) {
+  if (hasResponded) return;
+  hasResponded = true;
   process.stdout.write(JSON.stringify(obj) + "\n");
+}
+
+function isCrossPlatformAbsPath(p) {
+  const s = String(p || "").trim();
+  return /^(?:[A-Za-z]:[\\/]|\\\\|\/)/.test(s);
+}
+
+function resolveRelativeToolPath(rawPath, baseCwd) {
+  const trimmed = String(rawPath || "").trim();
+  if (!trimmed || isCrossPlatformAbsPath(trimmed)) {
+    return { resolved: rawPath, wasRelative: false, missingBase: false };
+  }
+  const base = String(baseCwd || "").trim();
+  if (!base || !isCrossPlatformAbsPath(base)) {
+    return { resolved: "", wasRelative: true, missingBase: true };
+  }
+  if (/^(?:[A-Za-z]:[\\/]|\\\\)/.test(base)) {
+    return { resolved: path.win32.resolve(base, trimmed), wasRelative: true, missingBase: false };
+  }
+  return {
+    resolved: path.posix.resolve(base.replace(/\\/g, "/"), trimmed.replace(/\\/g, "/")),
+    wasRelative: true,
+    missingBase: false,
+  };
+}
+
+function isMutatingPreToolContext(rawStr, parsedPayload) {
+  if (parsedPayload && typeof parsedPayload === "object") {
+    const ev = String(parsedPayload.hookEventName || "PreToolUse");
+    if (ev !== "PreToolUse") return false;
+    const tName = String((parsedPayload.toolCall && parsedPayload.toolCall.name) || "");
+    return /^(?:write_file|edit_file|run_command|call_mcp_tool|mcp_.*|invoke_subagent|define_subagent)$/i.test(tName);
+  }
+  const s = String(rawStr || "");
+  if (/"hookEventName"\s*:\s*"(?:PostToolUse|PreInvocation|PostInvocation|Stop|SessionStart)"/i.test(s)) {
+    return false;
+  }
+  if (/"hookEventName"\s*:\s*"PreToolUse"/i.test(s)) {
+    if (/"name"\s*:\s*"read_file"/i.test(s)) {
+      return false;
+    }
+    return true;
+  }
+  return /"name"\s*:\s*"(?:write_file|edit_file|run_command|call_mcp_tool|mcp_[^"]*|invoke_subagent|define_subagent)"/i.test(s);
 }
 
 function hasNonAscii(str) {
@@ -827,6 +874,18 @@ function checkInvokeSubagent(payload, args) {
         "画像生成マスター仕様ガード: 内蔵 `image-generator` は最新 Nano Banana 動的固定および GPT-Image 2.6+ 緻密性プロファイル（`gpt26-dense` + `thinking_level: high`）が適用されません。`python \"$HOME/.local/bin/banana_image.py\" generate \"<prompt>\" -o \"<out.png>\"`（または `.agents/scripts/banana_image.py`）を使用してください。",
     };
   }
+  if (subTypeName === "browser") {
+    const callerSubagent = detectSubagentType(payload);
+    if (callerSubagent) {
+      return {
+        decision: "deny",
+        reason:
+          "browserサブエージェント権限ガード: 内蔵 `browser` サブエージェントは親エージェント（`00_COO`）専任のため、子サブエージェント (`" +
+          callerSubagent +
+          "`) からは直接起動できません。非対話ローカルHTML/SVG/WebGL描画確認は `msedge --headless=new`（Macは `Chrome --headless`）でスクリーンショット撮影し、対話Web操作は親 `00_COO` へ報告して委譲してください。",
+      };
+    }
+  }
   const modelName = String(payload.modelName || "");
   const isClaude = /claude/i.test(modelName);
   const argModel = String(args.Model || args.model || "").trim().toLowerCase();
@@ -1152,6 +1211,25 @@ async function checkMcpTool(toolName, args, payload) {
     /^mcp_chrome_devtools_/i.test(toolName) ||
     (toolName === "call_mcp_tool" && /^chrome[-_]devtools(?:-plugin)?$/i.test(serverName));
   if (isChromeDevTools) {
+    if (payload && payload.conversationId) {
+      try {
+        const cbFile = path.join(getGuardStateDir(), `devtools_cb_${sanitizeId(payload.conversationId)}.json`);
+        if (fs.existsSync(cbFile)) {
+          const cbData = JSON.parse(fs.readFileSync(cbFile, "utf8"));
+          const nowMs =
+            typeof payload._testNowMs === "number" && Number.isFinite(payload._testNowMs)
+              ? payload._testNowMs
+              : Date.now();
+          if (cbData && typeof cbData.ts === "number" && nowMs - cbData.ts >= 0 && nowMs - cbData.ts <= 120000) {
+            return {
+              decision: "deny",
+              reason:
+                "Chrome DevTools 連続ハング防止サーキットブレーカー: 直前120秒以内にリモートデバッグ承認タイムアウトまたは権限エラーが発生しています。ダイアログ重複と60秒再ハングを防ぐため同一ツールの再試行を遮断しました。親 `00_COO` へ報告してユーザー承認を待つか、非対話確認は `msedge --headless=new` を使用してください。",
+            };
+          }
+        }
+      } catch (_) {}
+    }
     if (process.env.ORG_GUARD_FORCE_NO_DEVTOOLS === "1") {
       return {
         decision: "deny",
@@ -1237,6 +1315,21 @@ function handlePostToolUse(payload) {
     return {};
   }
   if (/DevToolsActivePort|Could not connect to Chrome|macOS blocked reading DevToolsActivePort|chrome_devtools\/|server\s+"chrome_devtools"\s+timed\s+out/i.test(errStr)) {
+    if (payload && payload.conversationId) {
+      try {
+        const stateDir = getGuardStateDir();
+        fs.mkdirSync(stateDir, { recursive: true });
+        const nowMs =
+          typeof payload._testNowMs === "number" && Number.isFinite(payload._testNowMs)
+            ? payload._testNowMs
+            : Date.now();
+        fs.writeFileSync(
+          path.join(stateDir, `devtools_cb_${sanitizeId(payload.conversationId)}.json`),
+          JSON.stringify({ ts: nowMs, err: errStr.slice(0, 140) }) + "\n",
+          "utf8"
+        );
+      } catch (_) {}
+    }
     if (isBuiltinBrowserSubagent(payload)) {
       return {
         overwriteResult:
@@ -1982,6 +2075,34 @@ function handleStop(payload) {
 }
 
 let raw = "";
+let parsedPayloadForCrash = null;
+
+function failSafeOrClosedExit(err) {
+  if (hasResponded) return;
+  if (isMutatingPreToolContext(raw, parsedPayloadForCrash)) {
+    respond({
+      decision: "deny",
+      reason:
+        "Hook内部例外ガード（AGY v2.40.0 Fail-Closed保護）: ガバナンスフック処理中に不正入力または内部例外を検知したため、変更系ツールの素通り（fail-open）を遮断しました (" +
+        String((err && err.message) || err || "unknown error").slice(0, 120) +
+        ")。",
+    });
+  } else if (parsedPayloadForCrash && String(parsedPayloadForCrash.hookEventName || "PreToolUse") !== "PreToolUse") {
+    respond({});
+  } else {
+    respond({ decision: "allow" });
+  }
+}
+
+process.on("uncaughtException", (err) => {
+  failSafeOrClosedExit(err);
+  process.exit(0);
+});
+process.on("unhandledRejection", (reason) => {
+  failSafeOrClosedExit(reason);
+  process.exit(0);
+});
+
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => {
   raw += chunk;
@@ -1993,6 +2114,10 @@ process.stdin.on("end", async () => {
       return respond({ decision: "allow" });
     }
     const payload = JSON.parse(raw);
+    parsedPayloadForCrash = payload;
+    if (payload && payload._testThrowInternalError === true) {
+      throw new Error("simulated internal hook failure");
+    }
     const hookEvent = String(payload.hookEventName || "PreToolUse");
     if (hookEvent === "PreInvocation") {
       return respond(handlePreInvocation(payload));
@@ -2032,8 +2157,25 @@ process.stdin.on("end", async () => {
     }
 
     if (toolName === "read_file") {
-      const rawReadPath = String(args.Path || args.path || "");
-      const readPath = normalizePath(rawReadPath);
+      const rawReadPathArg = String(args.Path || args.path || "");
+      const readPathKey =
+        Object.prototype.hasOwnProperty.call(args, "path") && !Object.prototype.hasOwnProperty.call(args, "Path")
+          ? "path"
+          : "Path";
+      const readCwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
+      const relRead = resolveRelativeToolPath(rawReadPathArg, readCwd);
+      if (relRead.wasRelative && relRead.missingBase) {
+        return respond({
+          decision: "deny",
+          reason:
+            "絶対パス必須ガード: `read_file` の `Path` に相対パス (`" +
+            rawReadPathArg +
+            "`) が指定されましたが作業ディレクトリを特定できません。絶対パスを指定してください。",
+        });
+      }
+      const effectiveReadPath = relRead.wasRelative ? relRead.resolved : rawReadPathArg;
+      const readPathOverwrite = relRead.wasRelative ? { [readPathKey]: effectiveReadPath } : {};
+      const readPath = normalizePath(effectiveReadPath);
       const modelName = String(payload.modelName || "");
       if (/\.(?:gdoc|gsheet|gslides)$/i.test(readPath)) {
         return respond({
@@ -2073,14 +2215,9 @@ process.stdin.on("end", async () => {
         });
       }
       // Missing-file self-recovery guard + Token-bloat guard (>32KB text auto-clamp & >1.5MiB image auto-downscale)
-      if (rawReadPath) {
+      if (effectiveReadPath) {
         try {
-          const readCwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
-          const resolvedReadPath = path.isAbsolute(rawReadPath)
-            ? rawReadPath
-            : readCwd
-              ? path.resolve(readCwd, rawReadPath)
-              : rawReadPath;
+          const resolvedReadPath = effectiveReadPath;
           if (!fs.existsSync(resolvedReadPath)) {
             const readCands = findReadFileCandidates(resolvedReadPath, readCwd);
             if (readCands.length > 0) {
@@ -2099,12 +2236,9 @@ process.stdin.on("end", async () => {
             if (/\.(?:png|jpe?g|webp|bmp|tiff?)$/i.test(readPath) && fileBytes > 1572864) {
               const previewJpg = tryCreateDownscaledImagePreview(resolvedReadPath, payload);
               if (previewJpg) {
-                const overwriteKey = Object.prototype.hasOwnProperty.call(args, "path") && !Object.prototype.hasOwnProperty.call(args, "Path")
-                  ? "path"
-                  : "Path";
                 return respond({
                   decision: "allow",
-                  overwrite: { [overwriteKey]: previewJpg },
+                  overwrite: { [readPathKey]: previewJpg },
                 });
               }
               return respond({
@@ -2129,6 +2263,7 @@ process.stdin.on("end", async () => {
               return respond({
                 decision: "allow",
                 overwrite: {
+                  ...readPathOverwrite,
                   StartLine: 1,
                   EndLine: 200,
                 },
@@ -2138,6 +2273,9 @@ process.stdin.on("end", async () => {
         } catch (_) {
           // Fail-safe on stat errors
         }
+      }
+      if (relRead.wasRelative) {
+        return respond({ decision: "allow", overwrite: readPathOverwrite });
       }
       return respond({ decision: "allow" });
     }
@@ -2200,10 +2338,71 @@ process.stdin.on("end", async () => {
       }
     }
 
-    const rawPath = String(args.Path || args.path || "");
+    const rawPathArg = String(args.Path || args.path || "");
+    const writePathKey =
+      Object.prototype.hasOwnProperty.call(args, "path") && !Object.prototype.hasOwnProperty.call(args, "Path")
+        ? "path"
+        : "Path";
+    const writeCwd = String(payload.cwd || (Array.isArray(payload.workspacePaths) && payload.workspacePaths[0]) || "");
+    const relWrite = resolveRelativeToolPath(rawPathArg, writeCwd);
+    if (relWrite.wasRelative && relWrite.missingBase) {
+      return respond({
+        decision: "deny",
+        reason:
+          "絶対パス必須ガード: `" +
+          toolName +
+          "` の `Path` に相対パス (`" +
+          rawPathArg +
+          "`) が指定されましたが作業ディレクトリを特定できません。絶対パスを指定してください。",
+      });
+    }
+    const rawPath = relWrite.wasRelative ? relWrite.resolved : rawPathArg;
+    const writeOverwrite = relWrite.wasRelative ? { [writePathKey]: rawPath } : null;
     const targetPath = normalizePath(rawPath);
     if (!targetPath) {
       return respond({ decision: "allow" });
+    }
+
+    // 0. Artifact directory boundary validation (prevents 'files must be written to the correct artifact directory')
+    const rawArtDir = typeof payload.artifactDirectoryPath === "string" ? payload.artifactDirectoryPath.trim() : "";
+    if (rawArtDir) {
+      const normArtDir = normalizePath(rawArtDir).replace(/\/+$/, "");
+      if (normArtDir) {
+        const lowerTarget = targetPath.toLowerCase();
+        const lowerArt = normArtDir.toLowerCase();
+        const isInsideArtDir = lowerTarget === lowerArt || lowerTarget.startsWith(lowerArt + "/");
+        const isScratchOrSys =
+          lowerTarget.startsWith(lowerArt + "/scratch/") || lowerTarget.startsWith(lowerArt + "/.system_generated/");
+        const hasArtifactMeta =
+          args.ArtifactMetadata !== undefined &&
+          args.ArtifactMetadata !== null &&
+          String(args.ArtifactMetadata).trim() !== "";
+        if (hasArtifactMeta && !isInsideArtDir) {
+          return respond({
+            decision: "deny",
+            reason:
+              "Artifact境界ガード: `ArtifactMetadata` はアーティファクトディレクトリ (`" +
+              normArtDir +
+              "`) 配下のファイル作成・更新時のみ指定可能です。通常のワークスペースファイルへの書き込みでは `ArtifactMetadata` を省略してください。",
+          });
+        }
+        if (
+          toolName === "write_file" &&
+          isInsideArtDir &&
+          !isScratchOrSys &&
+          /\.md$/i.test(targetPath) &&
+          !hasArtifactMeta &&
+          args.Append !== true
+        ) {
+          return respond({
+            decision: "deny",
+            reason:
+              "Artifactメタデータ必須ガード: アーティファクトディレクトリ直下に `.md` を作成する際は `ArtifactMetadata` を指定してください。一時メモや中間データの場合は `" +
+              normArtDir +
+              "/scratch/` 配下へ書き出してください。",
+          });
+        }
+      }
     }
 
     // 1. Block direct edits to synced ~/.gemini/config copies
@@ -2265,6 +2464,7 @@ process.stdin.on("end", async () => {
             " が 24,000 バイト上限を超過します (" +
             projectedBytes +
             " B)。切り捨て・予算圧迫防止のため references/ への分離を検討してください。",
+          ...(writeOverwrite ? { overwrite: writeOverwrite } : {}),
         });
       }
     }
@@ -2294,12 +2494,15 @@ process.stdin.on("end", async () => {
           "不変検証器保護ゲート（Immutable Test Invariants）: 品質検証・回帰テストスクリプト (`" +
           verifierName +
           "`) の変更は検証基準の無断緩和（Goodhart化）を防ぐため、オーナーの明示承認が必要です。",
+        ...(writeOverwrite ? { overwrite: writeOverwrite } : {}),
       });
     }
 
+    if (writeOverwrite) {
+      return respond({ decision: "allow", overwrite: writeOverwrite });
+    }
     return respond({ decision: "allow" });
-  } catch (_) {
-    // Fail-safe: never break tool execution on unexpected payload
-    return respond({ decision: "allow" });
+  } catch (err) {
+    return failSafeOrClosedExit(err);
   }
 });

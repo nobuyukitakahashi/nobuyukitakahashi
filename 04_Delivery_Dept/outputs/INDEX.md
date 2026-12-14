@@ -14,8 +14,8 @@
 | 6 | **Adobe Premiere Pro** | [`premiere/`](premiere/) | `/premiere` | シーケンス編集・メディア書き出し（`.prproj`, `.mp4`, `.mov`） |
 | 7 | **Adobe After Effects** | [`aftereffects/`](aftereffects/) | `/aftereffects` | モーショングラフィックス・TVCM・VFX（`.aep`, `.mp4`, `.wav`） |
 | 8 | **Moho Pro 14** | [`moho/`](moho/) | `/moho` | 2Dベクターキャラアニメ・透過動画（`.moho`, `.mov`, `.webm`, `.mp4`） |
-| 9 | **Pano2VR 8** | [`pano2vr/`](pano2vr/) | `/pano2vr` | 360°バーチャルツアー・スキン制作（`.ggsk`, HTML5, `.ggpkg`） |
-| 10 | **krpano 1.24** | [`krpano/`](krpano/) | `/krpano` | 360°VRツアー・WebXR・ThreeJS・3DGS（`tour.xml`, HTML5タイル） |
+| 9 | **Pano2VR 8** | [`pano2vr/`](pano2vr/) | `/vr-tour` | 360°バーチャルツアー・スキン制作（`.ggsk`, HTML5, `.ggpkg`） |
+| 10 | **krpano 1.24** | [`krpano/`](krpano/) | `/vr-tour` | 360°VRツアー・WebXR・ThreeJS・3DGS（`tour.xml`, HTML5タイル） |
 | 11 | **PTGui Pro 13** | [`ptgui/`](ptgui/) | `/ptgui` | 360°パノラマスティッチ・HDR合成（`.pts`, `.jpg`, `.tif`, `.exr`） |
 | 12 | **Web / WordPress・Avada** | [`web/`](web/) | `/wordpress-avada-maintenance` | WordPress/Avada保守・スタンドアロンWebアプリ（`.html`, `.php`, `.css`） |
 
@@ -101,7 +101,7 @@
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| （随時追記） | — | — | `.ggsk` / HTML5出力 / `.ggpkg` | 専任スキル [`.agents/skills/pano2vr/SKILL.md`](../../.agents/skills/pano2vr/SKILL.md) により管理。 |
+| （随時追記） | — | — | `.ggsk` / HTML5出力 / `.ggpkg` | 専任スキル [`.agents/skills/vr-tour/SKILL.md`](../../.agents/skills/vr-tour/SKILL.md)（[`pano2vr-8.md`](../../.agents/skills/vr-tour/references/pano2vr-8.md)）により管理。 |
 
 ---
 

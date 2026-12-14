@@ -380,13 +380,6 @@ if (-not (Test-Path $GlobalSkillsDir)) {
     New-Item -ItemType Directory -Path $GlobalSkillsDir -Force | Out-Null
 }
 
-foreach ($legacySkill in @("adobe-illustrator", "adobe-photoshop", "adobe-premiere", "adobe-aftereffects", "research-dept", "creative-dept", "marketing-dept", "delivery-dept", "obsidian-cli", "obsidian-markdown", "obsidian-bases", "json-canvas", "knap", "defuddle", "dreamina", "adobe-express")) {
-    $legacyPath = Join-Path $GlobalSkillsDir $legacySkill
-    if (Test-Path $legacyPath) {
-        Remove-Item -Path $legacyPath -Recurse -Force -ErrorAction SilentlyContinue
-    }
-}
-
 $WorkspaceAgentsRoot = Join-Path $WorkspaceRoot ".agents\agents"
 $GlobalAgentsDir = Join-Path $env:USERPROFILE ".gemini\config\agents"
 if (Test-Path $WorkspaceAgentsRoot) {
@@ -400,10 +393,21 @@ if (Test-Path $WorkspaceAgentsRoot) {
 }
 
 $WorkspaceSkillsRoot = Join-Path $WorkspaceRoot ".agents\skills"
-$SkillsToSync = Get-ChildItem -Path $WorkspaceSkillsRoot -Directory -ErrorAction SilentlyContinue |
-    Where-Object { Test-Path (Join-Path $_.FullName "SKILL.md") } |
-    Select-Object -ExpandProperty Name |
-    Sort-Object
+$SkillsToSync = @(
+    Get-ChildItem -Path $WorkspaceSkillsRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName "SKILL.md") } |
+        Select-Object -ExpandProperty Name |
+        Sort-Object
+)
+
+if ($SkillsToSync.Count -gt 0) {
+    Get-ChildItem -Path $GlobalSkillsDir -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+        if ($SkillsToSync -notcontains $_.Name) {
+            Remove-Item -Path $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+            Write-Host "  [CLEAN] Purged stale/conflict skill folder: $($_.Name)"
+        }
+    }
+}
 
 foreach ($skill in $SkillsToSync) {
     $src = Join-Path $WorkspaceSkillsRoot $skill

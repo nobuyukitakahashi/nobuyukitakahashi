@@ -62,9 +62,13 @@ def static_slop_audit(text: str, mode: str) -> tuple[list[str], list[str]]:
         emojis = EMOJI_RE.findall(text)
         if emojis:
             errors.append(f"Print Anti-Slop violation: emoji detected ({len(emojis)} char(s))")
-    elif mode == "web":
+    elif mode in ("web", "editorial"):
         if re.search(r"linear-gradient\([^)]*(?:#[6789a-f][0-9a-f]{2}[89a-f]|purple|violet|fuchsia|cyan)", text, re.IGNORECASE):
-            warnings.append("Web Anti-Slop warning: neon purple/cyan gradient pattern detected")
+            msg = "Anti-Slop violation: neon purple/cyan gradient pattern detected"
+            if mode == "editorial":
+                errors.append(msg)
+            else:
+                warnings.append(msg)
     return errors, warnings
 
 
@@ -78,7 +82,9 @@ MEASURE_JS = r"""
     contentRightOverflows: [],
     svgIssues: [],
     typographyIssues: [],
-    footerIssues: []
+    footerIssues: [],
+    tableIssues: [],
+    editorialIssues: []
   };
 
   const pages = document.querySelectorAll('.page, section.page, [data-page]');
@@ -387,6 +393,240 @@ MEASURE_JS = r"""
     }
   }
 
+  // Table 2D rowspan/colspan matrix integrity & spanned-cell horizontal rule bleed detection
+  const tables = document.querySelectorAll('table');
+  tables.forEach((tbl, tIdx) => {
+    if (tbl.closest('svg')) return;
+    const rows = Array.from(tbl.rows || []);
+    if (rows.length < 2) return;
+    const occ = [];
+    const rowLogicalCols = [];
+    const spannedCells = [];
+    let overlapDetected = false;
+
+    rows.forEach((tr, rIdx) => {
+      if (!occ[rIdx]) occ[rIdx] = [];
+      let cIdx = 0;
+      const cells = Array.from(tr.children).filter((ch) => ch.tagName === 'TD' || ch.tagName === 'TH');
+      cells.forEach((cell) => {
+        while (occ[rIdx][cIdx]) cIdx++;
+        const rs = Math.max(1, parseInt(cell.getAttribute('rowspan') || '1', 10) || 1);
+        const cs = Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1);
+        for (let dr = 0; dr < rs; dr++) {
+          const rr = rIdx + dr;
+          if (!occ[rr]) occ[rr] = [];
+          for (let dc = 0; dc < cs; dc++) {
+            const cc = cIdx + dc;
+            if (occ[rr][cc] && !overlapDetected) {
+              overlapDetected = true;
+              result.tableIssues.push({
+                tableIndex: tIdx + 1,
+                type: 'cell_span_collision',
+                row: rr + 1,
+                col: cc + 1,
+                sample: (cell.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28)
+              });
+            }
+            occ[rr][cc] = cell;
+          }
+        }
+        if (rs >= 2) {
+          spannedCells.push({ cell, startRow: rIdx, endRow: rIdx + rs - 1 });
+        }
+        cIdx += cs;
+      });
+      // Count highest occupied column index + 1 for this row
+      let maxCol = occ[rIdx].length;
+      while (maxCol > 0 && !occ[rIdx][maxCol - 1]) maxCol--;
+      rowLogicalCols.push({ row: rIdx + 1, cols: maxCol, rawCells: cells.length });
+    });
+
+    if (rowLogicalCols.length >= 2) {
+      const expectedCols = rowLogicalCols[0].cols;
+      if (expectedCols >= 2) {
+        const mismatch = rowLogicalCols.find((rc) => rc.cols !== expectedCols);
+        if (mismatch) {
+          result.tableIssues.push({
+            tableIndex: tIdx + 1,
+            type: 'column_count_mismatch',
+            expectedCols: expectedCols,
+            actualCols: mismatch.cols,
+            row: mismatch.row
+          });
+        }
+      }
+    }
+
+    // Check horizontal divider / rule elements bleeding across spanned cells
+    const tblRect = tbl.getBoundingClientRect();
+    if (tblRect.width > 0 && tblRect.height > 0 && spannedCells.length > 0) {
+      const ruleCandidates = Array.from(
+        tbl.parentElement
+          ? tbl.parentElement.querySelectorAll('hr, [class*="line"], [class*="rule"], [class*="divider"], [class*="border"]')
+          : []
+      ).filter((el) => !tbl.contains(el) || el.tagName === 'HR');
+
+      spannedCells.forEach(({ cell, startRow, endRow }) => {
+        const cr = cell.getBoundingClientRect();
+        if (cr.width < 20 || cr.height < 32) return;
+        const innerTop = cr.top + 4;
+        const innerBottom = cr.bottom - 4;
+        for (const rEl of ruleCandidates) {
+          const rr = rEl.getBoundingClientRect();
+          if (rr.width <= 0 || rr.height > 6) continue;
+          const lineY = rr.top + rr.height * 0.5;
+          const overlapW = Math.min(cr.right, rr.right) - Math.max(cr.left, rr.left);
+          if (lineY > innerTop && lineY < innerBottom && overlapW >= cr.width * 0.5) {
+            result.tableIssues.push({
+              tableIndex: tIdx + 1,
+              type: 'spanned_cell_line_bleed',
+              rowRange: (startRow + 1) + '-' + (endRow + 1),
+              lineY: Math.round(lineY),
+              sample: (cell.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28)
+            });
+            break;
+          }
+        }
+      });
+    }
+  });
+
+  // CSS Grid / positioned timetable span horizontal rule bleed detection
+  const spanBlocks = document.querySelectorAll('[data-rowspan], [class*="span-"], [style*="grid-row"]');
+  if (spanBlocks.length > 0) {
+    const allHorizLines = Array.from(
+      document.querySelectorAll('hr, [class*="hour-line"], [class*="time-line"], [class*="grid-line"], [class*="divider"]')
+    );
+    spanBlocks.forEach((sb) => {
+      if (sb.tagName === 'TD' || sb.tagName === 'TH' || sb.closest('svg')) return;
+      const sr = sb.getBoundingClientRect();
+      if (sr.width < 24 || sr.height < 48) return;
+      const sbZ = parseInt(window.getComputedStyle(sb).zIndex || '0', 10) || 0;
+      const sbBg = window.getComputedStyle(sb).backgroundColor || '';
+      const hasOpaqueBg = sbBg && sbBg !== 'transparent' && !/rgba\([^)]*,\s*0(?:\.0+)?\s*\)/.test(sbBg);
+      for (const hl of allHorizLines) {
+        if (sb.contains(hl)) continue;
+        const hr = hl.getBoundingClientRect();
+        const hlCs = window.getComputedStyle(hl);
+        const bTop = parseFloat(hlCs.borderTopWidth) || 0;
+        const bBot = parseFloat(hlCs.borderBottomWidth) || 0;
+        const isThinLine = hr.height <= 6 || (bTop >= 1 && hr.height >= 16) || (bBot >= 1 && hr.height >= 16);
+        if (!isThinLine || hr.width < sr.width * 0.5) continue;
+        const lineY = hr.height <= 6 ? hr.top + hr.height * 0.5 : (bTop >= 1 ? hr.top : hr.bottom);
+        const overlapW = Math.min(sr.right, hr.right) - Math.max(sr.left, hr.left);
+        if (lineY > sr.top + 5 && lineY < sr.bottom - 5 && overlapW >= sr.width * 0.5) {
+          const hlZ = parseInt(hlCs.zIndex || '0', 10) || 0;
+          const bleedsOver = !hasOpaqueBg || hlZ > sbZ || (hlZ === sbZ && Boolean(sb.compareDocumentPosition(hl) & Node.DOCUMENT_POSITION_FOLLOWING));
+          if (bleedsOver) {
+            result.tableIssues.push({
+              tableIndex: 0,
+              type: 'spanned_cell_line_bleed',
+              rowRange: 'grid-span',
+              lineY: Math.round(lineY),
+              sample: (sb.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28)
+            });
+            break;
+          }
+        }
+      }
+    });
+  }
+
+  // Editorial & Anti-Slop quantitative geometry checks (jump ratio, uniform bordered cards, image aspect/slit)
+  let maxHeadingPx = 0;
+  const bodySizes = [];
+  document.querySelectorAll('h1, h2, .hero-title, [class*="display"], [class*="hero"]').forEach((h) => {
+    if (h.closest('svg')) return;
+    const txt = (h.textContent || '').trim();
+    if (!txt) return;
+    const fs = parseFloat(window.getComputedStyle(h).fontSize) || 0;
+    if (fs > maxHeadingPx) maxHeadingPx = fs;
+  });
+  document.querySelectorAll('p, li').forEach((p) => {
+    if (p.closest('svg, header, footer, nav')) return;
+    const txt = (p.textContent || '').replace(/\s+/g, '');
+    if (txt.length < 12) return;
+    const fs = parseFloat(window.getComputedStyle(p).fontSize) || 0;
+    if (fs > 0) bodySizes.push(fs);
+  });
+  if (maxHeadingPx > 0 && bodySizes.length > 0) {
+    bodySizes.sort((a, b) => a - b);
+    const medBody = bodySizes[Math.floor(bodySizes.length / 2)];
+    const jumpRatio = medBody > 0 ? +(maxHeadingPx / medBody).toFixed(2) : 0;
+    if (jumpRatio > 0 && jumpRatio < 2.5) {
+      result.editorialIssues.push({
+        type: 'low_jump_ratio',
+        jumpRatio: jumpRatio,
+        headingPx: Math.round(maxHeadingPx),
+        bodyPx: Math.round(medBody)
+      });
+    }
+  }
+
+  // Detect uniform 3+ column bordered rounded card rows
+  let uniformCardRows = 0;
+  document.querySelectorAll('section, div, ul').forEach((container) => {
+    if (container.closest('svg, nav, header, footer')) return;
+    const kids = Array.from(container.children).filter((k) => {
+      const r = k.getBoundingClientRect();
+      return r.width >= 140 && r.height >= 80;
+    });
+    if (kids.length < 3) return;
+    const firstR = kids[0].getBoundingClientRect();
+    const sameRow = kids.filter((k) => {
+      const r = k.getBoundingClientRect();
+      return Math.abs(r.top - firstR.top) <= 8 && Math.abs(r.width - firstR.width) <= 16;
+    });
+    if (sameRow.length >= 3) {
+      const borderedRounded = sameRow.filter((k) => {
+        const cs = window.getComputedStyle(k);
+        const bw = Math.max(parseFloat(cs.borderTopWidth) || 0, parseFloat(cs.borderLeftWidth) || 0);
+        const br = parseFloat(cs.borderTopLeftRadius) || 0;
+        const hasShadow = cs.boxShadow && cs.boxShadow !== 'none';
+        return (bw >= 1 || hasShadow) && br >= 6;
+      });
+      if (borderedRounded.length >= 3) {
+        uniformCardRows++;
+      }
+    }
+  });
+  if (uniformCardRows > 0) {
+    result.editorialIssues.push({
+      type: 'uniform_bordered_cards',
+      count: uniformCardRows
+    });
+  }
+
+  // Detect image aspect-ratio distortion & <40% narrow vertical slit cropping of landscape photos
+  const vw = Math.max(320, window.innerWidth || 1200);
+  document.querySelectorAll('img').forEach((img, iIdx) => {
+    const nw = img.naturalWidth || 0;
+    const nh = img.naturalHeight || 0;
+    const r = img.getBoundingClientRect();
+    if (nw < 80 || nh < 80 || r.width < 48 || r.height < 48) return;
+    const cs = window.getComputedStyle(img);
+    const fit = (cs.objectFit || 'fill').toLowerCase();
+    const natRatio = nw / nh;
+    const renRatio = r.width / r.height;
+    if (fit === 'fill' && Math.abs(natRatio - renRatio) / natRatio > 0.15) {
+      result.editorialIssues.push({
+        type: 'image_aspect_distortion',
+        imgIndex: iIdx + 1,
+        natural: nw + 'x' + nh,
+        rendered: Math.round(r.width) + 'x' + Math.round(r.height)
+      });
+    }
+    if (nw >= 360 && natRatio >= 1.35 && r.width < vw * 0.4 && renRatio <= 0.9) {
+      result.editorialIssues.push({
+        type: 'photo_narrow_slit_crop',
+        imgIndex: iIdx + 1,
+        widthPct: Math.round((r.width / vw) * 100),
+        natural: nw + 'x' + nh,
+        rendered: Math.round(r.width) + 'x' + Math.round(r.height)
+      });
+    }
+  });
+
   const pre = document.createElement('script');
   pre.id = '__AGY_GEOMETRY_REPORT__';
   pre.type = 'application/json';
@@ -469,7 +709,7 @@ def run_browser_measure(browser_bin: str, input_path: Path, width: int, height: 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify HTML/PDF/SVG layout geometry and anti-slop rules")
     parser.add_argument("--input", required=True, help="Target .html or .svg file")
-    parser.add_argument("--mode", choices=["print", "web", "diagram"], default="print")
+    parser.add_argument("--mode", choices=["print", "web", "editorial", "diagram"], default="print")
     parser.add_argument("--screenshot", default="", help="Optional PNG path for visual audit")
     args = parser.parse_args()
 
@@ -486,7 +726,7 @@ def main() -> int:
     if not browser_bin:
         warnings.append("Headless Edge/Chrome not found; skipped runtime DOM/BBox measurement")
     else:
-        if args.mode == "web":
+        if args.mode in ("web", "editorial"):
             viewports = [(1440, 900), (768, 1024), (390, 844)]
         elif args.mode == "diagram":
             viewports = [(1280, 900)]
@@ -500,8 +740,50 @@ def main() -> int:
             if "error" in rep:
                 errors.append(rep["error"])
                 continue
-            if args.mode == "web" and rep.get("horizontalOverflowPx", 0) > 1:
+            if args.mode in ("web", "editorial") and rep.get("horizontalOverflowPx", 0) > 1:
                 errors.append(f"Web horizontal overflow at {w}x{h}: +{rep['horizontalOverflowPx']}px")
+            if idx == 0:
+                for ti in rep.get("tableIssues", []):
+                    if ti["type"] == "cell_span_collision":
+                        errors.append(
+                            f"Table#{ti['tableIndex']} rowspan/colspan collision at row {ti['row']}, col {ti['col']} ('{ti['sample']}')"
+                        )
+                    elif ti["type"] == "column_count_mismatch":
+                        errors.append(
+                            f"Table#{ti['tableIndex']} logical column count mismatch at row {ti['row']}: "
+                            f"expected {ti['expectedCols']}, got {ti['actualCols']} (check forgotten/extra <td> under rowspan)"
+                        )
+                    elif ti["type"] == "spanned_cell_line_bleed":
+                        errors.append(
+                            f"Spanned cell horizontal line bleed (rows {ti['rowRange']}, y={ti['lineY']}px) across '{ti['sample']}'"
+                        )
+                for ei in rep.get("editorialIssues", []):
+                    if ei["type"] == "image_aspect_distortion":
+                        errors.append(
+                            f"Image#{ei['imgIndex']} aspect-ratio distortion without object-fit: natural {ei['natural']} vs rendered {ei['rendered']}"
+                        )
+                    elif ei["type"] == "photo_narrow_slit_crop":
+                        msg = (
+                            f"Anti-Slop narrow slit photo crop on Image#{ei['imgIndex']}: {ei['widthPct']}% width (<40%) "
+                            f"with portrait crop ({ei['rendered']} from landscape {ei['natural']})"
+                        )
+                        if args.mode == "editorial":
+                            errors.append(msg)
+                        else:
+                            warnings.append(msg)
+                    elif ei["type"] == "low_jump_ratio" and args.mode == "editorial":
+                        errors.append(
+                            f"Editorial Anti-Slop low jump ratio: {ei['jumpRatio']}x (<2.5x; heading={ei['headingPx']}px, body={ei['bodyPx']}px)"
+                        )
+                    elif ei["type"] == "uniform_bordered_cards":
+                        if args.mode == "editorial":
+                            errors.append(
+                                f"Editorial Anti-Slop uniform 3+ column bordered rounded card grid detected ({ei['count']} row(s))"
+                            )
+                        elif args.mode == "web" and ei["count"] >= 2:
+                            warnings.append(
+                                f"Web Anti-Slop warning: {ei['count']} uniform 3+ column bordered card rows detected"
+                            )
             for po in rep.get("pageOverflows", []):
                 errors.append(
                     f"Print page {po['pageIndex']} overflow: +Y={po['overflowY']}px, +X={po['overflowX']}px"

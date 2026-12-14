@@ -62,8 +62,10 @@ scp -o ConnectTimeout=15 -o BatchMode=yes -P <port> local_file.html <user>@<host
 ssh -o ConnectTimeout=15 -o BatchMode=yes -p <port> <user>@<host> "/usr/local/bin/php8.3 ~/bin/wp-cli.phar --path=/path/to/wordpress post update <id> ~/remote_file.html"
 ```
 
-### 3.2 Heteml / 共有サーバー上の WP-CLI 注意点
+### 3.2 Heteml / 共有サーバー上の WP-CLI ＆ ローカル `wp-remote.bat` ポータブル規約
 - 非対話 SSH では `PATH` が制限されるため PHP バイナリ（例：`/usr/local/bin/php8.3`）と `wp-cli.phar` フルパスを明示する（ラッパースクリプトは純粋 LF 改行）。
+- ローカル `wp-remote.bat` で `C:\Users\<name>\...` の固定パスを直書きすると複数 PC 間で `php.exe`（WinGet パッケージパス差異等）や `wp-cli.phar` 不在エラーになるため、必ず `where.exe php` ➔ `%LOCALAPPDATA%\Programs\php\php.exe` ➔ `%LOCALAPPDATA%\Microsoft\WinGet\Packages\PHP.PHP.*\php.exe` と `%USERPROFILE%\.local\bin\wp-cli.phar` を動的解決するポータブル形式（または `wp.ps1` 経由 SSH 実行）に統一する。
+- `backups/` へ DB ダンプを保存する際は非圧縮 `.sql` を放置せず、即時 `.sql.gz` へロスレス圧縮して Google Drive 容量肥大を防ぐ。
 - PowerShell から `@alias` を渡す際はスプラッティング防止のためシングルクォートで囲む：`wp '@alias'`。
 
 ### 3.3 Avada 7.16+（PHP 8.3）キャッシュクリア

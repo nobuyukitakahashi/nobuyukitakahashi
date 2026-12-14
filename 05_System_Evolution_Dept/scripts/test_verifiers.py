@@ -679,5 +679,173 @@ class TestEvo60Verifiers(unittest.TestCase):
             self.assertIn("../../mcp/demo-mcp/server.js", broken[0])
 
 
+class TestEvo61Verifiers(unittest.TestCase):
+    def test_01_verify_layout_geometry_table_rowspan_mismatch_and_line_bleed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            bad_html = Path(td) / "timetable_bad.html"
+            bad_html.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<style>"
+                ".page{width:760px;height:600px;padding:20px;box-sizing:border-box;overflow:hidden;}"
+                "table{width:100%;border-collapse:collapse;} td,th{border:1px solid #999;padding:6px;}"
+                ".grid-wrap{position:relative;height:160px;margin-top:16px;}"
+                ".span-prog{position:absolute;left:40px;top:10px;width:240px;height:120px;background:transparent;z-index:1;}"
+                ".hour-line{position:absolute;left:0;top:70px;width:100%;height:2px;background:#111;z-index:2;}"
+                "</style></head><body><section class='page'>"
+                "<table>"
+                "<tr><th>時刻</th><th>土曜</th><th>日曜</th></tr>"
+                "<tr><td>13:00</td><td rowspan='2'>長野県縦断駅伝競走</td><td>ニュース</td></tr>"
+                "<tr><td>18:00</td><td>消し忘れセル</td><td>天気予報</td></tr>"
+                "</table>"
+                "<div class='grid-wrap'>"
+                "<div class='span-prog' data-rowspan='4'>特別番組 13:00-20:30</div>"
+                "<div class='hour-line'></div>"
+                "</div>"
+                "</section></body></html>\n",
+                encoding="utf-8",
+            )
+            ok_html = Path(td) / "timetable_ok.html"
+            ok_html.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<style>.page{width:760px;height:500px;padding:20px;box-sizing:border-box;overflow:hidden;}"
+                "table{width:100%;border-collapse:collapse;} td,th{border:1px solid #999;padding:6px;}</style></head>"
+                "<body><section class='page'><table>"
+                "<tr><th>時刻</th><th>土曜</th><th>日曜</th></tr>"
+                "<tr><td>13:00</td><td rowspan='2'>長野県縦断駅伝競走</td><td>ニュース</td></tr>"
+                "<tr><td>18:00</td><td>天気予報</td></tr>"
+                "</table></section></body></html>\n",
+                encoding="utf-8",
+            )
+            p_bad = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(bad_html), "--mode", "print"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_bad = json.loads(p_bad.stdout)
+            if any("Headless Edge/Chrome not found" in w for w in rep_bad.get("warnings", [])):
+                self.skipTest("Headless browser unavailable")
+            self.assertEqual(rep_bad["status"], "FAIL", rep_bad)
+            self.assertTrue(any("logical column count mismatch" in e for e in rep_bad["errors"]), rep_bad["errors"])
+            self.assertTrue(any("horizontal line bleed" in e for e in rep_bad["errors"]), rep_bad["errors"])
+
+            p_ok = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(ok_html), "--mode", "print"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_ok = json.loads(p_ok.stdout)
+            self.assertEqual(rep_ok["status"], "PASS", rep_ok)
+
+    def test_02_verify_layout_geometry_editorial_anti_slop_quant_gates(self) -> None:
+        import base64
+        import io
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (600, 400), (40, 90, 160)).save(buf, format="PNG")
+        b64_landscape = base64.b64encode(buf.getvalue()).decode("ascii")
+
+        with tempfile.TemporaryDirectory() as td:
+            slop_html = Path(td) / "editorial_slop.html"
+            slop_html.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<style>"
+                "body{margin:0;font-family:sans-serif;} h1{font-size:24px;} p{font-size:16px;}"
+                ".cards{display:grid;grid-template-columns:repeat(3, 1fr);gap:16px;padding:24px;}"
+                ".card{border:1px solid #ccc;border-radius:12px;padding:20px;min-height:110px;}"
+                "</style></head><body>"
+                "<h1>無難な小見出しサイズのLPタイトル</h1>"
+                "<p>本文テキストが十分な長さで続いておりジャンプ率が2.5倍未満に収まっています。</p>"
+                "<section class='cards'>"
+                "<div class='card'>特徴1の説明テキストです。</div>"
+                "<div class='card'>特徴2の説明テキストです。</div>"
+                "<div class='card'>特徴3の説明テキストです。</div>"
+                "</section>"
+                f"<img src='data:image/png;base64,{b64_landscape}' style='width:300px;height:420px;object-fit:cover;'>"
+                f"<img src='data:image/png;base64,{b64_landscape}' style='width:500px;height:150px;'>"
+                "</body></html>\n",
+                encoding="utf-8",
+            )
+            clean_html = Path(td) / "editorial_clean.html"
+            clean_html.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<style>"
+                "body{margin:0;background:#F6F4EF;color:#141413;font-family:sans-serif;}"
+                "h1{font-size:84px;line-height:0.95;margin:40px;} p{font-size:15px;line-height:1.8;margin:40px;max-width:48ch;}"
+                "</style></head><body>"
+                "<h1>CRAFT &amp; TENSION</h1>"
+                "<p>十分な余白と高いジャンプ率を備え、均等な角丸カード枠に閉じ込めないエディトリアル構成のサンプル段落です。</p>"
+                f"<img src='data:image/png;base64,{b64_landscape}' style='width:100%;aspect-ratio:3/2;display:block;object-fit:cover;'>"
+                "</body></html>\n",
+                encoding="utf-8",
+            )
+            p_slop = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(slop_html), "--mode", "editorial"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_slop = json.loads(p_slop.stdout)
+            if any("Headless Edge/Chrome not found" in w for w in rep_slop.get("warnings", [])):
+                self.skipTest("Headless browser unavailable")
+            self.assertEqual(rep_slop["status"], "FAIL", rep_slop)
+            self.assertTrue(any("low jump ratio" in e for e in rep_slop["errors"]), rep_slop["errors"])
+            self.assertTrue(any("uniform 3+ column bordered rounded card" in e for e in rep_slop["errors"]), rep_slop["errors"])
+            self.assertTrue(any("narrow slit photo crop" in e for e in rep_slop["errors"]), rep_slop["errors"])
+            self.assertTrue(any("aspect-ratio distortion" in e for e in rep_slop["errors"]), rep_slop["errors"])
+
+            p_clean = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(clean_html), "--mode", "editorial"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_clean = json.loads(p_clean.stdout)
+            self.assertEqual(rep_clean["status"], "PASS", rep_clean)
+
+    def test_03_verify_all_projects_hardcoded_binary_path_drift(self) -> None:
+        vap_mod = _load_module("verify_all_projects", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_all_projects.py")
+        with tempfile.TemporaryDirectory() as td:
+            git_base = Path(td) / "git"
+            proj = git_base / "antigravity" / "sample-wp.com"
+            proj.mkdir(parents=True)
+            (proj / "wp-remote.bat").write_text(
+                '@echo off\n"C:\\Users\\nonexistent_user_xyz\\AppData\\Local\\Programs\\php\\php.exe" wp-cli.phar %*\n',
+                encoding="utf-8",
+            )
+            res_bad = vap_mod.audit_all(git_base, Path(td) / "missing_obs")
+            self.assertEqual(res_bad["warning_count"], 1, res_bad)
+            self.assertIn("hardcoded", res_bad["warnings"][0])
+
+            (proj / "wp-remote.bat").write_text(
+                '@echo off\nfor /f "delims=" %%I in (\'where.exe php\') do set "_PHP=%%I"\n"%_PHP%" "%USERPROFILE%\\.local\\bin\\wp-cli.phar" %*\n',
+                encoding="utf-8",
+            )
+            res_ok = vap_mod.audit_all(git_base, Path(td) / "missing_obs")
+            self.assertEqual(res_ok["warning_count"], 0, res_ok)
+
+    def test_04_verify_org_drive_conflict_copy_detection(self) -> None:
+        verify_org_mod = _load_module("verify_org", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_org.py")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            for rel in ("AGENTS.md", ".agents/rules/global-policy.md", ".agents/plugins/global-master-rules/rules/AGENTS.md"):
+                p = root / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                if rel.startswith(".agents/rules/"):
+                    p.write_text("---\ntrigger: always_on\n---\n# Policy\n", encoding="utf-8")
+                else:
+                    p.write_text("# Rule\n", encoding="utf-8")
+            conflict_skill = root / ".agents" / "skills" / "obsidian (1)"
+            conflict_skill.mkdir(parents=True)
+            (conflict_skill / "SKILL.md").write_text("---\nname: obsidian\ndescription: dup\n---\n", encoding="utf-8")
+            rep = verify_org_mod.run_audit(root)
+            self.assertTrue(
+                any("Google Drive conflict copy detected in repo" in e for e in rep["errors"]),
+                rep["errors"],
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

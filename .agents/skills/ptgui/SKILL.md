@@ -21,4 +21,4 @@ description: PTGui Pro 13（MCP/CLI）による360°パノラマスティッチ�
    - `read_file` で水平傾き・シーム・露出ムラ・天頂/天底欠けを監査し、必要時は `cli.js update` で投影法・`yaw/pitch/roll`・`blend_engine`（`zerooverlap` ⇄ `multiband`）・`fill_holes`・HDR設定を補正して再検証。
 3. **本番スティッチ ＆ 納品**:
    - 確定 `.pts` を `final_outputs/` へ保存し、`scale_fraction: 1.0`（または指定解像度・形式）で `04_Delivery_Dept/outputs/ptgui/<案件サブフォルダ>/` へ本番書き出し。
-   - 下流 `/pano2vr`・`/krpano` へそのまま連携可能。`qa-verifier` 合格後に `INDEX.md` 更新。
+   - 下流 `/vr-tour`（Pano2VR 8 / krpano 1.24）へそのまま連携可能。`qa-verifier` 合格後に `INDEX.md` 更新。

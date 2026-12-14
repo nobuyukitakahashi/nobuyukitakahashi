@@ -31,7 +31,7 @@ LLM特有の「座標チェックリスト化・足し算装飾・枠押し込�
   Google 公式最新 HTML/CSS/JS ベストプラクティスを動的取得して組み込む。
 
 ## 2. Phase 2：機械幾何ゲート（`Gemini 4 Neon (High)`）
-確定した1号機トークンで全頁・全図版を高速量産し、提出前に必ず機械監査で **`errors: 0`** まで自律修正する：
+確定した1号機トークンで全頁・全図版を高速量産し、提出前に必ずジャンル対応モード（`print` / `web` / `editorial` / `diagram`）の機械監査で **`errors: 0`**（表 `rowspan` 2D列整合・結合枠罫線貫通ゼロ・Editorial ジャンプ率 `>= 2.5x`・均等有枠カード禁止・写真比率保護）まで自律修正する：
 ```powershell
 python 07_QA_Dept/scripts/verify_layout_geometry.py --input <target.html_or_svg> --mode print
 ```

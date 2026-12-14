@@ -232,9 +232,17 @@ echo "=== [3/7] Syncing Global Skills (~/.gemini/config/skills) ==="
 GLOBAL_SKILLS_DIR="$HOME/.gemini/config/skills"
 mkdir -p "$GLOBAL_SKILLS_DIR"
 
-for legacy_skill in adobe-illustrator adobe-photoshop adobe-premiere adobe-aftereffects research-dept creative-dept marketing-dept delivery-dept obsidian-cli obsidian-markdown obsidian-bases json-canvas knap defuddle dreamina adobe-express; do
-  rm -rf "$GLOBAL_SKILLS_DIR/$legacy_skill"
-done
+if [ -d "$WORKSPACE_ROOT/.agents/skills" ]; then
+  for existing_dir in "$GLOBAL_SKILLS_DIR"/*; do
+    if [ -d "$existing_dir" ]; then
+      existing_name="$(basename "$existing_dir")"
+      if [ ! -f "$WORKSPACE_ROOT/.agents/skills/$existing_name/SKILL.md" ]; then
+        rm -rf "$existing_dir"
+        echo "  [CLEAN] Purged stale/conflict skill folder: $existing_name"
+      fi
+    fi
+  done
+fi
 
 if [ -d "$WORKSPACE_ROOT/.agents/agents" ]; then
   GLOBAL_AGENTS_DIR="$HOME/.gemini/config/agents"

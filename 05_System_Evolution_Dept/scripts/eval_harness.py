@@ -2082,6 +2082,156 @@ def main() -> int:
                 "expect": "deny",
                 "expect_reason_substr": "marketing-dept",
             },
+            {
+                "name": "failclosed_deny_mutating_write_file_malformed_json",
+                "raw_stdin": '{"hookEventName":"PreToolUse","toolCall":{"name":"write_file","args":broken',
+                "expect": "deny",
+                "expect_reason_substr": "Fail-Closed",
+            },
+            {
+                "name": "failclosed_deny_truncated_pre_tool_use_before_tool_name",
+                "raw_stdin": '{"hookEventName":"PreToolUse","lastUserInput":"broken,"toolCall":{',
+                "expect": "deny",
+                "expect_reason_substr": "Fail-Closed",
+            },
+            {
+                "name": "failclosed_deny_mutating_run_command_internal_exception",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "_testThrowInternalError": True,
+                    "toolCall": {"name": "run_command", "args": {"CommandLine": "echo hi"}},
+                },
+                "expect": "deny",
+                "expect_reason_substr": "Fail-Closed",
+            },
+            {
+                "name": "failsafe_empty_post_tool_use_internal_exception",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "_testThrowInternalError": True,
+                    "toolCall": {"name": "run_command", "args": {"CommandLine": "echo hi"}},
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "overwrite_read_file_relative_path_to_abs",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "cwd": tmpdir,
+                    "toolCall": {"name": "read_file", "args": {"Path": "valid.json"}},
+                },
+                "expect_overwrite_path": str(tmp_good_json),
+            },
+            {
+                "name": "overwrite_write_file_relative_path_to_abs",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "cwd": "G:/repo",
+                    "toolCall": {"name": "write_file", "args": {"Path": "src/app.js", "Content": "1"}},
+                },
+                "expect_overwrite_path": "G:\\repo\\src\\app.js",
+            },
+            {
+                "name": "deny_relative_path_still_enforces_immutable_verifier_guard",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "cwd": "G:/repo",
+                    "subagentType": "creative-dept",
+                    "toolCall": {
+                        "name": "edit_file",
+                        "args": {"Path": "07_QA_Dept/scripts/verify_org.py", "Target": "a", "Replacement": "b"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "verify_org.py",
+            },
+            {
+                "name": "deny_relative_path_without_cwd",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "toolCall": {"name": "read_file", "args": {"Path": "relative/only.txt"}},
+                },
+                "expect": "deny",
+                "expect_reason_substr": "絶対パス必須ガード",
+            },
+            {
+                "name": "deny_artifact_metadata_outside_artifact_dir",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "artifactDirectoryPath": "C:/brain/conv-art-1",
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {
+                            "Path": "G:/repo/README.md",
+                            "Content": "# test",
+                            "ArtifactMetadata": {"Summary": "s", "UserFacing": True, "RequestFeedback": False},
+                        },
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "Artifact境界ガード",
+            },
+            {
+                "name": "deny_artifact_dir_root_md_missing_metadata",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "artifactDirectoryPath": "C:/brain/conv-art-1",
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {"Path": "C:/brain/conv-art-1/report.md", "Content": "# report"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "Artifactメタデータ必須ガード",
+            },
+            {
+                "name": "allow_artifact_scratch_md_without_metadata",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "artifactDirectoryPath": "C:/brain/conv-art-1",
+                    "toolCall": {
+                        "name": "write_file",
+                        "args": {"Path": "C:/brain/conv-art-1/scratch/notes.md", "Content": "# scratch"},
+                    },
+                },
+                "expect": "allow",
+            },
+            {
+                "name": "deny_child_subagent_invoking_browser",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "subagentType": "qa-verifier",
+                    "toolCall": {
+                        "name": "invoke_subagent",
+                        "args": {"TypeName": "browser", "Role": "Web QA", "Prompt": "open site"},
+                    },
+                },
+                "expect": "deny",
+                "expect_reason_substr": "browserサブエージェント権限ガード",
+            },
+            {
+                "name": "post_tool_use_trips_devtools_circuit_breaker",
+                "payload": {
+                    "hookEventName": "PostToolUse",
+                    "conversationId": "conv-devtools-cb-trip",
+                    "_testNowMs": 500_000,
+                    "toolCall": {"name": "mcp_chrome_devtools_list_pages", "args": {}},
+                    "error": 'MCP tool call to server "chrome_devtools" timed out after 1m0s: context deadline exceeded',
+                },
+                "expect_key": "overwriteResult",
+            },
+            {
+                "name": "pre_tool_use_blocks_devtools_retry_when_circuit_breaker_open",
+                "payload": {
+                    "hookEventName": "PreToolUse",
+                    "conversationId": "conv-devtools-cb-trip",
+                    "_testNowMs": 505_000,
+                    "toolCall": {"name": "mcp_chrome_devtools_list_pages", "args": {}},
+                },
+                "extra_env": {"ORG_GUARD_FORCE_DEVTOOLS": "1"},
+                "expect": "deny",
+                "expect_reason_substr": "サーキットブレーカー",
+            },
         ]
 
         results = []
@@ -2099,6 +2249,12 @@ def main() -> int:
                     ok = out.get("decision") == "allow" and ov == {"StartLine": 1, "EndLine": 200}
                     expected_lbl = "allow+overwrite(1..200)"
                     got = f"allow:{ov}" if ok else out
+                elif "expect_overwrite_path" in c:
+                    ov = out.get("overwrite") or {}
+                    exp_p = c["expect_overwrite_path"]
+                    ok = out.get("decision") == "allow" and ov.get("Path") == exp_p
+                    expected_lbl = f"allow+overwrite.Path({exp_p})"
+                    got = f"allow:{ov.get('Path')}" if ok else out
                 elif c.get("expect_overwrite_jpg"):
                     ov = out.get("overwrite") or {}
                     ov_path = ov.get("Path", "")

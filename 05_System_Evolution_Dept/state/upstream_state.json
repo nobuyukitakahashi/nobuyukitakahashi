@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-13T04:01:21.025811+00:00",
+  "updated_at": "2026-12-14T09:12:31.137057+00:00",
   "local_agy_version": "1.5.30",
   "local_gwscli": {
     "installed": true,
@@ -34,27 +34,20 @@
   },
   "installed_plugins": [
     "adobe-express-plugin",
-    "android-cli-plugin",
     "blender-live-plugin",
     "canva",
-    "chrome-devtools-plugin",
-    "cloudflare",
     "data-agent-kit-plugin",
     "dreamina-plugin",
     "figma",
-    "firebase",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
     "google-antigravity-sdk",
-    "google-developer-knowledge",
     "gsheets",
     "gslides",
-    "meshy",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
-    "robotics",
     "suno-mcp-plugin"
   ],
   "changelog_latest": {
@@ -121,7 +114,7 @@
     "gemini-pro-orchestrator-argon",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 177,
+  "llms_txt_count": 179,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -152,9 +145,11 @@
     "https://antigravity.google/use-cases/marketer/": "Marketer",
     "https://antigravity.google/use-cases/product-management/": "Product Management",
     "https://antigravity.google/use-cases/business-operations/": "Business Operations",
+    "https://antigravity.google/docs/llms.txt": "Docs-only LLMs index",
     "https://antigravity.google/api/learning-index.json": "Learning index",
     "https://antigravity.google/api/releases.json": "Releases",
     "https://antigravity.google/api/i18n/de/docs-index.json": "Localized docs index",
+    "https://antigravity.google/api/marketplace": "Marketplace catalog",
     "https://antigravity.google/blog/rss.xml": "Blog RSS feed",
     "https://antigravity.google/docs/getting-started.md": "Doc Markdown",
     "https://antigravity.google/.well-known/api-catalog": "API catalog",

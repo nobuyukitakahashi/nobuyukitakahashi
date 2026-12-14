@@ -46,6 +46,7 @@ ACTIVE_TOTAL_SKILL_FM_WARN_BYTES = 20_000
 MAX_ALWAYS_ON_MCP_SERVERS_WARN = 2
 INDEX_SINGLE_LINE_WARN_BYTES = 850
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
+DRIVE_CONFLICT_NAME_RE = re.compile(r"\s\(\d+\)(?:$|\.)")
 
 
 def find_agy_binary() -> str | None:
@@ -236,6 +237,34 @@ def run_audit(root: Path) -> dict:
         warnings.append(f"Total skill frontmatter bytes ({fm_total_bytes}B) exceeds {SKILL_FM_TOTAL_WARN_BYTES}B.")
     metrics["skills_count"] = skill_count
     metrics["skills_frontmatter_bytes"] = fm_total_bytes
+
+    # 2.1 Google Drive conflict copy (" (1)") & stale ~/.gemini/config/skills hygiene check
+    agents_tree = root / ".agents"
+    if agents_tree.exists():
+        for item_p in sorted(agents_tree.rglob("*")):
+            if DRIVE_CONFLICT_NAME_RE.search(item_p.name):
+                errors.append(
+                    f"Google Drive conflict copy detected in repo: {item_p.relative_to(root).as_posix()}"
+                )
+    if root.name == "nobuyukitakahashi":
+        global_skills_dir = Path.home() / ".gemini" / "config" / "skills"
+        canonical_skills = (
+            {sd.name for sd in skills_dir.iterdir() if sd.is_dir() and (sd / "SKILL.md").exists()}
+            if skills_dir.exists()
+            else set()
+        )
+        if global_skills_dir.exists() and canonical_skills:
+            for gsd in sorted(global_skills_dir.iterdir()):
+                if not gsd.is_dir():
+                    continue
+                if DRIVE_CONFLICT_NAME_RE.search(gsd.name):
+                    errors.append(
+                        f"Google Drive conflict skill folder in ~/.gemini/config/skills: '{gsd.name}' (run sync_pc_env)"
+                    )
+                elif gsd.name not in canonical_skills:
+                    warnings.append(
+                        f"Stale non-canonical skill folder in ~/.gemini/config/skills: '{gsd.name}' (run sync_pc_env)"
+                    )
 
     # 2.2 Installed & enabled plugin skills budget check (~/.gemini/config/plugins via `agy plugin list --json`)
     agy_bin = find_agy_binary()
