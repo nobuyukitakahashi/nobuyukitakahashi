@@ -83,9 +83,11 @@ var __buildResult = (function () {
     imp("qr_code",      PARTS_DIR + "/iidajob_qr_code.png");
     imp("search_bar",   GEN_DIR   + "/search_bar_only.png");
     imp("color_bars",   GEN_DIR   + "/smpte_hd_bars_1920x1080.png");
-    imp("ma_mix",       GEN_DIR   + "/ma_30sec_prod_bgm_google_tts.wav");
-    imp("prod_bgm",     GEN_DIR   + "/prod_bgm_30sec.wav");
-    imp("gtts_narr",    GEN_DIR   + "/google_tts_narration_only_30sec.wav");
+    imp("ma_mix",         GEN_DIR   + "/ma_30sec_prod_bgm_google_tts.wav");
+    imp("ma_high",        GEN_DIR   + "/ma_30sec_prod_bgm_google_tts_high_energy.wav");
+    imp("prod_bgm",       GEN_DIR   + "/prod_bgm_30sec.wav");
+    imp("gtts_narr",      GEN_DIR   + "/google_tts_narration_only_30sec.wav");
+    imp("gtts_narr_high", GEN_DIR   + "/google_tts_narration_only_30sec_high_energy.wav");
 
     // ------------------------------------------------------------------
     // Utility helpers for sleek motion graphics
@@ -348,26 +350,12 @@ var __buildResult = (function () {
     // ------------------------------------------------------------------
     // COMP 1: 01_MainCM_30sec (1920x1080, 29.97fps, 30.0s)
     // ------------------------------------------------------------------
-    var mainComp = proj.items.addComp("01_MainCM_30sec", W, H, 1.0, MAIN_DUR, FPS);
+    // COMP 1A: 01A_MainCM_Core_30sec (Visual core, remapped into 10F..29s inside 01_MainCM_30sec)
+    // ------------------------------------------------------------------
+    var mainComp = proj.items.addComp("01A_MainCM_Core_30sec", W, H, 1.0, MAIN_DUR, FPS);
     mainComp.parentFolder = folderComps;
     mainComp.motionBlur = true;
     mainComp.shutterAngle = 180;
-
-    // Audio tracks (0.0s .. 30.0s): Active Google TTS + Prod BGM MA mix + muted separate stems
-    var narrStem = mainComp.layers.add(imported["gtts_narr"]);
-    narrStem.name = "[GOOGLE_TTS_NARR_STEM_MUTED] google_tts_narration_only_30sec.wav";
-    narrStem.startTime = 0;
-    narrStem.audioEnabled = false;
-
-    var bgmStem = mainComp.layers.add(imported["prod_bgm"]);
-    bgmStem.name = "[PROD_BGM_STEM_MUTED] prod_bgm_30sec.wav";
-    bgmStem.startTime = 0;
-    bgmStem.audioEnabled = false;
-
-    var maLayer = mainComp.layers.add(imported["ma_mix"]);
-    maLayer.name = "[MA_ACTIVE] ma_30sec_prod_bgm_google_tts.wav";
-    maLayer.startTime = 0;
-    maLayer.audioEnabled = true;
 
     // ==================================================================
     // SCENE 1: HOOK / OPENING (0.0s .. 2.2s  ultra-speedy & passionate!)
@@ -1070,27 +1058,166 @@ var __buildResult = (function () {
     addDiagonalWipe(mainComp, "TR_S5_to_S6", 25.00, COL.blueMain,    COL.white);
 
     // ------------------------------------------------------------------
+    // COMP 1: 01_MainCM_30sec
+    //   - 00:00:00 .. 00:00:10 (frames 0..9 = 10F): Pure White Blank & Silence
+    //   - 00:00:10 .. 00:29:00 (frames 10..869 = 860F): Main CM Visual & Audio
+    //   - 00:29:00 .. 00:30:00 (frames 870..899 = 30F): Final Frame Hold & Silence
+    // ------------------------------------------------------------------
+    var HEAD_BLANK_F = 10;
+    var HEAD_BLANK_S = HEAD_BLANK_F / FPS; // 0.333333...s (frame 10 = 11th frame)
+    var END_HOLD_S   = 29.0;
+    var LAST_VALID_T = MAIN_DUR - (1.0 / FPS); // 29.966666...s (frame 899)
+
+    var wrapperComp = proj.items.addComp("01_MainCM_30sec", W, H, 1.0, MAIN_DUR, FPS);
+    wrapperComp.parentFolder = folderComps;
+    wrapperComp.bgColor = COL.white;
+
+    // Pure white background solid (covers frames 0..9 as pure white blank margin)
+    var whiteBlank = wrapperComp.layers.addSolid(COL.white, "BG_White_Blank_10F", W, H, 1.0, MAIN_DUR);
+    whiteBlank.startTime = 0.0;
+    whiteBlank.inPoint = 0.0;
+    whiteBlank.outPoint = MAIN_DUR;
+
+    // Core visual layer starting at 11th frame (10/30s) and holding final frame from 29.0s to 30.0s
+    var coreLayer = wrapperComp.layers.add(mainComp);
+    coreLayer.name = "CORE_MainCM_Visual_10F_to_29s_Hold1s";
+    coreLayer.startTime = HEAD_BLANK_S;
+    coreLayer.timeRemapEnabled = true;
+    var trProp = coreLayer.property("ADBE Time Remapping");
+    trProp.setValueAtTime(HEAD_BLANK_S, 0.0);
+    trProp.setValueAtTime(END_HOLD_S, LAST_VALID_T);
+    trProp.setValueAtTime(MAIN_DUR, LAST_VALID_T);
+    for (var ki = trProp.numKeys; ki >= 1; ki--) {
+        var kt = trProp.keyTime(ki);
+        var keep = (Math.abs(kt - HEAD_BLANK_S) < 0.001) ||
+                   (Math.abs(kt - END_HOLD_S) < 0.001) ||
+                   (Math.abs(kt - MAIN_DUR) < 0.001);
+        if (!keep) {
+            trProp.removeKey(ki);
+        }
+    }
+    var kStart = trProp.nearestKeyIndex(HEAD_BLANK_S);
+    var kHold1 = trProp.nearestKeyIndex(END_HOLD_S);
+    var kHold2 = trProp.nearestKeyIndex(MAIN_DUR);
+    trProp.setInterpolationTypeAtKey(kStart, KeyframeInterpolationType.LINEAR, KeyframeInterpolationType.LINEAR);
+    trProp.setInterpolationTypeAtKey(kHold1, KeyframeInterpolationType.LINEAR, KeyframeInterpolationType.HOLD);
+    trProp.setInterpolationTypeAtKey(kHold2, KeyframeInterpolationType.HOLD, KeyframeInterpolationType.HOLD);
+    coreLayer.inPoint = HEAD_BLANK_S;
+    coreLayer.outPoint = MAIN_DUR;
+    coreLayer.frameBlendingType = FrameBlendingType.NO_FRAME_BLEND;
+
+    // Audio tracks (strictly silent on 0..10F and 29.0s..30.0s; starts at 11th frame)
+    var narrStem = wrapperComp.layers.add(imported["gtts_narr"]);
+    narrStem.name = "[GOOGLE_TTS_NARR_STEM_MUTED] google_tts_narration_only_30sec.wav";
+    narrStem.startTime = 0.0;
+    narrStem.audioEnabled = false;
+
+    var narrHighStem = wrapperComp.layers.add(imported["gtts_narr_high"]);
+    narrHighStem.name = "[GOOGLE_TTS_NARR_HIGH_MUTED] google_tts_narration_only_30sec_high_energy.wav";
+    narrHighStem.startTime = 0.0;
+    narrHighStem.audioEnabled = false;
+
+    var bgmStem = wrapperComp.layers.add(imported["prod_bgm"]);
+    bgmStem.name = "[PROD_BGM_STEM_MUTED] prod_bgm_30sec.wav";
+    bgmStem.startTime = 0.0;
+    bgmStem.audioEnabled = false;
+
+    var maHighLayer = wrapperComp.layers.add(imported["ma_high"]);
+    maHighLayer.name = "[MA_HIGH_ENERGY_MUTED] ma_30sec_prod_bgm_google_tts_high_energy.wav";
+    maHighLayer.startTime = 0.0;
+    maHighLayer.audioEnabled = false;
+
+    var maLayer = wrapperComp.layers.add(imported["ma_mix"]);
+    maLayer.name = "[MA_ACTIVE] ma_30sec_prod_bgm_google_tts.wav";
+    maLayer.startTime = 0.0;
+    maLayer.audioEnabled = true;
+
+    // ------------------------------------------------------------------
+    // COMP 0A: 00A_SMPTE_ColorBars (100% Native AE Vector SMPTE RP 219 HD Bars)
+    // Eliminates headless aerender PNG slice-decoding glitches completely!
+    // ------------------------------------------------------------------
+    var barComp = proj.items.addComp("00A_SMPTE_ColorBars", W, H, 1.0, BAR_DUR, FPS);
+    barComp.parentFolder = folderComps;
+    barComp.bgColor = [0, 0, 0];
+
+    function addBarRect(x0, y0, x1, y1, r255, g255, b255, nm) {
+        var bw = x1 - x0;
+        var bh = y1 - y0;
+        var cx = (x0 + x1) / 2.0;
+        var cy = (y0 + y1) / 2.0;
+        return addRectShape(barComp, nm, bw, bh, 0, [r255 / 255.0, g255 / 255.0, b255 / 255.0], null, 0, [cx, cy], 0.0, BAR_DUR);
+    }
+
+    var by1 = 630, by2 = 720, by3 = 810;
+    var bxL = 240, bxR = 1680;
+    var bxs = [240, 446, 651, 857, 1063, 1269, 1474, 1680];
+
+    // Row 1 (0..630): 75% SMPTE color bars + 40% gray sidebars
+    addBarRect(0, 0, bxL, by1, 104, 104, 104, "R1_GrayL");
+    var r1Cols = [[191,191,191],[191,191,0],[0,191,191],[0,191,0],[191,0,191],[191,0,0],[0,0,191]];
+    for (var bi = 0; bi < 7; bi++) {
+        addBarRect(bxs[bi], 0, bxs[bi + 1], by1, r1Cols[bi][0], r1Cols[bi][1], r1Cols[bi][2], "R1_Bar" + bi);
+    }
+    addBarRect(bxR, 0, W, by1, 104, 104, 104, "R1_GrayR");
+
+    // Row 2 (630..720)
+    addBarRect(0, by1, bxL, by2, 0, 255, 255, "R2_Cyan");
+    addBarRect(bxL, by1, bxs[1], by2, 0, 33, 76, "R2_I");
+    addBarRect(bxs[1], by1, bxR, by2, 191, 191, 191, "R2_White75");
+    addBarRect(bxR, by1, W, by2, 0, 0, 255, "R2_Blue");
+
+    // Row 3 (720..810) with native linear Y-ramp
+    addBarRect(0, by2, bxL, by3, 255, 255, 0, "R3_Yellow");
+    addBarRect(bxL, by2, bxs[1], by3, 50, 0, 106, "R3_Q");
+    var yRampLayer = addBarRect(bxs[1], by2, bxR, by3, 128, 128, 128, "R3_YRamp");
+    var yRampFx = yRampLayer.property("ADBE Effect Parade").addProperty("ADBE Ramp");
+    yRampFx.property("ADBE Ramp-0001").setValue([bxs[1], (by2 + by3) / 2.0]);
+    yRampFx.property("ADBE Ramp-0002").setValue([16 / 255.0, 16 / 255.0, 16 / 255.0]);
+    yRampFx.property("ADBE Ramp-0003").setValue([bxR, (by2 + by3) / 2.0]);
+    yRampFx.property("ADBE Ramp-0004").setValue([235 / 255.0, 235 / 255.0, 235 / 255.0]);
+    addBarRect(bxR, by2, W, by3, 255, 0, 0, "R3_Red");
+
+    // Row 4 (810..1080): PLUGE
+    var pb1 = bxL + Math.floor(1440 * 1.5 / 7);
+    var pb2 = bxL + Math.floor(1440 * 3.5 / 7);
+    var pb3 = bxL + Math.floor(1440 * 4.5 / 7);
+    var pb4 = bxL + Math.floor(1440 * 5.0 / 7);
+    var pb5 = bxL + Math.floor(1440 * 5.33 / 7);
+    var pb6 = bxL + Math.floor(1440 * 5.66 / 7);
+    var pb7 = bxL + Math.floor(1440 * 6.0 / 7);
+    addBarRect(0,   by3, bxL, H, 38, 38, 38, "R4_SideL");
+    addBarRect(bxL, by3, pb1, H, 16, 16, 16, "R4_Blk1");
+    addBarRect(pb1, by3, pb2, H, 255, 255, 255, "R4_White100");
+    addBarRect(pb2, by3, pb3, H, 16, 16, 16, "R4_Blk2");
+    addBarRect(pb3, by3, pb4, H, 0, 0, 0, "R4_SuperBlk");
+    addBarRect(pb4, by3, pb5, H, 16, 16, 16, "R4_Blk3");
+    addBarRect(pb5, by3, pb6, H, 28, 28, 28, "R4_PlugePlus");
+    addBarRect(pb6, by3, pb7, H, 16, 16, 16, "R4_Blk4");
+    addBarRect(pb7, by3, bxR, H, 16, 16, 16, "R4_Blk5");
+    addBarRect(bxR, by3, W,   H, 38, 38, 38, "R4_SideR");
+
+    // ------------------------------------------------------------------
     // COMP 2: 00_MASTER_36sec_ColorBars (3s Bars + 30s MainCM + 3s Bars)
     // ------------------------------------------------------------------
     var masterComp = proj.items.addComp("00_MASTER_36sec_ColorBars", W, H, 1.0, MASTER_DUR, FPS);
     masterComp.parentFolder = folderComps;
 
-    // Head 3.0s SMPTE HD Color Bars (silent)
-    var barHead = masterComp.layers.add(imported["color_bars"]);
+    // Head 3.0s SMPTE HD Color Bars (strictly color bars only, silent)
+    var barHead = masterComp.layers.add(barComp);
     barHead.name = "HEAD_3sec_SMPTE_ColorBars";
     barHead.startTime = 0.0;
     barHead.inPoint = 0.0;
     barHead.outPoint = BAR_DUR;
 
     // Main 30.0s CM (3.0s .. 33.0s)
-    var mainLayer = masterComp.layers.add(mainComp);
+    var mainLayer = masterComp.layers.add(wrapperComp);
     mainLayer.name = "MAIN_CM_30sec";
     mainLayer.startTime = BAR_DUR;
     mainLayer.inPoint = BAR_DUR;
     mainLayer.outPoint = BAR_DUR + MAIN_DUR;
 
-    // Tail 3.0s SMPTE HD Color Bars (silent)
-    var barTail = masterComp.layers.add(imported["color_bars"]);
+    // Tail 3.0s SMPTE HD Color Bars (strictly color bars only, silent)
+    var barTail = masterComp.layers.add(barComp);
     barTail.name = "TAIL_3sec_SMPTE_ColorBars";
     barTail.startTime = BAR_DUR + MAIN_DUR;
     barTail.inPoint = BAR_DUR + MAIN_DUR;
@@ -1103,33 +1230,22 @@ var __buildResult = (function () {
     var finalFolder = new Folder(finalDir);
     if (!finalFolder.exists) { finalFolder.create(); }
 
-    // Save final master .aep
+    // Save final master .aep (render externally via aerender per aftereffects skill)
     var masterAep = new File(finalDir + "/furusato2026_cm_master.aep");
     proj.save(masterAep);
-
-    // Render 36sec master MP4 via H.264 15 Mbps template (30fps, 1920x1080, 48kHz stereo)
-    while (proj.renderQueue.numItems > 0) { proj.renderQueue.item(1).remove(); }
-    var rq = proj.renderQueue.items.add(masterComp);
-    var om = rq.outputModule(1);
-    om.applyTemplate("H.264 - \u30ec\u30f3\u30c0\u30ea\u30f3\u30b0\u8a2d\u5b9a\u3092\u4e00\u81f4 - 15 Mbps");
-    var masterMp4 = new File(finalDir + "/2026-12-27_\u3075\u308b\u3055\u3068\u5408\u540c\u4f01\u696d\u8aac\u660e\u4f1a2026_CM_36sec.mp4");
-    if (masterMp4.exists) { try { masterMp4.remove(); } catch(_) {} }
-    om.file = masterMp4;
-    proj.renderQueue.render();
 
     return JSON.stringify({
         ok: true,
         masterAep: masterAep.fsName,
-        masterMp4: masterMp4.fsName,
-        mp4Exists: masterMp4.exists,
-        mp4Size: masterMp4.length,
-        renderStatus: rq.status,
+        aepExists: masterAep.exists,
         masterComp: masterComp.name,
         masterDuration: masterComp.duration,
         masterFps: masterComp.frameRate,
-        mainComp: mainComp.name,
-        mainDuration: mainComp.duration,
-        mainLayers: mainComp.numLayers
+        mainComp: wrapperComp.name,
+        mainDuration: wrapperComp.duration,
+        coreComp: mainComp.name,
+        coreLayers: mainComp.numLayers,
+        timeRemapKeys: trProp.numKeys
     });
 })();
 
