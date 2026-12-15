@@ -204,6 +204,12 @@ def truncate_utf8(text: str, max_bytes: int) -> str:
     return cut + suffix
 
 
+def write_text_lf(path: Path, content: str) -> None:
+    """Write UTF-8 text with LF newlines (Python 3.9+ compatible; Path.write_text added newline= in 3.10)."""
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(content)
+
+
 def cmd_projects(vault: Path, as_json: bool) -> int:
     proj_dir = vault / "00_System_Hub" / "projects"
     items: list[dict[str, Any]] = []
@@ -467,7 +473,7 @@ def cmd_writeback(
             "",
         ]
     )
-    dest_file.write_text(fm_header + raw_content.lstrip("\ufeff"), encoding="utf-8", newline="\n")
+    write_text_lf(dest_file, fm_header + raw_content.lstrip("\ufeff"))
 
     nb_result: dict[str, Any] = {"synced": False}
     if sync_nb:
@@ -513,7 +519,7 @@ def cmd_writeback(
         "synced_at": dt.datetime.now().isoformat(timespec="seconds"),
     }
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text_lf(ledger_path, json.dumps(ledger, ensure_ascii=False, indent=2) + "\n")
 
     plan["notebook_result"] = nb_result
     print(json.dumps(plan, ensure_ascii=False, indent=2))
@@ -784,8 +790,8 @@ def build_external_memory_files(
 
     if not dry_run:
         sessions_dir.mkdir(parents=True, exist_ok=True)
-        archive_path.write_text(archive_content, encoding="utf-8", newline="\n")
-        handoff_path.write_text(handoff_content, encoding="utf-8", newline="\n")
+        write_text_lf(archive_path, archive_content)
+        write_text_lf(handoff_path, handoff_content)
 
     return {
         "archive_path": str(archive_path),
@@ -823,7 +829,7 @@ def write_handoff_marker(transcript_path: Path, payload: dict[str, Any]) -> None
             "updated_at": dt.datetime.now().isoformat(timespec="seconds"),
             **payload,
         }
-        marker_path.write_text(json.dumps(marker_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        write_text_lf(marker_path, json.dumps(marker_data, ensure_ascii=False, indent=2) + "\n")
     except Exception:
         pass
 
