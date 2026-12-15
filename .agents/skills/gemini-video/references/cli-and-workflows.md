@@ -11,7 +11,7 @@
 - **絵コンテ企画**: `gemini-4-neon`
 - **キーフレーム・静止画生成正本**: 最新 `gemini-nano-banana-*` 動的解決（現行 `gemini-nano-banana-3`、次点フォールバック：`gemini-nano-banana-2.1` ➔ `gemini-3-pro-image`、廃止 `2.5` 系禁止。GPT-Image 2.6+ 緻密性プロファイル＋`thinking_level: high` 既定適用。最大14枚参照・透過PNG・レイヤーSVG・3〜6枚レイヤー分解・ハードマスク部分編集・`8K`ダイレクトアップスケール対応）。
 - **単体画像・SVG・深度/法線マップ**: 静止画単体制作は共通マスターCLI [`banana_image.py`](../../../scripts/banana_image.py)（`~/.local/bin/banana_image.py`）を使用。
-- **ナレーションTTS**: `gemini-3.8-flash-tts` ／ **オリジナルBGM**: `lyria-3.5`
+- **ナレーションTTS**: `gemini-3.8-flash-tts` ／ **オリジナルBGM**: `lyria-4`（48kHzステレオ・45秒〜5分・`v1beta` Interactions API・音声参照 `-a` ＆ マルチターン曲/ステム編集 `--previous-interaction-id` 対応・Paid tier専用 `$0.10/req`）
 - **必須環境変数**: `GEMINI_API_KEY`（コード・ログ・マニフェストへ絶対出力禁止）。
 
 ---
@@ -46,6 +46,8 @@
    python3 "$GV" keyframe -i start.png --upscale --image-size 4K -o start_4k.png
    python3 "$GV" tts "ようこそ、南信州飯田市へ。" --voice Kore --style "warm and clear Japanese announcer" -o narration.wav
    python3 "$GV" bgm "Uplifting acoustic guitar and soft piano corporate BGM, instrumental" -o bgm.mp3
+   python3 "$GV" bgm "Add a gentle synth pad bridge before the chorus" --previous-interaction-id "v1_..." -o bgm_v2.mp3
+   python3 "$GV" bgm "Build an energetic rock arrangement around this riff" -a riff.wav -o rock_bgm.mp3
    python3 "$GV" compose scene_01.mp4 scene_02.mp4 --transition fade --narration narration.wav --bgm bgm.mp3 --target-lufs -14 -o master.mp4 --audit
    python3 "$GV" audit master.mp4
    ```
