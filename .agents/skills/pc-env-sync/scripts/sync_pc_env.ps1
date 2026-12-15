@@ -534,7 +534,7 @@ if ($UvExe) {
     if (Test-Path $GeminiVideoPy) {
         $ErrorActionPreference = "Continue"
         try {
-            & $GeminiVideoPy -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 8, 0) else 1)" 2>$null
+            & $GeminiVideoPy -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 10, 0) else 1)" 2>$null
             if ($LASTEXITCODE -eq 0) { $gvReady = $true }
         } catch {
             $gvBlocked = $true
@@ -583,7 +583,7 @@ if ($UvExe) {
         if ($gvRunnable -and (Test-Path $GeminiVideoPy)) {
             & $UvExe pip install --python $GeminiVideoPy -U google-genai imageio-ffmpeg 2>&1 | Out-Null
             try {
-                & $GeminiVideoPy -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 8, 0) else 1)" 2>$null
+                & $GeminiVideoPy -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 10, 0) else 1)" 2>$null
                 if ($LASTEXITCODE -eq 0) { $gvReady = $true }
             } catch {}
         }

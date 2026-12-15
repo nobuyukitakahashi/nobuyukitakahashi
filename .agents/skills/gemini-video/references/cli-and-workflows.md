@@ -5,7 +5,7 @@
 ---
 
 ## 0. モデル正本スペック ＆ フォールバック基準（2026年12月）
-- **SDK要件**: `google-genai >= 3.8.0`（現行 `3.9.0`、管理venv `~/.gemini/venvs/gemini-video` へ自動委譲・`sync_pc_env.ps1` / `sync_mac_env.sh` で全PC自動更新）。
+- **SDK要件**: `google-genai >= 3.10.0`（現行 `3.10.0`、管理venv `~/.gemini/venvs/gemini-video` へ自動委譲・`sync_pc_env.ps1` / `sync_mac_env.sh` で全PC自動更新）。
 - **動画生成（APIモード）**: `gemini-omni-1.2-flash`（`3s`–`15s` / `360p`–`4k` / 延長最大30s）。
 - **動画生成（Flowハイブリッド）**: Google Flow Web Studio（`flow.google.com` / サブスク枠：**Veo 3.1 / Veo 3.1 Fast**・縦型9:16・**Ingredients-to-Video**・開始/終了フレーム遷移・4Kアップスケール・**Nano Banana 3 統合キャンバス**〔投げ縄/ブラシ部分編集・オブジェクト削除〕）。
 - **絵コンテ企画**: `gemini-4-neon`
