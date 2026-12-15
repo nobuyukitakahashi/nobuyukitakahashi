@@ -21,17 +21,20 @@ LLM特有の「座標チェックリスト化・足し算装飾・枠押し込�
 ## 1. Phase 1：Art Direction 動的プリフライト（`Gemini 4 Carbon (High)`）
 - **Editorial / LP / ポスター / ブランド制作時**:
   ```powershell
-  # コーパス鮮度更新（I/O 3000 & MUUUUU.ORG 掲載実サイトから計算済み CSS DNA を抽出）または参考URL直接計測
+  # 【サイト・LP構築/修正時は必須】SANKOU! (https://sankoudesign.com/) の該当カテゴリ/キーワードから実サイト CSS DNA を研究・登録
+  python "$HOME/.local/bin/design_radar.py" study-sankou "<カテゴリslug または キーワード>" --limit 3 --ingest
+  # コーパス鮮度更新（SANKOU!・I/O 3000・MUUUUU.ORG 掲載実サイトから計算済み CSS DNA を抽出）または参考URL直接計測
   python "$HOME/.local/bin/design_radar.py" crawl-jp --limit-per-source 4
   # python "$HOME/.local/bin/design_radar.py" inspect-url "<参考URL>" --ingest --strict
   python "$HOME/.local/bin/design_radar.py" brief "<案件ジャンル・狙う質感>" --lane editorial
   ```
   実測 CSS DNA（`--font-display` / `--font-body` / 実pxジャンプ率 / 実HEXパレット / 角丸0px比率 / 非対称カラム比）・過去の高評価重み・禁止 Anti-Pattern を動的取得し、**Visual Anchor First**（参考画像または Nano Banana 3 `--svg-layers` / `--decompose-layers` 先行）で `design_spec.json` と表紙＋代表1頁（1号機）を設計し、Edge Headless PNG を目視確認して確定する。
-- **Web 制作・更新時**:
+- **Web 制作・更新時（デザイン・レイアウト・UI構築／修正）**:
   ```powershell
+  python "$HOME/.local/bin/design_radar.py" study-sankou "<カテゴリslug または キーワード>" --limit 3 --ingest
   python "$HOME/.local/bin/web_guidance.py" brief "<英語2〜5語UI要件>"
   ```
-  Google 公式最新 HTML/CSS/JS ベストプラクティスを動的取得して組み込む。
+  SANKOU!（`https://sankoudesign.com/`）掲載実サイトの計算済み CSS DNA と Google 公式最新 HTML/CSS/JS ベストプラクティスを動的取得して組み込む。
 
 ## 2. Phase 2：機械幾何ゲート（`Gemini 4 Neon (High)`）
 確定した1号機トークンで全頁・全図版を高速量産し、提出前に必ずジャンル対応モード（`print` / `web` / `editorial` / `diagram`）の機械監査で **`errors: 0`**（表 `rowspan` 2D列整合・結合枠罫線貫通ゼロ・Editorial ジャンプ率 `>= 2.5x`・均等有枠カード禁止・写真比率保護）まで自律修正する：

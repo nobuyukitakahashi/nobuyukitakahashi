@@ -5,7 +5,7 @@
     "agentapi",
     "new-conversation",
     "--",
-    "G:/マイドライブ/git/nobuyukitakahashi の自律進化型デザインセンス巡回（Weekly Design Sense Radar）を実行してください。(1) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/design_radar.py crawl-jp --limit-per-source 4 --strict を実行し、日本語洗練デザインギャラリー（I/O 3000・MUUUUU.ORG）掲載の実サイトから Headless ブラウザで計算済み CSS DNA（フォント・実pxジャンプ率・HEX配色・角丸0px率・非対称比）を自動抽出して動的コーパスを更新する。(2) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/design_radar.py evolve-summary を実行して Taste Ledger の直近評価傾向と Anti-Pattern を確認する。(3) 週次デザイン進化レポートを G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/design_radar_YYYY-MM-DD.md へ保存する。"
+    "G:/マイドライブ/git/nobuyukitakahashi の自律進化型デザインセンス巡回（Weekly Design Sense Radar）を実行してください。(1) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/design_radar.py crawl-jp --limit-per-source 4 --strict を実行し、日本語洗練デザインギャラリー（SANKOU!・I/O 3000・MUUUUU.ORG）掲載の実サイトから Headless ブラウザで計算済み CSS DNA（フォント・実pxジャンプ率・HEX配色・角丸0px率・非対称比）を自動抽出して動的コーパスを更新する。(2) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/design_radar.py evolve-summary を実行して Taste Ledger の直近評価傾向と Anti-Pattern を確認する。(3) 週次デザイン進化レポートを G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/design_radar_YYYY-MM-DD.md へ保存する。"
   ],
   "restart_policy": "always",
   "display_name": "Weekly Design Sense Radar",

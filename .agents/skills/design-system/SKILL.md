@@ -23,7 +23,7 @@ Gemini 3段構成（`Carbon` / `Neon` / `Hydrogen`）でプロ品質の組版・
 5. **DNA抽出＆美的即FAIL**: 参考作例から **余白率・色面積比（`70:25:5`）・装飾数** を数値抽出し、`qa-verifier` の美的減点ゲート（過剰装飾・`<40%` 端押し込み・色数超過・余白不足・タイポ画一化）で即 `FAIL`。
 
 ## 3. Gemini 3段制作パイプライン（詳細：[`references/pipeline-and-rubric.md`](references/pipeline-and-rubric.md)）
-1. **Phase 1（`Carbon High`）**: 該当ジャンル1ファイルのみ読込。Editorial は `design_radar.py brief`＋Visual Anchor First、Web は `web_guidance.py brief` 実行後、DNA（`70:25:5` 等）・`design_spec.json`・代表1頁を Edge Headless PNG 目視で確定。
-2. **Phase 2（`Neon High`）**: 確定トークン量産 ➔ 減算パス ➔ `verify_layout_geometry.py --input <target> --mode print|web|editorial|diagram` で **`errors: 0`**（表 `rowspan` 列整合・罫線貫通・Editorial ジャンプ率 `>=2.5x`・写真比率保護を機械検証）。
+1. **Phase 1（`Carbon High`）**: 1リファレンスのみ読込。**Web構築・修正は必ず `design_radar.py study-sankou "<種別/要素>" --ingest` で SANKOU!（`https://sankoudesign.com/`）実サイト CSS DNA を研究**し、Editorial は `design_radar.py brief`＋Visual Anchor First、Web は `web_guidance.py brief` 併用後、DNA（`70:25:5` 等）・`design_spec.json`・代表1頁を Edge Headless PNG 目視で確定。
+2. **Phase 2（`Neon High`）**: 確定トークン量産 ➔ 減算パス ➔ `verify_layout_geometry.py --input <target> --mode print|web|editorial|diagram` で **`errors: 0`**（表 `rowspan` 列整合・罫線貫通・Editorial ジャンプ率 `>=2.5x`・写真比率保護）。
 3. **Phase 3（`qa-verifier` / `Carbon High`）**: 代表画像を 5軸ルーブリック（全4点以上・合計21/25点以上）＋美的減点即 `FAIL` ゲートで検収。
 4. **Phase 4（`Hydrogen Med`）**: `04_Delivery_Dept` 格納・`INDEX.md` 更新・`memory_ctl.py writeback --qa-status PASS` ＆ `design_radar.py feedback`。

@@ -30,7 +30,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 import xml.etree.ElementTree as ET
 from typing import Any
 
@@ -44,13 +44,21 @@ JP_GALLERY_FEEDS: dict[str, str] = {
     "io3000": "https://io3000.com/feed/",
     "muuuuu": "https://muuuuu.org/feed",
 }
+SANKOU_BASE_URL = "https://sankoudesign.com"
 
 GALLERY_SKIP_DOMAINS: tuple[str, ...] = (
+    "sankoudesign.com",
+    "81-web.com",
     "io3000.com",
     "muuuuu.org",
     "quoitworks.com",
     "wixstudio-agency.com",
     "unmatchedstyle.com",
+    "typekit.net",
+    "fontawesome.com",
+    "googlesyndication.com",
+    "doubleclick.net",
+    "gstatic.com",
     "youtube.com",
     "youtu.be",
     "twitter.com",
@@ -627,6 +635,104 @@ def extract_external_site_from_html(detail_html: str, title: str = "") -> str:
     return candidates[0][1]
 
 
+def parse_sankou_listing_html(
+    html_text: str,
+    limit: int = 4,
+    category_tags: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Parse SANKOU! (sankoudesign.com) top/category/search HTML cards into external site candidates."""
+    body = re.split(r"<footer\b", html_text or "", maxsplit=1, flags=re.IGNORECASE)[0]
+    parsed: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    base_cats = [str(c).strip() for c in (category_tags or []) if str(c).strip()]
+
+    for m_li in re.finditer(r"<li\b[^>]*>([\s\S]*?)</li>", body, flags=re.IGNORECASE):
+        chunk = m_li.group(1)
+        m_gal = re.search(
+            r'href=["\'](https?://(?:www\.)?sankoudesign\.com/web/[^"\'#\s]+)["\']',
+            chunk,
+            flags=re.IGNORECASE,
+        )
+        if not m_gal:
+            continue
+        gallery_url = html.unescape(m_gal.group(1)).strip()
+
+        site_url = ""
+        title = ""
+        m_more = re.search(
+            r'class=["\']site_more[^"\']*["\'][^>]*>[\s\S]*?<p>\s*<a[^>]+href=["\'](https?://[^"\'#\s]+)["\'][^>]*>([\s\S]*?)</a>',
+            chunk,
+            flags=re.IGNORECASE,
+        )
+        if m_more:
+            cand_url = html.unescape(m_more.group(1)).strip()
+            if not is_skipped_gallery_domain(cand_url):
+                site_url = cand_url
+                title = html.unescape(re.sub(r"<[^>]+>", " ", m_more.group(2))).strip()
+
+        if not site_url:
+            m_fig = re.search(
+                r'<figure\b[^>]*>[\s\S]*?<a[^>]+href=["\'](https?://[^"\'#\s]+)["\'][^>]*>([\s\S]*?)</a>',
+                chunk,
+                flags=re.IGNORECASE,
+            )
+            if m_fig:
+                cand_url = html.unescape(m_fig.group(1)).strip()
+                if not is_skipped_gallery_domain(cand_url):
+                    site_url = cand_url
+                    m_alt = re.search(r'alt=["\']([^"\']+)["\']', m_fig.group(2), flags=re.IGNORECASE)
+                    if m_alt:
+                        title = html.unescape(m_alt.group(1)).strip()
+
+        title = re.sub(r"\s+", " ", title).strip()
+        if not site_url or not title or site_url in seen_urls:
+            continue
+        seen_urls.add(site_url)
+
+        m_fav = re.search(r'data-favoritecount=["\'](\d+)["\']', chunk, flags=re.IGNORECASE)
+        fav_count = int(m_fav.group(1)) if m_fav else 0
+        cats = list(base_cats) if base_cats else ["sankou-curated"]
+        if fav_count >= 5:
+            cats.append(f"sankou-fav-{fav_count}")
+
+        parsed.append(
+            {
+                "source_id": "sankou",
+                "source_label": "SANKOU!",
+                "lane": "web",
+                "title": title,
+                "gallery_url": gallery_url,
+                "site_url": site_url,
+                "categories": cats,
+                "favorites": fav_count,
+            }
+        )
+        if len(parsed) >= max(1, limit):
+            break
+
+    return parsed
+
+
+def resolve_sankou_study_url(target: str = "", force_category: bool = False) -> tuple[str, list[str], bool]:
+    """Resolve a SANKOU! category slug, Japanese search keyword, or direct SANKOU! URL."""
+    q = (target or "").strip()
+    if not q:
+        return f"{SANKOU_BASE_URL}/", ["sankou-latest"], False
+    if q.startswith(("https://", "http://")):
+        host = (urlsplit(q).hostname or "").lower().strip(".")
+        if host != "sankoudesign.com" and not host.endswith(".sankoudesign.com"):
+            raise ValueError(f"SANKOU! direct URL must be on sankoudesign.com (got {q})")
+        slug_m = re.search(r"/category/([^/?#]+)/?", q)
+        tags = [slug_m.group(1)] if slug_m else ["sankou-direct"]
+        return q, tags, False
+    clean_slug = q.strip("/").lower()
+    if force_category or re.fullmatch(r"[a-z0-9][a-z0-9-]*", clean_slug):
+        can_fallback = not force_category
+        return f"{SANKOU_BASE_URL}/category/{clean_slug}/", [clean_slug], can_fallback
+    kw_tags = [tok for tok in re.split(r"\s+", q) if tok][:4]
+    return f"{SANKOU_BASE_URL}/?s={quote(q)}", kw_tags or ["sankou-search"], False
+
+
 def parse_jp_gallery_rss(xml_text: str, source_id: str, limit: int = 5) -> list[dict[str, Any]]:
     """Parse RSS items from I/O 3000 or MUUUUU.ORG into structured gallery candidates."""
     root = ET.fromstring(xml_text)
@@ -827,7 +933,7 @@ def build_entry_from_gallery_and_dna(item: dict[str, Any], dna: dict[str, Any] |
         "source": source_label,
         "url": site_url,
         "gallery_url": gallery_url,
-        "lane": "editorial",
+        "lane": str(item.get("lane") or "editorial").strip().lower(),
         "preset": preset,
         "tags": sorted(set(tags)),
         "jump_ratio": jump_str,
@@ -840,13 +946,106 @@ def build_entry_from_gallery_and_dna(item: dict[str, Any], dna: dict[str, Any] |
     }
 
 
+def study_sankou_gallery(
+    query_or_category: str = "",
+    corpus_path: Path | None = None,
+    limit: int = 3,
+    force_category: bool = False,
+    extract_dna: bool = True,
+    ingest: bool = False,
+    strict: bool = False,
+) -> dict[str, Any]:
+    """Study SANKOU! (sankoudesign.com) by category slug or keyword, extract live CSS DNA, and optionally ingest."""
+    browser = find_headless_browser() if extract_dna else None
+    if extract_dna and strict and not browser:
+        raise RuntimeError("Headless Edge/Chrome is required in --strict mode for SANKOU! CSS DNA study.")
+
+    study_url, cat_tags, can_fallback_search = resolve_sankou_study_url(
+        query_or_category,
+        force_category=force_category,
+    )
+    errors: list[str] = []
+    candidates: list[dict[str, Any]] = []
+
+    try:
+        listing_html = fetch_url_text(study_url, timeout=14, strict=strict and not can_fallback_search)
+        candidates = parse_sankou_listing_html(listing_html, limit=limit, category_tags=cat_tags)
+    except Exception as exc:
+        if not can_fallback_search:
+            raise
+        errors.append(f"sankou category lookup fallback ({study_url}): {exc}")
+
+    if not candidates and can_fallback_search and query_or_category.strip():
+        study_url = f"{SANKOU_BASE_URL}/?s={quote(query_or_category.strip())}"
+        listing_html = fetch_url_text(study_url, timeout=14, strict=strict)
+        candidates = parse_sankou_listing_html(
+            listing_html,
+            limit=limit,
+            category_tags=[query_or_category.strip().lower()],
+        )
+
+    if strict and not candidates:
+        raise RuntimeError(f"SANKOU! study found 0 matching sites at {study_url}")
+
+    synthesized: list[dict[str, Any]] = []
+    dna_extracted_count = 0
+    for cand in candidates:
+        target_url = cand.get("site_url") or ""
+        dna: dict[str, Any] | None = None
+        if extract_dna and browser and target_url:
+            try:
+                probed = extract_live_css_dna(target_url, browser_bin=browser, strict=False)
+                if is_valid_css_dna(probed):
+                    dna = probed
+                    dna_extracted_count += 1
+            except Exception as exc:
+                errors.append(f"SANKOU! DNA probe warn ({target_url}): {exc}")
+        synthesized.append(build_entry_from_gallery_and_dna(cand, dna))
+
+    if strict and extract_dna and dna_extracted_count == 0:
+        raise RuntimeError(
+            f"Strict mode failed: 0 valid CSS DNA profiles extracted across {len(candidates)} SANKOU! sites ({study_url})."
+        )
+
+    ingest_res = ingest_entries(corpus_path, synthesized) if (ingest and corpus_path is not None and synthesized) else None
+    return {
+        "status": "OK",
+        "query": query_or_category or "latest",
+        "sankou_url": study_url,
+        "candidates_found": len(candidates),
+        "dna_extracted_count": dna_extracted_count,
+        "recommendations": synthesized,
+        "ingest": ingest_res,
+        "warnings": errors,
+    }
+
+
+def render_sankou_study_markdown(report: dict[str, Any]) -> str:
+    brief_like = {
+        "query": f"SANKOU! Study ({report.get('query') or 'latest'})",
+        "lane": "web",
+        "corpus_size": len(report.get("recommendations") or []),
+        "taste_feedback_count": 0,
+        "recommendations": report.get("recommendations") or [],
+        "active_anti_patterns": DEFAULT_ANTI_PATTERNS,
+        "promoted_liked_patterns": [],
+    }
+    header = (
+        f"- **SANKOU! Source URL**: {report.get('sankou_url')}\n"
+        f"- **Sites Inspected**: `{report.get('candidates_found', 0)}` / "
+        f"**Measured CSS DNA Extracted**: `{report.get('dna_extracted_count', 0)}`\n"
+    )
+    base_md = render_brief_markdown(brief_like)
+    return base_md.replace("\n## Recommended High-Tension Reference Patterns\n", f"\n{header}\n## SANKOU! Measured Reference Sites\n", 1)
+
+
 def crawl_jp_galleries(
     corpus_path: Path,
     limit_per_source: int = 4,
     extract_dna: bool = True,
     strict: bool = False,
 ) -> dict[str, Any]:
-    """Crawl I/O 3000 & MUUUUU.ORG RSS feeds, resolve real site URLs, extract CSS DNA, and ingest."""
+    """Crawl SANKOU!, I/O 3000 & MUUUUU.ORG galleries, resolve real site URLs, extract CSS DNA, and ingest."""
     browser = find_headless_browser() if extract_dna else None
     if extract_dna and strict and not browser:
         raise RuntimeError("Headless Edge/Chrome is required in --strict --extract-dna mode.")
@@ -854,6 +1053,23 @@ def crawl_jp_galleries(
     raw_candidates: list[dict[str, Any]] = []
     errors: list[str] = []
 
+    # 1) SANKOU! (HTML card listing directly exposes external site URLs)
+    try:
+        sankou_html = fetch_url_text(f"{SANKOU_BASE_URL}/", timeout=14, strict=strict)
+        sankou_items = parse_sankou_listing_html(
+            sankou_html,
+            limit=limit_per_source,
+            category_tags=["sankou-latest"],
+        )
+        if strict and not sankou_items:
+            raise RuntimeError(f"SANKOU! listing returned 0 cards from {SANKOU_BASE_URL}/")
+        raw_candidates.extend(sankou_items)
+    except Exception as exc:
+        errors.append(f"sankou listing error ({SANKOU_BASE_URL}/): {exc}")
+        if strict:
+            raise
+
+    # 2) I/O 3000 & MUUUUU.ORG (RSS feeds)
     for source_id, feed_url in JP_GALLERY_FEEDS.items():
         try:
             xml_txt = fetch_url_text(feed_url, timeout=12, strict=strict)
@@ -898,7 +1114,7 @@ def crawl_jp_galleries(
     ingest_res = ingest_entries(corpus_path, synthesized)
     return {
         "status": "OK",
-        "sources_crawled": list(JP_GALLERY_FEEDS.keys()),
+        "sources_crawled": ["sankou", *JP_GALLERY_FEEDS.keys()],
         "candidates_found": len(raw_candidates),
         "dna_extracted_count": dna_extracted_count,
         "ingest": ingest_res,
@@ -997,12 +1213,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--ledger", default=None)
     p_ev.add_argument("--out", default=None)
 
-    p_cj = sub.add_parser("crawl-jp", help="Crawl curated Japanese design galleries (I/O 3000 & MUUUUU.ORG) and extract live CSS DNA")
+    p_cj = sub.add_parser("crawl-jp", help="Crawl curated Japanese design galleries (SANKOU!, I/O 3000 & MUUUUU.ORG) and extract live CSS DNA")
     p_cj.add_argument("--limit-per-source", type=int, default=4, help="Max recent sites to inspect per gallery")
     p_cj.add_argument("--no-dna", action="store_true", help="Skip headless browser CSS DNA probe (metadata only)")
     p_cj.add_argument("--strict", action="store_true", help="Fail non-zero if feed fetch or CSS DNA extraction fails")
     p_cj.add_argument("--corpus", default=None)
     p_cj.add_argument("--out", default=None, help="Optional JSON report path")
+
+    p_sk = sub.add_parser("study-sankou", help="Study SANKOU! (sankoudesign.com) by category slug or keyword before building/modifying websites")
+    p_sk.add_argument("target", nargs="?", default="", help="SANKOU! category slug (e.g. 'corporatesite', 'lp', 'recruit', 'comparison') or search keyword (e.g. '採用 製造業')")
+    p_sk.add_argument("--limit", type=int, default=3, help="Number of showcased live sites to measure")
+    p_sk.add_argument("--category", action="store_true", help="Force category URL lookup without search fallback")
+    p_sk.add_argument("--no-dna", action="store_true", help="Skip headless browser CSS DNA probe")
+    p_sk.add_argument("--ingest", action="store_true", help="Ingest measured SANKOU! patterns into dynamic corpus")
+    p_sk.add_argument("--strict", action="store_true", help="Fail non-zero if 0 sites or 0 valid CSS DNA profiles extracted")
+    p_sk.add_argument("--corpus", default=None)
+    p_sk.add_argument("--out", default=None, help="Optional output file path (Markdown or JSON)")
+    p_sk.add_argument("--json", action="store_true", help="Print JSON instead of Markdown study brief")
 
     p_iu = sub.add_parser("inspect-url", help="Extract live measured CSS DNA from any reference URL and optionally ingest into corpus")
     p_iu.add_argument("url", help="Target website URL to measure")
@@ -1100,6 +1327,24 @@ def main(argv: list[str] | None = None) -> int:
             out_p.parent.mkdir(parents=True, exist_ok=True)
             out_p.write_text(payload_txt + "\n", encoding="utf-8")
         print(payload_txt)
+        return 0
+
+    if args.command == "study-sankou":
+        res = study_sankou_gallery(
+            query_or_category=args.target,
+            corpus_path=corpus_path,
+            limit=max(1, args.limit),
+            force_category=args.category,
+            extract_dna=not args.no_dna,
+            ingest=args.ingest,
+            strict=args.strict,
+        )
+        rendered = json.dumps(res, ensure_ascii=False, indent=2) + "\n" if args.json else render_sankou_study_markdown(res)
+        if args.out:
+            out_p = Path(args.out).expanduser().resolve()
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(rendered, encoding="utf-8")
+        print(rendered, end="")
         return 0
 
     if args.command == "inspect-url":

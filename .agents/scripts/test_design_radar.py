@@ -264,6 +264,99 @@ class TestDesignRadar(unittest.TestCase):
         self.assertFalse(dr.is_valid_css_dna({"headingPx": 0, "bodyPx": 0, "headingFont": "", "bodyFont": "", "palette": []}))
         self.assertTrue(dr.is_valid_css_dna(low_jump_sans_dna))
 
+    def test_sankou_listing_parser_url_resolver_and_web_lane_matching(self):
+        # 1) SANKOU! URL resolution: empty -> top, ASCII slug -> /category/<slug>/, JP keyword -> /?s=..., non-sankou URL -> ValueError
+        u_top, tags_top, fb_top = dr.resolve_sankou_study_url("")
+        self.assertEqual(u_top, "https://sankoudesign.com/")
+        self.assertEqual(tags_top, ["sankou-latest"])
+        self.assertFalse(fb_top)
+
+        u_cat, tags_cat, fb_cat = dr.resolve_sankou_study_url("recruit")
+        self.assertEqual(u_cat, "https://sankoudesign.com/category/recruit/")
+        self.assertEqual(tags_cat, ["recruit"])
+        self.assertTrue(fb_cat)
+
+        u_kw, tags_kw, fb_kw = dr.resolve_sankou_study_url("採用 製造業")
+        self.assertTrue(u_kw.startswith("https://sankoudesign.com/?s="))
+        self.assertEqual(tags_kw, ["採用", "製造業"])
+        self.assertFalse(fb_kw)
+
+        with self.assertRaises(ValueError):
+            dr.resolve_sankou_study_url("https://evil.example.com/category/lp/")
+
+        # 2) SANKOU! HTML card parsing: extracts external site URL, unescapes entities, deduplicates, ignores footer drawer links
+        sankou_html = """
+        <html><body>
+          <ul class="main_list">
+            <li>
+              <figure>
+                <a href="https://www.ntt-west.co.jp/challenged/" target="_blank" rel="noopener">
+                  <img src="https://sankoudesign.com/wp-content/uploads/a.jpg" alt="障がいのある方へ &#124; NTT 西日本 採用WEBサイト" />
+                </a>
+              </figure>
+              <div class="site_more878473">
+                <p><a href="https://www.ntt-west.co.jp/challenged/" target="_blank" rel="noopener">障がいのある方へ &#124; NTT 西日本 採用WEBサイト</a></p>
+                <div class="btn">
+                  <div class="m_btn"><a href="https://sankoudesign.com/web/nttwest-challenged/">detail</a></div>
+                  <div class="f_btn"><div class="simplefavorite-button" data-favoritecount="7"></div></div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <figure><a href="https://www.ntt-west.co.jp/challenged/"><img alt="Duplicate must skip" /></a></figure>
+              <div class="site_more878473">
+                <p><a href="https://www.ntt-west.co.jp/challenged/">Duplicate</a></p>
+                <div class="m_btn"><a href="https://sankoudesign.com/web/nttwest-challenged/">detail</a></div>
+              </div>
+            </li>
+            <li>
+              <figure><a href="https://nell.life/brand-renewal"><img alt="NELL ブランドサイト" /></a></figure>
+              <div class="m_btn"><a href="https://sankoudesign.com/web/nell-brand/">detail</a></div>
+            </li>
+          </ul>
+          <footer id="footer">
+            <li>
+              <div class="site_more999"><p><a href="https://footer-noise.example.com/">Noise</a></p></div>
+              <a href="https://sankoudesign.com/web/noise/">noise</a>
+            </li>
+          </footer>
+        </body></html>
+        """
+        cards = dr.parse_sankou_listing_html(sankou_html, limit=5, category_tags=["recruit"])
+        self.assertEqual(len(cards), 2)
+        self.assertEqual(cards[0]["site_url"], "https://www.ntt-west.co.jp/challenged/")
+        self.assertEqual(cards[0]["title"], "障がいのある方へ | NTT 西日本 採用WEBサイト")
+        self.assertEqual(cards[0]["gallery_url"], "https://sankoudesign.com/web/nttwest-challenged/")
+        self.assertEqual(cards[0]["lane"], "web")
+        self.assertIn("sankou-fav-7", cards[0]["categories"])
+        self.assertEqual(cards[1]["site_url"], "https://nell.life/brand-renewal")
+
+        # 3) SANKOU! entries (lane='web') match BOTH --lane web AND --lane editorial
+        sankou_entry = dr.build_entry_from_gallery_and_dna(
+            cards[0],
+            {
+                "headingPx": 72,
+                "bodyPx": 16,
+                "jumpRatio": 4.5,
+                "headingFont": "Noto Sans JP, sans-serif",
+                "bodyFont": "Noto Sans JP, sans-serif",
+                "hasVerticalRl": False,
+                "sharpCornerRatio": 0.92,
+                "asymSplitRatio": "7:5",
+                "palette": ["#FFFFFF", "#0F172A", "#005BAC"],
+            },
+        )
+        self.assertEqual(sankou_entry["lane"], "web")
+        self.assertEqual(sankou_entry["source"], "SANKOU!")
+        with tempfile.TemporaryDirectory() as tmp:
+            cp = Path(tmp) / "corpus.json"
+            dr.ingest_entries(cp, [sankou_entry])
+            loaded = dr.load_or_init_corpus(cp)
+            b_web = dr.query_design_brief("採用 NTT", loaded, dr.compute_taste_profile([]), lane="web", top_k=3)
+            b_ed = dr.query_design_brief("採用 NTT", loaded, dr.compute_taste_profile([]), lane="editorial", top_k=3)
+            self.assertEqual(b_web["recommendations"][0]["id"], sankou_entry["id"])
+            self.assertEqual(b_ed["recommendations"][0]["id"], sankou_entry["id"])
+
 
 if __name__ == "__main__":
     unittest.main()

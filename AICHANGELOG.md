@@ -1,5 +1,16 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-15 (v59.0): Webサイト構築・画面/UI修正時の SANKOU!（`https://sankoudesign.com/`）必須事前研究ルール化 ＆ `design_radar.py study-sankou` 実サイト CSS DNA 自動抽出統合（常時ルール `±0 B`・全 `SKILL.md < 4,000 B`・`verify_org` PASS）
+
+### 変更理由
+1. オーナー指示に基づき、サイトの構築および既存サイトの画面・セクション・UIデザイン修正を行う際、必ず国内厳選Webデザインギャラリー **SANKOU!（`https://sankoudesign.com/`）** の該当カテゴリ・検索結果からプロ実サイトの設計（計算済みCSS DNA）を事前研究するワークフローを決定論的にルール化・自動化するため。
+
+### Before / After
+- **SANKOU! オンデマンド研究 CLI（`study-sankou`）＆ 週次巡回統合（[`design_radar.py`](.agents/scripts/design_radar.py)・[`test_design_radar.py`](.agents/scripts/test_design_radar.py)・[`weekly-design-radar/sidecar.json`](.agents/sidecars/weekly-design-radar/sidecar.json)）**: `sankoudesign.com/feed/` が1件空要約のみである実測仕様を踏まえ、トップ・カテゴリ（`/category/<slug>/`）・キーワード検索（`/?s=<keyword>`）のカードDOMから外部実サイトURLを直接解決（フッターノイズ遮断・ドメイン境界検証・重複排除・`lane: "web"` 出力で `--lane web` / `--lane editorial` 両対応）し、Headless Edge/Chrome で計算済み CSS DNA を計測・コーパス登録する `study-sankou` サブコマンドを追加、併せて `crawl-jp` を3大日本語ギャラリー（SANKOU!・I/O 3000・MUUUUU.ORG）巡回へ拡張（`test_design_radar.py` **`5` ➔ `6/6 PASS`**、`--strict` 2サイクル冪等・ブラウザ残骸 `0`）。
+- **Webサイト構築・修正スキルへの必須事前研究ルール組み込み ＆ `< 4,000 B` 減算維持（[`design-system/SKILL.md`](.agents/skills/design-system/SKILL.md)・[`genre-web.md`](.agents/skills/design-system/references/genre-web.md)・[`genre-editorial.md`](.agents/skills/design-system/references/genre-editorial.md)・[`pipeline-and-rubric.md`](.agents/skills/design-system/references/pipeline-and-rubric.md)・[`wordpress-avada-maintenance/SKILL.md`](.agents/skills/wordpress-avada-maintenance/SKILL.md)）**: サイト構築・UIデザイン修正時（URL差替等の純データ保守を除く）の着手前必須工程として `design_radar.py study-sankou "<カテゴリslug または 検索語>" --limit 3 --ingest`（サイト種別・セクション単位・配色/書体の31主要カテゴリslug早見表付き）を規定し、両 `SKILL.md` を `< 4,000 B` に減算整形、常時有効ルール11ファイル `19,107 B`（`±0 B`）維持。併せて Google Drive ` (1)` 競合フォルダに分散していた `.gitignore` バイナリ成果物を正規フォルダへ統合し、`verify_org.py` **`STATUS: PASS`**・独立 `qa-verifier` **`PASS`** 取得。進化ログ [`evolution_20261215_v59_0_sankou_study_rule.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261215_v59_0_sankou_study_rule.md) 記録。
+
+---
+
 ## 2026-12-15 (v58.9): `blog.google` 二重ノイズ遮断・正規スキル直結レーダー化 ＆ 日本語厳選ギャラリー（I/O 3000 / MUUUUU.ORG）実測 CSS DNA 自動抽出基盤 ＆ 2026-12 Google AI 新機能還元（常時ルール `±0 B`・`eval_harness` 170/170・`test_verifiers` 16/16 PASS）
 
 ### 変更理由

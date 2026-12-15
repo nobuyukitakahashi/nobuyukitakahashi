@@ -54,9 +54,11 @@
 ---
 
 ## 3. Visual Anchor First ＆ 実測 CSS DNA 注入プロトコル（コード直書き禁止）
-1. **日本語厳選ギャラリー（I/O 3000 / MUUUUU.ORG）＆ 参考URLからの実測 CSS DNA 取得（普段0トークン）**:
+1. **日本語厳選ギャラリー（SANKOU! / I/O 3000 / MUUUUU.ORG）＆ 参考URLからの実測 CSS DNA 取得（普段0トークン）**:
    ```powershell
-   # 必要時または週次更新：I/O 3000 & MUUUUU.ORG から実サイトを巡回し、Headless Edge/Chrome で計算済み CSS DNA（フォント・実pxジャンプ率・HEX配色・角丸0px率・非対称比）を自動抽出
+   # 【サイト構築・修正時必須】SANKOU! (https://sankoudesign.com/) の該当カテゴリslug または 検索語から実サイト CSS DNA を直接研究・登録
+   python "$HOME/.local/bin/design_radar.py" study-sankou "<カテゴリslug または 検索語>" --limit 3 --ingest --strict
+   # 必要時または週次更新：SANKOU!・I/O 3000・MUUUUU.ORG から実サイトを巡回し、Headless Edge/Chrome で計算済み CSS DNA を自動抽出
    python "$HOME/.local/bin/design_radar.py" crawl-jp --limit-per-source 4 --strict
    # ユーザー指定の参考サイトURLがある場合：そのサイトの実測 CSS DNA を直接抽出・コーパス登録
    python "$HOME/.local/bin/design_radar.py" inspect-url "<参考サイトURL>" --title "<案件参考>" --ingest --strict
