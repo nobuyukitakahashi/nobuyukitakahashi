@@ -125,4 +125,4 @@
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| （随時追記） | — | — | `.html` / `.php` / `.css` / `.md` | 専任スキル [`.agents/skills/wordpress-avada-maintenance/SKILL.md`](../../.agents/skills/wordpress-avada-maintenance/SKILL.md) により管理。 |
+| 2026-12-15 | `20261215_iidajob_c0400_myhousesya/`<br>イイダカイシャナビ 株式会社マイハウス社（`c0400`）新規追加・全300社同期 | [`README.md`](web/20261215_iidajob_c0400_myhousesya/README.md) / [`c0400.jpg`](web/20261215_iidajob_c0400_myhousesya/c0400.jpg) | `.jpg` (`480×480`) / `.md` | 2施設統合ベクターロゴ制作・WP新規会員＆301追加・企業検索＆AIチャットボット全300社同期（Visual QA & 07_QA 23/25 PASS）。 |
