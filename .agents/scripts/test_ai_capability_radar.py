@@ -25,6 +25,8 @@ class TestAICapabilityRadar(unittest.TestCase):
                 "omni_video": ["gemini-omni-1.2-flash"],
                 "veo_video": [],
                 "tts": ["gemini-3.8-flash-tts"],
+                "transcribe_audio": ["gemini-3.5-transcribe"],
+                "live_audio": [],
                 "lyria_music": ["lyria-3.5"],
                 "gemini_4": ["gemini-4-neon"],
             },
@@ -38,12 +40,19 @@ class TestAICapabilityRadar(unittest.TestCase):
             "models/veo-3.1-generate-001",
             "models/gemini-3.8-flash-tts",
             "models/gemini-4-tts",
+            "models/gemini-3.5-transcribe",
+            "models/gemini-transcribe-1",
+            "models/gemini-transcribe-live-1",
+            "models/gemini-4-live",
             "models/lyria-3.5",
             "models/gemini-4-neon",
         ]
         grouped = acr.classify_models(live_raw)
         self.assertIn("gemini-nano-banana-3.1", grouped["nano_banana"])
         self.assertIn("veo-3.1-generate-001", grouped["veo_video"])
+        self.assertIn("gemini-transcribe-1", grouped["transcribe_audio"])
+        self.assertIn("gemini-transcribe-live-1", grouped["transcribe_audio"])
+        self.assertIn("gemini-4-live", grouped["live_audio"])
 
         repo_state = {
             "banana_fallback_primary": "gemini-nano-banana-3",
@@ -62,6 +71,8 @@ class TestAICapabilityRadar(unittest.TestCase):
         self.assertIn("omni_video_delta", t2_ids)
         self.assertIn("veo_api_delta", t2_ids)
         self.assertIn("tts_delta", t2_ids)
+        self.assertIn("transcribe_audio_delta", t2_ids)
+        self.assertIn("live_audio_delta", t2_ids)
 
         # Regression: Non-GA high-version preview/exp models must NEVER trigger Tier 1 auto-apply
         preview_only_grouped = acr.classify_models(

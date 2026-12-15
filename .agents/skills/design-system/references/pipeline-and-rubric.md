@@ -21,9 +21,12 @@ LLM特有の「座標チェックリスト化・足し算装飾・枠押し込�
 ## 1. Phase 1：Art Direction 動的プリフライト（`Gemini 4 Carbon (High)`）
 - **Editorial / LP / ポスター / ブランド制作時**:
   ```powershell
+  # コーパス鮮度更新（I/O 3000 & MUUUUU.ORG 掲載実サイトから計算済み CSS DNA を抽出）または参考URL直接計測
+  python "$HOME/.local/bin/design_radar.py" crawl-jp --limit-per-source 4
+  # python "$HOME/.local/bin/design_radar.py" inspect-url "<参考URL>" --ingest --strict
   python "$HOME/.local/bin/design_radar.py" brief "<案件ジャンル・狙う質感>" --lane editorial
   ```
-  最新の洗練構造パターン・過去の高評価重み・禁止 Anti-Pattern を動的取得し、**Visual Anchor First**（参考画像または Nano Banana 3 `--svg-layers` / `--decompose-layers` 先行）で `design_spec.json` と表紙＋代表1頁（1号機）を設計し、Edge Headless PNG を目視確認して確定する。
+  実測 CSS DNA（`--font-display` / `--font-body` / 実pxジャンプ率 / 実HEXパレット / 角丸0px比率 / 非対称カラム比）・過去の高評価重み・禁止 Anti-Pattern を動的取得し、**Visual Anchor First**（参考画像または Nano Banana 3 `--svg-layers` / `--decompose-layers` 先行）で `design_spec.json` と表紙＋代表1頁（1号機）を設計し、Edge Headless PNG を目視確認して確定する。
 - **Web 制作・更新時**:
   ```powershell
   python "$HOME/.local/bin/web_guidance.py" brief "<英語2〜5語UI要件>"

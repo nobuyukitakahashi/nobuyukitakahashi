@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html
 import json
 import os
 import re
@@ -21,13 +22,204 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 LLMS_TXT_URL = "https://antigravity.google/llms.txt"
 CHANGELOG_MD_URL = "https://antigravity.google/docs/changelog.md"
 GOOGLE_DEV_BLOG_RSS_URL = "https://developers.googleblog.com/rss/"
+BLOG_GOOGLE_FEEDS: dict[str, str] = {
+    "developers_tools": "https://blog.google/innovation-and-ai/technology/developers-tools/rss/",
+    "gemini": "https://blog.google/products/gemini/rss/",
+    "google_labs": "https://blog.google/innovation-and-ai/models-and-research/google-labs/rss/",
+    "google_deepmind": "https://blog.google/technology/google-deepmind/rss/",
+    "workspace": "https://blog.google/products/workspace/rss/",
+    "ads_commerce": "https://blog.google/products/ads-commerce/rss/",
+}
 GWSCLI_WIN_URL = "https://dl.google.com/workspace-cli/windows/gwscli.exe"
 GWSCLI_README_URL = "https://dl.google.com/workspace-cli/README.md"
-USER_AGENT = "JIN-System-Evolution-Radar/2.1"
+USER_AGENT = "JIN-System-Evolution-Radar/2.2"
+
+# All keys MUST map strictly to canonical skill directories under .agents/skills/<name>/SKILL.md
+BLOG_GOOGLE_SKILL_SIGNALS: dict[str, tuple[re.Pattern[str], ...]] = {
+    "coo-orchestrator": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\borchestrator\b",
+            r"(?:/|\b)swarm\b",
+            r"\bcoding agents?\b",
+            r"\bmid-conversation\b",
+            r"\binteractions api\b",
+            r"\bsystem_input\b",
+            r"\bprompt cache\b",
+            r"\badded_tools\b",
+            r"\bremoved_tools\b",
+            r"\bfunction calling\b",
+            r"\bsubagents?\b",
+        )
+    ),
+    "system-evolution": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bantigravity\b",
+            r"\bagent harness\b",
+            r"\blifecycle hooks?\b",
+            r"\bpretooluse\b",
+            r"\bposttooluse\b",
+            r"\bai evaluation\b",
+            r"\bplugin marketplace\b",
+            r"\bgemini 4 (?:carbon|neon|hydrogen|argon)\b",
+        )
+    ),
+    "remote-agents": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bremote agents?\b",
+            r"\bgoogle ai ultra\b.*\bcoding agents?\b",
+        )
+    ),
+    "design-system": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bnano banana \d(?:\.\d)?\b",
+            r"\blayer decomposition\b",
+            r"\blayer extraction\b",
+            r"\b(?:clean )?vector svg\b",
+            r"\bstyle packs?\b",
+            r"\bsynthid\b",
+        )
+    ),
+    "photoshop": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bphotoshop\b",
+            r"\badobe\b.*\b(?:creative|google|workspace)\b",
+            r"\btransparent background\b.*\bupscal",
+        )
+    ),
+    "illustrator": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\billustrator\b",
+            r"\bvector svg extraction\b",
+        )
+    ),
+    "gemini-video": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bgoogle flow\b",
+            r"\bflow tools\b",
+            r"\bveo \d(?:\.\d)?\b",
+            r"\bgemini[- ]omni\b",
+            r"\bomni 1\.\d\b",
+            r"\blyria\b",
+            r"\bingredients[- ]to[- ]video\b",
+            r"\bframes[- ]to[- ]video\b",
+        )
+    ),
+    "audio-meeting-minutes": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bgemini transcribe\b",
+            r"\btranscribe (?:live )?\d\b",
+            r"\bspeech-to-text\b",
+            r"\bbatch transcription\b",
+            r"\bmulti-speaker\b",
+            r"\bspeaker separation\b",
+            r"\bword-level timestamps\b",
+            r"\bgemini 4 live\b",
+        )
+    ),
+    "gemini-notebook": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bnotebooklm\b",
+            r"\baudio overviews?\b",
+        )
+    ),
+    "gwscli": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bworkspace cli\b",
+            r"\bgwscli\b",
+            r"\bmcp\.googleapis\.com\b",
+            r"\bmodel context protocol\b",
+            r"\bworkspace mcp\b",
+            r"\bapps script\b",
+            r"\bgoogle (?:docs|sheets|slides|drive|calendar|tasks) api\b",
+        )
+    ),
+    "ga4": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bgoogle analytics\b.*\b(?:api|ask advisor|mcp|ga4|attribution)\b",
+            r"\bask advisor\b.*\bgoogle analytics\b",
+        )
+    ),
+    "google-ads": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bgoogle ads api\b",
+            r"\bdemand gen\b",
+            r"\byoutube insights\b",
+            r"\bperformance max\b.*\b(?:api|features?|updates?|reporting|controls?)\b",
+        )
+    ),
+    "adsense": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\badsense\b",
+        )
+    ),
+    "colab-api-gpu": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bgoogle colab\b",
+            r"\bcolab (?:api|enterprise|tpu|gpu)\b",
+        )
+    ),
+}
+
+BLOG_GOOGLE_NOISE_RE = re.compile(
+    r"(?:"
+    r"\byear in search\b|"
+    r"\bdating trends\b|"
+    r"\bsearched for love\b|"
+    r"\bwedding planning\b|"
+    r"\bholiday shopping\b|"
+    r"\bgift guide\b|"
+    r"\bfarm bureau\b|"
+    r"\bfellowship\b|"
+    r"\bdemo day\b|"
+    r"\bplanet accelerator\b|"
+    r"\bcancer research\b|"
+    r"\bfilmathon\b|"
+    r"\bwomen in film\b|"
+    r"\bresidency programs?\b|"
+    r"\bmusic sessions? artists\b|"
+    r"\bsmall business(?:es)?[,\s]+big results\b|"
+    r"\bcustomer stories\b|"
+    r"\bhow to spot (?:modern )?(?:advertising )?scams?\b|"
+    r"\b\d+\s+of the top\b.*\btrends of 20\d{2}\b|"
+    r"\blook back at \d+ of the top\b|"
+    r"\bsee what \d+ builders are making\b|"
+    r"\bintensive course\b|"
+    r"\blisten now\b|"
+    r"\bpodcast\b|"
+    r"\bexpand(?:s|ing)? to (?:new|more) (?:markets|countries|languages|regions)\b|"
+    r"\bpersonal avatars?\b.*\bat no cost\b|"
+    r"\bgoogle pics\b|"
+    r"\bgenie \d\b|"
+    r"\bworld model\b|"
+    r"\bconnected apps in gemini\b"
+    r")",
+    re.IGNORECASE,
+)
+
+HARD_RELEASE_OVERRIDE_RE = re.compile(
+    r"^(?:introducing|launching|announcing|bringing|new updates to)\b.*"
+    r"\b(?:gemini api|interactions api|antigravity|gwscli|mcp|sdk|gemini transcribe|nano banana \d|veo \d|google flow)\b",
+    re.IGNORECASE,
+)
 
 OFFICIAL_WORKSPACE_PLUGINS = [
     "gdocs",
@@ -67,12 +259,14 @@ def _build_ssl_context() -> ssl.SSLContext:
     return ctx
 
 
-def fetch_text(url: str, timeout: int = 15) -> str:
+def fetch_text(url: str, timeout: int = 15, strict: bool = False) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=_build_ssl_context()) as resp:
             return resp.read().decode("utf-8", errors="replace")
     except Exception as urllib_exc:
+        if strict:
+            raise
         curl_bin = shutil.which("curl")
         if curl_bin:
             proc = subprocess.run(
@@ -127,6 +321,25 @@ def parse_changelog_latest(text: str) -> dict[str, dict[str, str]]:
     return latest
 
 
+def normalize_blog_url(raw_url: str) -> str:
+    """Normalize blog URLs by stripping query/fragment and unifying trailing slash."""
+    cleaned = (raw_url or "").strip()
+    if not cleaned:
+        return ""
+    parts = urlsplit(cleaned)
+    path = parts.path or "/"
+    if not path.endswith("/"):
+        path = path + "/"
+    return urlunsplit((parts.scheme.lower() or "https", parts.netloc.lower(), path, "", ""))
+
+
+def _strip_html_summary(raw_html: str, max_chars: int = 280) -> str:
+    no_tags = re.sub(r"<[^>]+>", " ", raw_html or "")
+    unescaped = html.unescape(no_tags)
+    compact = re.sub(r"\s+", " ", unescaped).strip()
+    return compact[:max_chars]
+
+
 def parse_google_dev_blog_rss(text: str, limit: int = 15) -> list[dict[str, str]]:
     """Parse latest posts from the official Google Developers Blog RSS feed."""
     posts: list[dict[str, str]] = []
@@ -138,6 +351,110 @@ def parse_google_dev_blog_rss(text: str, limit: int = 15) -> list[dict[str, str]
         if title and link:
             posts.append({"title": title, "link": link, "pubDate": pub_date})
     return posts
+
+
+def parse_blog_google_rss_feed(text: str, feed_id: str, limit: int = 12) -> list[dict[str, object]]:
+    """Parse RSS items from a specialized blog.google feed with summary and categories."""
+    items: list[dict[str, object]] = []
+    root = ET.fromstring(text)
+    for item in root.findall("./channel/item")[:limit]:
+        title = (item.findtext("title") or "").strip()
+        raw_link = (item.findtext("link") or "").strip()
+        link = normalize_blog_url(raw_link)
+        pub_date = (item.findtext("pubDate") or "").strip()
+        summary = _strip_html_summary(item.findtext("description") or "")
+        categories = [c.text.strip() for c in item.findall("category") if c.text and c.text.strip()]
+        if title and link:
+            items.append(
+                {
+                    "title": title,
+                    "link": link,
+                    "pubDate": pub_date,
+                    "summary": summary,
+                    "categories": categories,
+                    "feeds": [feed_id],
+                }
+            )
+    return items
+
+
+def filter_and_map_blog_google_posts(raw_items: list[dict[str, object]]) -> dict[str, object]:
+    """
+    Deduplicate blog.google posts across feeds, suppress PR/lifestyle noise,
+    and map actionable engineering/product posts to JIN's target skills.
+    """
+    merged_by_url: dict[str, dict[str, object]] = {}
+    for item in raw_items:
+        link = normalize_blog_url(str(item.get("link") or ""))
+        if not link:
+            continue
+        existing = merged_by_url.get(link)
+        if existing is None:
+            merged_by_url[link] = {
+                "title": str(item.get("title") or "").strip(),
+                "link": link,
+                "pubDate": str(item.get("pubDate") or "").strip(),
+                "summary": str(item.get("summary") or "").strip(),
+                "categories": sorted(set(str(c) for c in (item.get("categories") or []) if c)),
+                "feeds": sorted(set(str(f) for f in (item.get("feeds") or []) if f)),
+            }
+        else:
+            existing["feeds"] = sorted(
+                set(str(f) for f in (existing.get("feeds") or []))
+                | set(str(f) for f in (item.get("feeds") or []) if f)
+            )
+            existing["categories"] = sorted(
+                set(str(c) for c in (existing.get("categories") or []))
+                | set(str(c) for c in (item.get("categories") or []) if c)
+            )
+            if not existing.get("summary") and item.get("summary"):
+                existing["summary"] = str(item.get("summary") or "").strip()
+
+    accepted: list[dict[str, object]] = []
+    filtered_noise_count = 0
+    skill_hits: dict[str, int] = {}
+
+    for post in merged_by_url.values():
+        title = str(post.get("title") or "")
+        link = str(post.get("link") or "")
+        summary = str(post.get("summary") or "")
+        # Match strictly against title + summary (EXCLUDING generic RSS <category> tags like 'Google Ads' to prevent feed self-matching)
+        content_text = f"{title} — {summary}"
+
+        is_noise = bool(BLOG_GOOGLE_NOISE_RE.search(content_text))
+        if is_noise and not HARD_RELEASE_OVERRIDE_RE.search(title):
+            filtered_noise_count += 1
+            continue
+
+        matched_skills: list[str] = []
+        signal_score = 0
+        for skill_name, patterns in BLOG_GOOGLE_SKILL_SIGNALS.items():
+            hits = [pat for pat in patterns if pat.search(content_text)]
+            if hits:
+                matched_skills.append(skill_name)
+                title_bonus = sum(2 for pat in hits if pat.search(title))
+                signal_score += len(hits) + title_bonus
+
+        if not matched_skills:
+            filtered_noise_count += 1
+            continue
+
+        for sk in matched_skills:
+            skill_hits[sk] = skill_hits.get(sk, 0) + 1
+
+        enriched = dict(post)
+        enriched["matched_skills"] = sorted(matched_skills)
+        enriched["signal_score"] = signal_score
+        accepted.append(enriched)
+
+    accepted.sort(key=lambda x: (-int(x.get("signal_score") or 0), str(x.get("link") or "")))
+    return {
+        "fetched_unique_count": len(merged_by_url),
+        "accepted_count": len(accepted),
+        "filtered_noise_count": filtered_noise_count,
+        "skill_hits": dict(sorted(skill_hits.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "posts": accepted,
+    }
 
 
 def detect_local_agy_version() -> str | None:
@@ -206,7 +523,7 @@ def detect_local_gwscli() -> dict[str, object]:
     return {"installed": False, "version": None, "services": []}
 
 
-def fetch_gwscli_upstream_meta(timeout: int = 12) -> dict[str, object]:
+def fetch_gwscli_upstream_meta(timeout: int = 12, strict: bool = False) -> dict[str, object]:
     etag = ""
     last_mod = ""
     length = ""
@@ -217,6 +534,8 @@ def fetch_gwscli_upstream_meta(timeout: int = 12) -> dict[str, object]:
             last_mod = resp.headers.get("Last-Modified") or ""
             length = resp.headers.get("Content-Length") or ""
     except Exception as urllib_exc:
+        if strict:
+            raise
         curl_bin = shutil.which("curl")
         if not curl_bin:
             raise urllib_exc
@@ -238,7 +557,7 @@ def fetch_gwscli_upstream_meta(timeout: int = 12) -> dict[str, object]:
                 last_mod = line.split(":", 1)[1].strip()
             elif low.startswith("content-length:"):
                 length = line.split(":", 1)[1].strip()
-    readme_txt = fetch_text(GWSCLI_README_URL, timeout=timeout)
+    readme_txt = fetch_text(GWSCLI_README_URL, timeout=timeout, strict=strict)
     mcp_endpoints = sorted(set(re.findall(r"\b[a-z0-9-]+mcp\.googleapis\.com\b", readme_txt)))
     return {
         "etag": etag,
@@ -332,6 +651,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Antigravity Upstream Differential Radar")
     parser.add_argument("--root", default="", help="Repository root")
     parser.add_argument("--offline", action="store_true", help="Skip live HTTP fetches")
+    parser.add_argument("--strict", action="store_true", help="Disable curl fallback and exit non-zero on any upstream fetch error")
     parser.add_argument("--models-json", default="", help="JSON array/object of current model IDs from swarm(action='models')")
     parser.add_argument("--update-state", action="store_true", help="Save current snapshot to upstream_state.json")
     parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
@@ -359,24 +679,50 @@ def main() -> int:
     changelog_latest: dict[str, dict[str, str]] = prev_state.get("changelog_latest", {})
     gws_upstream: dict[str, object] = prev_state.get("gwscli_upstream", {})
     gdev_posts: list[dict[str, str]] = prev_state.get("google_dev_blog_posts", [])
+    blog_google_posts: list[dict[str, object]] = prev_state.get("blog_google_posts", [])
+    blog_google_stats: dict[str, object] = {
+        "fetched_unique_count": len(blog_google_posts),
+        "accepted_count": len(blog_google_posts),
+        "filtered_noise_count": 0,
+        "skill_hits": {},
+    }
 
     if not args.offline:
         try:
-            llms_urls = parse_llms_txt(fetch_text(LLMS_TXT_URL))
+            llms_urls = parse_llms_txt(fetch_text(LLMS_TXT_URL, strict=args.strict))
         except Exception as exc:
             network_errors.append(f"llms.txt fetch failed: {exc}")
         try:
-            changelog_latest = parse_changelog_latest(fetch_text(CHANGELOG_MD_URL))
+            changelog_latest = parse_changelog_latest(fetch_text(CHANGELOG_MD_URL, strict=args.strict))
         except Exception as exc:
             network_errors.append(f"changelog.md fetch failed: {exc}")
         try:
-            gws_upstream = fetch_gwscli_upstream_meta()
+            gws_upstream = fetch_gwscli_upstream_meta(strict=args.strict)
         except Exception as exc:
             network_errors.append(f"gwscli upstream fetch failed: {exc}")
         try:
-            gdev_posts = parse_google_dev_blog_rss(fetch_text(GOOGLE_DEV_BLOG_RSS_URL))
+            gdev_posts = parse_google_dev_blog_rss(fetch_text(GOOGLE_DEV_BLOG_RSS_URL, strict=args.strict))
         except Exception as exc:
             network_errors.append(f"google_dev_blog_rss fetch failed: {exc}")
+
+        raw_blog_google_items: list[dict[str, object]] = []
+        for feed_id, feed_url in BLOG_GOOGLE_FEEDS.items():
+            try:
+                feed_xml = fetch_text(feed_url, strict=args.strict)
+                raw_blog_google_items.extend(parse_blog_google_rss_feed(feed_xml, feed_id=feed_id))
+            except Exception as exc:
+                network_errors.append(f"blog_google_rss[{feed_id}] fetch failed: {exc}")
+        if raw_blog_google_items:
+            filtered_res = filter_and_map_blog_google_posts(raw_blog_google_items)
+            blog_google_posts = list(filtered_res["posts"])  # type: ignore[arg-type]
+            blog_google_stats = {
+                "fetched_unique_count": filtered_res["fetched_unique_count"],
+                "accepted_count": filtered_res["accepted_count"],
+                "filtered_noise_count": filtered_res["filtered_noise_count"],
+                "skill_hits": filtered_res["skill_hits"],
+            }
+        elif args.strict:
+            network_errors.append("blog_google_rss yielded 0 items across all configured feeds")
 
     prev_urls: dict[str, str] = prev_state.get("llms_txt_urls", {})
     added_urls = [{"url": u, "title": llms_urls[u]} for u in sorted(set(llms_urls) - set(prev_urls))]
@@ -433,8 +779,17 @@ def main() -> int:
     prev_gdev_links = {p.get("link") for p in prev_state.get("google_dev_blog_posts", []) if isinstance(p, dict)}
     gdev_added = [p for p in gdev_posts if p.get("link") not in prev_gdev_links]
 
+    prev_bg_links = {
+        normalize_blog_url(str(p.get("link") or ""))
+        for p in prev_state.get("blog_google_posts", [])
+        if isinstance(p, dict) and p.get("link")
+    }
+    blog_google_added = [
+        p for p in blog_google_posts if normalize_blog_url(str(p.get("link") or "")) not in prev_bg_links
+    ]
+
     next_state = {
-        "schema_version": 2,
+        "schema_version": 3,
         "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "local_agy_version": local_agy,
         "local_gwscli": local_gws,
@@ -446,16 +801,18 @@ def main() -> int:
         "llms_txt_count": len(llms_urls),
         "llms_txt_urls": llms_urls,
         "google_dev_blog_posts": gdev_posts,
+        "blog_google_posts": blog_google_posts,
     }
 
-    if args.update_state:
+    if args.update_state and (not args.strict or len(network_errors) == 0):
         state_file.parent.mkdir(parents=True, exist_ok=True)
         state_file.write_text(json.dumps(next_state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     report = {
         "ok": len(network_errors) == 0 or args.offline,
+        "strict": bool(args.strict),
         "baseline_existed": bool(prev_state),
-        "state_updated": bool(args.update_state),
+        "state_updated": bool(args.update_state and (not args.strict or len(network_errors) == 0)),
         "state_file": state_file.relative_to(repo_root).as_posix(),
         "local_agy_version": local_agy,
         "previous_local_agy_version": prev_state.get("local_agy_version"),
@@ -467,6 +824,9 @@ def main() -> int:
         "llms_txt_removed_urls": removed_urls,
         "google_dev_blog_latest": gdev_posts[:5],
         "google_dev_blog_added": gdev_added,
+        "blog_google_stats": blog_google_stats,
+        "blog_google_latest": blog_google_posts[:12],
+        "blog_google_added": blog_google_added,
         "builtin_skills_count": len(builtin_skills),
         "builtin_skills_added": added_builtins,
         "builtin_skills_removed": removed_builtins,
@@ -483,6 +843,8 @@ def main() -> int:
         print(f"WROTE: {out_p} ({out_p.stat().st_size}B, ok={report['ok']})")
     else:
         print(payload)
+    if args.strict and not report["ok"]:
+        return 1
     return 0
 
 

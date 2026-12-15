@@ -1874,7 +1874,15 @@ function checkSingleFileSyntax(filePath) {
   }
   if (ext === ".py") {
     const pyBin = process.platform === "win32" ? "python" : "python3";
-    const r = spawnSync(pyBin, ["-m", "py_compile", filePath], { encoding: "utf8", timeout: 4000, windowsHide: true });
+    const isWorkflowDsl = /[\\/]workflows[\\/][^\\/]+\.py$/i.test(filePath);
+    const args = isWorkflowDsl
+      ? [
+          "-c",
+          "import ast, pathlib, sys; compile(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'), sys.argv[1], 'exec', ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)",
+          filePath,
+        ]
+      : ["-m", "py_compile", filePath];
+    const r = spawnSync(pyBin, args, { encoding: "utf8", timeout: 4000, windowsHide: true });
     if (r.status !== 0 && !r.error) {
       return `${path.basename(filePath)}: Python構文エラー (${(r.stderr || r.stdout || "").trim().slice(0, 140)})`;
     }

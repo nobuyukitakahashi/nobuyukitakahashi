@@ -40,6 +40,8 @@ MEDIA_FAMILIES: dict[str, tuple[str, ...]] = {
     "omni_video": ("gemini-omni-",),
     "veo_video": ("veo-",),
     "tts": ("-tts",),
+    "transcribe_audio": ("transcribe",),
+    "live_audio": ("-live",),
     "lyria_music": ("lyria-",),
     "gemini_4": ("gemini-4-",),
 }
@@ -316,6 +318,24 @@ def compute_capability_diff(
                 "tier": 2,
                 "summary": f"New TTS model(s) detected: {', '.join(added['tts'])}",
                 "models": added["tts"],
+            }
+        )
+    if added.get("transcribe_audio"):
+        tier2_actions.append(
+            {
+                "id": "transcribe_audio_delta",
+                "tier": 2,
+                "summary": f"New Gemini Transcribe speech-to-text model(s) detected (audit audio-meeting-minutes): {', '.join(added['transcribe_audio'])}",
+                "models": added["transcribe_audio"],
+            }
+        )
+    if added.get("live_audio"):
+        tier2_actions.append(
+            {
+                "id": "live_audio_delta",
+                "tier": 2,
+                "summary": f"New Gemini Live streaming/translation model(s) detected: {', '.join(added['live_audio'])}",
+                "models": added["live_audio"],
             }
         )
     if added.get("lyria_music"):

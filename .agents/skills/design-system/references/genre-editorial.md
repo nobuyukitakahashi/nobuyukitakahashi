@@ -53,9 +53,14 @@
 
 ---
 
-## 3. Visual Anchor First 制作プロトコル（コード直書き禁止）
-1. **動的レーダー照会（普段0トークン）**:
+## 3. Visual Anchor First ＆ 実測 CSS DNA 注入プロトコル（コード直書き禁止）
+1. **日本語厳選ギャラリー（I/O 3000 / MUUUUU.ORG）＆ 参考URLからの実測 CSS DNA 取得（普段0トークン）**:
    ```powershell
+   # 必要時または週次更新：I/O 3000 & MUUUUU.ORG から実サイトを巡回し、Headless Edge/Chrome で計算済み CSS DNA（フォント・実pxジャンプ率・HEX配色・角丸0px率・非対称比）を自動抽出
+   python "$HOME/.local/bin/design_radar.py" crawl-jp --limit-per-source 4 --strict
+   # ユーザー指定の参考サイトURLがある場合：そのサイトの実測 CSS DNA を直接抽出・コーパス登録
+   python "$HOME/.local/bin/design_radar.py" inspect-url "<参考サイトURL>" --title "<案件参考>" --ingest --strict
+   # 着手時必須：実測 CSS DNA トークン付き動的ブリーフを取得
    python "$HOME/.local/bin/design_radar.py" brief "<案件ジャンル・狙う質感>" --lane editorial --top 3
    ```
 2. **ビジュアルアンカー先行**: 取得した最新リファレンス構造（またはユーザー提示の参考スクショ）を基に、まず **Nano Banana 3（`--svg-layers` または `--decompose-layers 4`）** で大胆な構図・タイポ・重なりの「1号機ビジュアル」を生成する。

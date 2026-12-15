@@ -1,7 +1,7 @@
 {
-  "schema_version": 2,
-  "updated_at": "2026-12-14T09:12:31.137057+00:00",
-  "local_agy_version": "1.5.30",
+  "schema_version": 3,
+  "updated_at": "2026-12-15T12:33:44.550124+00:00",
+  "local_agy_version": "1.5.31",
   "local_gwscli": {
     "installed": true,
     "version": "1.0.6.1026726559",
@@ -35,31 +35,26 @@
   "installed_plugins": [
     "adobe-express-plugin",
     "blender-live-plugin",
-    "canva",
     "data-agent-kit-plugin",
     "dreamina-plugin",
-    "figma",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
-    "google-antigravity-sdk",
     "gsheets",
-    "gslides",
-    "modern-web-guidance-plugin",
     "neon-db-plugin",
     "suno-mcp-plugin"
   ],
   "changelog_latest": {
     "Antigravity App": {
-      "version": "v2.40.0",
-      "date": "December 11, 2026",
-      "headline": "Built-in browser tab mute toggle, scroll to top, and new partner plugins"
+      "version": "v2.41.0",
+      "date": "December 15, 2026",
+      "headline": "Manual plan refresh, Overview browser launcher, and new partner plugins"
     },
     "Antigravity CLI": {
-      "version": "v1.5.16",
-      "date": "November 24, 2026",
-      "headline": "Live step checklist, `-r` resume alias, `~/.agents/skills` discovery, and Auto mode updates."
+      "version": "v1.5.30",
+      "date": "December 12, 2026",
+      "headline": "Bundled Python fallback for MCP plugins, percentage context indicator, and security hardening"
     },
     "Antigravity SDK": {
       "version": "v0.1.24",
@@ -114,7 +109,7 @@
     "gemini-pro-orchestrator-argon",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 179,
+  "llms_txt_count": 181,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -248,9 +243,11 @@
     "https://antigravity.google/docs/learn/choosing-an-agent-pattern/": "Choosing an agent pattern",
     "https://antigravity.google/docs/learn/working-remotely/": "Working remotely",
     "https://antigravity.google/docs/learn/permissions-and-unattended-runs/": "Permissions and unattended runs",
+    "https://antigravity.google/docs/learn/knowledge-work/": "Getting started with Knowledge Work",
     "https://antigravity.google/docs/learn/build-3d-browser-world/": "Build a playable 3D browser world",
     "https://antigravity.google/docs/learn/build-live-bouncing-ball-odds-game/": "Build a live bouncing-ball odds game",
     "https://antigravity.google/docs/learn/build-3d-pop-out-poster-studio/": "Build a 3D pop-out poster studio",
+    "https://antigravity.google/docs/learn/draft-a-launch-brief/": "Draft a launch brief from messy files",
     "https://antigravity.google/docs/sdk/overview/": "Antigravity SDK overview",
     "https://antigravity.google/docs/sdk/quickstart/": "Quickstart",
     "https://antigravity.google/docs/sdk/authentication/": "Authentication",
@@ -298,13 +295,18 @@
   },
   "google_dev_blog_posts": [
     {
-      "title": "Declare AI agent workloads once and run them from your laptop to Kubernetes with AX",
-      "link": "https://developers.googleblog.com/run-ai-agents-on-kubernetes-with-ax/",
+      "title": "Tuning evaluation metrics to your agent's domain",
+      "link": "https://developers.googleblog.com/tuning-evaluation-metrics-to-your-agents-domain/",
       "pubDate": ""
     },
     {
-      "title": "What's new in TensorFlow 2.22",
-      "link": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+      "title": "Discovery with trust: How we are connecting the agentic web with ARD and AI Catalog",
+      "link": "https://developers.googleblog.com/connecting-the-agentic-web-with-ard-and-ai-catalog/",
+      "pubDate": ""
+    },
+    {
+      "title": "Declare AI agent workloads once and run them from your laptop to Kubernetes with AX",
+      "link": "https://developers.googleblog.com/run-ai-agents-on-kubernetes-with-ax/",
       "pubDate": ""
     },
     {
@@ -313,8 +315,8 @@
       "pubDate": ""
     },
     {
-      "title": "On-device structured decisions in Google AI Edge Gallery",
-      "link": "https://developers.googleblog.com/on-device-structured-decisions-in-google-ai-edge-gallery/",
+      "title": "What's new in TensorFlow 2.22",
+      "link": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
       "pubDate": ""
     },
     {
@@ -323,13 +325,18 @@
       "pubDate": ""
     },
     {
+      "title": "Optimizing Splash Attention with JAX and XLA on Ironwood (TPU v7x)",
+      "link": "https://developers.googleblog.com/optimizing-splash-attention-with-jax-and-xla-on-ironwood-tpu-v7x/",
+      "pubDate": ""
+    },
+    {
       "title": "Bringing Health AI to the Edge with MedGemma 2",
       "link": "https://developers.googleblog.com/bringing-health-ai-to-the-edge-with-medgemma-2/",
       "pubDate": ""
     },
     {
-      "title": "Optimizing Splash Attention with JAX and XLA on Ironwood (TPU v7x)",
-      "link": "https://developers.googleblog.com/optimizing-splash-attention-with-jax-and-xla-on-ironwood-tpu-v7x/",
+      "title": "On-device structured decisions in Google AI Edge Gallery",
+      "link": "https://developers.googleblog.com/on-device-structured-decisions-in-google-ai-edge-gallery/",
       "pubDate": ""
     },
     {
@@ -338,18 +345,13 @@
       "pubDate": ""
     },
     {
-      "title": "Bringing Google Antigravity to Your Eclipse IDE!",
-      "link": "https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/",
-      "pubDate": ""
-    },
-    {
       "title": "Catch token misuse with Agent Anomaly Detection",
       "link": "https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/",
       "pubDate": ""
     },
     {
-      "title": "How PayerMax lifted checkout conversion by 6.3% and Payment Success Rate by 3.8% with the dynamic Google Pay button",
-      "link": "https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/",
+      "title": "Bringing Google Antigravity to Your Eclipse IDE!",
+      "link": "https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/",
       "pubDate": ""
     },
     {
@@ -358,19 +360,304 @@
       "pubDate": ""
     },
     {
+      "title": "How PayerMax lifted checkout conversion by 6.3% and Payment Success Rate by 3.8% with the dynamic Google Pay button",
+      "link": "https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/",
+      "pubDate": ""
+    },
+    {
       "title": "Benchmarking MoE Training on Ironwood, Part 1: Scaling to 8K Chips",
       "link": "https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-1-scaling-to-8k-chips/",
       "pubDate": ""
+    }
+  ],
+  "blog_google_posts": [
+    {
+      "title": "Bringing Nano Banana 3 to Google Flow",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-nano-banana-3/",
+      "pubDate": "Tue, 08 Dec 2026 17:00:00 +0000",
+      "summary": "Today we're bringing Nano Banana 3 into Google Flow alongside a new image editor and dedicated image editing Flow Tools, helping creators and visual designers refine the…",
+      "categories": [
+        "Gemini models",
+        "Google Labs"
+      ],
+      "feeds": [
+        "gemini",
+        "google_labs"
+      ],
+      "matched_skills": [
+        "design-system",
+        "gemini-video"
+      ],
+      "signal_score": 7
     },
     {
-      "title": "From Files to Cited Answers in One API Call: Managed Ingestion and SearchDocuments in Agent Retrieval",
-      "link": "https://developers.googleblog.com/from-files-to-cited-answers-in-one-api-call-managed-ingestion-and-searchdocuments-in-agent-retrieval/",
-      "pubDate": ""
+      "title": "5 new Google Flow Tools designed by visual artists",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/new-google-flow-tools/",
+      "pubDate": "Thu, 12 Nov 2026 20:30:00 +0000",
+      "summary": "Designed by filmmakers and visual artists, five new Google Flow Tools will help you bring your next story to life.",
+      "categories": [
+        "Google Labs"
+      ],
+      "feeds": [
+        "google_labs"
+      ],
+      "matched_skills": [
+        "gemini-video"
+      ],
+      "signal_score": 6
     },
     {
-      "title": "Did the user ask for this? Securing AI agents against intent hijacking with Semantic governance policies",
-      "link": "https://developers.googleblog.com/did-the-user-ask-for-this-securing-ai-agents-against-intent-hijacking-with-semantic-governance-policies/",
-      "pubDate": ""
+      "title": "Try your Google AI Ultra plan in eligible coding agents",
+      "link": "https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/",
+      "pubDate": "Wed, 09 Dec 2026 22:30:00 +0000",
+      "summary": "Use your Google AI Ultra plan with Gemini 4 in Amp, fx from Vercel, Hermes Agent, omp, OpenClaw, OpenCode, and Pi.",
+      "categories": [
+        "AI",
+        "Developer tools",
+        "Gemini",
+        "Google DeepMind"
+      ],
+      "feeds": [
+        "developers_tools",
+        "gemini",
+        "google_deepmind"
+      ],
+      "matched_skills": [
+        "coo-orchestrator",
+        "remote-agents"
+      ],
+      "signal_score": 6
+    },
+    {
+      "title": "Introducing Nano Banana 3 and a fresh new image experience in Gemini",
+      "link": "https://blog.google/innovation-and-ai/products/gemini-app/nano-banana-3-gemini-app/",
+      "pubDate": "Tue, 08 Dec 2026 17:00:00 +0000",
+      "summary": "Announcing Nano Banana 3 in the Gemini app, bringing style packs and precision editing controls to your visual workflows.",
+      "categories": [
+        "Gemini App",
+        "Google DeepMind"
+      ],
+      "feeds": [
+        "gemini",
+        "google_deepmind"
+      ],
+      "matched_skills": [
+        "design-system"
+      ],
+      "signal_score": 4
+    },
+    {
+      "title": "Introducing mid-conversation instructions in the Gemini API",
+      "link": "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/",
+      "pubDate": "Thu, 03 Dec 2026 18:00:00 +0000",
+      "summary": "Update system instructions and tools mid-conversation while preserving your prompt cache.",
+      "categories": [
+        "AI",
+        "Developer tools"
+      ],
+      "feeds": [
+        "developers_tools"
+      ],
+      "matched_skills": [
+        "coo-orchestrator"
+      ],
+      "signal_score": 4
+    },
+    {
+      "title": "See what worked in 2026 before you plan 2027, with Ask Advisor in Google Analytics.",
+      "link": "https://blog.google/products/marketingplatform/analytics/end-of-year-analytics/",
+      "pubDate": "Tue, 08 Dec 2026 17:00:00 +0000",
+      "summary": "Review your 2026 results with Ask Advisor in Google Analytics. Use conversational Gemini insights to diagnose performance. Get the details.",
+      "categories": [
+        "AI",
+        "Analytics",
+        "Google Ads"
+      ],
+      "feeds": [
+        "ads_commerce"
+      ],
+      "matched_skills": [
+        "ga4"
+      ],
+      "signal_score": 4
+    },
+    {
+      "title": "We’re bringing Adobe’s creative and productivity tools closer to your everyday Google apps.",
+      "link": "https://blog.google/company-news/inside-google/company-announcements/adobe-google-partnership-integration/",
+      "pubDate": "Tue, 10 Nov 2026 14:00:00 +0000",
+      "summary": "Google and Adobe are integrating creative and productivity tools. Edit PDFs in Drive and use Adobe AI in Gemini. See what’s new in this partnership.",
+      "categories": [
+        "AI",
+        "Company announcements (DEPRECATED)",
+        "Gemini App",
+        "Gemini models",
+        "Google Cloud",
+        "Google DeepMind",
+        "Google Workspace"
+      ],
+      "feeds": [
+        "workspace"
+      ],
+      "matched_skills": [
+        "photoshop"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Introducing Gemini 4 Live and Gemini 4 Live Translate",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/",
+      "pubDate": "Wed, 02 Dec 2026 17:00:00 +0000",
+      "summary": "Gemini 4 Live and Gemini 4 Live Translate bring faster audio and live translation, 2,000+ voices, proactive video, and intelligent eyewear.",
+      "categories": [
+        "Developer tools",
+        "Gemini models",
+        "Search",
+        "Translate"
+      ],
+      "feeds": [
+        "developers_tools"
+      ],
+      "matched_skills": [
+        "audio-meeting-minutes"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Accurate, robust transcription for real-world audio",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/",
+      "pubDate": "Thu, 10 Dec 2026 17:00:00 +0000",
+      "summary": "Gemini Transcribe 1 and Live 1 bring higher-accuracy voice-agent streaming, 8-hour batch transcription, and 1,000-term biasing.",
+      "categories": [
+        "Developer tools",
+        "Gemini models",
+        "Google Cloud"
+      ],
+      "feeds": [
+        "developers_tools",
+        "gemini"
+      ],
+      "matched_skills": [
+        "audio-meeting-minutes"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Nano Banana 3 brings precise creative control to your images",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+      "pubDate": "Tue, 08 Dec 2026 17:00:00 +0000",
+      "summary": "Nano Banana 3 is our most precise image model with transparent backgrounds, consistent characters, and durable multi-turn edits.",
+      "categories": [
+        "Gemini models"
+      ],
+      "feeds": [
+        "gemini"
+      ],
+      "matched_skills": [
+        "design-system"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Producers can now vibe code their own music production tools using Google Flow Music.",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/create-music-production-plugins-google-flow/",
+      "pubDate": "Tue, 06 Oct 2026 16:00:00 +0000",
+      "summary": "Every artist, producer, and songwriter works differently. To match those individual creative workflows, Spaces in Google Flow Music lets creators build custom instrument…",
+      "categories": [
+        "Google Labs"
+      ],
+      "feeds": [
+        "google_labs"
+      ],
+      "matched_skills": [
+        "gemini-video"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Anyone can make stunning HD videos with Gemini Omni in Google Vids",
+      "link": "https://blog.google/products-and-platforms/products/workspace/gemini-omni-in-google-vids/",
+      "pubDate": "Wed, 23 Sep 2026 19:00:00 +0000",
+      "summary": "Get high-quality video production right from your browser. Anyone with a Google account can create videos for free in Google Vids.",
+      "categories": [
+        "Google Workspace"
+      ],
+      "feeds": [
+        "workspace"
+      ],
+      "matched_skills": [
+        "gemini-video"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Generate longer AI videos with Omni 1.2 Flash in Google Vids at no cost.",
+      "link": "https://blog.google/products-and-platforms/products/workspace/omni-1-2-flash-google-vids/",
+      "pubDate": "Thu, 05 Nov 2026 20:00:00 +0000",
+      "summary": "Create longer AI videos in Google Vids with the new Omni 1.2 Flash model. Generate 15-second clips and consistent scenes for free. Try it now.",
+      "categories": [
+        "Google Workspace"
+      ],
+      "feeds": [
+        "workspace"
+      ],
+      "matched_skills": [
+        "gemini-video"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Spark new demand in 2027 with December’s Demand Gen Drop.",
+      "link": "https://blog.google/products/ads-commerce/demand-gen-drop-december-2026/",
+      "pubDate": "Thu, 10 Dec 2026 17:00:00 +0000",
+      "summary": "YouTube’s December Demand Gen Drop makes it easier to spark new demand with shoppable ads, detailed performance reports, and more.",
+      "categories": [
+        "Google Ads",
+        "YouTube"
+      ],
+      "feeds": [
+        "ads_commerce"
+      ],
+      "matched_skills": [
+        "google-ads"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Stay ahead of culture with YouTube Insights.",
+      "link": "https://blog.google/products/ads-commerce/youtube-insights-launch/",
+      "pubDate": "Thu, 03 Dec 2026 09:26:00 +0000",
+      "summary": "Uncover real-time trending content, creators, products, and metrics with YouTube Insights—the evolution of Insights Finder.",
+      "categories": [
+        "Google Ads",
+        "YouTube"
+      ],
+      "feeds": [
+        "ads_commerce"
+      ],
+      "matched_skills": [
+        "google-ads"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "How agents are reshaping software engineering",
+      "link": "https://blog.google/innovation-and-ai/technology/developers-tools/google-antigravity-varun-mohan/",
+      "pubDate": "Mon, 30 Nov 2026 17:00:00 +0000",
+      "summary": "Google Antigravity lead Varun Mohan shares how autonomous agents and Gemini 4 are reshaping everyday software engineering.",
+      "categories": [
+        "AI",
+        "Developer tools",
+        "Gemini models",
+        "Google DeepMind"
+      ],
+      "feeds": [
+        "developers_tools",
+        "google_deepmind"
+      ],
+      "matched_skills": [
+        "system-evolution"
+      ],
+      "signal_score": 1
     }
   ]
 }

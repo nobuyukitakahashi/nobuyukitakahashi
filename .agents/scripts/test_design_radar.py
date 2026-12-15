@@ -135,6 +135,135 @@ class TestDesignRadar(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dr.record_feedback(ledger_p, "p", "editorial-bold", tension_score=4, overall_score=30)
 
+    def test_jp_gallery_rss_external_link_and_css_dna_synthesis(self):
+        io3000_xml = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel>
+          <item>
+            <title>KYOTOPHONIE</title>
+            <link>https://io3000.com/bm/kyotophonie/</link>
+            <category>blue</category>
+            <category>カテゴリ</category>
+            <category>typography</category>
+            <description><![CDATA[<figure><a href="https://kyotophonie.jp/"><img src="https://io3000.com/a.webp"></a></figure>]]></description>
+          </item>
+        </channel></rss>"""
+        parsed_io = dr.parse_jp_gallery_rss(io3000_xml, "io3000", limit=5)
+        self.assertEqual(len(parsed_io), 1)
+        self.assertEqual(parsed_io[0]["site_url"], "https://kyotophonie.jp/")
+        self.assertEqual(parsed_io[0]["categories"], ["blue", "typography"])
+
+        muuuuu_detail_html = """
+        <html><body>
+          <a href="https://quoitworks.com/">運営会社</a>
+          <a href="https://www.wixstudio-agency.com/?utm=muuuuu">Wix Studio</a>
+          <a href="https://www.funtech.inc/ja/service">ファンテック サービスサイト</a>
+        </body></html>
+        """
+        ext = dr.extract_external_site_from_html(muuuuu_detail_html, title="ファンテック サービスサイト")
+        self.assertEqual(ext, "https://www.funtech.inc/ja/service")
+
+        # Synthesize with vertical-rl Mincho DNA -> jp-magazine preset + Measured CSS DNA in brief
+        sample_dna = {
+            "headingPx": 120,
+            "bodyPx": 16,
+            "jumpRatio": 7.5,
+            "headingFont": "Shippori Mincho, serif",
+            "bodyFont": "Noto Sans JP, sans-serif",
+            "hasVerticalRl": True,
+            "sharpCornerRatio": 1.0,
+            "asymSplitRatio": "8:2",
+            "palette": ["#F6F4EF", "#141413", "#B8332A"],
+        }
+        entry = dr.build_entry_from_gallery_and_dna(
+            {
+                "source_id": "muuuuu",
+                "source_label": "MUUUUU.ORG",
+                "title": "京都茶寮 ブランドサイト",
+                "site_url": "https://saryo-example.jp/",
+                "gallery_url": "https://muuuuu.org/industry/food/99999.html",
+                "categories": ["日本語サイト", "和風", "洗練されたタイポグラフィ・文字組み"],
+            },
+            sample_dna,
+        )
+        self.assertEqual(entry["preset"], "jp-magazine")
+        self.assertIn("7.5x", entry["jump_ratio"])
+        self.assertIn("8:2", entry["grid_ratio"])
+        self.assertGreaterEqual(entry["score"], 4.9)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cp = Path(tmp) / "corpus.json"
+            dr.ingest_entries(cp, [entry])
+            # Second ingest of identical site URL must update idempotently
+            ing2 = dr.ingest_entries(cp, [entry])
+            self.assertEqual(ing2["added"], 0)
+            self.assertEqual(ing2["updated"], 1)
+            corpus = dr.load_or_init_corpus(cp)
+            brief = dr.query_design_brief("京都茶寮 和風", corpus, dr.compute_taste_profile([]), lane="editorial", top_k=2)
+            md = dr.render_brief_markdown(brief)
+            self.assertIn("Measured CSS DNA", md)
+            self.assertIn("Shippori Mincho, serif", md)
+            self.assertIn("sharp-corners: 100%", md)
+
+    def test_redteam_boundaries_sans_serif_domain_low_jump_and_strict(self):
+        # 1) Domain boundary check: *x.com / *line.me* / ?utm_source=muuuuu.org must NOT be falsely skipped
+        self.assertFalse(dr.is_skipped_gallery_domain("https://studio-plex.com/?utm_source=muuuuu.org"))
+        self.assertFalse(dr.is_skipped_gallery_domain("https://online.media/projects"))
+        self.assertTrue(dr.is_skipped_gallery_domain("https://x.com/design"))
+        self.assertTrue(dr.is_skipped_gallery_domain("https://sub.muuuuu.org/page"))
+
+        html_with_x_domain = '<a href="https://quoitworks.com/">運営</a><a href="https://studio-plex.com/?utm_source=muuuuu.org">STUDIO PLEX</a>'
+        self.assertEqual(
+            dr.extract_external_site_from_html(html_with_x_domain, title="STUDIO PLEX"),
+            "https://studio-plex.com/?utm_source=muuuuu.org",
+        )
+
+        # 2) "sans-serif" must NEVER match "serif" -> must stay editorial-bold (not jp-magazine)
+        #    AND low jump ratio (<2.5x: 28px/16px=1.75x) must NEVER inject 28px or fake 64px into brief / signature_moves
+        low_jump_sans_dna = {
+            "headingPx": 28,
+            "bodyPx": 16,
+            "jumpRatio": 1.75,
+            "headingFont": "ShoraiSansStdN-Demi, sans-serif",
+            "bodyFont": "ShoraiSansStdN-Medium, sans-serif",
+            "hasVerticalRl": False,
+            "sharpCornerRatio": 1.0,
+            "asymSplitRatio": "8:2",
+            "palette": ["#FFFFFF", "#0000FF", "#FF6400"],
+        }
+        sans_entry = dr.build_entry_from_gallery_and_dna(
+            {
+                "source_id": "io3000",
+                "source_label": "I/O 3000",
+                "title": "KYOTOPHONIE",
+                "site_url": "https://kyotophonie.jp/",
+                "gallery_url": "https://io3000.com/bm/kyotophonie/",
+                "categories": ["blue", "typography"],
+            },
+            low_jump_sans_dna,
+        )
+        self.assertEqual(sans_entry["preset"], "editorial-bold")
+        self.assertFalse(sans_entry["css_dna"]["pxScaleVerified"])
+        self.assertEqual(sans_entry["css_dna"]["headingPx"], 0)
+        moves_joined = "\n".join(sans_entry["signature_moves"])
+        self.assertNotIn("28px", moves_joined)
+        self.assertNotIn("64px", moves_joined)
+        self.assertIn("ShoraiSansStdN-Demi, sans-serif", moves_joined)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cp = Path(tmp) / "corpus.json"
+            dr.ingest_entries(cp, [sans_entry])
+            brief = dr.query_design_brief("KYOTOPHONIE blue", dr.load_or_init_corpus(cp), dr.compute_taste_profile([]), lane="editorial", top_k=1)
+            md = dr.render_brief_markdown(brief)
+            self.assertNotIn("28px", md)
+            self.assertNotIn("64px", md)
+            self.assertIn("--font-display: ShoraiSansStdN-Demi, sans-serif", md)
+
+        # 3) Empty/shell DNA validation
+        self.assertFalse(dr.is_valid_css_dna(None))
+        self.assertFalse(dr.is_valid_css_dna({}))
+        self.assertFalse(dr.is_valid_css_dna({"headingPx": 0, "bodyPx": 0, "headingFont": "", "bodyFont": "", "palette": []}))
+        self.assertTrue(dr.is_valid_css_dna(low_jump_sans_dna))
+
 
 if __name__ == "__main__":
     unittest.main()

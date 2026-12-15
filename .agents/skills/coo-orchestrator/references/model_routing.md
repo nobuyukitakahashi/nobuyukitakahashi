@@ -30,3 +30,6 @@
 3. **コンテキスト膨張防止 ＆ Drive 外部記憶バトンタッチ**:
    - `32 KB` 超テキストは `StartLine`/`EndLine` 範囲指定必須、`1.5 MiB` 超実画像は `org_guard.js` が自動で長辺 `1600px` JPEG プレビューへ透過置換する。
    - `TypeName="self"` 複製は初回キャッシュ 0% のため最小化し、調査は `research` を優先。40ステップ超の作業完了時は `org_guard.js`（`PreInvocation`＋`Stop`）連携により確認なしで `memory_ctl.py handoff`（Google Drive 案件フォルダ外部記憶化＋現行モデル継承の新チャット自動生成＋旧チャット自動アーカイブ）を実行する（同一チャット維持指定時のみ `snapshot`＋`/compact`・`/fork`）。
+4. **Orchestrator 動的切替 ＆ Gemini Interactions API キャッシュ保護（2026-12 公式仕様）**:
+   - **Orchestrator の実測優位性**: 単一タスク内で設計・検証の `Carbon` と高速実装の `Hydrogen` を双方向動的切替し、Terminal-Bench 4.0 で Carbon 級の成功率を維持しつつ **19% 高速・24% クォータ削減**を達成する。複雑度が途中変化する長尺実装案件では固定単一モデルより `Orchestrator` または明示フェーズ切替を優先する（Google AI Ultra プランのクォータ枠は対応コーディングエージェントでも活用可）。
+   - **Interactions API `system_input`（自作SDKスクリプト用）**: `google-genai`（`v1beta` Interactions API）で多ターンエージェントを組む際は、トップレベル `system_instruction` と `tools` 配列を毎ターン不変に保ち、`previous_interaction_id` 継続時の `input` 先頭へ `{"type": "system_input", "content": [...], "added_tools": [...], "removed_tools": [...]}`（function tools 対象）を渡すことで、**プロンプトキャッシュを無効化せずに**会話途中の制約強化や読取/書込ツール切替を行う。

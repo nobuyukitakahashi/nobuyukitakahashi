@@ -847,5 +847,159 @@ class TestEvo61Verifiers(unittest.TestCase):
             )
 
 
+class TestEvo62Verifiers(unittest.TestCase):
+    def test_01_blog_google_dual_gate_noise_filter_and_skill_mapping(self) -> None:
+        mod = _load_module("check_upstream_radar", UPSTREAM_RADAR)
+
+        # Invariant: every skill key in BLOG_GOOGLE_SKILL_SIGNALS MUST exist in .agents/skills/<name>/SKILL.md
+        skills_root = REPO_ROOT / ".agents" / "skills"
+        for skill_key in mod.BLOG_GOOGLE_SKILL_SIGNALS:
+            self.assertTrue(
+                (skills_root / skill_key / "SKILL.md").is_file(),
+                f"Non-canonical skill key in BLOG_GOOGLE_SKILL_SIGNALS: {skill_key}",
+            )
+
+        raw_items = [
+            # High-signal 1: Gemini Transcribe 1 (duplicated across 2 feeds with query string)
+            {
+                "title": "Accurate, robust transcription for real-world audio",
+                "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1?utm_source=rss",
+                "pubDate": "Thu, 10 Dec 2026",
+                "summary": "Gemini Transcribe 1 and Live 1 bring 8-hour batch transcription, word-level timestamps, and multi-speaker separation.",
+                "categories": ["Gemini models", "Developer tools"],
+                "feeds": ["developers_tools"],
+            },
+            {
+                "title": "Accurate, robust transcription for real-world audio",
+                "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/",
+                "pubDate": "Thu, 10 Dec 2026",
+                "summary": "",
+                "categories": ["AI"],
+                "feeds": ["gemini"],
+            },
+            # High-signal 2: Gemini API mid-conversation instructions
+            {
+                "title": "Introducing mid-conversation instructions in the Gemini API",
+                "link": "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/",
+                "pubDate": "Thu, 03 Dec 2026",
+                "summary": "Update system_input instructions and added_tools mid-conversation via Interactions API while preserving prompt cache.",
+                "categories": ["Developer tools"],
+                "feeds": ["developers_tools"],
+            },
+            # High-signal 3: Nano Banana 3 in Google Flow
+            {
+                "title": "Bringing Nano Banana 3 to Google Flow",
+                "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-nano-banana-3/",
+                "pubDate": "Tue, 08 Dec 2026",
+                "summary": "New Flow Tools unlock layer decomposition and clean vector SVG extraction.",
+                "categories": ["Google Labs"],
+                "feeds": ["google_labs"],
+            },
+            # High-signal 4: Google AI Ultra in coding agents
+            {
+                "title": "Try your Google AI Ultra plan in eligible coding agents",
+                "link": "https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/",
+                "pubDate": "Wed, 09 Dec 2026",
+                "summary": "Use your Google AI Ultra plan with Gemini 4 in eligible coding agents.",
+                "categories": ["Developer tools"],
+                "feeds": ["developers_tools"],
+            },
+            # Noise 1: Consumer lifestyle fluff mentioning Gemini
+            {
+                "title": "7 ways to take the stress out of wedding planning with Gemini",
+                "link": "https://blog.google/products-and-platforms/products/gemini/wedding-planning-gemini/",
+                "pubDate": "Wed, 09 Dec 2026",
+                "summary": "Let Gemini help with wedding planning and seating charts.",
+                "categories": ["Gemini"],
+                "feeds": ["gemini"],
+            },
+            # Noise 2: Year-end search PR
+            {
+                "title": "How the UK searched for love IRL in 2026",
+                "link": "https://blog.google/company-news/year-in-search-2026-uk-irl-dating-trends/",
+                "pubDate": "Mon, 14 Dec 2026",
+                "summary": "Year in Search 2026 dating trends.",
+                "categories": ["Search"],
+                "feeds": ["gemini"],
+            },
+            # Noise 3: Lookback trends article containing "Nano Banana 3" keyword -> must be blocked
+            {
+                "title": "14 of the top Nano Banana trends of 2026",
+                "link": "https://blog.google/products-and-platforms/products/gemini/nano-banana-trends-2026/",
+                "pubDate": "Fri, 11 Dec 2026",
+                "summary": "Look back at 14 of the top miniature worlds with Nano Banana 3.",
+                "categories": ["Gemini"],
+                "feeds": ["gemini"],
+            },
+            # Noise 4: Unrelated Android feature
+            {
+                "title": "4 new updates in the Android 17 December release",
+                "link": "https://blog.google/products-and-platforms/platforms/android/android-17-december-2026-release/",
+                "pubDate": "Tue, 01 Dec 2026",
+                "summary": "Custom color hues and Auracast voice broadcast.",
+                "categories": ["Android"],
+                "feeds": ["developers_tools"],
+            },
+            # Noise 5 (Red-Team): RSS <category>Google Ads</category> on a market expansion PR post -> must NOT self-match
+            {
+                "title": "Ads in AI Mode expand to new markets",
+                "link": "https://blog.google/products/ads-commerce/ads-ai-mode-expansion/",
+                "pubDate": "Tue, 08 Dec 2026",
+                "summary": "We are expanding Ads in AI Mode to more countries and languages.",
+                "categories": ["Google Ads", "Ads and Commerce"],
+                "feeds": ["ads_commerce"],
+            },
+            # Noise 6 (Red-Team): Podcast promo in Google Ads feed -> must NOT self-match
+            {
+                "title": "Build strategic A/B tests for holiday campaigns",
+                "link": "https://blog.google/products/ads-commerce/ab-tests-podcast/",
+                "pubDate": "Mon, 07 Dec 2026",
+                "summary": "Tune in to our marketing podcast. Listen now for tips.",
+                "categories": ["Google Ads"],
+                "feeds": ["ads_commerce"],
+            },
+            # Noise 7 (Red-Team): Genie 4 world model mentioning Google AI Ultra -> must NOT leak in
+            {
+                "title": "Genie 4 is now available",
+                "link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/genie-4/",
+                "pubDate": "Wed, 18 Nov 2026",
+                "summary": "Rolling out Project Genie world model to eligible Google AI Ultra subscribers.",
+                "categories": ["Google DeepMind"],
+                "feeds": ["google_deepmind"],
+            },
+            # Noise 8 (Red-Team): Consumer Gemini connected apps / free Vids avatar -> must NOT map to gwscli
+            {
+                "title": "Hand off more to-dos with new connected apps in Gemini.",
+                "link": "https://blog.google/innovation-and-ai/products/gemini-app/connected-apps/",
+                "pubDate": "Thu, 10 Dec 2026",
+                "summary": "We launched 70 connected apps in Gemini to hand off everyday busywork.",
+                "categories": ["Gemini App"],
+                "feeds": ["gemini"],
+            },
+        ]
+        res = mod.filter_and_map_blog_google_posts(raw_items)
+        self.assertEqual(res["fetched_unique_count"], 12)
+        self.assertEqual(res["accepted_count"], 4, [p["title"] for p in res["posts"]])
+        self.assertEqual(res["filtered_noise_count"], 8)
+
+        by_link = {p["link"]: p for p in res["posts"]}
+        tr_url = "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/"
+        self.assertIn(tr_url, by_link)
+        self.assertEqual(by_link[tr_url]["feeds"], ["developers_tools", "gemini"])
+        self.assertIn("audio-meeting-minutes", by_link[tr_url]["matched_skills"])
+
+        mid_url = "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/"
+        self.assertIn("coo-orchestrator", by_link[mid_url]["matched_skills"])
+
+        flow_url = "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-nano-banana-3/"
+        self.assertIn("design-system", by_link[flow_url]["matched_skills"])
+        self.assertIn("illustrator", by_link[flow_url]["matched_skills"])
+        self.assertIn("gemini-video", by_link[flow_url]["matched_skills"])
+
+        ultra_url = "https://blog.google/innovation-and-ai/technology/developers-tools/google-ai-ultra-eligible-coding-agents/"
+        self.assertIn("coo-orchestrator", by_link[ultra_url]["matched_skills"])
+        self.assertIn("remote-agents", by_link[ultra_url]["matched_skills"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -128,6 +128,12 @@ def main() -> int:
         tmp_real_big_bmp.write_bytes(bmp_header + (b"\x20\x60\xa0" * (bmp_w * bmp_h)))
         tmp_real_script = Path(tmpdir) / "exists_ok.py"
         tmp_real_script.write_text("print('ok')\n", encoding="utf-8")
+        tmp_wf_dir = Path(tmpdir) / "workflows"
+        tmp_wf_dir.mkdir(parents=True, exist_ok=True)
+        tmp_wf_valid = tmp_wf_dir / "valid_workflow.py"
+        tmp_wf_valid.write_text("res = await parallel([1, 2], lambda x: agent(str(x), schema={'type': 'string'}))\nprint(res)\n", encoding="utf-8")
+        tmp_wf_broken = tmp_wf_dir / "broken_workflow.py"
+        tmp_wf_broken.write_text("res = await parallel([1, 2],\n", encoding="utf-8")
         tmp_guard_state = Path(tmpdir) / "guard_state"
 
         # Ephemeral loopback TCP server to simulate a live Chrome DevToolsActivePort listener,
@@ -2231,6 +2237,27 @@ def main() -> int:
                 "extra_env": {"ORG_GUARD_FORCE_DEVTOOLS": "1"},
                 "expect": "deny",
                 "expect_reason_substr": "サーキットブレーカー",
+            },
+            {
+                "name": "stop_allows_top_level_await_in_workflows_py",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": False,
+                    "_testSyntaxFiles": [str(tmp_wf_valid)],
+                },
+                "expect_empty": True,
+            },
+            {
+                "name": "stop_blocks_broken_syntax_in_workflows_py",
+                "payload": {
+                    "hookEventName": "Stop",
+                    "terminationReason": "NO_TOOL_CALL",
+                    "fullyIdle": False,
+                    "_testSyntaxFiles": [str(tmp_wf_broken)],
+                },
+                "expect": "continue",
+                "expect_reason_substr": "Stop前構文検証ゲート",
             },
         ]
 

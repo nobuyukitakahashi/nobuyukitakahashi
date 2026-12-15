@@ -10,17 +10,20 @@ phase("1. Parallel Upstream & Competitor Harness Research")
 
 research_tasks = [
     {
-        "role": "AGY & Google Workspace Official Ecosystem Analyst",
+        "role": "AGY, Google AI & Workspace Official Ecosystem Analyst",
         "prompt": (
-            "Analyze the latest Google Antigravity AND Google Workspace official AI/CLI/MCP ecosystem updates "
-            "based on this sensor diff:\n"
+            "Analyze the latest Google Antigravity, Google AI / Gemini / Labs / Marketing products (filtered high-signal blog.google feeds), "
+            "and Google Workspace official AI/CLI/MCP ecosystem updates based on this sensor diff:\n"
             f"{sensor_summary}\n\n"
-            "Search antigravity.google docs, developers.googleblog.com (Google Developers Blog), and official Google Workspace / Google Cloud developer announcements. Identify:\n"
-            "1) New official Antigravity features/commands/hooks/SDK capabilities and Marketplace official plugins.\n"
-            "2) New Google Workspace official integrations (gwscli updates, *mcp.googleapis.com official MCP servers, "
-            "Docs/Sheets/Slides/Drive/Calendar/Tasks/Gmail/Meet/Forms/Apps Script/NotebookLM AI capabilities) worth adopting proactively.\n"
-            "3) Native Supersession: which custom workarounds or verbose rules in JIN can now be replaced or simplified by official tools.\n"
-            "Return concise, factual bullet points in Japanese (no speculation)."
+            "Search antigravity.google docs, developers.googleblog.com, and the high-signal `blog_google_added` / `blog_google_latest` URLs "
+            "(each pre-mapped with `matched_skills`). Greedily extract concrete technical learnings while ignoring PR fluff:\n"
+            "1) New official Antigravity features/commands/hooks/SDK/Orchestrator/Swarm capabilities, AI plan/quota benefits, and Marketplace plugins.\n"
+            "2) New Gemini API / Models / Labs / Marketing capabilities (e.g., Interactions API `system_input` cache-preserving updates, "
+            "Gemini Transcribe / Live audio models, Nano Banana / Google Flow / Veo / Lyria media tools, NotebookLM, Chrome Skills, "
+            "Workspace x Adobe integrations, GA4 / Google Ads / AdSense AI tools) and specify exactly how each mapped JIN skill (`matched_skills`) or CLI script should adopt them.\n"
+            "3) New Google Workspace official integrations (gwscli updates, *mcp.googleapis.com official MCP servers).\n"
+            "4) Native Supersession: which custom workarounds or verbose rules in JIN can now be replaced or simplified by official tools.\n"
+            "Return concise, factual, implementation-ready bullet points in Japanese (no speculation; verify model IDs/APIs)."
         ),
     },
     {
@@ -104,8 +107,10 @@ synthesis = await agent(
     f"{rejected_summary}\n"
     "2) ZERO-NET-BLOAT LAW: Always-on rules have a 20,000-token aggregate budget (target <= 38,500B). "
     "Any proposal that adds bytes to AGENTS.md must specify an equal/greater subtraction or move details into skill references/.\n"
-    "3) Classify strictly: Tier 0 (state/link/archive), Tier 1 (skill/script/non-breaking hook), Tier 2 (core AGENTS.md / safety cap / skill removal).\n"
-    "4) Output maximum 5 highest-ROI proposals in Japanese.\n\n"
+    "3) GREEDY SKILL ADOPTION WITHOUT BLOAT: Proactively adopt high-ROI upstream capabilities from `blog.google` / `developers.googleblog.com` / AGY docs "
+    "into deterministic scripts (`.py`/`.js`) or skill `references/` (Tier 1) so JIN continuously upgrades its capabilities at zero always-on token cost.\n"
+    "4) Classify strictly: Tier 0 (state/link/archive), Tier 1 (skill/script/non-breaking hook), Tier 2 (core AGENTS.md / safety cap / skill removal).\n"
+    "5) Output maximum 5 highest-ROI proposals in Japanese.\n\n"
     f"--- Report 1 (AGY Official) ---\n{findings[0]}\n\n"
     f"--- Report 2 (Claude Code) ---\n{findings[1]}\n\n"
     f"--- Report 3 (Cursor & Codex) ---\n{findings[2]}\n\n"

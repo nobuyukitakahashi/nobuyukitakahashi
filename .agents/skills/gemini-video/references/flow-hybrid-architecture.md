@@ -55,8 +55,8 @@ OS ごとのパス・権限・インストーラー差異を Python 側で吸収
 `scenes[]` の各要素に `"engine": "flow"` または `"engine": "api"` を指定することで、**「重要なヒーローカットはサブスク枠の Google Flow（Veo 3.1 / Ingredients-to-Video / Nano Banana 3 統合キャンバス）」「素早いトランジションやインサートは Gemini Omni API」** のような混在制作ができる（省略時は `--engine` 引数に従う）。
 
 - **`flow_settings.model_family`**: `Veo 3.1`（既定） / `Veo 3.1 Fast` / `Veo 3.1 Lite` / `Nano Banana 3`
-- **`flow_settings.flow_mode`**: `text_to_video` / `frames_to_video`（`first_frame`＋`last_frame`） / `ingredients_to_video`（`ingredients` 複数素材統合） / `nano_banana_3_canvas`（Flow 内投げ縄・ブラシ部分修正 ➔ Veo 3.1 動画化）
-- **`flow_settings.upscale_4k`**: `true` で 4K アップスケーリング指示を `flow_agent_brief.md` へ出力
+- **`flow_settings.flow_mode`**: `text_to_video` / `frames_to_video`（`first_frame`＋`last_frame`） / `ingredients_to_video`（`ingredients` 複数素材統合・最大14枚参照整合） / `nano_banana_3_canvas`（Web限定 Interactive Image Editor［精密オブジェクト選択・色/文字ネイティブ制御・Style Packs・最大5枚バッチ編集］＋8種の専用 Flow Tools［レイヤー分解・クリーンベクターSVG抽出・高度テキスト操作］➔ Veo 3.1 動画化）
+- **`flow_settings.upscale_4k`**: `true` で 4K（静止画は最大8K・透過PNG対応）アップスケーリング指示を `flow_agent_brief.md` へ出力
 
 ```json
 {
