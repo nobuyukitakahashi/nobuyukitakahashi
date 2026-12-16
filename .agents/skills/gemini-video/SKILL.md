@@ -18,7 +18,7 @@ description: Gemini API＋Google Flow＋FFmpegによるAI動画企画・生成�
 ## 2. 現行モデル構成（2026年12月正本・詳細は `references/`）
 - **API動画**: `gemini-omni-1.2-flash` ／ **Flowハイブリッド**: Google Flow（Veo 3.1 / Fast・Nano Banana 3 キャンバス）
 - **企画**: `gemini-4-neon` ／ **静止画・キーフレーム**: 最新 `gemini-nano-banana-*`（現行 `gemini-nano-banana-3`、`2.5` 系禁止・単体は [`banana_image.py`](../../scripts/banana_image.py)）
-- **TTS / BGM**: `gemini-3.8-flash-tts` / `lyria-4` ／ **必須環境変数**: `GEMINI_API_KEY`（出力・ログ厳禁）
+- **TTS / BGM**: `gemini-3.8-flash-tts` / `lyria-3.5` ／ **必須環境変数**: `GEMINI_API_KEY`（出力・ログ厳禁）
 
 ## 3. クイックスタート
 ```powershell

@@ -7,7 +7,7 @@ Uses the official `google-genai` SDK (Interactions API + Files API) and FFmpeg:
 - Storyboard planning: gemini-4-neon (or gemini-4-hydrogen)
 - Keyframe / reference image generation: dynamic latest gemini-nano-banana-* (currently gemini-nano-banana-3)
 - Narration TTS: gemini-3.8-flash-tts (v1beta)
-- Original BGM: lyria-4 (48 kHz stereo, 45s-5m, multi-turn editing & instrumental audio references)
+- Original BGM: lyria-3.5
 - Post-production & QA: FFmpeg concat/xfade/ducking/loudnorm, audit_board.png, 07_QA_Dept/scripts/verify_media.py
 """
 from __future__ import annotations
@@ -145,7 +145,7 @@ def resolve_latest_image_model(requested_model: str = "auto", dry_run: bool = Fa
             pass
     return FALLBACK_IMAGE_MODEL
 DEFAULT_TTS_MODEL = "gemini-3.8-flash-tts"
-DEFAULT_BGM_MODEL = "lyria-4"
+DEFAULT_BGM_MODEL = "lyria-3.5"
 
 MIN_DURATION_SECONDS = 3
 MAX_DURATION_SECONDS = 15
@@ -156,8 +156,8 @@ MAX_REFERENCE_VIDEOS_SHORT = 3
 MAX_REFERENCE_VIDEOS_LONG = 1
 VALID_RESOLUTIONS = {"360p", "720p", "1080p", "4k"}
 VALID_ASPECT_RATIOS = {"16:9", "9:16"}
-MIN_GENAI_VERSION = (3, 10, 0)
-MIN_GENAI_VERSION_STR = "3.10.0"
+MIN_GENAI_VERSION = (3, 8, 0)
+MIN_GENAI_VERSION_STR = "3.8.0"
 
 
 def _parse_version_tuple(ver_str: str | None) -> tuple[int, ...]:
@@ -188,7 +188,7 @@ def find_managed_venv_python() -> Path | None:
 
 def _maybe_reexec_in_managed_venv(argv: list[str] | None) -> int | None:
     """
-    If invoked with a bare system Python lacking `google-genai >= 3.10.0` or `ffmpeg`,
+    If invoked with a bare system Python lacking `google-genai >= 3.8.0` or `ffmpeg`,
     transparently delegates execution to `~/.gemini/venvs/gemini-video` when available.
     """
     if argv is not None or os.environ.get("GEMINI_VIDEO_NO_REEXEC") == "1":
@@ -1077,107 +1077,33 @@ def generate_tts_audio(
     }
 
 
-def build_bgm_request_payload(
-    prompt: str,
-    model: str = DEFAULT_BGM_MODEL,
-    reference_audio: list[str] | str | None = None,
-    previous_interaction_id: str | None = None,
-    client: Any = None,
-    dry_run: bool = False,
-) -> dict[str, Any]:
-    """Builds Interactions API payload for Lyria 4 music generation and multi-turn stem/song editing."""
-    prompt_text = (prompt or "").strip()
-    if not prompt_text:
-        raise ValueError("BGM prompt must not be empty.")
-
-    ref_audios = _as_list(reference_audio)
-    if ref_audios:
-        input_parts: list[dict[str, Any]] = []
-        for ap in ref_audios:
-            if dry_run:
-                input_parts.append(
-                    {
-                        "type": "audio",
-                        "uri": f"[DRY_RUN_UPLOAD:{ap}]",
-                        "mime_type": detect_mime_type(ap),
-                    }
-                )
-            else:
-                uri, mime = resolve_asset(ap, "audio/mpeg", client=client)
-                input_parts.append({"type": "audio", "uri": uri, "mime_type": mime})
-        input_parts.append({"type": "text", "text": prompt_text})
-        input_val: Any = input_parts
-    else:
-        input_val = prompt_text
-
-    payload: dict[str, Any] = {
-        "model": model,
-        "input": input_val,
-    }
-    if previous_interaction_id:
-        payload["previous_interaction_id"] = previous_interaction_id
-    return payload
-
-
 def generate_bgm_audio(
     prompt: str,
     output_path: str | Path,
     model: str = DEFAULT_BGM_MODEL,
-    reference_audio: list[str] | str | None = None,
-    previous_interaction_id: str | None = None,
-    timeout_sec: int = 300,
+    timeout_sec: int = 240,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Generates or iteratively edits original BGM using Lyria 4 (v1beta Interactions API)."""
+    """Generates original BGM MP3 using Lyria 3.5 Interactions API."""
     dst = Path(output_path)
     if dry_run:
-        payload = build_bgm_request_payload(
-            prompt=prompt,
-            model=model,
-            reference_audio=reference_audio,
-            previous_interaction_id=previous_interaction_id,
-            dry_run=True,
-        )
-        return {
-            "status": "DRY_RUN",
-            "model": model,
-            "prompt": prompt,
-            "output_path": str(dst),
-            "api_version": "v1beta",
-            "timeout_sec": timeout_sec,
-            "request": payload,
-        }
+        return {"status": "DRY_RUN", "model": model, "prompt": prompt, "output_path": str(dst)}
 
-    client = build_client(timeout_sec=timeout_sec, api_version="v1beta")
-    payload = build_bgm_request_payload(
-        prompt=prompt,
-        model=model,
-        reference_audio=reference_audio,
-        previous_interaction_id=previous_interaction_id,
-        client=client,
-        dry_run=False,
-    )
+    client = build_client(timeout_sec=timeout_sec)
     _, _, errors = _import_genai()
     dst.parent.mkdir(parents=True, exist_ok=True)
     print(f"[BGM] Generating music ({model}) -> {dst.name}")
     try:
-        interaction = client.interactions.create(**payload)
+        interaction = client.interactions.create(model=model, input=prompt)
     except errors.APIError as exc:
         raise RuntimeError(f"Lyria BGM API error: {sanitize_error(exc)}") from exc
 
     audio_bytes = None
-    audio_mime = "audio/mpeg"
     lyrics_parts: list[str] = []
 
     out_audio = getattr(interaction, "output_audio", None)
     if out_audio and getattr(out_audio, "data", None):
         audio_bytes = base64.b64decode(out_audio.data)
-        if getattr(out_audio, "mime_type", None):
-            audio_mime = str(out_audio.mime_type)
-
-    out_text = getattr(interaction, "output_text", None)
-    if out_text:
-        lyrics_parts.append(str(out_text))
 
     for step in getattr(interaction, "steps", None) or []:
         if getattr(step, "type", None) == "model_output":
@@ -1185,20 +1111,17 @@ def generate_bgm_audio(
                 btype = getattr(block, "type", None)
                 if btype == "audio" and getattr(block, "data", None) and audio_bytes is None:
                     audio_bytes = base64.b64decode(block.data)
-                    if getattr(block, "mime_type", None):
-                        audio_mime = str(block.mime_type)
-                elif btype == "text" and getattr(block, "text", None) and not out_text:
-                    lyrics_parts.append(str(block.text))
+                elif btype == "text" and getattr(block, "text", None):
+                    lyrics_parts.append(block.text)
 
     if not audio_bytes:
-        raise RuntimeError(f"No audio content returned by {model}.")
+        raise RuntimeError("No audio content returned by Lyria 3.5.")
 
     dst.write_bytes(audio_bytes)
     return {
         "status": "SUCCESS",
         "interaction_id": getattr(interaction, "id", None),
         "model": model,
-        "mime_type": audio_mime,
         "output_path": str(dst),
         "lyrics": "\n".join(lyrics_parts) if lyrics_parts else None,
         "media_info": probe_media(dst, measure_loudness=True),
@@ -1409,9 +1332,8 @@ def build_usage_guide(topic: str = "all") -> str:
             "  `python $GV keyframe \"Studio product shot of green tea\" --aspect-ratio 16:9 --image-size 2K -o start.png`\n"
             "- **ナレーション音声生成（Gemini 3.8 TTS）**:\n"
             "  `python $GV tts \"ようこそ、南信州飯田市へ。\" --voice Kore --style \"warm clear Japanese announcer\" -o narration.wav`\n"
-            "- **オリジナルBGM生成・編集（Lyria 4 / 48kHzステレオ・最大5分）**:\n"
+            "- **オリジナルBGM生成（Lyria 3.5）**:\n"
             "  `python $GV bgm \"Uplifting acoustic guitar and soft piano corporate BGM, instrumental\" -o bgm.mp3`\n"
-            "  ※音声参照: `-a ref.wav` ／ マルチターン曲・ステム編集: `--previous-interaction-id \"v1_...\"`\n"
             "- **複数動画の結合＋ナレーション自動ダッキング＋ラウドネス正規化**:\n"
             "  `python $GV compose scene1.mp4 scene2.mp4 --transition fade --narration narration.wav --bgm bgm.mp3 --target-lufs -14 -o master.mp4 --audit`\n"
             "- **QA監査（6枚コンタクトシート生成＋数値チェック）**:\n"
@@ -1726,8 +1648,6 @@ def cmd_bgm(args: argparse.Namespace) -> int:
         prompt=args.prompt,
         output_path=out_path,
         model=args.model,
-        reference_audio=args.reference_audio,
-        previous_interaction_id=args.previous_interaction_id,
         timeout_sec=args.timeout,
         dry_run=args.dry_run,
     )
@@ -2763,26 +2683,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_tts.set_defaults(func=cmd_tts)
 
     # bgm
-    p_bgm = sub.add_parser("bgm", help="Generate or iteratively edit original BGM (48kHz stereo, 45s-5m) via Lyria 4")
-    p_bgm.add_argument("prompt", help="Music prompt or edit instruction")
+    p_bgm = sub.add_parser("bgm", help="Generate original BGM MP3 via Lyria 3.5")
+    p_bgm.add_argument("prompt", help="Music prompt")
     p_bgm.add_argument("--model", default=DEFAULT_BGM_MODEL)
-    p_bgm.add_argument(
-        "--reference-audio",
-        "-a",
-        action="append",
-        default=[],
-        help="Optional instrumental audio reference path or Files API URI (WAV/MP3, 3s-5m)",
-    )
-    p_bgm.add_argument(
-        "--previous-interaction-id",
-        "-p",
-        default=None,
-        help="Previous interaction ID for multi-turn track/stem editing or extension",
-    )
     p_bgm.add_argument("--project", default=None)
     p_bgm.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")
     p_bgm.add_argument("--output", "-o", default=None)
-    p_bgm.add_argument("--timeout", type=int, default=300)
+    p_bgm.add_argument("--timeout", type=int, default=240)
     p_bgm.add_argument("--dry-run", action="store_true")
     p_bgm.set_defaults(func=cmd_bgm)
 

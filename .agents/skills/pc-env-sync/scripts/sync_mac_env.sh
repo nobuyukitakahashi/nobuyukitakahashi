@@ -319,14 +319,14 @@ else
 fi
 
 GEMINI_VIDEO_VENV="$HOME/.gemini/venvs/gemini-video"
-if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 10, 0) else 1)" >/dev/null 2>&1; then
-  echo "  [OK] gemini-video hybrid venv ready (>=3.10.0): $GEMINI_VIDEO_VENV/bin/python"
+if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 8, 0) else 1)" >/dev/null 2>&1; then
+  echo "  [OK] gemini-video hybrid venv ready (>=3.8.0): $GEMINI_VIDEO_VENV/bin/python"
 elif [ -n "$UV_BIN" ]; then
   echo "  Setting up Python 3.12 venv for gemini-video (google-genai + imageio-ffmpeg)..."
   mkdir -p "$HOME/.gemini/venvs"
   "$UV_BIN" venv "$GEMINI_VIDEO_VENV" --python 3.12 >/dev/null 2>&1 || true
   "$UV_BIN" pip install --python "$GEMINI_VIDEO_VENV/bin/python" -U google-genai imageio-ffmpeg >/dev/null 2>&1 || true
-  if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 10, 0) else 1)" >/dev/null 2>&1; then
+  if [ -x "$GEMINI_VIDEO_VENV/bin/python" ] && "$GEMINI_VIDEO_VENV/bin/python" -c "import re, sys, google.genai as g, imageio_ffmpeg; v=(tuple(int(x) for x in re.findall(r'\d+', getattr(g,'__version__','0'))[:3])+(0,0,0))[:3]; sys.exit(0 if v >= (3, 8, 0) else 1)" >/dev/null 2>&1; then
     FF_STATIC="$("$GEMINI_VIDEO_VENV/bin/python" -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())" 2>/dev/null || true)"
     if [ -n "$FF_STATIC" ] && [ -x "$FF_STATIC" ] && ! command -v ffmpeg >/dev/null 2>&1; then
       mkdir -p "$HOME/.local/bin"
