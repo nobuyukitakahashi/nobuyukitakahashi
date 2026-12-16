@@ -12,7 +12,7 @@ description: WordPress・Avada（Fusion Builder）・WP-CLI/SSH・UTF-8保守ラ
 2. **Preview-First ＆ 2層日時切替**: `noindex` 確認後に反映。未来日時公開は **WP-Cron ＋ `template_redirect` 0秒フォールバック** の2層構成とする（同リファレンス §2）。
 3. **UTF-8 安全転送 ＆ SSH 規約【厳守】**: PowerShell stdin パイプ（`Get-Content ... | wp post update`）は CP932 文字化けのため厳禁。UTF-8（BOMなし）保存 ➔ `scp` 転送 ➔ リモートファイル指定 `wp post update` を実行（全 `ssh`/`scp` に `-o ConnectTimeout=15 -o BatchMode=yes` 必須）。更新後は `wp cache flush` と `( new Fusion_Cache() )->reset_all_caches()`（Avada 7.16+ 非 static）を実行する。
 4. **子テーマ・Git 同期**: `filemtime()` キャッシュバスティングと `widget_custom_html_content` の `do_shortcode` を確認し、着手前 `git pull --rebase`・完了後 `commit/push` を行う。
-5. **SANKOU! 必須事前研究 ＆ Web 標準参照（普段 0 B）**: サイト構築・画面/UIデザイン修正時（URL差替等の純データ保守を除く）は、**着手前に必ず `python "$HOME/.local/bin/design_radar.py" study-sankou "<slug/検索語>" --limit 3 --ingest` で SANKOU!（`https://sankoudesign.com/`）実サイト CSS DNA を研究**し、`python "$HOME/.local/bin/web_guidance.py" brief "<英語2〜5語UI要件>"`（刷新は `scan`）を併用する（同リファレンス §5・[`genre-web.md`](../design-system/references/genre-web.md) §4）。
+5. **SANKOU! 必須事前研究 ＆ Web 標準参照（普段 0 B）**: サイト構築・画面/UIデザイン修正時（URL差替等の純データ保守を除く）は、**着手前に必ず `python "$HOME/.local/bin/design_radar.py" study-sankou "<slug/検索語>" --limit 3 --ingest` で SANKOU!（`https://sankoudesign.com/`）実サイト CSS DNA を研究**し、`python "$HOME/.local/bin/web_guidance.py" brief "<英語2〜5語UI要件>"`（刷新は `scan`）を併用する（同リファレンス §5・[`genre-web.md`](../design-system/references/genre-web.md) §4）。またスライドショー構築・改修時は [`genre-web.md`](../design-system/references/genre-web.md) §5（Slider Revolution テンプレート学習 ＆ 引き算・脱枠内原則）を必ず適用する。
 
 ## 2. Web・CMS 4大検証義務（表層チェック禁止）
 1. **深層ジオメトリ ＆ 最悪スクロール整列**: `.fusion-column-wrapper` 左右余白対称性、横溢れ（`scrollWidth <= clientWidth`）、単語切断・1文字落ち、および **フローティング要素と CTA/チップ同Y座標での交差面積 `= 0`** を確認。

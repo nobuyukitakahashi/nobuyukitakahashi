@@ -51,3 +51,12 @@ python "$HOME/.local/bin/web_guidance.py" scan <target_dir> --out legacy_scan.js
   - **書体・配色**：`mincho`、`gothic`、`monotone-color`、`luxury-color`、`stylish-intellect-color`、`key-color`、`dark-color`
 - **Modern Web Guidance クエリ変換例**：モーダル確認 ➔ `"light dismiss dialog"`、料金・比較表 ➔ `"responsive data table"`、ヘッダーメニュー ➔ `"site navigation bar"`、お問い合わせ ➔ `"form validation"`、画像高速化 ➔ `"responsive images fetchpriority"`、カード整列 ➔ `"container queries subgrid"`。
 - **Baseline 準拠**：取得ガイドの **Baseline Widely Available** 仕様（`<dialog>` / `popover` / Container Queries / Subgrid / `content-visibility` / `fetchpriority` 等）を優先採用し、Widely Available 未満の機能を使う場合は必ずガイド記載のフォールバックを実装する。
+
+## 5. スライドショー・ヒーローモーション設計標準（Slider Revolution 学習 ＆ 引き算・脱枠内原則）
+サイト構築・保守でスライドショー（ヒーローカルーセル等）を設計・改修する際は、AIが無難に作りがちな「説明過多・UI過密・枠内収まり」を禁止し、**`https://www.sliderrevolution.com/` のテンプレート構造を常に学習・参照した上で、Pure CSS タイムライン＋軽量 Vanilla JS（WordPress時は子テーマショートコード抽象化）** へ以下の5原則を自動適用する（※ライセンス未登録のバンドル版 `revslider` プレミアム属性依存は禁止）：
+
+1. **脱・枠内レイアウト（フレームレス・空間統合）**：背景塗り・`border`・角丸・矩形クリップによる「箱に収まった感」を排し、`mask-image: radial-gradient(...)` 等で背景写真や環境光をページ空間全体へ境界線なく溶け込ませ、主役ビジュアルとタイポグラフィを大胆にオーバーラップさせる。
+2. **かっこよさ第一主義・引き算のUI**：説明くさいテキスト、重複バッジ、野暮ったいツールバー（再生/一時停止/前後ボタン・カウンター・サムネ棚）を原則削除し、「主役ビジュアル＋動き＋最小限のシャープなタイポグラフィ」へ純化する。
+3. **3幕タイムライン ＆ 2.5D レイヤー分離**：切替を単純 `opacity` フェードで済ませず、「旧レイヤー退場（`.is-leaving`）→ 新レイヤーの時差入場（背景・中景・前景・タイポ・CTA の `60〜80ms` 刻みスタッガード＋方向性付き `clip-path` ワイプ）→ 待機中 Ken Burns 微動」＋ PC非タッチ限定ポインターパララックスで奥行きを作る。
+4. **Zero-CLS ＆ GPU 属性限定**：`display: grid`（`grid-area: 1 / 1`）スタックで構造高を固定（`deltaH === 0`）し、動かす属性は `transform`・`opacity`・`clip-path` のみに限定する。
+5. **アクセシビリティ ＆ 保守分離**：`@media (prefers-reduced-motion: reduce)` 時は全アニメーションを無効化して即時切替し、非アクティブスライドには `inert` を付与する。WordPress/Avada 環境では生 `<script>` や `[fusion_code]` を本文に直書きせず、`themes/Avada-Child/inc/` のショートコードへ隔離する。

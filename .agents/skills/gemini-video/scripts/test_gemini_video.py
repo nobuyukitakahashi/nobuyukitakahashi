@@ -164,7 +164,10 @@ class TestDryRunCLI(unittest.TestCase):
         self.assertEqual(tts["payload"]["generation_config"]["speech_config"][0]["voice"], "Leda")
 
         bgm = self._run_cli("bgm", "Soft piano corporate background", "--dry-run")
-        self.assertEqual(bgm["model"], "lyria-3.5")
+        self.assertEqual(bgm["model"], "lyria-4")
+        self.assertEqual(bgm["api_version"], "v1beta")
+        self.assertEqual(bgm["timeout_sec"], 300)
+        self.assertEqual(bgm["request"]["input"], "Soft piano corporate background")
 
         kf = self._run_cli("keyframe", "Clean product shot", "--aspect-ratio", "9:16", "--image-size", "2K", "--dry-run")
         self.assertTrue(kf["model"].startswith("gemini-nano-banana-"))
@@ -1266,6 +1269,81 @@ class TestNanoBanana3AndFlowUpdates(unittest.TestCase):
             self.assertTrue(compiled["scenes"][0]["flow_settings"]["upscale_4k"])
             self.assertEqual(compiled["scenes"][1]["flow_settings"]["flow_mode"], "nano_banana_3_canvas")
             self.assertEqual(compiled["scenes"][1]["last_frame"], "end.png")
+
+    def test_lyria4_bgm_reference_audio_multiturn_and_mock_e2e(self):
+        # 1. Dry-run with reference audio + previous_interaction_id
+        bgm_edit = self._run_cli(
+            "bgm",
+            "Add bright brass layer before final chorus",
+            "-a",
+            "riff.wav",
+            "-p",
+            "v1_lyria_001",
+            "--dry-run",
+        )
+        self.assertEqual(bgm_edit["status"], "DRY_RUN")
+        self.assertEqual(bgm_edit["model"], "lyria-4")
+        self.assertEqual(bgm_edit["api_version"], "v1beta")
+        self.assertEqual(bgm_edit["timeout_sec"], 300)
+        req = bgm_edit["request"]
+        self.assertEqual(req["previous_interaction_id"], "v1_lyria_001")
+        self.assertEqual(
+            req["input"],
+            [
+                {"type": "audio", "uri": "[DRY_RUN_UPLOAD:riff.wav]", "mime_type": "audio/wav"},
+                {"type": "text", "text": "Add bright brass layer before final chorus"},
+            ],
+        )
+
+        # 2. Empty prompt raises ValueError
+        with self.assertRaises(ValueError):
+            gv.build_bgm_request_payload("   ", dry_run=True)
+
+        # 3. Mock E2E execution verifies v1beta client, audio ref resolution, output_audio + output_text decoding
+        import base64
+
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            out_mp3 = t / "track.mp3"
+            fake_payload = b"ID3-mock-lyria4-audio"
+            fake_interaction = mock.Mock()
+            fake_interaction.id = "v1_lyria_002"
+            fake_interaction.output_audio = mock.Mock(
+                data=base64.b64encode(fake_payload).decode("ascii"),
+                mime_type="audio/mpeg",
+            )
+            fake_interaction.output_text = "[Intro] Piano (0:00-0:15)\n[Chorus] Brass"
+            fake_interaction.steps = []
+
+            fake_client = mock.Mock()
+            fake_client.interactions.create.return_value = fake_interaction
+
+            with mock.patch.object(gv, "build_client", return_value=fake_client) as m_client, \
+                 mock.patch.object(gv, "resolve_asset", return_value=("https://generativelanguage.googleapis.com/files/abc123", "audio/wav")) as m_res, \
+                 mock.patch.object(gv, "probe_media", return_value={"duration": 60.0, "sample_rate": 48000, "channels": 2}):
+                res = gv.generate_bgm_audio(
+                    prompt="Extend outro gently",
+                    output_path=out_mp3,
+                    reference_audio="riff.wav",
+                    previous_interaction_id="v1_lyria_001",
+                )
+
+            m_client.assert_called_once_with(timeout_sec=300, api_version="v1beta")
+            m_res.assert_called_once()
+            fake_client.interactions.create.assert_called_once_with(
+                model="lyria-4",
+                input=[
+                    {"type": "audio", "uri": "https://generativelanguage.googleapis.com/files/abc123", "mime_type": "audio/wav"},
+                    {"type": "text", "text": "Extend outro gently"},
+                ],
+                previous_interaction_id="v1_lyria_001",
+            )
+            self.assertEqual(res["status"], "SUCCESS")
+            self.assertEqual(res["interaction_id"], "v1_lyria_002")
+            self.assertEqual(res["model"], "lyria-4")
+            self.assertEqual(res["mime_type"], "audio/mpeg")
+            self.assertIn("[Chorus] Brass", res["lyrics"])
+            self.assertEqual(out_mp3.read_bytes(), fake_payload)
 
 
 if __name__ == "__main__":
