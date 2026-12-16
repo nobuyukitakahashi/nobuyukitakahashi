@@ -1,5 +1,17 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-16 (v59.2): Google Flow Music（`www.flowmusic.app`）× Lyria 4（`v1beta/lyria-4`）ハイブリッド音楽制作スキル `/flow-music` 組み込み ＆ `gemini_video.py bgm` 無圧縮WAV対応（常時ルール `±0 B`・`verify_org` PASS・独立 `qa-verifier` PASS）
+
+### 変更理由
+1. 2026年12月15日発表の音楽生成モデル **Lyria 4** を、Google AI Ultra 付帯の **Google Flow Music Member 特典枠**（`www.flowmusic.app`・月30,000クレジット・WAV/Stem書き出し）と **Gemini API（`v1beta` / `lyria-4`）** のハイブリッド方式で最大限活用できる専用スキルを全PC共通環境へ組み込むため。
+
+### Before / After
+- **新規スキル `/flow-music` 組み込み（[`.agents/skills/flow-music/SKILL.md`](.agents/skills/flow-music/SKILL.md)・[`flow_music.py`](.agents/skills/flow-music/scripts/flow_music.py)・[`presets.json`](.agents/skills/flow-music/references/presets.json)・[`cli-and-workflows.md`](.agents/skills/flow-music/references/cli-and-workflows.md)・[`lyria4-prompt-guide.md`](.agents/skills/flow-music/references/lyria4-prompt-guide.md)）**:
+  - Engine A（既定・追加課金ゼロ：`www.flowmusic.app` 実測DOM準拠の `browser` サブエージェント指示書＋Downloads差分自動回収＋2段階セレクション・ゲート）、Engine B（自動生成・バッチ：`v1beta` Interactions API `lyria-4` 直結・`--format wav|mp3`・インスト参照音声 `-a`・マルチターン部分/ステム編集 `edit`＋`interactions_history.json`）、Engine C（FFmpeg 2-pass線形 EBU R128 48kHz/24bit マスタリング・`audio_audit_board.png` 視覚QA・DaVinci/Premiere/`/gemini-video` NLE書き出し）を統合（`doctor --strict` PASS・2サイクル連続E2Eテスト PASS・`SKILL.md` 30行 / 3,913 B）。
+- **`gemini_video.py` BGM コマンド拡張（[`.agents/skills/gemini-video/scripts/gemini_video.py`](.agents/skills/gemini-video/scripts/gemini_video.py)）**: `bgm` サブコマンドに `--format mp3|wav`（無圧縮 48kHz `response_format: audio/wav`）および Files API `uri` 返却ダウンロード対応を追加し、`--with-bgm` ヘルプ表記を `Lyria 4` へ統一（`test_gemini_video.py` `18/18 OK`）。独立 `qa-verifier` **`PASS`**・`verify_org.py` **`STATUS: PASS`**（常時有効ルール `19,107 B`［`±0 B`］維持）。
+
+---
+
 ## 2026-12-16 (v59.1): Google Drive 同期衝突（` (1)` 46件）完全復旧 ＆ `Lyria 4` / `google-genai >= 3.10.0` 統合・堅牢化（常時ルール `±0 B`・`verify_org` PASS・全テスト `52/52 OK`）
 
 ### 変更理由

@@ -1082,6 +1082,7 @@ def build_bgm_request_payload(
     model: str = DEFAULT_BGM_MODEL,
     reference_audio: list[str] | str | None = None,
     previous_interaction_id: str | None = None,
+    audio_format: str = "mp3",
     client: Any = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
@@ -1089,6 +1090,10 @@ def build_bgm_request_payload(
     prompt_text = (prompt or "").strip()
     if not prompt_text:
         raise ValueError("BGM prompt must not be empty.")
+
+    fmt = (audio_format or "mp3").lower().strip()
+    if fmt not in ("mp3", "wav"):
+        raise ValueError(f"Unsupported BGM audio format '{fmt}'. Choose 'mp3' or 'wav'.")
 
     ref_audios = _as_list(reference_audio)
     if ref_audios:
@@ -1114,6 +1119,11 @@ def build_bgm_request_payload(
         "model": model,
         "input": input_val,
     }
+    if fmt == "wav":
+        payload["response_format"] = {
+            "type": "audio",
+            "mime_type": "audio/wav",
+        }
     prev_id = (previous_interaction_id or "").strip()
     if prev_id:
         payload["previous_interaction_id"] = prev_id
@@ -1126,23 +1136,27 @@ def generate_bgm_audio(
     model: str = DEFAULT_BGM_MODEL,
     reference_audio: list[str] | str | None = None,
     previous_interaction_id: str | None = None,
+    audio_format: str | None = None,
     timeout_sec: int = 300,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     """Generates or iteratively edits original BGM using Lyria 4 (v1beta Interactions API)."""
     dst = Path(output_path)
+    resolved_fmt = (audio_format or ("wav" if dst.suffix.lower() == ".wav" else "mp3")).lower().strip()
     if dry_run:
         payload = build_bgm_request_payload(
             prompt=prompt,
             model=model,
             reference_audio=reference_audio,
             previous_interaction_id=previous_interaction_id,
+            audio_format=resolved_fmt,
             dry_run=True,
         )
         return {
             "status": "DRY_RUN",
             "model": model,
             "prompt": prompt,
+            "audio_format": resolved_fmt,
             "output_path": str(dst),
             "api_version": "v1beta",
             "timeout_sec": timeout_sec,
@@ -1155,26 +1169,51 @@ def generate_bgm_audio(
         model=model,
         reference_audio=reference_audio,
         previous_interaction_id=previous_interaction_id,
+        audio_format=resolved_fmt,
         client=client,
         dry_run=False,
     )
     _, _, errors = _import_genai()
     dst.parent.mkdir(parents=True, exist_ok=True)
-    print(f"[BGM] Generating music ({model}) -> {dst.name}")
+    print(f"[BGM] Generating music ({model}, format={resolved_fmt}) -> {dst.name}")
     try:
         interaction = client.interactions.create(**payload)
     except errors.APIError as exc:
         raise RuntimeError(f"Lyria BGM API error: {sanitize_error(exc)}") from exc
 
     audio_bytes = None
-    audio_mime = "audio/mpeg"
+    audio_mime = "audio/wav" if resolved_fmt == "wav" else "audio/mpeg"
     lyrics_parts: list[str] = []
 
-    out_audio = getattr(interaction, "output_audio", None)
-    if out_audio and getattr(out_audio, "data", None):
-        audio_bytes = base64.b64decode(out_audio.data)
-        if getattr(out_audio, "mime_type", None):
-            audio_mime = str(out_audio.mime_type)
+    def _extract_audio_payload(obj: Any) -> None:
+        nonlocal audio_bytes, audio_mime
+        if obj is None or audio_bytes is not None:
+            return
+        m_val = getattr(obj, "mime_type", None)
+        if m_val:
+            audio_mime = str(m_val)
+        d_val = getattr(obj, "data", None)
+        u_val = getattr(obj, "uri", None)
+        if d_val:
+            audio_bytes = bytes(d_val) if isinstance(d_val, (bytes, bytearray)) else base64.b64decode(d_val)
+        elif u_val:
+            try:
+                dl = client.files.download(file=str(u_val))
+                if isinstance(dl, (bytes, bytearray)) and len(dl) > 0:
+                    audio_bytes = bytes(dl)
+            except Exception:
+                import urllib.request
+
+                key = get_api_key()
+                if key:
+                    dl_u = str(u_val)
+                    if "alt=media" not in dl_u:
+                        dl_u = f"{dl_u}&alt=media" if "?" in dl_u else f"{dl_u}?alt=media"
+                    req = urllib.request.Request(dl_u, headers={"x-goog-api-key": key})
+                    with urllib.request.urlopen(req, timeout=180) as resp:
+                        audio_bytes = resp.read()
+
+    _extract_audio_payload(getattr(interaction, "output_audio", None))
 
     out_text = getattr(interaction, "output_text", None)
     if out_text:
@@ -1184,10 +1223,8 @@ def generate_bgm_audio(
         if getattr(step, "type", None) == "model_output":
             for block in getattr(step, "content", None) or []:
                 btype = getattr(block, "type", None)
-                if btype == "audio" and getattr(block, "data", None) and audio_bytes is None:
-                    audio_bytes = base64.b64decode(block.data)
-                    if getattr(block, "mime_type", None):
-                        audio_mime = str(block.mime_type)
+                if btype == "audio" and audio_bytes is None:
+                    _extract_audio_payload(block)
                 elif btype == "text" and getattr(block, "text", None) and not out_text:
                     lyrics_parts.append(str(block.text))
 
@@ -1722,13 +1759,16 @@ def cmd_tts(args: argparse.Namespace) -> int:
 
 def cmd_bgm(args: argparse.Namespace) -> int:
     args.genre = args.genre or "davinci"
-    out_path, manifest_path = _resolve_output_and_manifest(args, "bgm.mp3")
+    fmt = (args.format or ("wav" if args.output and str(args.output).lower().endswith(".wav") else "mp3")).lower()
+    default_name = "bgm.wav" if fmt == "wav" else "bgm.mp3"
+    out_path, manifest_path = _resolve_output_and_manifest(args, default_name)
     res = generate_bgm_audio(
         prompt=args.prompt,
         output_path=out_path,
         model=args.model,
         reference_audio=args.reference_audio,
         previous_interaction_id=args.previous_interaction_id,
+        audio_format=fmt,
         timeout_sec=args.timeout,
         dry_run=args.dry_run,
     )
@@ -2768,6 +2808,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_bgm.add_argument("prompt", help="Music prompt or edit instruction")
     p_bgm.add_argument("--model", default=DEFAULT_BGM_MODEL)
     p_bgm.add_argument(
+        "--format",
+        choices=["mp3", "wav"],
+        default=None,
+        help="Output audio format: mp3 (default) or uncompressed 48kHz wav",
+    )
+    p_bgm.add_argument(
         "--reference-audio",
         "-a",
         action="append",
@@ -2863,7 +2909,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_fprep.add_argument("--run-api-scenes", action="store_true", help="Pre-generate scenes marked engine='api'")
     p_fprep.add_argument("--reference-image", "-i", action="append", help="Global character/style reference image(s)")
     p_fprep.add_argument("--with-narration", action="store_true", help="Generate Gemini 3.8 TTS narration via API")
-    p_fprep.add_argument("--with-bgm", action="store_true", help="Generate Lyria 3.5 BGM via API")
+    p_fprep.add_argument("--with-bgm", action="store_true", help="Generate Lyria 4 BGM via API")
     p_fprep.add_argument("--video-model", default=DEFAULT_VIDEO_MODEL)
     p_fprep.add_argument("--image-model", default=DEFAULT_IMAGE_MODEL)
     p_fprep.add_argument("--reset-baseline", action="store_true", help="Re-snapshot Downloads folder baseline timestamp")

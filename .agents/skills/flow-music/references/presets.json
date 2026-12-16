@@ -1,0 +1,210 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-16",
+  "lyria4_limits": {
+    "min_generation_sec": 45,
+    "max_generation_sec": 300,
+    "native_sample_rate": 48000,
+    "api_version": "v1beta",
+    "default_model": "lyria-4",
+    "api_cost_usd_per_turn": 0.10,
+    "reference_audio_min_sec": 3.0,
+    "reference_audio_max_sec": 300.0,
+    "reference_audio_instrumental_only": true
+  },
+  "loudness_profiles": {
+    "bgm_under_narration": {
+      "label": "CM・企業VP ナレーション背景BGM",
+      "target_i": -22.0,
+      "target_tp": -2.0,
+      "target_lra": 7.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "ナレーション音声（-16〜-18 LUFS）の後ろで明瞭度を邪魔しない放送・Web映像向けBGM基準"
+    },
+    "cm_broadcast": {
+      "label": "TVCM・放送納品マスター基準",
+      "target_i": -24.0,
+      "target_tp": -1.0,
+      "target_lra": 7.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "ARIB TR-B32 / ITU-R BS.1770 準拠の放送CMラウドネス基準"
+    },
+    "mv_streaming": {
+      "label": "YouTube・MV・楽曲配信マスター",
+      "target_i": -14.0,
+      "target_tp": -1.0,
+      "target_lra": 9.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "YouTube・Spotify等のストリーミングおよびMV主題歌向けラウドネス基準"
+    },
+    "master_clean": {
+      "label": "汎用48kHz/24bit映像素材マスター",
+      "target_i": -16.0,
+      "target_tp": -1.0,
+      "target_lra": 8.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "DaVinci / Premiere 編集で柔軟にレベル調整できる汎用マスター"
+    }
+  },
+  "presets": {
+    "cm_15s_upbeat": {
+      "category": "cm_bgm",
+      "label": "15秒CM・爽快アップビートBGM（45秒生成→15秒尺編集）",
+      "instrumental": true,
+      "target_duration_sec": 15,
+      "generation_duration_sec": 45,
+      "bpm": 122,
+      "key": "C Major",
+      "loudness_profile": "bgm_under_narration",
+      "style_prompt": "bright modern commercial pop instrumental, crisp acoustic guitar, light marimba, tight clean drums, warm upright bass, open midrange for voiceover, polished 48kHz studio mix, uplifting energy, strictly instrumental with no vocals or humming",
+      "negative_constraints": "no vocals, no singing, no choir, no humming, no spoken word, no harsh distortion, no muddy bass",
+      "song_plan_sections": [
+        "0:00-0:04 Intro: Bright acoustic guitar motif and subtle sparkle bell",
+        "0:04-0:11 Main Groove: Uplifting tight light drums and clean bass with open midrange for narration",
+        "0:11-0:15 Climax & Tag: Joyful chord lift resolving cleanly at 0:15 (continue light outro pad to 0:45 for safe editing tail)"
+      ]
+    },
+    "cm_30s_cinematic": {
+      "category": "cm_bgm",
+      "label": "30秒CM・シネマティック感動BGM（45秒生成→30秒尺編集）",
+      "instrumental": true,
+      "target_duration_sec": 30,
+      "generation_duration_sec": 45,
+      "bpm": 96,
+      "key": "G Major",
+      "loudness_profile": "bgm_under_narration",
+      "style_prompt": "cinematic commercial soundtrack instrumental, warm felt piano, lush orchestral strings, subtle soft percussion, emotional hopeful build, wide stereo image, uncluttered midrange for narration, strictly instrumental with no vocals",
+      "negative_constraints": "no vocals, no choir, no humming, no vinyl crackle, no harsh synth lead, no dissonance",
+      "song_plan_sections": [
+        "0:00-0:06 Intro: Warm felt piano solo, gentle and inviting",
+        "0:06-0:18 Build: Soft orchestral strings swell and subtle pulse leaving space for narration",
+        "0:18-0:27 Climax: Inspiring orchestral lift and warm cymbal swell",
+        "0:27-0:30 Resolution: Peaceful piano resolution with natural decay (gentle tail through 0:45)"
+      ]
+    },
+    "corporate_vp_clean": {
+      "category": "cm_bgm",
+      "label": "企業VP・信頼感モダンアンビエントBGM",
+      "instrumental": true,
+      "target_duration_sec": 60,
+      "generation_duration_sec": 60,
+      "bpm": 108,
+      "key": "D Major",
+      "loudness_profile": "bgm_under_narration",
+      "style_prompt": "modern corporate background instrumental, clean electric piano, muted plucked guitar, subtle atmospheric synth pads, steady soft electronic pulse, transparent stereo mix, trustworthy innovative mood, narration friendly, strictly instrumental",
+      "negative_constraints": "no vocals, no singing, no aggressive drums, no heavy distortion, no dramatic brass hits",
+      "song_plan_sections": [
+        "0:00-0:08 Intro: Clean electric piano and airy ambient pad",
+        "0:08-0:28 Section A: Steady soft pulse and muted plucked guitar groove",
+        "0:28-0:50 Section B: Brighter harmonic lift with confident forward motion",
+        "0:50-1:00 Outro: Soft pad and final electric piano chord with clean natural decay"
+      ]
+    },
+    "tech_promo_pulse": {
+      "category": "cm_bgm",
+      "label": "テック・製品プロモ 洗練エレクトロニックBGM",
+      "instrumental": true,
+      "target_duration_sec": 45,
+      "generation_duration_sec": 45,
+      "bpm": 118,
+      "key": "A Minor",
+      "loudness_profile": "master_clean",
+      "style_prompt": "sleek futuristic tech promo instrumental, crisp analog synth arpeggio, tight minimal electronic beat, deep clean sub bass, modern industrial design commercial vibe, ultra clean studio mastering, strictly instrumental",
+      "negative_constraints": "no vocals, no robotic voice, no dubstep wobble, no harsh screeching lead, no muddy reverb",
+      "song_plan_sections": [
+        "0:00-0:08 Intro: Crisp analog synth arpeggio and minimal precision clicks",
+        "0:08-0:26 Drop: Tight minimal electronic beat and deep clean sub bass",
+        "0:26-0:38 Break & Lift: Glassy futuristic pad swell with energetic rhythmic return",
+        "0:38-0:45 Outro: Precision bass hit and clean digital tail"
+      ]
+    },
+    "emotional_documentary": {
+      "category": "cm_bgm",
+      "label": "ドキュメンタリー・余韻ピアノ＆チェロBGM",
+      "instrumental": true,
+      "target_duration_sec": 90,
+      "generation_duration_sec": 90,
+      "bpm": 76,
+      "key": "F Major",
+      "loudness_profile": "bgm_under_narration",
+      "style_prompt": "intimate documentary film score instrumental, expressive solo felt piano, warm solo cello, delicate ambient string pad, natural concert hall acoustics, heartfelt human warmth, uncluttered midrange, strictly instrumental",
+      "negative_constraints": "no vocals, no drums, no electronic beat, no loud brass",
+      "song_plan_sections": [
+        "0:00-0:15 Intro: Delicate solo felt piano motif",
+        "0:15-0:42 Section A: Warm solo cello enters gently with expressive phrasing",
+        "0:42-1:15 Section B: Quiet emotional swell supported by soft chamber strings",
+        "1:15-1:30 Outro: Lingering piano chord fading into natural silence"
+      ]
+    },
+    "jpop_mv_anthemic": {
+      "category": "jp_vocal",
+      "label": "日本語ボーカル MV・王道エモーショナルJ-POP",
+      "instrumental": false,
+      "target_duration_sec": 180,
+      "generation_duration_sec": 180,
+      "bpm": 128,
+      "key": "E Major",
+      "loudness_profile": "mv_streaming",
+      "style_prompt": "modern Japanese pop song, clear expressive female vocal singing in natural Japanese, crystalline piano, soaring orchestral strings, punchy live band drums, warm electric guitar, emotional anthemic chorus, crisp Tokyo studio mix",
+      "negative_constraints": "no mumbled vocal, no heavy autotune, no lo-fi static, no harsh clipping, no foreign accent distortion",
+      "song_plan_sections": [
+        "0:00-0:12 Intro: Crystalline piano and soaring strings",
+        "0:12-0:38 Verse 1: Intimate clear female vocal with soft piano and light beat",
+        "0:38-0:54 Pre-Chorus: Rising live drums and emotional strings build",
+        "0:54-1:22 Chorus: Anthemic soaring Japanese vocal hook with full band",
+        "1:22-1:48 Verse 2 & Pre-Chorus: Groovy band backing building intensity",
+        "1:48-2:12 Bridge: Quiet piano breakdown with heartfelt vocal",
+        "2:12-2:48 Final Chorus: Explosive emotional climax with lush vocal harmonies",
+        "2:48-3:00 Outro: Piano motif echo with clean natural ending"
+      ]
+    },
+    "anime_theme_rock": {
+      "category": "jp_vocal",
+      "label": "日本語ボーカル 主題歌・疾走ギターロック",
+      "instrumental": false,
+      "target_duration_sec": 90,
+      "generation_duration_sec": 90,
+      "bpm": 168,
+      "key": "B Minor",
+      "loudness_profile": "mv_streaming",
+      "style_prompt": "high-energy Japanese anime opening rock, powerful clear vocal singing in natural Japanese, driving crunchy electric guitars, fast tight drums, melodic bassline, dramatic strings accent, explosive chorus hook, crisp studio mix",
+      "negative_constraints": "no growl, no death metal scream, no muddy mix, no sluggish tempo, no heavy autotune",
+      "song_plan_sections": [
+        "0:00-0:12 Intro: High-energy electric guitar riff and fast drum fill",
+        "0:12-0:32 Verse 1: Driving bassline and clear energetic Japanese vocal",
+        "0:32-0:46 Pre-Chorus: Dramatic chord ascent and snare build",
+        "0:46-1:16 Chorus: Explosive catchy anime theme hook with full band and strings",
+        "1:16-1:30 Outro: Fast melodic guitar lead and tight final crash"
+      ]
+    },
+    "citypop_vocal_groove": {
+      "category": "jp_vocal",
+      "label": "日本語ボーカル・洗練シティポップ",
+      "instrumental": false,
+      "target_duration_sec": 180,
+      "generation_duration_sec": 180,
+      "bpm": 112,
+      "key": "Ab Major",
+      "loudness_profile": "mv_streaming",
+      "style_prompt": "modern Japanese city pop, smooth silky vocal singing in natural Japanese, Rhodes electric piano, funky slap bass, crisp clean rhythm guitar, subtle brass hits, nocturnal Tokyo neon atmosphere, lush analog warmth",
+      "negative_constraints": "no heavy distortion, no harsh EDM drop, no screaming, no vinyl hiss",
+      "song_plan_sections": [
+        "0:00-0:16 Intro: Rhodes electric piano and smooth funky slap bass",
+        "0:16-0:48 Verse 1: Silky relaxed Japanese vocal with crisp clean rhythm guitar",
+        "0:48-1:06 Pre-Chorus: Shimmering synth and subtle brass accent",
+        "1:06-1:40 Chorus: Catchy nostalgic city pop groove with layered backing harmonies",
+        "1:40-2:12 Instrumental Solo: Warm electric piano and smooth saxophone solo",
+        "2:12-2:46 Final Chorus: Uplifting chorus reprise with tasteful brass swells",
+        "2:46-3:00 Outro: Smooth Rhodes chord progression fading cleanly"
+      ]
+    }
+  }
+}
