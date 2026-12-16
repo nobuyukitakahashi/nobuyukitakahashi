@@ -256,7 +256,7 @@ def compute_capability_diff(
     tier2_actions: list[dict[str, Any]] = []
 
     # 1. SDK version drift -> Tier 1 when minor/patch advances beyond repo floor
-    repo_min = repo_state.get("min_genai_version") or "3.8.0"
+    repo_min = repo_state.get("min_genai_version") or "3.10.0"
     if pypi_version and parse_version_tuple(pypi_version) > parse_version_tuple(repo_min):
         prev_pypi = prev_snapshot.get("pypi_google_genai_latest")
         if prev_pypi != pypi_version:

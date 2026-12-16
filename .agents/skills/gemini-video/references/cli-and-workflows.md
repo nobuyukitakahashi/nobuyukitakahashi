@@ -5,13 +5,13 @@
 ---
 
 ## 0. モデル正本スペック ＆ フォールバック基準（2026年12月）
-- **SDK要件**: `google-genai >= 3.8.0`（現行 `3.9.0`、管理venv `~/.gemini/venvs/gemini-video` へ自動委譲・`sync_pc_env.ps1` / `sync_mac_env.sh` で全PC自動更新）。
+- **SDK要件**: `google-genai >= 3.10.0`（現行 `3.10.0`、管理venv `~/.gemini/venvs/gemini-video` へ自動委譲・`sync_pc_env.ps1` / `sync_mac_env.sh` で全PC自動更新）。
 - **動画生成（APIモード）**: `gemini-omni-1.2-flash`（`3s`–`15s` / `360p`–`4k` / 延長最大30s）。
 - **動画生成（Flowハイブリッド）**: Google Flow Web Studio（`flow.google.com` / サブスク枠：**Veo 3.1 / Veo 3.1 Fast**・縦型9:16・**Ingredients-to-Video**・開始/終了フレーム遷移・4Kアップスケール・**Nano Banana 3 統合キャンバス**〔投げ縄/ブラシ部分編集・オブジェクト削除〕）。
 - **絵コンテ企画**: `gemini-4-neon`
 - **キーフレーム・静止画生成正本**: 最新 `gemini-nano-banana-*` 動的解決（現行 `gemini-nano-banana-3`、次点フォールバック：`gemini-nano-banana-2.1` ➔ `gemini-3-pro-image`、廃止 `2.5` 系禁止。GPT-Image 2.6+ 緻密性プロファイル＋`thinking_level: high` 既定適用。最大14枚参照・透過PNG・レイヤーSVG・3〜6枚レイヤー分解・ハードマスク部分編集・`8K`ダイレクトアップスケール対応）。
 - **単体画像・SVG・深度/法線マップ**: 静止画単体制作は共通マスターCLI [`banana_image.py`](../../../scripts/banana_image.py)（`~/.local/bin/banana_image.py`）を使用。
-- **ナレーションTTS**: `gemini-3.8-flash-tts` ／ **オリジナルBGM**: `lyria-3.5`
+- **ナレーションTTS**: `gemini-3.8-flash-tts` ／ **オリジナルBGM**: `lyria-4`（48kHzステレオ・45秒〜5分・`v1beta` Interactions API・音声参照 `-a` ＆ マルチターン曲/ステム編集 `--previous-interaction-id` 対応・Paid tier専用 `$0.10/req`）
 - **必須環境変数**: `GEMINI_API_KEY`（コード・ログ・マニフェストへ絶対出力禁止）。
 
 ---
@@ -46,6 +46,8 @@
    python3 "$GV" keyframe -i start.png --upscale --image-size 4K -o start_4k.png
    python3 "$GV" tts "ようこそ、南信州飯田市へ。" --voice Kore --style "warm and clear Japanese announcer" -o narration.wav
    python3 "$GV" bgm "Uplifting acoustic guitar and soft piano corporate BGM, instrumental" -o bgm.mp3
+   python3 "$GV" bgm "Add a gentle synth pad bridge before the chorus" --previous-interaction-id "v1_..." -o bgm_v2.mp3
+   python3 "$GV" bgm "Build an energetic rock arrangement around this riff" -a riff.wav -o rock_bgm.mp3
    python3 "$GV" compose scene_01.mp4 scene_02.mp4 --transition fade --narration narration.wav --bgm bgm.mp3 --target-lufs -14 -o master.mp4 --audit
    python3 "$GV" audit master.mp4
    ```

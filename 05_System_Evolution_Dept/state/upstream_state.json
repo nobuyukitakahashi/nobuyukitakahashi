@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-15T12:33:44.550124+00:00",
+  "updated_at": "2026-12-16T03:16:59.289841+00:00",
   "local_agy_version": "1.5.31",
   "local_gwscli": {
     "installed": true,
-    "version": "1.0.6.1026726559",
+    "version": "1.0.21.1044502611",
     "services": [
       "calendar",
       "chat",
@@ -18,9 +18,9 @@
     ]
   },
   "gwscli_upstream": {
-    "etag": "7320065",
-    "last_modified": "Fri, 20 Nov 2026 23:23:14 GMT",
-    "content_length": "12070552",
+    "etag": "7532ebc",
+    "last_modified": "Tue, 15 Dec 2026 18:55:39 GMT",
+    "content_length": "12574872",
     "mcp_endpoints": [
       "calendarmcp.googleapis.com",
       "chatmcp.googleapis.com",
@@ -34,20 +34,33 @@
   },
   "installed_plugins": [
     "adobe-express-plugin",
+    "android-cli-plugin",
     "blender-live-plugin",
+    "canva",
+    "chrome-devtools-plugin",
+    "cloudflare",
     "data-agent-kit-plugin",
     "dreamina-plugin",
+    "figma",
+    "firebase",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
+    "google-antigravity-sdk",
+    "google-developer-knowledge",
     "gsheets",
+    "gslides",
+    "meshy",
+    "modern-web-guidance-plugin",
     "neon-db-plugin",
-    "suno-mcp-plugin"
+    "robotics",
+    "suno-mcp-plugin",
+    "unity"
   ],
   "changelog_latest": {
     "Antigravity App": {
-      "version": "v2.41.0",
+      "version": "v2.41.1",
       "date": "December 15, 2026",
       "headline": "Manual plan refresh, Overview browser launcher, and new partner plugins"
     },
@@ -109,7 +122,7 @@
     "gemini-pro-orchestrator-argon",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 181,
+  "llms_txt_count": 190,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -133,7 +146,7 @@
     "https://antigravity.google/product/antigravity-cli/": "Antigravity CLI",
     "https://antigravity.google/product/antigravity-ide/": "Antigravity IDE",
     "https://antigravity.google/product/antigravity-sdk/": "Antigravity SDK",
-    "https://antigravity.google/use-cases/enterprise/": "Enterprise",
+    "https://antigravity.google/business/": "Enterprise",
     "https://antigravity.google/use-cases/frontend/": "Frontend",
     "https://antigravity.google/use-cases/fullstack/": "Fullstack",
     "https://antigravity.google/use-cases/science/": "Science",
@@ -287,16 +300,25 @@
     "https://antigravity.google/docs/migration/cursor/": "Migrate from Cursor",
     "https://antigravity.google/docs/firebase-studio-migration/": "Firebase Studio migration",
     "https://antigravity.google/docs/migration/workflows-to-skills/": "Workflows to skills migration",
-    "https://antigravity.google/docs/enterprise/": "Enterprise",
+    "https://antigravity.google/docs/business/": "Business overview",
+    "https://antigravity.google/docs/gemini-api/": "Gemini API",
     "https://antigravity.google/docs/workspace/": "Google Workspace accounts",
-    "https://antigravity.google/docs/pay-as-you-go/": "Pay as you go",
+    "https://antigravity.google/docs/teams/": "Gemini Team plans",
+    "https://antigravity.google/docs/enterprise/": "Gemini Enterprise plans",
+    "https://antigravity.google/docs/business/gemini-admin-console/": "Gemini admin console",
+    "https://antigravity.google/docs/business/authentication/": "Enterprise authentication",
+    "https://antigravity.google/docs/business/security/": "Google Cloud console",
+    "https://antigravity.google/docs/business/models/": "Models and hybrid execution",
+    "https://antigravity.google/docs/business/networking/": "Networking and endpoints",
+    "https://antigravity.google/docs/business/troubleshooting/": "Business troubleshooting",
     "https://antigravity.google/docs/plans/": "Plans",
-    "https://antigravity.google/docs/faq/": "FAQ"
+    "https://antigravity.google/docs/faq/": "FAQ",
+    "https://antigravity.google/docs/troubleshooting/": "App troubleshooting"
   },
   "google_dev_blog_posts": [
     {
-      "title": "Tuning evaluation metrics to your agent's domain",
-      "link": "https://developers.googleblog.com/tuning-evaluation-metrics-to-your-agents-domain/",
+      "title": "Google AI Studio: Publish more, see your data, track usage",
+      "link": "https://developers.googleblog.com/publish-more-apps-google-ai-studio/",
       "pubDate": ""
     },
     {
@@ -305,13 +327,13 @@
       "pubDate": ""
     },
     {
-      "title": "Declare AI agent workloads once and run them from your laptop to Kubernetes with AX",
-      "link": "https://developers.googleblog.com/run-ai-agents-on-kubernetes-with-ax/",
+      "title": "Tuning evaluation metrics to your agent's domain",
+      "link": "https://developers.googleblog.com/tuning-evaluation-metrics-to-your-agents-domain/",
       "pubDate": ""
     },
     {
-      "title": "Announcing ADK for Kotlin 2.0: Graph-Based Workflows and Production-Ready Agents for the JVM",
-      "link": "https://developers.googleblog.com/announcing-adk-for-kotlin-20-graph-based-workflows-and-production-ready-agents-for-the-jvm/",
+      "title": "Declare AI agent workloads once and run them from your laptop to Kubernetes with AX",
+      "link": "https://developers.googleblog.com/run-ai-agents-on-kubernetes-with-ax/",
       "pubDate": ""
     },
     {
@@ -320,8 +342,8 @@
       "pubDate": ""
     },
     {
-      "title": "Securing machine-to-machine access to Gemini Enterprise agents",
-      "link": "https://developers.googleblog.com/securing-machine-to-machine-access-to-gemini-enterprise-agents/",
+      "title": "Announcing ADK for Kotlin 2.0: Graph-Based Workflows and Production-Ready Agents for the JVM",
+      "link": "https://developers.googleblog.com/announcing-adk-for-kotlin-20-graph-based-workflows-and-production-ready-agents-for-the-jvm/",
       "pubDate": ""
     },
     {
@@ -337,6 +359,11 @@
     {
       "title": "On-device structured decisions in Google AI Edge Gallery",
       "link": "https://developers.googleblog.com/on-device-structured-decisions-in-google-ai-edge-gallery/",
+      "pubDate": ""
+    },
+    {
+      "title": "Securing machine-to-machine access to Gemini Enterprise agents",
+      "link": "https://developers.googleblog.com/securing-machine-to-machine-access-to-gemini-enterprise-agents/",
       "pubDate": ""
     },
     {
@@ -363,11 +390,6 @@
       "title": "How PayerMax lifted checkout conversion by 6.3% and Payment Success Rate by 3.8% with the dynamic Google Pay button",
       "link": "https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/",
       "pubDate": ""
-    },
-    {
-      "title": "Benchmarking MoE Training on Ironwood, Part 1: Scaling to 8K Chips",
-      "link": "https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-1-scaling-to-8k-chips/",
-      "pubDate": ""
     }
   ],
   "blog_google_posts": [
@@ -381,7 +403,6 @@
         "Google Labs"
       ],
       "feeds": [
-        "gemini",
         "google_labs"
       ],
       "matched_skills": [
@@ -389,6 +410,24 @@
         "gemini-video"
       ],
       "signal_score": 7
+    },
+    {
+      "title": "Introducing Lyria 4 in Google Flow Music",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/introducing-lyria-4/",
+      "pubDate": "Tue, 15 Dec 2026 18:00:00 +0000",
+      "summary": "Lyria 4 launches in Google Flow Music with precise editing, audio references, stem separation, lyric translation, and more.",
+      "categories": [
+        "Google DeepMind",
+        "Google Labs"
+      ],
+      "feeds": [
+        "google_deepmind",
+        "google_labs"
+      ],
+      "matched_skills": [
+        "gemini-video"
+      ],
+      "signal_score": 6
     },
     {
       "title": "5 new Google Flow Tools designed by visual artists",
@@ -438,7 +477,6 @@
         "Google DeepMind"
       ],
       "feeds": [
-        "gemini",
         "google_deepmind"
       ],
       "matched_skills": [
@@ -542,30 +580,33 @@
       "signal_score": 3
     },
     {
-      "title": "Nano Banana 3 brings precise creative control to your images",
-      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
-      "pubDate": "Tue, 08 Dec 2026 17:00:00 +0000",
-      "summary": "Nano Banana 3 is our most precise image model with transparent backgrounds, consistent characters, and durable multi-turn edits.",
+      "title": "Lyria 4: Evolving music generation into co-production",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/",
+      "pubDate": "Tue, 15 Dec 2026 18:00:00 +0000",
+      "summary": "Lyria 4, our best music model yet, brings deep musical understanding, studio-grade sound, and targeted editing to music AI.",
       "categories": [
-        "Gemini models"
+        "Google DeepMind"
       ],
       "feeds": [
-        "gemini"
+        "google_deepmind"
       ],
       "matched_skills": [
-        "design-system"
+        "gemini-video"
       ],
       "signal_score": 3
     },
     {
-      "title": "Producers can now vibe code their own music production tools using Google Flow Music.",
-      "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/create-music-production-plugins-google-flow/",
-      "pubDate": "Tue, 06 Oct 2026 16:00:00 +0000",
-      "summary": "Every artist, producer, and songwriter works differently. To match those individual creative workflows, Spaces in Google Flow Music lets creators build custom instrument…",
+      "title": "A more helpful creative agent in Google Flow",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-agent-preview/",
+      "pubDate": "Tue, 15 Dec 2026 18:00:00 +0000",
+      "summary": "Google Flow agent enters experimental preview for AI Ultra, helping turn briefs into finished multi-shot videos in one workspace.",
       "categories": [
+        "AI",
+        "Gemini",
         "Google Labs"
       ],
       "feeds": [
+        "gemini",
         "google_labs"
       ],
       "matched_skills": [
@@ -638,6 +679,25 @@
         "google-ads"
       ],
       "signal_score": 3
+    },
+    {
+      "title": "How Gemini 4 is helping scientists accelerate their research",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/",
+      "pubDate": "Tue, 15 Dec 2026 17:30:00 +0000",
+      "summary": "See how Gemini 4 and Google Antigravity are accelerating discovery across quantum physics, protein biology, and scientific simulation.",
+      "categories": [
+        "AI",
+        "Gemini",
+        "Google DeepMind"
+      ],
+      "feeds": [
+        "gemini",
+        "google_deepmind"
+      ],
+      "matched_skills": [
+        "system-evolution"
+      ],
+      "signal_score": 1
     },
     {
       "title": "How agents are reshaping software engineering",

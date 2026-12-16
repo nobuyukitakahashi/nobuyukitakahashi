@@ -1,5 +1,16 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-16 (v59.1): Google Drive 同期衝突（` (1)` 46件）完全復旧 ＆ `Lyria 4` / `google-genai >= 3.10.0` 統合・堅牢化（常時ルール `±0 B`・`verify_org` PASS・全テスト `52/52 OK`）
+
+### 変更理由
+1. Google Drive 同期衝突により46件のファイル/ディレクトリが ` (1)` コピー化し、`verify_org.py` で70件以上のリンク切れ・衝突エラーが発生していた状態、および `17b2837` で一時巻き戻されていた `80d1825`（`google-genai >= 3.10.0`）・`6511664`（`Lyria 4` BGM 統合）の差分を正常統合・最適化するため。
+
+### Before / After
+- **同期衝突の完全復旧 ＆ 環境パージ**: リポジトリ内の ` (1)` 衝突46件を正規パスへ復旧・重複 `.pyc` 6件を削除し、[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1) で `~/.gemini/config/skills/vr-tour (1)` を自動パージ（`OK=19 / WARN=0 / FAIL=0`、`verify_org.py` **`STATUS: PASS`［0 errors / 0 warnings］**）。
+- **`Lyria 4` 統合復元 ＆ 堅牢化（[`gemini_video.py`](.agents/skills/gemini-video/scripts/gemini_video.py)・[`test_gemini_video.py`](.agents/skills/gemini-video/scripts/test_gemini_video.py)・[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)・[`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)・[`ai_capability_radar.py`](.agents/scripts/ai_capability_radar.py)）**: `google-genai >= 3.10.0` 判定と `lyria-4`（48kHzステレオ・音声参照 `-a`・マルチターン編集 `-p`）統合を復元した上で、`build_bgm_request_payload()` の `previous_interaction_id` 空白トリム処理を追加し、[`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py) `--strict --update-state` で [`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json) を最新化（常時ルール `19,107 B`［`±0 B`］、全テスト `52/52 OK`）。進化ログ [`evolution_20261216_v59_1_conflict_recovery_lyria4.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261216_v59_1_conflict_recovery_lyria4.md) 記録。
+
+---
+
 ## 2026-12-15 (v59.0): Webサイト構築・画面/UI修正時の SANKOU!（`https://sankoudesign.com/`）必須事前研究ルール化 ＆ `design_radar.py study-sankou` 実サイト CSS DNA 自動抽出統合（常時ルール `±0 B`・全 `SKILL.md < 4,000 B`・`verify_org` PASS）
 
 ### 変更理由
