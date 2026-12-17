@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "suite": "04_stop_auto_handoff",
+  "case_count": 15,
+  "cases": [
+    {
+      "name": "stop_auto_handoff_triggers_continue_above_threshold",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-auto-ready",
+        "transcriptPath": "{{tx_handoff_ready}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect": "continue"
+    },
+    {
+      "name": "stop_auto_handoff_debounced_on_second_call",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-auto-ready",
+        "transcriptPath": "{{tx_handoff_ready}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_auto_handoff_skips_when_fully_idle_false",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-auto-bg-running",
+        "transcriptPath": "{{tx_handoff_ready}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": false,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_auto_handoff_skips_when_awaiting_subagent",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-auto-subwait",
+        "transcriptPath": "{{tx_handoff_sub_wait}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_auto_handoff_skips_when_question_pending",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-auto-question",
+        "transcriptPath": "{{tx_handoff_question}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_auto_handoff_skips_in_subagent_context",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-creative-sub",
+        "artifactDirectoryPath": "{{tmp_creative_brain}}",
+        "transcriptPath": "{{tx_creative_long}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_auto_handoff_skips_when_handoff_state_done",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-auto-done",
+        "transcriptPath": "{{tx_handoff_done_marker}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_auto_handoff_skips_on_user_opt_out",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-auto-optout",
+        "transcriptPath": "{{tx_handoff_ready}}",
+        "lastUserInput": "バトンタッチしないでこのチャットで続けて",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_auto_handoff_skips_workflow_child_without_finish_call",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-wf-child-nofinish",
+        "transcriptPath": "{{tx_workflow_child_no_finish}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "pre_invocation_skips_workflow_child_without_finish_call",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-wf-child-nofinish",
+        "transcriptPath": "{{tx_workflow_child_no_finish}}",
+        "initialNumSteps": 45
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "pre_invocation_bucket_transition_35_to_42_fires_immediately",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-bucket-cross",
+        "initialNumSteps": 35
+      },
+      "expect_list_key": "injectSteps"
+    },
+    {
+      "name": "pre_invocation_bucket_transition_fires_at_42_within_25_steps",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-bucket-cross",
+        "initialNumSteps": 42
+      },
+      "expect_list_key": "injectSteps"
+    },
+    {
+      "name": "pre_invocation_bucket_same_auto_debounced_at_48",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-bucket-cross",
+        "initialNumSteps": 48
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_auto_handoff_respects_earlier_turn_persistent_opt_out",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-persist-optout",
+        "transcriptPath": "{{tx_persistent_optout}}",
+        "lastUserInput": "誤字を1箇所直して",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "pre_invocation_respects_earlier_turn_persistent_opt_out",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-persist-optout",
+        "transcriptPath": "{{tx_persistent_optout}}",
+        "lastUserInput": "誤字を1箇所直して",
+        "initialNumSteps": 45
+      },
+      "expect_empty": true
+    }
+  ]
+}

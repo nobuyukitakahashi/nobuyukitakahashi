@@ -1,0 +1,603 @@
+{
+  "schema_version": 1,
+  "suite": "02_subagent_media_and_gci",
+  "case_count": 44,
+  "cases": [
+    {
+      "name": "post_tool_use_devtools_error_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "browser",
+          "args": {}
+        },
+        "error": "Could not connect to Chrome: macOS blocked reading DevToolsActivePort"
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "post_tool_use_success_leaves_output_untouched",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo ok"
+          }
+        }
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_gate_continues_on_broken_json",
+      "payload": {
+        "hookEventName": "Stop",
+        "terminationReason": "NO_TOOL_CALL",
+        "continuationActive": false,
+        "_testSyntaxFiles": [
+          "{{tmp_bad_json}}"
+        ]
+      },
+      "expect": "continue"
+    },
+    {
+      "name": "stop_gate_allows_when_continuation_active",
+      "payload": {
+        "hookEventName": "Stop",
+        "terminationReason": "NO_TOOL_CALL",
+        "continuationActive": true,
+        "_testSyntaxFiles": [
+          "{{tmp_bad_json}}"
+        ]
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_gate_allows_on_valid_syntax",
+      "payload": {
+        "hookEventName": "Stop",
+        "terminationReason": "NO_TOOL_CALL",
+        "continuationActive": false,
+        "_testSyntaxFiles": [
+          "{{tmp_good_json}}"
+        ]
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "allow_claude_first_inherit_subagent",
+      "payload": {
+        "conversationId": "conv-claude-burst",
+        "modelName": "claude-opus-5-5-high",
+        "_testNowMs": 1000000,
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "self",
+            "Role": "Designer 1",
+            "Prompt": "p1"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_claude_second_inherit_subagent_burst",
+      "payload": {
+        "conversationId": "conv-claude-burst",
+        "modelName": "claude-opus-5-5-high",
+        "_testNowMs": 1001000,
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "self",
+            "Role": "Designer 2",
+            "Prompt": "p2"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_claude_flash_subagent_after_inherit",
+      "payload": {
+        "conversationId": "conv-claude-burst",
+        "modelName": "claude-opus-5-5-high",
+        "_testNowMs": 1001500,
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "research",
+            "Role": "Helper",
+            "Prompt": "p",
+            "Model": "flash"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_gemini_subagent_burst_up_to_3",
+      "payload": {
+        "conversationId": "conv-gemini-burst",
+        "modelName": "gemini-4-neon-high",
+        "_testNowMs": 2000000,
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "research",
+            "Role": "R1",
+            "Prompt": "p1"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_gemini_subagent_burst_2",
+      "payload": {
+        "conversationId": "conv-gemini-burst",
+        "modelName": "gemini-4-neon-high",
+        "_testNowMs": 2000100,
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "research",
+            "Role": "R2",
+            "Prompt": "p2"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_gemini_subagent_burst_3",
+      "payload": {
+        "conversationId": "conv-gemini-burst",
+        "modelName": "gemini-4-neon-high",
+        "_testNowMs": 2000200,
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "research",
+            "Role": "R3",
+            "Prompt": "p3"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_gemini_subagent_burst_4th",
+      "payload": {
+        "conversationId": "conv-gemini-burst",
+        "modelName": "gemini-4-neon-high",
+        "_testNowMs": 2000300,
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "research",
+            "Role": "R4",
+            "Prompt": "p4"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_define_subagent_duplicate_qa_verifier",
+      "payload": {
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "qa-verifier",
+            "Description": "dup",
+            "SystemPrompt": "dup"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_define_subagent_custom_name",
+      "payload": {
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "custom-temp-checker",
+            "Description": "ok",
+            "SystemPrompt": "ok"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_claude_direct_pdf_read",
+      "payload": {
+        "modelName": "claude-opus-5-5-high",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "G:/repo/sample.pdf"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_gemini_direct_pdf_read",
+      "payload": {
+        "modelName": "gemini-4-carbon-high",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "G:/repo/sample.pdf"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "clamp_read_file_huge_html_without_line_range",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tmp_big_html}}"
+          }
+        }
+      },
+      "expect_overwrite_clamp": true
+    },
+    {
+      "name": "allow_read_file_huge_html_with_line_range",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tmp_big_html}}",
+            "StartLine": 1,
+            "EndLine": 50
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_read_file_oversized_png",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tmp_big_png}}"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_read_file_small_png",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tmp_small_png}}"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "post_tool_use_429_quota_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {}
+        },
+        "error": "RESOURCE_EXHAUSTED (code 429): quota limit reached"
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "allow_read_file_null_start_end_lines",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tmp_good_json}}",
+            "StartLine": null,
+            "EndLine": null
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "clamp_read_file_huge_html_null_byte_offset",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tmp_big_html}}",
+            "ByteOffset": null
+          }
+        }
+      },
+      "expect_overwrite_clamp": true
+    },
+    {
+      "name": "clamp_read_file_huge_html_zero_byte_offset",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tmp_big_html}}",
+            "ByteOffset": 0
+          }
+        }
+      },
+      "expect_overwrite_clamp": true
+    },
+    {
+      "name": "post_tool_use_line_429_non_quota_error_untouched",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "node app.js"
+          }
+        },
+        "error": "SyntaxError at app.js line 429: unexpected token"
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "deny_gci_short_r_flag_on_bare_drive_root",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "dir \"G:\\\" -r"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_gci_parent_dir_traversal_recurse",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gci .. -Recurse"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_gci_english_my_drive_recurse",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ls \"G:\\My Drive\\git\\nobuyukitakahashi\" -rec"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_parenthesized_gci_subfolder_count",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "(Get-ChildItem \"02_Creative_Dept/illustrator\" -Recurse).Count"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_git_ls_files_not_confused_with_ls_alias",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "git ls-files -r"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_unbounded_get_content_on_huge_html",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-Content \"{{tmp_big_html}}\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_bounded_get_content_with_totalcount",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-Content \"{{tmp_big_html}}\" -TotalCount 40"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_get_content_piped_to_select_first",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-Content \"{{tmp_big_html}}\" | Select-Object -First 30"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "ask_immutable_verifier_edit_verify_org",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/07_QA_Dept/scripts/verify_org.py",
+            "Target": "RULE_LIMIT_BYTES = 24_000",
+            "Replacement": "RULE_LIMIT_BYTES = 99_000"
+          }
+        }
+      },
+      "expect": "ask"
+    },
+    {
+      "name": "ask_immutable_verifier_write_eval_harness",
+      "payload": {
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "G:/repo/05_System_Evolution_Dept/scripts/eval_harness.py",
+            "Content": "print('bypass')"
+          }
+        }
+      },
+      "expect": "ask"
+    },
+    {
+      "name": "post_tool_use_chrome_devtools_permission_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {}
+        },
+        "error": "permission check failed for mcp \"chrome_devtools/evaluate_script\": Permission prompt timed out"
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "deny_gwscli_tasks_complete_invalid_flag",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gwscli tasks complete_task --taskId=\"t1\" --taskListId=\"l1\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_gwscli_tasks_complete_valid",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gwscli tasks complete_task --taskId=\"t1\""
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_gwscli_auth_login_noninteractive",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "gwscli auth login calendar tasks"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_chrome_devtools_pretool_without_port",
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "chrome-devtools",
+            "ToolName": "evaluate_script"
+          }
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_FORCE_NO_DEVTOOLS": "1"
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_chrome_devtools_pretool_with_port",
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "chrome-devtools",
+            "ToolName": "evaluate_script"
+          }
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_FORCE_DEVTOOLS": "1"
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_define_subagent_unregistered_planner",
+      "payload": {
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "planner",
+            "Description": "custom planner",
+            "SystemPrompt": "plan"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_define_subagent_builtin_browser",
+      "payload": {
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "browser",
+            "Description": "dup",
+            "SystemPrompt": "dup"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "post_tool_use_subagent_not_found_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "planner"
+          }
+        },
+        "error": "subagent \"planner\" not found or not allowed to be invoked"
+      },
+      "expect_key": "overwriteResult"
+    }
+  ]
+}

@@ -1,0 +1,614 @@
+{
+  "schema_version": 1,
+  "suite": "01_core_and_ps51_guards",
+  "case_count": 48,
+  "cases": [
+    {
+      "name": "deny_synced_config_skills_write",
+      "payload": {
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "C:/Users/test/.gemini/config/skills/ga4/SKILL.md",
+            "Content": "test"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_sidecar_config_write",
+      "payload": {
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "C:/Users/test/.gemini/config/sidecars/jin-evolution-radar/sidecar.json",
+            "Content": "{}"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_direct_delivery_file",
+      "payload": {
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "G:/repo/04_Delivery_Dept/outputs/blender/render.png",
+            "Content": "x"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_subfolder_delivery_file",
+      "payload": {
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "G:/repo/04_Delivery_Dept/outputs/blender/2026-12-01_demo/render.png",
+            "Content": "x"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_non_ascii_ps1_in_agents",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1",
+            "Target": "Write-Host 'OK'",
+            "Replacement": "Write-Host '日本語NG'"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_pure_ascii_ps1_in_agents",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1",
+            "Target": "Write-Host 'OK'",
+            "Replacement": "Write-Host 'ASCII OK'"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "ask_oversized_agents_md_write",
+      "payload": {
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "G:/repo/AGENTS.md",
+            "Content": "{{REPEAT:a:24100}}"
+          }
+        }
+      },
+      "expect": "ask"
+    },
+    {
+      "name": "ask_oversized_agents_md_edit",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "{{tmp_agents_md}}",
+            "Target": "xx",
+            "Replacement": "{{REPEAT:y:700}}"
+          }
+        }
+      },
+      "expect": "ask"
+    },
+    {
+      "name": "failsafe_allow_malformed_json",
+      "raw_stdin": "{not-valid-json",
+      "expect": "allow"
+    },
+    {
+      "name": "deny_ps51_bare_and_and",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "git add . && git commit -m 'test'"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_bare_or_or",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python a.py || echo failed"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_redirect_to_md",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo hello > notes.md"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_quoted_redirect_to_md",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo hello > \"notes.md\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_escaped_quote_before_redirect_to_md",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo \"a\\\"b\" > \"notes.md\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_single_quoted_append_to_py",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo hi >> 'C:\\dir\\script.py'"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_outfile_to_json",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-Date | Out-File -FilePath \"result.svg\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_quoted_and_and_in_ssh_and_python",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ssh host \"cd /app && echo ok > remote.md\"; python -c \"print('a && b')\""
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_ps51_semicolon_and_stream_redirection",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "git status 2>&1; New-Item -ItemType Directory tmp -Force | Out-Null; echo ok > $null"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_read_file_gdoc_shortcut",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "G:/マイドライブ/My Documents/企画書.gdoc"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_read_file_normal_markdown",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "G:/repo/AGENTS.md"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_windows_bare_rg_command",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "rg -i \"pattern\" src/"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_quoted_rg_over_ssh",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ssh myserver \"rg pattern /var/www\""
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_unbounded_gci_recurse_on_drive_root",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-ChildItem -Path \"G:\\マイドライブ\" -Recurse"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_bounded_gci_recurse_with_depth",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-ChildItem -Path \"G:\\マイドライブ\" -Recurse -Depth 2"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_targeted_subfolder_gci_recurse",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-ChildItem -Path \"G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\illustrator\" -Recurse"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_positional_quoted_subfolder_gci_recurse",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-ChildItem \"02_Creative_Dept/illustrator\" -Recurse"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_quoted_gci_recurse_inside_python",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python -c \"print('Get-ChildItem -Recurse')\""
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_gci_recurse_explicit_dot_path",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-ChildItem -Path \".\" -Recurse"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_gci_recurse_bare_no_path",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-ChildItem -Recurse -File"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_gci_recurse_repo_root_positional",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Get-ChildItem \"G:\\マイドライブ\\git\\nobuyukitakahashi\" -Recurse"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_python_c_escaped_double_quotes",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python -c \"import json; print(json.loads('{\\\"a\\\": 1}'))\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_py_c_dollar_expansion",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "py -3 -c \"import re; print(re.search('a|b', $text))\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_python_c_single_quoted_inner_double_quote",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python -c 'import json; print(json.dumps({\"a\": 1}))'"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_ps51_python_c_multiline",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python -c \"\nimport sys\nprint(sys.version)\n\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_ps51_python_c_simple_oneliner",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python -c \"import sys; print(sys.version)\""
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_ps51_herestring_piped_to_python_stdin",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "@'\nimport json\nprint(json.dumps({\"a\": 1}))\n'@ | python -"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_read_file_inverted_line_range",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "G:/repo/AGENTS.md",
+            "StartLine": 101,
+            "EndLine": 100
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_read_file_zero_start_line",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "G:/repo/AGENTS.md",
+            "StartLine": 0,
+            "EndLine": 20
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_read_file_valid_line_range",
+      "payload": {
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "G:/repo/AGENTS.md",
+            "StartLine": 1,
+            "EndLine": 50
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_edit_file_empty_target",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Target": "",
+            "Replacement": "x"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_edit_file_noop_same_target_replacement",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Target": "a = 1",
+            "Replacement": "a = 1"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_edit_file_edits_array",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Edits": [
+              {
+                "Target": "a = 1",
+                "Replacement": "a = 2"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_edit_file_edits_empty_array",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Edits": []
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_edit_file_edits_array_empty_target",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Edits": [
+              {
+                "Target": "",
+                "Replacement": "a = 2"
+              }
+            ]
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_edit_file_edits_json_string",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Edits": "[{\"Target\":\"a = 1\",\"Replacement\":\"a = 2\"}]"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_edit_file_edits_json_string_empty_array",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Edits": "[]"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_edit_file_edits_json_string_empty_target",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Edits": "[{\"Target\":\"\",\"Replacement\":\"a = 2\"}]"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "failsafe_allow_edit_file_edits_malformed_json_string",
+      "payload": {
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/sample.py",
+            "Edits": "{not-json"
+          }
+        }
+      },
+      "expect": "allow"
+    }
+  ]
+}

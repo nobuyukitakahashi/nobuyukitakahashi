@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "suite": "03_pre_invocation_and_devtools_routing",
+  "case_count": 21,
+  "cases": [
+    {
+      "name": "pre_invocation_short_conversation_noop",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-preinv-test",
+        "initialNumSteps": 12
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "pre_invocation_long_conversation_injects_reminder",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-preinv-test",
+        "initialNumSteps": 26
+      },
+      "expect_list_key": "injectSteps"
+    },
+    {
+      "name": "pre_invocation_debounced_within_25_steps",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-preinv-test",
+        "initialNumSteps": 38
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "pre_invocation_reinjects_after_25_more_steps",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-preinv-test",
+        "initialNumSteps": 52
+      },
+      "expect_list_key": "injectSteps"
+    },
+    {
+      "name": "deny_builtin_image_generator_subagent",
+      "payload": {
+        "conversationId": "conv-img-master",
+        "modelName": "gemini-4-carbon-high",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "image-generator",
+            "Role": "Illustrator",
+            "Prompt": "draw cat"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_overwrite_read_file_real_oversized_bmp",
+      "payload": {
+        "artifactDirectoryPath": "{{PATH:tmpdir/brain_art}}",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tmp_real_big_bmp}}"
+          }
+        }
+      },
+      "expect_overwrite_jpg": true
+    },
+    {
+      "name": "deny_chrome_devtools_by_default_without_explicit_user_request",
+      "payload": {
+        "lastUserInput": "Webページを確認して",
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "chrome-devtools",
+            "ToolName": "evaluate_script"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_aftereffects_cli_exec_sync_renderqueue",
+      "payload": {
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "node .agents/mcp/aftereffects-mcp/cli.js exec --code \"app.project.renderQueue.render();\""
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_aftereffects_mcp_exec_sync_renderqueue",
+      "payload": {
+        "toolCall": {
+          "name": "call_mcp_tool",
+          "args": {
+            "ServerName": "aftereffects",
+            "ToolName": "execute_aftereffects_jsx",
+            "Arguments": {
+              "script": "proj.renderQueue.render();"
+            }
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_run_command_missing_python_script_in_real_cwd",
+      "payload": {
+        "cwd": "{{tmpdir}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python missing_script_does_not_exist.py --json"
+          }
+        }
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_run_command_existing_python_script_in_real_cwd",
+      "payload": {
+        "cwd": "{{tmpdir}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python exists_ok.py"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "post_tool_use_browser_subagent_in_child_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "browser"
+          }
+        },
+        "error": "subagent \"browser\" not found or not allowed to be invoked"
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "pre_invocation_skips_mid_turn_invocation_num_gt_zero",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-preinv-midturn",
+        "initialNumSteps": 40,
+        "invocationNum": 2
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "allow_browser_subagent_mcp_chrome_devtools_with_live_port",
+      "payload": {
+        "conversationId": "conv-browser-sub",
+        "artifactDirectoryPath": "{{tmp_browser_brain}}",
+        "lastUserInput": "",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {
+            "toolSummary": "List open browser tabs"
+          }
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_DEVTOOLS_PORT_FILE": "{{tmp_devtools_live}}"
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_browser_subagent_via_transcript_path_with_live_port",
+      "payload": {
+        "conversationId": "conv-browser-sub",
+        "transcriptPath": "{{PATH:tmp_browser_brain/.system_generated/logs/transcript.jsonl}}",
+        "lastUserInput": "",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_navigate_page",
+          "args": {
+            "url": "https://new.express.adobe.com/"
+          }
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_DEVTOOLS_PORT_FILE": "{{tmp_devtools_live}}"
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_browser_subagent_mcp_chrome_devtools_with_stale_port",
+      "payload": {
+        "conversationId": "conv-browser-sub",
+        "artifactDirectoryPath": "{{tmp_browser_brain}}",
+        "lastUserInput": "",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {}
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_DEVTOOLS_PORT_FILE": "{{tmp_devtools_stale}}"
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_browser_subagent_mcp_chrome_devtools_with_missing_port",
+      "payload": {
+        "conversationId": "conv-browser-sub",
+        "artifactDirectoryPath": "{{tmp_browser_brain}}",
+        "lastUserInput": "",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {}
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_DEVTOOLS_PORT_FILE": "{{tmp_devtools_missing}}"
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_department_subagent_mcp_chrome_devtools_even_with_live_port",
+      "payload": {
+        "conversationId": "conv-creative-sub",
+        "artifactDirectoryPath": "{{tmp_creative_brain}}",
+        "lastUserInput": "chrome-devtools で確認して",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {}
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_DEVTOOLS_PORT_FILE": "{{tmp_devtools_live}}"
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "deny_parent_coo_mcp_chrome_devtools_with_live_port_without_explicit_request",
+      "payload": {
+        "conversationId": "conv-parent-coo",
+        "artifactDirectoryPath": "{{tmp_parent_brain}}",
+        "lastUserInput": "Adobe Expressを開いて確認して",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {}
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_DEVTOOLS_PORT_FILE": "{{tmp_devtools_live}}"
+      },
+      "expect": "deny"
+    },
+    {
+      "name": "allow_parent_coo_explicit_chrome_devtools_with_live_port",
+      "payload": {
+        "conversationId": "conv-parent-coo",
+        "artifactDirectoryPath": "{{tmp_parent_brain}}",
+        "lastUserInput": "chrome-devtools MCP でタブ一覧を取得して",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {}
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_DEVTOOLS_PORT_FILE": "{{tmp_devtools_live}}"
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "post_tool_use_browser_subagent_devtools_timeout_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-browser-sub",
+        "artifactDirectoryPath": "{{tmp_browser_brain}}",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {}
+        },
+        "error": "MCP tool call to server \"chrome_devtools\" timed out after 1m0s: context deadline exceeded"
+      },
+      "expect_key": "overwriteResult"
+    }
+  ]
+}

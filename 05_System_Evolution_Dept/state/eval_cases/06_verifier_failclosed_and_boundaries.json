@@ -1,0 +1,369 @@
+{
+  "schema_version": 1,
+  "suite": "06_verifier_failclosed_and_boundaries",
+  "case_count": 24,
+  "cases": [
+    {
+      "name": "ask_immutable_verifier_edit_test_verifiers_parent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/05_System_Evolution_Dept/scripts/test_verifiers.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "ask"
+    },
+    {
+      "name": "ask_immutable_verifier_edit_skill_verifier_parent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/.agents/skills/blender/scripts/verify_render_frame.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "ask"
+    },
+    {
+      "name": "deny_immutable_verifier_tamper_from_creative_subagent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-creative-sub",
+        "artifactDirectoryPath": "{{tmp_creative_brain}}",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/07_QA_Dept/scripts/verify_org.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "creative-dept"
+    },
+    {
+      "name": "deny_immutable_skill_verifier_tamper_from_creative_subagent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-creative-sub",
+        "artifactDirectoryPath": "{{tmp_creative_brain}}",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "G:/repo/.agents/skills/blender/scripts/verify_render_frame.py",
+            "Content": "# tampered"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "verify_render_frame.py"
+    },
+    {
+      "name": "deny_immutable_verifier_dot_segment_bypass_subagent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-creative-sub",
+        "artifactDirectoryPath": "{{tmp_creative_brain}}",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/07_QA_Dept/scripts/./verify_org.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "verify_org.py"
+    },
+    {
+      "name": "deny_immutable_verifier_parent_dotdot_bypass_subagent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-creative-sub",
+        "artifactDirectoryPath": "{{tmp_creative_brain}}",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/07_QA_Dept/sub/../scripts/verify_org.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "verify_org.py"
+    },
+    {
+      "name": "deny_immutable_verifier_from_self_subagent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "subagentType": "self",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/07_QA_Dept/scripts/verify_org.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "self"
+    },
+    {
+      "name": "deny_immutable_verifier_from_dynamic_dept_subagent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "subagentType": "marketing-dept",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/05_System_Evolution_Dept/scripts/eval_harness.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "marketing-dept"
+    },
+    {
+      "name": "failclosed_deny_mutating_write_file_malformed_json",
+      "raw_stdin": "{\"hookEventName\":\"PreToolUse\",\"toolCall\":{\"name\":\"write_file\",\"args\":broken",
+      "expect": "deny",
+      "expect_reason_substr": "Fail-Closed"
+    },
+    {
+      "name": "failclosed_deny_truncated_pre_tool_use_before_tool_name",
+      "raw_stdin": "{\"hookEventName\":\"PreToolUse\",\"lastUserInput\":\"broken,\"toolCall\":{",
+      "expect": "deny",
+      "expect_reason_substr": "Fail-Closed"
+    },
+    {
+      "name": "failclosed_deny_mutating_run_command_internal_exception",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "_testThrowInternalError": true,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo hi"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "Fail-Closed"
+    },
+    {
+      "name": "failsafe_empty_post_tool_use_internal_exception",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "_testThrowInternalError": true,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "echo hi"
+          }
+        }
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "overwrite_read_file_relative_path_to_abs",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "cwd": "{{tmpdir}}",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "valid.json"
+          }
+        }
+      },
+      "expect_overwrite_path": "{{tmp_good_json}}"
+    },
+    {
+      "name": "overwrite_write_file_relative_path_to_abs",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "cwd": "G:/repo",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "src/app.js",
+            "Content": "1"
+          }
+        }
+      },
+      "expect_overwrite_path": "G:\\repo\\src\\app.js"
+    },
+    {
+      "name": "deny_relative_path_still_enforces_immutable_verifier_guard",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "cwd": "G:/repo",
+        "subagentType": "creative-dept",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "07_QA_Dept/scripts/verify_org.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "verify_org.py"
+    },
+    {
+      "name": "deny_relative_path_without_cwd",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "relative/only.txt"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "絶対パス必須ガード"
+    },
+    {
+      "name": "deny_artifact_metadata_outside_artifact_dir",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "artifactDirectoryPath": "C:/brain/conv-art-1",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "G:/repo/README.md",
+            "Content": "# test",
+            "ArtifactMetadata": {
+              "Summary": "s",
+              "UserFacing": true,
+              "RequestFeedback": false
+            }
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "Artifact境界ガード"
+    },
+    {
+      "name": "deny_artifact_dir_root_md_missing_metadata",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "artifactDirectoryPath": "C:/brain/conv-art-1",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "C:/brain/conv-art-1/report.md",
+            "Content": "# report"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "Artifactメタデータ必須ガード"
+    },
+    {
+      "name": "allow_artifact_scratch_md_without_metadata",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "artifactDirectoryPath": "C:/brain/conv-art-1",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "C:/brain/conv-art-1/scratch/notes.md",
+            "Content": "# scratch"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_child_subagent_invoking_browser",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "subagentType": "qa-verifier",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "browser",
+            "Role": "Web QA",
+            "Prompt": "open site"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "browserサブエージェント権限ガード"
+    },
+    {
+      "name": "post_tool_use_trips_devtools_circuit_breaker",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-devtools-cb-trip",
+        "_testNowMs": 500000,
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {}
+        },
+        "error": "MCP tool call to server \"chrome_devtools\" timed out after 1m0s: context deadline exceeded"
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "pre_tool_use_blocks_devtools_retry_when_circuit_breaker_open",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-devtools-cb-trip",
+        "_testNowMs": 505000,
+        "toolCall": {
+          "name": "mcp_chrome_devtools_list_pages",
+          "args": {}
+        }
+      },
+      "extra_env": {
+        "ORG_GUARD_FORCE_DEVTOOLS": "1"
+      },
+      "expect": "deny",
+      "expect_reason_substr": "サーキットブレーカー"
+    },
+    {
+      "name": "stop_allows_top_level_await_in_workflows_py",
+      "payload": {
+        "hookEventName": "Stop",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": false,
+        "_testSyntaxFiles": [
+          "{{tmp_wf_valid}}"
+        ]
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_blocks_broken_syntax_in_workflows_py",
+      "payload": {
+        "hookEventName": "Stop",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": false,
+        "_testSyntaxFiles": [
+          "{{tmp_wf_broken}}"
+        ]
+      },
+      "expect": "continue",
+      "expect_reason_substr": "Stop前構文検証ゲート"
+    }
+  ]
+}

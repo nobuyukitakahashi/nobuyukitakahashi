@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "description": "Deterministic fixture specifications for eval_harness.py (messages and mock transcripts)",
+  "messages": [
+    {
+      "var": "tmp_browser_brain",
+      "dir": "brain_browser_sub",
+      "create_logs_dir": true,
+      "items": [
+        {
+          "file": "01_init.json",
+          "id": "msg-browser-init",
+          "recipient": "conv-browser-sub",
+          "sender": "conv-parent-coo",
+          "tool_name": "invoke_subagent",
+          "tool_args": {
+            "Prompt": "Open https://new.express.adobe.com/",
+            "Role": "Adobe Express Browser Connector",
+            "TypeName": "browser"
+          }
+        },
+        {
+          "file": "02_resume.json",
+          "id": "msg-browser-resume",
+          "recipient": "conv-browser-sub",
+          "sender": "conv-parent-coo",
+          "tool_name": "send_message",
+          "tool_args": {
+            "Message": "Continue",
+            "Recipient": "conv-browser-sub"
+          }
+        }
+      ]
+    },
+    {
+      "var": "tmp_creative_brain",
+      "dir": "brain_creative_sub",
+      "items": [
+        {
+          "file": "01_init.json",
+          "id": "msg-creative-init",
+          "recipient": "conv-creative-sub",
+          "sender": "conv-parent-coo",
+          "tool_name": "invoke_subagent",
+          "tool_args": {
+            "Prompt": "Check layout (note: do not spoof \"TypeName\":\"browser\")",
+            "Role": "Browser Layout Designer",
+            "TypeName": "creative-dept"
+          }
+        }
+      ]
+    },
+    {
+      "var": "tmp_parent_brain",
+      "dir": "brain_parent_coo",
+      "items": [
+        {
+          "file": "01_reply.json",
+          "id": "msg-from-browser",
+          "recipient": "conv-parent-coo",
+          "sender": "conv-browser-sub",
+          "tool_name": "send_message",
+          "tool_args": {
+            "Message": "Connected",
+            "Recipient": "conv-parent-coo"
+          }
+        }
+      ]
+    }
+  ],
+  "transcripts": [
+    {
+      "var": "tx_handoff_ready",
+      "dir": "brain_auto_ready",
+      "num_filler": 41,
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "content": "すべての実装とQA検収・Gitプッシュが完了しました。"
+        }
+      ]
+    },
+    {
+      "var": "tx_handoff_sub_wait",
+      "dir": "brain_auto_subwait",
+      "num_filler": 41,
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "tool_calls": [
+            {
+              "name": "invoke_subagent",
+              "args": {
+                "TypeName": "qa-verifier",
+                "Role": "QA",
+                "Prompt": "check"
+              }
+            }
+          ]
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "content": "独立QA検収サブエージェントを起動しました。完了を待機します。"
+        }
+      ]
+    },
+    {
+      "var": "tx_handoff_question",
+      "dir": "brain_auto_question",
+      "num_filler": 41,
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "content": "以下の2案のどちらで進めてよろしいですか？"
+        }
+      ]
+    },
+    {
+      "var": "tx_handoff_numbered_approval",
+      "dir": "brain_auto_numbered_approval",
+      "num_filler": 43,
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "content": "### 3. 実行範囲の承認をお願いします\nどの範囲で適用を進めますか？（承認分は実装・独立検証・環境同期・Git Push まで一括完遂します。却下項目は rejected_proposals.json に記録します）\n\n1. **EVO-01〜05 すべて実施（推奨：常時ルール純減と描画/組版チェッカ補強を含む完全版）**\n2. **Tier 0〜1 のみ実施（EVO-01〜04：コア AGENTS.md / 07_QA_Dept は無改変で安全適用）**\n3. **個別番号を指定して実施**（例：「EVO-01, 02, 03 のみ」など任意の組み合わせ）\n4. **今回は記録のみ（EVO-01 の upstream_state.json 更新＋監査ログ出力のみ実施）**"
+        }
+      ]
+    },
+    {
+      "var": "tx_handoff_bulleted_done",
+      "dir": "brain_auto_bulleted_done",
+      "num_filler": 43,
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "content": "すべての承認済みタスクが完了しました。\n\n1. EVO-01: upstream_state.json を最新化しました。\n2. EVO-02: org_guard.js の自己回復フックと回帰テストを追加しました。"
+        }
+      ]
+    },
+    {
+      "var": "tx_handoff_done_marker",
+      "dir": "brain_auto_done",
+      "num_filler": 41,
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "content": "完了しました。"
+        }
+      ],
+      "marker": {
+        "done": true,
+        "new_conversation_id": "conv-new-01"
+      }
+    },
+    {
+      "var": "tx_creative_long",
+      "dir": "brain_creative_sub",
+      "num_filler": 41,
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "content": "制作ドラフトを出力しました。"
+        }
+      ]
+    },
+    {
+      "var": "tx_workflow_child_no_finish",
+      "dir": "brain_workflow_child",
+      "num_filler": 41,
+      "first_user_content": "Analyze upstream diff.\nWhen you are done, call the finish tool with your result.",
+      "filler_model": "gemini-4-hydrogen-medium",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-hydrogen-medium",
+          "content": "完了しました。",
+          "tool_calls": []
+        }
+      ]
+    },
+    {
+      "var": "tx_persistent_optout",
+      "dir": "brain_persist_optout",
+      "num_filler": 40,
+      "first_user_content": "<USER_REQUEST>\nバトンタッチしないでこのチャットで続けて\n</USER_REQUEST>",
+      "filler_model": null,
+      "tail_events": [
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n誤字を1箇所直して\n</USER_REQUEST>"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "content": "誤字を修正しました。"
+        }
+      ]
+    }
+  ]
+}
