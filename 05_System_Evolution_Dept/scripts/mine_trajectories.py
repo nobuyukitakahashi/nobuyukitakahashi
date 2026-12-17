@@ -34,7 +34,7 @@ HEADER_STEP_ERR_RE = re.compile(r"^Encountered error in (?:tool|step) execution\
 BENIGN_SUCCESS_HEAD_RE = re.compile(
     r"^(?:Showing lines \d+-\d+ of \d+|Created file\.|Made \d+ replacement|Applied \d+ edits|OK\b|Tool is running as a background task\b)",
 )
-NON_TRUE_ERROR_BUCKETS = frozenset({"hook_guard_denial", "hook_governance_deny", "benign_probe_exit_1"})
+NON_TRUE_ERROR_BUCKETS = frozenset({"hook_guard_denial", "hook_governance_deny", "benign_probe_exit_1", "user_canceled_step"})
 
 BENIGN_PROBE_CMD_RE = re.compile(
     r"^\s*(?:&\s+)?(?:"
@@ -222,12 +222,16 @@ def classify_failure(content: str) -> str:
         or "ガード:" in content
     ):
         return "hook_guard_denial"
+    if "permission check failed" in low or "permission prompt for action" in low:
+        return "permission_prompt_block"
     if "safety block" in low:
         return "billing_safety_cap_block"
     if "mcp tool call to server" in low and ("timed out" in low or "deadline exceeded" in low):
         return "mcp_timeout"
-    if "was canceled" in low or "still running after" in low or "timed out" in low:
-        return "timeout_or_canceled_hang"
+    if "still running after" in low or "timed out" in low:
+        return "tool_timeout_or_hang"
+    if "was canceled" in low:
+        return "user_canceled_step"
     if "frontmatter must be a json object" in low:
         return "obsidian_frontmatter_type_error"
     if (
@@ -432,8 +436,10 @@ def process_transcript_lines(
 
         elif stype == "SYSTEM_MESSAGE" and is_recent:
             pending_tool_calls.clear()
-            if "still running after" in content or "was canceled with result" in content:
-                failure_buckets["timeout_or_canceled_hang"] += 1
+            if "still running after" in content:
+                failure_buckets["tool_timeout_or_hang"] += 1
+            elif "was canceled with result" in content:
+                failure_buckets["user_canceled_step"] += 1
             qa_verdict = classify_qa_verdict(content)
             if qa_verdict == "PASS":
                 qa_pass += 1
@@ -537,6 +543,7 @@ def main() -> int:
     dormant_skills = [sk for sk in org_skills if skill_hits_dormant_window[sk] == 0]
     hook_denial_count = int(failure_buckets.get("hook_guard_denial", 0))
     benign_probe_count = int(failure_buckets.get("benign_probe_exit_1", 0))
+    user_canceled_count = int(failure_buckets.get("user_canceled_step", 0))
     true_failure_buckets = collections.Counter(
         {k: v for k, v in failure_buckets.items() if k not in NON_TRUE_ERROR_BUCKETS}
     )
@@ -553,6 +560,7 @@ def main() -> int:
         "true_tool_errors_total": true_errors_total,
         "hook_guard_denials_total": hook_denial_count,
         "benign_probe_exit_1_total": benign_probe_count,
+        "user_canceled_steps_total": user_canceled_count,
         "hook_guard_denials": {
             "count": hook_denial_count,
             "samples": failure_samples.get("hook_guard_denial", []),
@@ -560,6 +568,10 @@ def main() -> int:
         "benign_probe_exit_1": {
             "count": benign_probe_count,
             "samples": failure_samples.get("benign_probe_exit_1", []),
+        },
+        "user_canceled_steps": {
+            "count": user_canceled_count,
+            "samples": failure_samples.get("user_canceled_step", []),
         },
         "qa_verifier": {
             "pass_count": qa_pass,

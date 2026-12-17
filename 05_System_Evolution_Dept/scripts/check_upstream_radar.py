@@ -111,9 +111,17 @@ BLOG_GOOGLE_SKILL_SIGNALS: dict[str, tuple[re.Pattern[str], ...]] = {
             r"\bveo \d(?:\.\d)?\b",
             r"\bgemini[- ]omni\b",
             r"\bomni 1\.\d\b",
-            r"\blyria\b",
             r"\bingredients[- ]to[- ]video\b",
             r"\bframes[- ]to[- ]video\b",
+        )
+    ),
+    "flow-music": tuple(
+        re.compile(p, re.IGNORECASE)
+        for p in (
+            r"\bflow music\b",
+            r"\blyria\b",
+            r"\bmusic generation\b",
+            r"\bstem separation\b",
         )
     ),
     "audio-meeting-minutes": tuple(
