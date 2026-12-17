@@ -28,3 +28,9 @@
 
 ## 7. AI画像・イラスト生成マスター基準
 常に [`banana_image.py`](../../../scripts/banana_image.py) で最新 `gemini-nano-banana-*`（`2.5` 系・内蔵 `image-generator` 禁止）を動的選択し、**GPT-Image 2.6+ 緻密性**（`gpt26-dense`＋`thinking_level: high`）と日本語文字後乗せ合成を標準適用する（[`image_generation_master.md`](../../../skills/coo-orchestrator/references/image_generation_master.md)）。
+
+## 8. 全プロジェクト共通・デザイン品質マスターゲート（`/design-system` 強制起動）
+Web・LP・資料・UI・グラフィックの制作・改修時は必ず [`design-system`](../../../skills/design-system/SKILL.md) の8原則＋5軸審美QAを適用し、以下の「凡庸・素人化3大元凶」は一律 **`FAIL`** として遮断する：
+1. **手計算インラインSVGイラスト全面禁止**：`<svg>` 手書きによる人物・建物・風景・パステル挿絵は厳禁（挿絵は必ず `banana_image.py` の高緻密透過生成または支給実写写真を使用。SVG手書き許可は公式ロゴ原本無改変・極小UIアイコン `<=24px`・単純幾何線/矢印のみ）。
+2. **参考サイト実測並置の義務化**：参考URLや目標サイトがある場合、言葉・記憶だけで真似ず、実装前に必ず実画面スクショ＋実DOM数値（ロゴ幅・見出し幅・サイズ比・字間・余白率・色面積比）を取得して `read_file` 目視比較し、QAでも並置検収する。
+3. **和文タイポ精密ロック ＆ 独立目視前デプロイ完了禁止**：ロゴとメインコピーの基準幅整列、極太和文（`weight>=800`）での `palt`×負トラッキング潰れ禁止、和文1文字落ちゼロを実DOM計測で保証し、独立目視検収（`qa-verifier` / `visual-qa-verifier`）の `PASS` 前に本番完了扱いしない。
