@@ -362,12 +362,42 @@ def run_audit(root: Path) -> dict:
                 errors.append(f"INDEX.md missing section header for genre: outputs/{g}/")
         for brk in check_relative_links(idx_path, root):
             errors.append(f"Broken INDEX.md link: {brk}")
+        current_genre: str | None = None
+        seen_projects: dict[str, tuple[int, str]] = {}
+        genre_set = set(GENRES)
         for ln_no, ln_txt in enumerate(idx_text.splitlines(), 1):
             ln_b = len(ln_txt.encode("utf-8"))
             if ln_b > INDEX_SINGLE_LINE_WARN_BYTES:
                 warnings.append(
                     f"INDEX.md L{ln_no} is verbose ({ln_b}B > {INDEX_SINGLE_LINE_WARN_BYTES}B); summarize remarks and point to full.md."
                 )
+            sec_m = re.search(r"`outputs/([a-z0-9_]+)/`", ln_txt)
+            if sec_m and sec_m.group(1) in genre_set:
+                current_genre = sec_m.group(1)
+                continue
+            if ln_txt.startswith("|") and not ln_txt.startswith("| :---") and not ln_txt.startswith("| 納品日"):
+                cols = [c.strip() for c in ln_txt.split("|")]
+                if len(cols) >= 4:
+                    proj_m = re.search(r"`([^`/]+/?)`", cols[2])
+                    if proj_m:
+                        proj_name = proj_m.group(1).rstrip("/")
+                        if proj_name in seen_projects:
+                            prev_ln, prev_genre = seen_projects[proj_name]
+                            errors.append(
+                                f"INDEX.md L{ln_no} duplicate project entry '{proj_name}' (first seen at L{prev_ln} in '{prev_genre}')"
+                            )
+                        else:
+                            seen_projects[proj_name] = (ln_no, current_genre or "unknown")
+                    if current_genre:
+                        mismatched = sorted({
+                            tgt.split("/", 1)[0]
+                            for tgt in LINK_RE.findall(ln_txt)
+                            if "/" in tgt and tgt.split("/", 1)[0] in genre_set and tgt.split("/", 1)[0] != current_genre
+                        })
+                        if mismatched:
+                            errors.append(
+                                f"INDEX.md L{ln_no} genre mismatch: section is '{current_genre}' but links point to {mismatched}"
+                            )
 
     # 4. Direct files in 04_Delivery_Dept/outputs/<genre>/
     direct_violations: list[str] = []
