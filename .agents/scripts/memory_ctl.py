@@ -817,6 +817,9 @@ def normalize_model_identifier(raw_model: str) -> str:
             return f"gemini-pro-orchestrator-{variant}"
     slug = re.sub(r"[()]+", " ", low)
     slug = re.sub(r"[^a-z0-9]+", "-", slug).strip("-")
+    slug = re.sub(r"-extra(?:-high)?$", "-xhigh", slug)
+    slug = re.sub(r"^gemini-(carbon|neon|hydrogen)-(low|medium|high|xhigh)$", r"gemini-4-\1-\2", slug)
+    slug = re.sub(r"^gemini-4-helium-(low|medium|high|xhigh)$", r"gemini-helium-\1", slug)
     if slug.startswith(("gemini-", "claude-")):
         return slug
     return ""

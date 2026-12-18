@@ -43,7 +43,7 @@ MEDIA_FAMILIES: dict[str, tuple[str, ...]] = {
     "transcribe_audio": ("transcribe",),
     "live_audio": ("-live",),
     "lyria_music": ("lyria-",),
-    "gemini_4": ("gemini-4-",),
+    "gemini_4": ("gemini-4-", "gemini-helium"),
 }
 
 

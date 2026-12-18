@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-17T10:01:54.301814+00:00",
-  "local_agy_version": "1.5.32",
+  "updated_at": "2026-12-18T23:42:23.108282+00:00",
+  "local_agy_version": "1.6.1",
   "local_gwscli": {
     "installed": true,
-    "version": "1.0.21.1044502611",
+    "version": "1.0.24.1047115588",
     "services": [
       "calendar",
       "chat",
@@ -18,9 +18,9 @@
     ]
   },
   "gwscli_upstream": {
-    "etag": "7532ebc",
-    "last_modified": "Tue, 15 Dec 2026 18:55:39 GMT",
-    "content_length": "12574872",
+    "etag": "7583757",
+    "last_modified": "Thu, 17 Dec 2026 21:18:33 GMT",
+    "content_length": "12579480",
     "mcp_endpoints": [
       "calendarmcp.googleapis.com",
       "chatmcp.googleapis.com",
@@ -34,35 +34,27 @@
   },
   "installed_plugins": [
     "adobe-express-plugin",
-    "android-cli-plugin",
     "blender-live-plugin",
     "canva",
-    "chrome-devtools-plugin",
-    "cloudflare",
     "data-agent-kit-plugin",
     "dreamina-plugin",
     "figma",
-    "firebase",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
     "google-antigravity-sdk",
-    "google-developer-knowledge",
     "gsheets",
     "gslides",
-    "meshy",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
-    "robotics",
-    "suno-mcp-plugin",
-    "unity"
+    "suno-mcp-plugin"
   ],
   "changelog_latest": {
     "Antigravity App": {
-      "version": "v2.41.2",
-      "date": "December 15, 2026",
-      "headline": "Fixes an issue that could cause unexpected sign-outs"
+      "version": "v2.42.0",
+      "date": "December 17, 2026",
+      "headline": "Sectioned settings, browser picker Add to Chat, and image pinch zoom"
     },
     "Antigravity CLI": {
       "version": "v1.5.30",
@@ -88,6 +80,7 @@
     "document_deliverables",
     "generative_ui",
     "mcp-app-development",
+    "memory",
     "migrate-agent-settings",
     "migrate-workflows",
     "permissioned-github",
@@ -118,11 +111,14 @@
     "gemini-4-neon-low",
     "gemini-4-neon-medium",
     "gemini-4-neon-xhigh",
+    "gemini-helium-high",
+    "gemini-helium-low",
+    "gemini-helium-medium",
+    "gemini-helium-xhigh",
     "gemini-pro-orchestrator",
-    "gemini-pro-orchestrator-argon",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 191,
+  "llms_txt_count": 194,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -214,6 +210,7 @@
     "https://antigravity.google/docs/commands/schedule/": "Schedule command (/schedule)",
     "https://antigravity.google/docs/swarm/": "Swarm (/swarm)",
     "https://antigravity.google/docs/teamwork/": "Teamwork agent teams (/teamwork)",
+    "https://antigravity.google/docs/themes/": "Custom themes",
     "https://antigravity.google/docs/artifacts/": "Artifacts",
     "https://antigravity.google/docs/implementation-plan/": "Plan",
     "https://antigravity.google/docs/walkthrough/": "Walkthrough",
@@ -262,6 +259,7 @@
     "https://antigravity.google/docs/learn/build-live-bouncing-ball-odds-game/": "Build a live bouncing-ball odds game",
     "https://antigravity.google/docs/learn/build-3d-pop-out-poster-studio/": "Build a 3D pop-out poster studio",
     "https://antigravity.google/docs/learn/draft-a-launch-brief/": "Draft a launch brief from messy files",
+    "https://antigravity.google/docs/learn/build-interactive-quarterly-review/": "Build an interactive quarterly review hub",
     "https://antigravity.google/docs/sdk/overview/": "Antigravity SDK overview",
     "https://antigravity.google/docs/sdk/quickstart/": "Quickstart",
     "https://antigravity.google/docs/sdk/authentication/": "Authentication",
@@ -299,6 +297,7 @@
     "https://antigravity.google/docs/migration/claude-code/": "Migrate from Claude Code",
     "https://antigravity.google/docs/migration/codex/": "Migrate from Codex",
     "https://antigravity.google/docs/migration/cursor/": "Migrate from Cursor",
+    "https://antigravity.google/docs/migration/jules/": "Migrate from Jules",
     "https://antigravity.google/docs/firebase-studio-migration/": "Firebase Studio migration",
     "https://antigravity.google/docs/migration/workflows-to-skills/": "Workflows to skills migration",
     "https://antigravity.google/docs/business/": "Business overview",
@@ -318,8 +317,33 @@
   },
   "google_dev_blog_posts": [
     {
-      "title": "Evaluating sandbox agents with Harbor on Gemini platform",
-      "link": "https://developers.googleblog.com/evaluating-sandbox-agents-with-harbor-on-gemini-platform/",
+      "title": "Upgrading from TensorFlow Lite to LiteRT for faster, smaller, more capable apps",
+      "link": "https://developers.googleblog.com/upgrading-from-tensorflow-lite-to-litert-for-faster-smaller-more-capable-apps/",
+      "pubDate": ""
+    },
+    {
+      "title": "Thinking Less, Answering Faster: RL Fine-Tuning Gemma 4 for BigQuery Conversational Analytics with Tunix on TPUs",
+      "link": "https://developers.googleblog.com/thinking-less-answering-faster-rl-fine-tuning-gemma-4-for-bigquery-conversational-analytics-with-tunix-on-tpus/",
+      "pubDate": ""
+    },
+    {
+      "title": "Self evolving AI in practice: Six emerging enterprise patterns",
+      "link": "https://developers.googleblog.com/self-evolving-ai-in-practice-six-emerging-enterprise-patterns/",
+      "pubDate": ""
+    },
+    {
+      "title": "Go agentic across robotics domains with Gemini Helium and Google Antigravity",
+      "link": "https://developers.googleblog.com/go-agentic-across-robotics-domains-with-gemini-helium-and-google-antigravity/",
+      "pubDate": ""
+    },
+    {
+      "title": "Beyond the chat window: Calling Gemini Enterprise agents with A2A",
+      "link": "https://developers.googleblog.com/beyond-the-chat-window-calling-gemini-enterprise-agents-with-a2a/",
+      "pubDate": ""
+    },
+    {
+      "title": "Run Gemma 4 faster on desktop with new LiteRT accelerators",
+      "link": "https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators/",
       "pubDate": ""
     },
     {
@@ -328,13 +352,13 @@
       "pubDate": ""
     },
     {
-      "title": "Google AI Studio: Publish more, see your data, track usage",
-      "link": "https://developers.googleblog.com/publish-more-apps-google-ai-studio/",
+      "title": "Evaluating sandbox agents with Harbor on Gemini platform",
+      "link": "https://developers.googleblog.com/evaluating-sandbox-agents-with-harbor-on-gemini-platform/",
       "pubDate": ""
     },
     {
-      "title": "Discovery with trust: How we are connecting the agentic web with ARD and AI Catalog",
-      "link": "https://developers.googleblog.com/connecting-the-agentic-web-with-ard-and-ai-catalog/",
+      "title": "Google AI Studio: Publish more, see your data, track usage",
+      "link": "https://developers.googleblog.com/publish-more-apps-google-ai-studio/",
       "pubDate": ""
     },
     {
@@ -343,13 +367,13 @@
       "pubDate": ""
     },
     {
-      "title": "Declare AI agent workloads once and run them from your laptop to Kubernetes with AX",
-      "link": "https://developers.googleblog.com/run-ai-agents-on-kubernetes-with-ax/",
+      "title": "Discovery with trust: How we are connecting the agentic web with ARD and AI Catalog",
+      "link": "https://developers.googleblog.com/connecting-the-agentic-web-with-ard-and-ai-catalog/",
       "pubDate": ""
     },
     {
-      "title": "What's new in TensorFlow 2.22",
-      "link": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+      "title": "Declare AI agent workloads once and run them from your laptop to Kubernetes with AX",
+      "link": "https://developers.googleblog.com/run-ai-agents-on-kubernetes-with-ax/",
       "pubDate": ""
     },
     {
@@ -358,42 +382,36 @@
       "pubDate": ""
     },
     {
+      "title": "What's new in TensorFlow 2.22",
+      "link": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
+      "pubDate": ""
+    },
+    {
       "title": "Securing machine-to-machine access to Gemini Enterprise agents",
       "link": "https://developers.googleblog.com/securing-machine-to-machine-access-to-gemini-enterprise-agents/",
-      "pubDate": ""
-    },
-    {
-      "title": "Bringing Health AI to the Edge with MedGemma 2",
-      "link": "https://developers.googleblog.com/bringing-health-ai-to-the-edge-with-medgemma-2/",
-      "pubDate": ""
-    },
-    {
-      "title": "Optimizing Splash Attention with JAX and XLA on Ironwood (TPU v7x)",
-      "link": "https://developers.googleblog.com/optimizing-splash-attention-with-jax-and-xla-on-ironwood-tpu-v7x/",
-      "pubDate": ""
-    },
-    {
-      "title": "On-device structured decisions in Google AI Edge Gallery",
-      "link": "https://developers.googleblog.com/on-device-structured-decisions-in-google-ai-edge-gallery/",
-      "pubDate": ""
-    },
-    {
-      "title": "Longitudinal simulations for evaluating AI health agents",
-      "link": "https://developers.googleblog.com/evaluating-personal-ai-agents-with-longitudinal-simulation/",
-      "pubDate": ""
-    },
-    {
-      "title": "Catch token misuse with Agent Anomaly Detection",
-      "link": "https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/",
-      "pubDate": ""
-    },
-    {
-      "title": "Bringing Google Antigravity to Your Eclipse IDE!",
-      "link": "https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/",
       "pubDate": ""
     }
   ],
   "blog_google_posts": [
+    {
+      "title": "Introducing Lyria 4 in Google Flow Music",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/introducing-lyria-4/",
+      "pubDate": "Tue, 15 Dec 2026 18:00:00 +0000",
+      "summary": "Lyria 4 launches in Google Flow Music with precise editing, audio references, stem separation, lyric translation, and more.",
+      "categories": [
+        "Google DeepMind",
+        "Google Labs"
+      ],
+      "feeds": [
+        "google_deepmind",
+        "google_labs"
+      ],
+      "matched_skills": [
+        "flow-music",
+        "gemini-video"
+      ],
+      "signal_score": 10
+    },
     {
       "title": "Bringing Nano Banana 3 to Google Flow",
       "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/google-flow-nano-banana-3/",
@@ -413,20 +431,18 @@
       "signal_score": 7
     },
     {
-      "title": "Introducing Lyria 4 in Google Flow Music",
-      "link": "https://blog.google/innovation-and-ai/models-and-research/google-labs/introducing-lyria-4/",
+      "title": "Lyria 4: Evolving music generation into co-production",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/",
       "pubDate": "Tue, 15 Dec 2026 18:00:00 +0000",
-      "summary": "Lyria 4 launches in Google Flow Music with precise editing, audio references, stem separation, lyric translation, and more.",
+      "summary": "Lyria 4, our best music model yet, brings deep musical understanding, studio-grade sound, and targeted editing to music AI.",
       "categories": [
-        "Google DeepMind",
-        "Google Labs"
+        "Google DeepMind"
       ],
       "feeds": [
-        "google_deepmind",
-        "google_labs"
+        "google_deepmind"
       ],
       "matched_skills": [
-        "gemini-video"
+        "flow-music"
       ],
       "signal_score": 6
     },
@@ -571,27 +587,10 @@
         "Google Cloud"
       ],
       "feeds": [
-        "developers_tools",
-        "gemini"
+        "developers_tools"
       ],
       "matched_skills": [
         "audio-meeting-minutes"
-      ],
-      "signal_score": 3
-    },
-    {
-      "title": "Lyria 4: Evolving music generation into co-production",
-      "link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/",
-      "pubDate": "Tue, 15 Dec 2026 18:00:00 +0000",
-      "summary": "Lyria 4, our best music model yet, brings deep musical understanding, studio-grade sound, and targeted editing to music AI.",
-      "categories": [
-        "Google DeepMind"
-      ],
-      "feeds": [
-        "google_deepmind"
-      ],
-      "matched_skills": [
-        "gemini-video"
       ],
       "signal_score": 3
     },
@@ -681,6 +680,22 @@
       "signal_score": 3
     },
     {
+      "title": "Introducing Gemini Helium",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+      "pubDate": "Fri, 18 Dec 2026 16:00:00 +0000",
+      "summary": "Gemini Helium brings best-in-class intelligence speed and efficiency to high-volume workloads, parallel subagents, and everyday tasks.",
+      "categories": [
+        "Gemini models"
+      ],
+      "feeds": [
+        "gemini"
+      ],
+      "matched_skills": [
+        "coo-orchestrator"
+      ],
+      "signal_score": 1
+    },
+    {
       "title": "How Gemini 4 is helping scientists accelerate their research",
       "link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-4-accelerating-science/",
       "pubDate": "Tue, 15 Dec 2026 17:30:00 +0000",
@@ -711,8 +726,7 @@
         "Google DeepMind"
       ],
       "feeds": [
-        "developers_tools",
-        "google_deepmind"
+        "developers_tools"
       ],
       "matched_skills": [
         "system-evolution"
@@ -731,7 +745,7 @@
         "workspace"
       ],
       "matched_skills": [
-        "gemini-video"
+        "flow-music"
       ],
       "signal_score": 1
     }

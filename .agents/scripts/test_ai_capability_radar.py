@@ -46,6 +46,8 @@ class TestAICapabilityRadar(unittest.TestCase):
             "models/gemini-4-live",
             "models/lyria-3.5",
             "models/gemini-4-neon",
+            "models/gemini-4-helium",
+            "models/gemini-helium",
         ]
         grouped = acr.classify_models(live_raw)
         self.assertIn("gemini-nano-banana-3.1", grouped["nano_banana"])
@@ -53,6 +55,8 @@ class TestAICapabilityRadar(unittest.TestCase):
         self.assertIn("gemini-transcribe-1", grouped["transcribe_audio"])
         self.assertIn("gemini-transcribe-live-1", grouped["transcribe_audio"])
         self.assertIn("gemini-4-live", grouped["live_audio"])
+        self.assertIn("gemini-4-helium", grouped["gemini_4"])
+        self.assertIn("gemini-helium", grouped["gemini_4"])
 
         repo_state = {
             "banana_fallback_primary": "gemini-nano-banana-3",

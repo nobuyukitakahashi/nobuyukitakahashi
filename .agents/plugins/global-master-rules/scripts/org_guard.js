@@ -1350,7 +1350,7 @@ function handlePostToolUse(payload) {
       overwriteResult:
         "[Hook回復ガイド] 429 / クォータ上限エラーを検知しました（" +
         errStr.slice(0, 140) +
-        "）。同一モデルでの並列再試行を即時中止し、単発順次実行または `Model: 'flash'` / `Gemini 4 Neon・Hydrogen` 系へ縮退してください。",
+        "）。同一モデルでの並列再試行を即時中止し、単発順次実行または `Model: 'flash'` / `Gemini Helium・Neon` 系へ縮退してください。",
     };
   }
   if (/subagent\s+"browser"\s+not found or not allowed to be invoked/i.test(errStr)) {

@@ -704,6 +704,31 @@ class TestMemoryHandoff(unittest.TestCase):
                 g_out = json.loads(g_proc.stdout.strip() or "{}")
                 self.assertNotEqual(g_out.get("decision"), "continue", f"Should NOT auto-handoff on pause: {g_out}")
 
+    def test_12_normalize_model_identifier_helium_and_latest_display_names(self) -> None:
+        spec = importlib.util.spec_from_file_location("memory_ctl_mod", str(SCRIPT))
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        cases = {
+            "Gemini Helium (High)": "gemini-helium-high",
+            "Gemini Helium (Medium)": "gemini-helium-medium",
+            "Gemini Helium (Extra)": "gemini-helium-xhigh",
+            "Gemini Helium (Extra High)": "gemini-helium-xhigh",
+            "Gemini 4 Helium (High)": "gemini-helium-high",
+            "gemini-helium-low": "gemini-helium-low",
+            "Gemini Neon (High)": "gemini-4-neon-high",
+            "Gemini Neon (Extra)": "gemini-4-neon-xhigh",
+            "Gemini 4 Neon (High)": "gemini-4-neon-high",
+            "Gemini Carbon (Medium)": "gemini-4-carbon-medium",
+            "Gemini 4 Carbon (High)": "gemini-4-carbon-high",
+            "Gemini Hydrogen (Medium)": "gemini-4-hydrogen-medium",
+            "Orchestrator (Carbon)": "gemini-pro-orchestrator",
+            "Orchestrator (Neon)": "gemini-pro-orchestrator-neon",
+            "Claude Opus 5.5 (High)": "claude-opus-5-5-high",
+        }
+        for raw, expected in cases.items():
+            self.assertEqual(mod.normalize_model_identifier(raw), expected, f"raw={raw}")
+
 
 if __name__ == "__main__":
     unittest.main()

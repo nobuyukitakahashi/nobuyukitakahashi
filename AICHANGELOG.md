@@ -1,5 +1,17 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-19 (v59.4): `Gemini Helium`（2026-12-18 公式公開）全PC共通ルール・モデル選定マトリクス・`memory_ctl` 正規化・レーダー状態ファイルへの最新セットアップ（ライブカタログ全23種・`verify_org --strict-ratchet` PASS・テスト 15/15 OK）
+
+### 変更理由
+1. 2026年12月18日に Google Antigravity / Gemini Developer API（`gemini-helium-*` / `gemini-4-helium`）へ公開された `Gemini Helium`（`Hydrogen` 後継の効率特化主力モデル・出力トークン40%以上削減・重複ファイル読込54%削減・Orchestrator Executor 対応）および `Orchestrator (Argon)` 終了を含む最新モデルカタログ（全23種）を、アカウント共通マスタールール・選定マトリクス・スクリプト・監視状態へ一括反映するため。
+
+### Before / After
+- **共通ルール ＆ モデル選定マトリクス（[`.agents/plugins/global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md)・[`.agents/skills/coo-orchestrator/references/model_routing.md`](.agents/skills/coo-orchestrator/references/model_routing.md)・[`.agents/skills/coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md)・[`.agents/plugins/global-master-rules/scripts/org_guard.js`](.agents/plugins/global-master-rules/scripts/org_guard.js)）**: ライブカタログを2026-12-19実測の全23種へ更新。領域D（定型・軽量・並列サブエージェント量産）・高速日常実装・Orchestrator Executor・`429` 縮退先として `Gemini Helium` を第一選択に組み込み、`Hydrogen` を互換/Enterprise固定・予備枠として明確化（常時有効ルール `20,665 B`［ラチェット上限 `22,057 B` 以内］・スキルfrontmatter `±0 B`）。
+- **ハンドオフモデル正規化 ＆ レーダー対応（[`.agents/scripts/memory_ctl.py`](.agents/scripts/memory_ctl.py)・[`test_memory_handoff.py`](.agents/scripts/test_memory_handoff.py)・[`.agents/scripts/ai_capability_radar.py`](.agents/scripts/ai_capability_radar.py)・[`test_ai_capability_radar.py`](.agents/scripts/test_ai_capability_radar.py)）**: AGY最新表示名（`Gemini Helium (High/Extra)`・`Gemini Neon/Carbon/Hydrogen`［`4`省略形］）の正確なモデルID正規化を追加し、`ai_capability_radar.py` の `gemini_4` ファミリーへ `gemini-helium` を追加（`test_memory_handoff` 12/12 OK・`test_ai_capability_radar` 3/3 OK）。
+- **監視ベースライン最新化（[`05_System_Evolution_Dept/state/upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)・[`05_System_Evolution_Dept/state/ai_capability_snapshot.json`](05_System_Evolution_Dept/state/ai_capability_snapshot.json)）**: `check_upstream_radar.py --strict --update-state`（`agy 1.6.1`・App `v2.42.0`・ライブモデル23種）および `ai_capability_radar.py scan --save-snapshot`（`gemini-4-helium` 収録）を実行して最新化。
+
+---
+
 ## 2026-12-18 (v59.3): OpenAI/Anthropic 先端ハーネス知見の最小厳選導入（`verify_org.py` `FIX:` 修復手順＋ラチェット式ガードレール、`mine_trajectories.py` Dreaming 蒸留出力・常時ルール `±0 B`・`test_verifiers` 19/19 OK）
 
 ### 変更理由

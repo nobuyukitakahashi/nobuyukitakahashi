@@ -9,7 +9,7 @@ description: 統括COO「ジン」のモデル判定・3レーン振分・部門
 着手前に以下3点を即決し、多工程案件では `update_steps` で進捗を可視化する：
 1. **JIT スキル＆ツール選択**: 採用確定スキル（1〜2個）のみロード。組版・図版は [`design-system`](../design-system/SKILL.md) から **該当1ジャンル（Print / Web / Editorial / Diagram）のみ** を読み込む。
 2. **3層外部記憶（L2 ➔ L3 ➔ L1）**: 丸読みを禁じ、`memory_ctl.py lookup`（Obsidian）➔ `notebooklm-research`（RAG）➔ 座標特定した数頁直読（Drive）の順で辿る。
-3. **モデル配分 ＆ 3レーン確定**: [`references/model_routing.md`](references/model_routing.md) に従い 設計・批評＝`Carbon` ／ 実装・量産＝`Neon` ／ 定型同期＝`Hydrogen` を判定（不一致時は4択提示）。3レーンと12ジャンルはルート [`AGENTS.md`](../../../AGENTS.md) に従う。
+3. **モデル配分 ＆ 3レーン確定**: [`references/model_routing.md`](references/model_routing.md) に従い 設計・批評＝`Carbon` ／ 難関実装・数理＝`Neon` ／ 高速実装・定型・並列＝`Helium`（予備 `Hydrogen`）を判定（不一致時は4択提示）。3レーンと12ジャンルはルート [`AGENTS.md`](../../../AGENTS.md) に従う。
 
 ## Step 1: 初期化 ＆ 事前壁打ち
 - `<genre>`・`[テーマ名]`・`<案件サブフォルダ>`・法務/広報要否を決定（継続案件は `01_Research_Dept/projects/<client>/PROJECT_MASTER.md` 参照、大規模案件は `00_COO/task_logs/log_[YYYYMMDD]_[テーマ名].md` 作成）。

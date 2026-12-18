@@ -4,11 +4,11 @@
 
 ## 1. 最適モデル判定 ＆ フェーズ移行ゲート
 着手・フェーズ転換時に現在モデルと領域を照合し、不一致時は一時停止して4択（①UI切替[推奨] / ②`swarm`実名指定 / ③サブエージェントTier指定 / ④現行続行）を提案（一致時は即着手／単純質問は即答／要約時もモデル名継承）。
-- **A（コード・数理・デバッグ・連続ツール・Blender/Moho）**: `Gemini 4 Neon (High)`（基盤設計/反証・難航時は `XHigh` または `Carbon (High)` へ思考階層を引上げ）
-- **B（初見大容量・長尺音声/動画・法務契約・GUI）**: `Gemini 4 Carbon (Medium/High)` / `Neon (High)`
-- **C（高度設計・難関制作・大規模統括）**: `Gemini 4 Carbon (Medium/High)` / `Claude Opus・Sonnet 5.5` / `Orchestrator`
-- **D（把握後の定型・軽量作業：`/pc-env-sync`・確認・整理）**: `Gemini 4 Hydrogen (Low/Medium)`
-- **並列上限**（Hook強制）: `Claude 5.5` の `Model="inherit"` は同時1本（量産は `"flash"` / `Neon・Hydrogen`）、全体最大3並列（`429` 時は即縮退）。
+- **A（コード・数理・デバッグ・連続ツール・Blender/Moho）**: `Gemini Neon (High)`（難航・極限幾何時は `XHigh` / `Carbon (High)`。高速な日常実装は `Gemini Helium (High/XHigh)`）
+- **B（初見大容量・長尺音声/動画・法務契約・GUI）**: `Gemini Carbon (Medium/High)` / `Neon (High)`
+- **C（高度設計・難関制作・大規模統括）**: `Gemini Carbon (Medium/High)` / `Claude Opus・Sonnet 5.5` / `Orchestrator`（Executor は `Helium` 推奨）
+- **D（把握後の定型・軽量・並列量産：`/pc-env-sync`・確認・整理）**: `Gemini Helium (Low/Medium/High)`（`Hydrogen` 後継・出力-40%／予備は `Hydrogen`）
+- **並列上限**（Hook強制）: `Claude 5.5` の `Model="inherit"` は同時1本（量産は `"flash"` / `Helium・Neon`）、全体最大3並列（`429` 時は即縮退）。
 
 ## 2. 最新モデル動的検知
 ①未記載モデル検知、②モデル/クォータ相談、③`/system-evolution` 監査時のみ `swarm(action="models", all=true)` を実行（通常時は呼ばない）。
