@@ -47,6 +47,191 @@ MAX_ALWAYS_ON_MCP_SERVERS_WARN = 2
 INDEX_SINGLE_LINE_WARN_BYTES = 850
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 DRIVE_CONFLICT_NAME_RE = re.compile(r"\s\(\d+\)(?:$|\.)")
+DEFAULT_RATCHET_REL = Path("05_System_Evolution_Dept") / "state" / "org_quality_ratchet.json"
+RATCHET_SPECS: dict[str, dict[str, int]] = {
+    "warnings_count": {"headroom": 0, "hard_cap": 0},
+    "direct_delivery_violations": {"headroom": 0, "hard_cap": 0},
+    "rule_files_total_bytes": {"headroom": 1_500, "hard_cap": RULE_TOTAL_WARN_BYTES},
+    "rule_estimated_tokens": {"headroom": 400, "hard_cap": RULE_BUDGET_WARN_TOKENS},
+    "skills_frontmatter_bytes": {"headroom": 800, "hard_cap": SKILL_FM_TOTAL_WARN_BYTES},
+}
+
+_REMEDIATION_RULES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"UTF-8 BOM detected", re.I), "Rewrite the file as UTF-8 without BOM and re-run verify_org.py."),
+    (re.compile(r"Broken .* link:", re.I), "Fix or remove the broken relative Markdown link target, then re-run verify_org.py."),
+    (re.compile(r"Rule exceeds 24,000B limit", re.I), "Extract details from the rule into references/*.md so the file stays <= 24,000B."),
+    (re.compile(r"Missing (?:valid 'trigger:'|YAML frontmatter)|Invalid (?:agent )?frontmatter", re.I), "Add valid YAML frontmatter (trigger: for .agents/rules/*.md; name: and description: for skills/agents)."),
+    (re.compile(r"Google Drive conflict|Stale non-canonical skill folder", re.I), "Remove the conflict/stale item and run .agents/scripts/sync_pc_env.ps1 (or sync_mac_env.sh)."),
+    (re.compile(r"Direct file outside project subfolder", re.I), "Move the file into 04_Delivery_Dept/outputs/<genre>/<project>/ and update 04_Delivery_Dept/outputs/INDEX.md."),
+    (re.compile(r"Non-ASCII byte in PS1 script", re.I), "Replace non-ASCII characters in the .ps1 file with pure ASCII so Windows PowerShell 5.1 parses it safely."),
+    (re.compile(r"CRLF line ending detected in shell script", re.I), "Convert the .sh file line endings to LF (without BOM)."),
+    (re.compile(r"syntax error", re.I), "Run 'node --check <file>' to locate and fix the JavaScript syntax error."),
+    (re.compile(r"Invalid hooks\.json", re.I), "Validate and fix JSON syntax in .agents/plugins/global-master-rules/hooks.json."),
+    (re.compile(r"agy plugin validate failed", re.I), "Run 'agy plugin validate <plugin_dir>' and fix the reported plugin schema error."),
+    (re.compile(r"eval_harness\.py failed", re.I), "Run 'python 05_System_Evolution_Dept/scripts/eval_harness.py' to inspect and fix failing guard cases."),
+    (re.compile(r"Ratchet regression:", re.I), "Reduce bloat/warnings back within org_quality_ratchet.json ceilings, or if intentionally approved run 'python 07_QA_Dept/scripts/verify_org.py --update-baseline --allow-raise'."),
+    (re.compile(r"Ratchet baseline (?:file not found|invalid)", re.I), "Regenerate the baseline via 'python 07_QA_Dept/scripts/verify_org.py --update-baseline --allow-raise'."),
+    (re.compile(r"Always-on MCP bloat warning", re.I), "Run .agents/scripts/sync_pc_env.ps1 (core profile) to keep always-on MCP servers <= 2."),
+    (re.compile(r"(?:Skill|Plugin skill) body is large|Skill frontmatter is verbose|frontmatter budget|Total skill frontmatter", re.I), "Condense SKILL.md frontmatter/body and move detailed specs into references/*.md."),
+    (re.compile(r"<skills> catalog overflow risk", re.I), "Disable unused heavy plugins via 'agy plugin disable <name>'."),
+    (re.compile(r"Zero-Net-Bloat warning|Context budget warning", re.I), "Trim or deduplicate always-on rules so total bytes <= 38,500B and estimated tokens <= 12,000."),
+    (re.compile(r"INDEX\.md", re.I), "Repair 04_Delivery_Dept/outputs/INDEX.md (deduplicate projects, match genre link paths, or shorten lines <= 850B)."),
+    (re.compile(r"(?:Missing (?:core rule|department AGENTS\.md|delivery genre directory)|Skill directory missing)", re.I), "Create or restore the missing required organization file/directory and re-run verify_org.py."),
+]
+
+
+def remediation_for(message: str) -> str:
+    for pat, fix in _REMEDIATION_RULES:
+        if pat.search(message):
+            return fix
+    return "Inspect the reported issue, apply the minimal fix in nobuyukitakahashi/, and re-run verify_org.py."
+
+
+def attach_remediation(message: str) -> str:
+    if "| FIX:" in message:
+        return message
+    return f"{message} | FIX: {remediation_for(message)}"
+
+
+def _proposed_ceiling(metric_name: str, actual: int) -> int:
+    spec = RATCHET_SPECS[metric_name]
+    raw = actual + spec["headroom"]
+    if spec["hard_cap"] > 0:
+        return min(spec["hard_cap"], raw)
+    return raw
+
+
+def _validate_ratchet_ceilings(data: object, ratchet_path: Path) -> tuple[dict[str, int | float] | None, list[str]]:
+    if not isinstance(data, dict):
+        return None, [f"Ratchet baseline invalid ({ratchet_path}): root JSON must be an object"]
+    ceilings = data.get("ceilings")
+    if not isinstance(ceilings, dict) or not ceilings:
+        return None, [f"Ratchet baseline invalid ({ratchet_path}): missing non-empty 'ceilings' dict"]
+
+    errs: list[str] = []
+    valid: dict[str, int | float] = {}
+    for req_key in RATCHET_SPECS:
+        if req_key not in ceilings:
+            errs.append(f"Ratchet baseline invalid ({ratchet_path}): missing required ceiling '{req_key}'")
+    for key, ceiling in ceilings.items():
+        if key not in RATCHET_SPECS:
+            errs.append(f"Ratchet baseline invalid ({ratchet_path}): unknown ceiling key '{key}'")
+            continue
+        if isinstance(ceiling, bool) or not isinstance(ceiling, (int, float)) or ceiling < 0:
+            errs.append(f"Ratchet baseline invalid ({ratchet_path}): ceiling '{key}' must be a non-negative number")
+            continue
+        valid[key] = ceiling
+    if errs:
+        return None, errs
+    return valid, []
+
+
+def evaluate_ratchet(
+    metrics: dict,
+    ratchet_path: Path,
+    strict_ratchet: bool = False,
+) -> tuple[list[str], dict]:
+    ratchet_errors: list[str] = []
+    info: dict = {
+        "enabled": False,
+        "path": str(ratchet_path),
+        "tightenable": {},
+    }
+    if not ratchet_path.exists():
+        if strict_ratchet:
+            ratchet_errors.append(f"Ratchet baseline file not found: {ratchet_path}")
+        return ratchet_errors, info
+
+    try:
+        data = json.loads(ratchet_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        ratchet_errors.append(f"Ratchet baseline invalid ({ratchet_path}): {exc}")
+        return ratchet_errors, info
+
+    ceilings, schema_errs = _validate_ratchet_ceilings(data, ratchet_path)
+    if schema_errs or ceilings is None:
+        ratchet_errors.extend(schema_errs)
+        return ratchet_errors, info
+
+    info["enabled"] = True
+    info["ceilings"] = ceilings
+    for key, ceiling in ceilings.items():
+        actual = metrics.get(key)
+        if isinstance(actual, bool) or not isinstance(actual, (int, float)):
+            ratchet_errors.append(f"Ratchet baseline invalid ({ratchet_path}): metric '{key}' missing or non-numeric in audit")
+            continue
+        if actual > ceiling:
+            ratchet_errors.append(
+                f"Ratchet regression: {key}={actual} exceeds baseline ceiling {ceiling}"
+            )
+        else:
+            proposed = _proposed_ceiling(key, int(actual))
+            if proposed < ceiling:
+                info["tightenable"][key] = {"current_ceiling": ceiling, "proposed_ceiling": proposed, "actual": actual}
+    return ratchet_errors, info
+
+
+def update_ratchet_baseline(
+    metrics: dict,
+    ratchet_path: Path,
+    allow_raise: bool = False,
+) -> tuple[bool, dict, str]:
+    existing_ceilings: dict[str, int] = {}
+    if ratchet_path.exists():
+        try:
+            prev = json.loads(ratchet_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            if not allow_raise:
+                return False, {}, f"Existing ratchet baseline is corrupt ({exc}); pass --allow-raise to regenerate."
+            prev = None
+        if prev is not None:
+            valid_ceilings, schema_errs = _validate_ratchet_ceilings(prev, ratchet_path)
+            if schema_errs or valid_ceilings is None:
+                if not allow_raise:
+                    return (
+                        False,
+                        {},
+                        "Existing ratchet baseline schema is invalid ("
+                        + "; ".join(schema_errs)
+                        + "); pass --allow-raise to regenerate.",
+                    )
+            else:
+                existing_ceilings = {k: int(v) for k, v in valid_ceilings.items()}
+
+    new_ceilings: dict[str, int] = {}
+    blocked_raises: list[str] = []
+    for key in RATCHET_SPECS:
+        actual = int(metrics.get(key, 0))
+        proposed = _proposed_ceiling(key, actual)
+        if key in existing_ceilings:
+            prev_c = existing_ceilings[key]
+            if actual > prev_c and not allow_raise:
+                blocked_raises.append(f"{key}={actual} > existing ceiling {prev_c}")
+                new_ceilings[key] = prev_c
+            elif allow_raise:
+                new_ceilings[key] = proposed
+            else:
+                new_ceilings[key] = min(prev_c, proposed)
+        else:
+            new_ceilings[key] = proposed
+
+    if blocked_raises:
+        return (
+            False,
+            {},
+            "Ratchet update refused to raise ceilings without --allow-raise: " + "; ".join(blocked_raises),
+        )
+
+    payload = {
+        "schema_version": 1,
+        "description": "Zero-Net-Bloat ratcheting quality ceilings enforced by verify_org.py (tightens downward automatically on --update-baseline; raising requires --allow-raise).",
+        "ceilings": new_ceilings,
+        "snapshot_metrics": {k: int(metrics.get(k, 0)) for k in RATCHET_SPECS},
+    }
+    ratchet_path.parent.mkdir(parents=True, exist_ok=True)
+    with ratchet_path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    return True, payload, f"Updated ratchet baseline: {ratchet_path}"
 
 
 def find_agy_binary() -> str | None:
@@ -120,7 +305,11 @@ def parse_frontmatter(md_path: Path) -> tuple[bool, str]:
     return True, "OK"
 
 
-def run_audit(root: Path) -> dict:
+def run_audit(
+    root: Path,
+    ratchet_file: Path | None = None,
+    strict_ratchet: bool = False,
+) -> dict:
     errors: list[str] = []
     warnings: list[str] = []
     metrics: dict = {}
@@ -556,11 +745,28 @@ def run_audit(root: Path) -> dict:
         else:
             metrics["eval_harness_passed"] = True
 
+    metrics["warnings_count"] = len(warnings)
+
+    # 8. Ratcheting Guardrails (Zero-Net-Bloat monotonic ceiling check)
+    effective_ratchet = ratchet_file if ratchet_file is not None else (root / DEFAULT_RATCHET_REL)
+    ratchet_errors, ratchet_info = evaluate_ratchet(
+        metrics,
+        effective_ratchet,
+        strict_ratchet=strict_ratchet or (ratchet_file is not None),
+    )
+    errors.extend(ratchet_errors)
+    metrics["ratchet_enabled"] = ratchet_info["enabled"]
+    if ratchet_info.get("tightenable"):
+        metrics["ratchet_can_tighten"] = ratchet_info["tightenable"]
+
+    formatted_errors = [attach_remediation(e) for e in errors]
+    formatted_warnings = [attach_remediation(w) for w in warnings]
+
     return {
-        "status": "PASS" if not errors else "FAIL",
+        "status": "PASS" if not formatted_errors else "FAIL",
         "metrics": metrics,
-        "errors": errors,
-        "warnings": warnings,
+        "errors": formatted_errors,
+        "warnings": formatted_warnings,
     }
 
 
@@ -569,6 +775,10 @@ def main() -> int:
     parser.add_argument("--root", default="", help="Repository root path")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
+    parser.add_argument("--ratchet-file", default="", help="Optional path to org_quality_ratchet.json")
+    parser.add_argument("--strict-ratchet", action="store_true", help="Fail if ratchet baseline file is missing")
+    parser.add_argument("--update-baseline", action="store_true", help="Write/tighten ratchet baseline JSON after clean audit")
+    parser.add_argument("--allow-raise", action="store_true", help="Allow --update-baseline to raise ceilings (explicit approval only)")
     args = parser.parse_args()
 
     if args.root:
@@ -576,7 +786,30 @@ def main() -> int:
     else:
         root = Path(__file__).resolve().parents[2]
 
-    result = run_audit(root)
+    ratchet_path = Path(args.ratchet_file).resolve() if args.ratchet_file else (root / DEFAULT_RATCHET_REL)
+
+    if args.update_baseline:
+        # Run audit without failing on existing ratchet if --allow-raise is set, but still require 0 non-ratchet errors
+        pre_res = run_audit(root, ratchet_file=None, strict_ratchet=False)
+        non_ratchet_errs = [e for e in pre_res["errors"] if not e.startswith("Ratchet ")]
+        if non_ratchet_errs:
+            print("STATUS: FAIL (cannot update ratchet baseline while non-ratchet errors exist)")
+            for e in non_ratchet_errs:
+                print(f"  - {e}")
+            return 1
+        ok, payload, msg = update_ratchet_baseline(pre_res["metrics"], ratchet_path, allow_raise=args.allow_raise)
+        if not ok:
+            print(f"STATUS: FAIL ({msg})")
+            return 1
+        print(f"STATUS: UPDATED ({msg})")
+        print(f"CEILINGS: {json.dumps(payload['ceilings'], ensure_ascii=False)}")
+        return 0
+
+    result = run_audit(
+        root,
+        ratchet_file=Path(args.ratchet_file).resolve() if args.ratchet_file else None,
+        strict_ratchet=args.strict_ratchet,
+    )
     if args.out:
         out_p = Path(args.out).resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)

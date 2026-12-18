@@ -1001,5 +1001,168 @@ class TestEvo62Verifiers(unittest.TestCase):
         self.assertIn("remote-agents", by_link[ultra_url]["matched_skills"])
 
 
+class TestHarnessUpgradeVerifiers(unittest.TestCase):
+    def test_01_verify_org_fix_remediation_attachment(self) -> None:
+        mod = _load_module("verify_org", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_org.py")
+        cases = [
+            ("UTF-8 BOM detected: AGENTS.md", "UTF-8 without BOM"),
+            ("Broken rule link: AGENTS.md -> missing.md", "relative Markdown link"),
+            ("Direct file outside project subfolder: 04_Delivery_Dept/outputs/web/foo.html", "INDEX.md"),
+            ("Ratchet regression: warnings_count=1 exceeds baseline ceiling 0", "--update-baseline"),
+            ("Skill directory missing SKILL.md: demo-skill", "Create or restore the missing required organization file/directory"),
+        ]
+        for msg, expected_substr in cases:
+            attached = mod.attach_remediation(msg)
+            self.assertIn("| FIX:", attached)
+            self.assertIn(expected_substr, attached)
+            # Idempotent: never attach twice
+            self.assertEqual(mod.attach_remediation(attached), attached)
+
+    def test_02_verify_org_ratchet_regression_tighten_and_corrupt_fail(self) -> None:
+        mod = _load_module("verify_org", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_org.py")
+        with tempfile.TemporaryDirectory() as td:
+            r_path = Path(td) / "org_quality_ratchet.json"
+
+            # 1. Missing baseline under strict_ratchet must fail explicitly (no silent skip)
+            errs, info = mod.evaluate_ratchet({"warnings_count": 0}, r_path, strict_ratchet=True)
+            self.assertFalse(info["enabled"])
+            self.assertTrue(any("Ratchet baseline file not found" in e for e in errs), errs)
+
+            # 2. Initial baseline creation
+            base_metrics = {
+                "warnings_count": 0,
+                "direct_delivery_violations": 0,
+                "rule_files_total_bytes": 20_000,
+                "rule_estimated_tokens": 5_500,
+                "skills_frontmatter_bytes": 4_400,
+            }
+            ok, payload, _ = mod.update_ratchet_baseline(base_metrics, r_path, allow_raise=False)
+            self.assertTrue(ok)
+            self.assertEqual(payload["ceilings"]["warnings_count"], 0)
+            self.assertEqual(payload["ceilings"]["rule_files_total_bytes"], 21_500)
+
+            # 3. Clean metrics pass
+            errs_ok, info_ok = mod.evaluate_ratchet(base_metrics, r_path, strict_ratchet=True)
+            self.assertTrue(info_ok["enabled"])
+            self.assertEqual(errs_ok, [])
+
+            # 4. Regression fails explicitly
+            worse = dict(base_metrics, warnings_count=1, rule_files_total_bytes=22_000)
+            errs_bad, _ = mod.evaluate_ratchet(worse, r_path, strict_ratchet=True)
+            self.assertEqual(len(errs_bad), 2, errs_bad)
+            self.assertTrue(any("warnings_count=1 exceeds baseline ceiling 0" in e for e in errs_bad))
+            self.assertTrue(any("rule_files_total_bytes=22000 exceeds baseline ceiling 21500" in e for e in errs_bad))
+
+            # 5. Refuses to raise ceiling without allow_raise=True
+            ok_refuse, _, refuse_msg = mod.update_ratchet_baseline(worse, r_path, allow_raise=False)
+            self.assertFalse(ok_refuse)
+            self.assertIn("--allow-raise", refuse_msg)
+
+            # 5b. Explicit allow_raise=True succeeds and updates ceilings
+            ok_raise, raised_payload, _ = mod.update_ratchet_baseline(worse, r_path, allow_raise=True)
+            self.assertTrue(ok_raise)
+            self.assertEqual(raised_payload["ceilings"]["warnings_count"], 1)
+            self.assertEqual(raised_payload["ceilings"]["rule_files_total_bytes"], 23_500)
+
+            # 6. Improvement is detected as tightenable and tightens downward
+            better = dict(base_metrics, rule_files_total_bytes=18_000, rule_estimated_tokens=4_500)
+            errs_imp, info_imp = mod.evaluate_ratchet(better, r_path, strict_ratchet=True)
+            self.assertEqual(errs_imp, [])
+            self.assertIn("rule_files_total_bytes", info_imp["tightenable"])
+            ok_tight, tightened, _ = mod.update_ratchet_baseline(better, r_path, allow_raise=False)
+            self.assertTrue(ok_tight)
+            self.assertEqual(tightened["ceilings"]["warnings_count"], 0)
+            self.assertEqual(tightened["ceilings"]["rule_files_total_bytes"], 19_500)
+            self.assertEqual(tightened["ceilings"]["rule_estimated_tokens"], 4_900)
+
+            # 7. Corrupt JSON syntax fails explicitly
+            r_path.write_text("{corrupt json", encoding="utf-8")
+            errs_corrupt, _ = mod.evaluate_ratchet(better, r_path, strict_ratchet=True)
+            self.assertTrue(any("Ratchet baseline invalid" in e for e in errs_corrupt), errs_corrupt)
+
+            # 8. Schema-corrupt valid JSON (null ceilings / missing required keys / unknown key / bool value) must FAIL
+            for bad_obj, expected_err in [
+                ({"ceilings": None}, "missing non-empty 'ceilings'"),
+                ({"ceilings": {"warnings_count": 0}}, "missing required ceiling"),
+                (
+                    {
+                        "ceilings": {
+                            "warnings_count": True,
+                            "direct_delivery_violations": 0,
+                            "rule_files_total_bytes": 20_000,
+                            "rule_estimated_tokens": 5_500,
+                            "skills_frontmatter_bytes": 4_400,
+                        }
+                    },
+                    "must be a non-negative number",
+                ),
+                (
+                    {
+                        "ceilings": {
+                            "warnings_count": 0,
+                            "direct_delivery_violations": 0,
+                            "rule_files_total_bytes": 20_000,
+                            "rule_estimated_tokens": 5_500,
+                            "skills_frontmatter_bytes": 4_400,
+                            "warnigs_typo": 0,
+                        }
+                    },
+                    "unknown ceiling key",
+                ),
+            ]:
+                r_path.write_text(json.dumps(bad_obj), encoding="utf-8")
+                errs_schema, _ = mod.evaluate_ratchet(better, r_path, strict_ratchet=True)
+                self.assertTrue(any(expected_err in e for e in errs_schema), (bad_obj, errs_schema))
+                ok_upd, _, upd_msg = mod.update_ratchet_baseline(better, r_path, allow_raise=False)
+                self.assertFalse(ok_upd, (bad_obj, upd_msg))
+                self.assertIn("--allow-raise", upd_msg)
+
+    def test_03_mine_trajectories_dreaming_distillation_and_markdown(self) -> None:
+        mod = _load_module("mine_trajectories", MINE_TRAJ)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            sk_dir = root / ".agents" / "skills" / "unused-demo"
+            sk_dir.mkdir(parents=True)
+            (sk_dir / "SKILL.md").write_text(
+                "---\nname: unused-demo\ndescription: Dormant demo skill.\n---\n# Unused\nBody text.\n",
+                encoding="utf-8",
+            )
+            fake_report = {
+                "generated_at": "2026-12-18T00:00:00+00:00",
+                "window_days": 14,
+                "dormant_window_days": 30,
+                "conversations_scanned_recent": 10,
+                "steps_scanned_recent": 200,
+                "hook_guard_denials_total": 7,
+                "hook_guard_denials": {"count": 7, "samples": ["blocked rg command"]},
+                "qa_verifier": {"pass_count": 3, "fail_count": 2, "pass_rate": 0.6, "recent_fail_samples": ["FAIL: missing footer"]},
+                "failure_hotspots": [
+                    {"category": "file_not_found", "count": 5, "samples": ["ENOENT foo.txt"]},
+                    {"category": "edit_target_mismatch", "count": 2, "samples": ["target not found"]},
+                ],
+                "skill_usage": {"dormant_skills": ["unused-demo"]},
+            }
+            dream = mod.build_dreaming_distillation(fake_report, repo_root=root, min_recurrence=3)
+            self.assertGreater(dream["estimated_bloat_reclaimable_bytes"], 0)
+            self.assertGreater(dream["estimated_frontmatter_reclaimable_bytes"], 0)
+            self.assertEqual(len(dream["prune_or_merge_skill_candidates"]), 1)
+            self.assertEqual(len(dream["recurring_failure_remediations"]), 1)
+            self.assertEqual(dream["recurring_failure_remediations"][0]["category"], "file_not_found")
+            self.assertTrue(dream["hook_friction_analysis"]["high_friction"])
+            self.assertTrue(dream["qa_quality_signals"]["needs_precheck_hardening"])
+            self.assertGreaterEqual(len(dream["recommended_actions"]), 3)
+
+            fake_report["dreaming_distillation"] = dream
+            md = mod.render_dreaming_markdown(fake_report)
+            self.assertIn("# Dreaming Distillation Digest", md)
+            self.assertIn("`unused-demo`", md)
+            self.assertIn("`file_not_found`", md)
+
+            # Empty/zero boundary case must not crash
+            empty_dream = mod.build_dreaming_distillation({}, repo_root=root, min_recurrence=3)
+            self.assertEqual(empty_dream["recommended_actions"], [])
+            self.assertEqual(empty_dream["estimated_bloat_reclaimable_bytes"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

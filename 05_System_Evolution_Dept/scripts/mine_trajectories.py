@@ -335,6 +335,227 @@ def compute_baseline_comparison(curr: dict, prev: dict) -> dict:
     }
 
 
+DREAMING_FAILURE_REMEDIATIONS: dict[str, tuple[str, str]] = {
+    "file_not_found": (
+        "skill_or_prompt_discipline",
+        "Verify exact paths with Get-ChildItem/ls before read_file or edit_file to eliminate speculative path misses.",
+    ),
+    "edit_target_mismatch": (
+        "skill_or_prompt_discipline",
+        "Re-read exact target lines from disk before calling edit_file; avoid stale context assumptions.",
+    ),
+    "powershell_encoding_or_syntax": (
+        "org_guard.js / skill_guidance",
+        "Enforce Windows PowerShell 5.1 safe syntax (no && chaining; use single-quoted here-string for inline Python).",
+    ),
+    "tool_timeout_or_hang": (
+        "mcp_or_script_reliability",
+        "Add explicit timeouts, pagination, or Programmatic Tool Calling batch scripts instead of long single turns.",
+    ),
+    "mcp_timeout": (
+        "mcp_or_script_reliability",
+        "Add health preflight / retry timeout bounds or prefer deterministic CLI fallback when MCP server hangs.",
+    ),
+    "image_size_limit": (
+        "org_guard.js",
+        "Verify org_guard.js pre-read image auto-resize covers the failing format and path pattern.",
+    ),
+    "permission_prompt_block": (
+        "harness_permissions",
+        "Replace repetitive permission-gated tool loops with pre-approved read-only scripts or deterministic guardrails.",
+    ),
+    "external_api_auth_or_permission": (
+        "skill_or_script_unit_test",
+        "Add a --strict credential/scope preflight check before executing external API mutations.",
+    ),
+    "external_api_schema_drift": (
+        "skill_or_script_unit_test",
+        "Update API payload schema and add a deterministic unit test covering the changed field.",
+    ),
+    "resource_or_path_mismatch": (
+        "skill_or_script_unit_test",
+        "Validate active subagent conversationId or resource existence before invoking send_message/mutations.",
+    ),
+    "obsidian_frontmatter_type_error": (
+        "skill_guidance",
+        "Ensure Obsidian frontmatter arguments are passed as valid JSON objects.",
+    ),
+}
+
+
+def _measure_skill_bytes(repo_root: Path, skill_name: str) -> tuple[int, int]:
+    sk = repo_root / ".agents" / "skills" / skill_name / "SKILL.md"
+    if not sk.is_file():
+        return 0, 0
+    try:
+        raw = sk.read_bytes()
+        lines = raw.decode("utf-8", errors="replace").splitlines()
+        fm_bytes = 0
+        if lines and lines[0].strip() == "---":
+            end_i = next((i for i in range(1, min(len(lines), 40)) if lines[i].strip() == "---"), 0)
+            if end_i > 0:
+                fm_bytes = len("\n".join(lines[1:end_i]).encode("utf-8"))
+        return len(raw), fm_bytes
+    except OSError:
+        return 0, 0
+
+
+def build_dreaming_distillation(
+    report: dict,
+    repo_root: Path,
+    min_recurrence: int = 3,
+) -> dict:
+    """
+    Offline 'Dreaming' distillation (Anthropic Sleep-Time Compute / OpenAI Doc-Gardening):
+    Turns raw trajectory counts into concrete prune/merge/hardening candidates for Zero-Net-Bloat.
+    """
+    dormant_days = int(report.get("dormant_window_days") or 30)
+    dormant_skills = list((report.get("skill_usage") or {}).get("dormant_skills") or [])
+    prune_candidates: list[dict] = []
+    reclaim_body_bytes = 0
+    reclaim_fm_bytes = 0
+    for sk in dormant_skills:
+        body_b, fm_b = _measure_skill_bytes(repo_root, sk)
+        reclaim_body_bytes += body_b
+        reclaim_fm_bytes += fm_b
+        prune_candidates.append({
+            "skill": sk,
+            "dormant_days": dormant_days,
+            "skill_md_bytes": body_b,
+            "frontmatter_bytes": fm_b,
+            "action": f"Review .agents/skills/{sk}/SKILL.md: archive/merge if obsolete, or sharpen trigger keywords if still needed.",
+        })
+
+    recurring_failures: list[dict] = []
+    for item in report.get("failure_hotspots") or []:
+        cat = str(item.get("category") or "")
+        cnt = int(item.get("count") or 0)
+        if cnt < min_recurrence:
+            continue
+        layer, action = DREAMING_FAILURE_REMEDIATIONS.get(
+            cat,
+            (
+                "eval_harness.py / skill_unit_test",
+                f"Inspect recurring '{cat}' samples and promote root-cause check into a deterministic verifier or script.",
+            ),
+        )
+        recurring_failures.append({
+            "category": cat,
+            "count": cnt,
+            "target_layer": layer,
+            "action": action,
+            "samples": list(item.get("samples") or [])[:2],
+        })
+
+    hook_denials_total = int(report.get("hook_guard_denials_total") or 0)
+    hook_samples = list((report.get("hook_guard_denials") or {}).get("samples") or [])[:3]
+    hook_friction = {
+        "denials_total": hook_denials_total,
+        "high_friction": hook_denials_total >= 5,
+        "samples": hook_samples,
+        "action": (
+            "Audit top org_guard.js deny samples and clarify proactive rules or FIX hints so agents stop hitting known blocks."
+            if hook_denials_total >= 5
+            else "Hook denial volume is within normal bounds."
+        ),
+    }
+
+    qa = report.get("qa_verifier") or {}
+    qa_pass = int(qa.get("pass_count") or 0)
+    qa_fail = int(qa.get("fail_count") or 0)
+    qa_rate = qa.get("pass_rate")
+    qa_needs_hardening = qa_fail > 0 and (qa_rate is not None and float(qa_rate) < 0.85)
+    qa_signals = {
+        "pass_count": qa_pass,
+        "fail_count": qa_fail,
+        "pass_rate": qa_rate,
+        "needs_precheck_hardening": qa_needs_hardening,
+        "action": (
+            "QA pass rate is below 85%: convert top recent_fail_samples into deterministic pre-QA checks in verify_*.py."
+            if qa_needs_hardening
+            else "QA pass rate is healthy or insufficient samples."
+        ),
+    }
+
+    recommended_actions: list[dict] = []
+    if qa_needs_hardening:
+        recommended_actions.append({
+            "priority": "P1",
+            "kind": "qa_precheck_hardening",
+            "summary": f"QA pass rate is {round(float(qa_rate) * 100, 1)}% ({qa_pass} PASS / {qa_fail} FAIL): encode recurring QA defect checks into deterministic verify_*.py scripts.",
+        })
+    for rf in recurring_failures[:3]:
+        recommended_actions.append({
+            "priority": "P1",
+            "kind": "recurring_failure",
+            "summary": f"[{rf['category']} x{rf['count']}] ({rf['target_layer']}) {rf['action']}",
+        })
+    if hook_friction["high_friction"]:
+        recommended_actions.append({
+            "priority": "P2",
+            "kind": "hook_friction",
+            "summary": f"Hook denials reached {hook_denials_total}: {hook_friction['action']}",
+        })
+    if prune_candidates:
+        names = ", ".join(c["skill"] for c in prune_candidates[:5])
+        recommended_actions.append({
+            "priority": "P2",
+            "kind": "dormant_skill_cleanup",
+            "summary": f"{len(prune_candidates)} dormant skill(s) over {dormant_days}d ({names}; {reclaim_body_bytes}B body / {reclaim_fm_bytes}B frontmatter reclaimable): review for archive/merge.",
+        })
+
+    return {
+        "min_recurrence_threshold": min_recurrence,
+        "estimated_bloat_reclaimable_bytes": reclaim_body_bytes,
+        "estimated_frontmatter_reclaimable_bytes": reclaim_fm_bytes,
+        "prune_or_merge_skill_candidates": prune_candidates,
+        "recurring_failure_remediations": recurring_failures,
+        "hook_friction_analysis": hook_friction,
+        "qa_quality_signals": qa_signals,
+        "recommended_actions": recommended_actions,
+    }
+
+
+def render_dreaming_markdown(report: dict) -> str:
+    d = report.get("dreaming_distillation") or {}
+    lines = [
+        "# Dreaming Distillation Digest",
+        "",
+        f"- **Generated At**: `{report.get('generated_at', '')}`",
+        f"- **Window**: recent `{report.get('window_days', 14)}d` / dormant `{report.get('dormant_window_days', 30)}d`",
+        f"- **Scanned**: `{report.get('conversations_scanned_recent', 0)}` recent conversations / `{report.get('steps_scanned_recent', 0)}` steps",
+        f"- **Reclaimable Dormant Skill Footprint**: `{d.get('estimated_bloat_reclaimable_bytes', 0)}B` body (`{d.get('estimated_frontmatter_reclaimable_bytes', 0)}B` frontmatter)",
+        "",
+        "## Prioritized Actions",
+    ]
+    actions = d.get("recommended_actions") or []
+    if not actions:
+        lines.append("- No urgent cleanup or hardening actions detected.")
+    else:
+        for act in actions:
+            lines.append(f"- **[{act.get('priority', 'P2')}]** `{act.get('kind', '')}`: {act.get('summary', '')}")
+
+    lines.extend(["", "## Dormant Skill Candidates"])
+    prunes = d.get("prune_or_merge_skill_candidates") or []
+    if not prunes:
+        lines.append("- None")
+    else:
+        for p in prunes:
+            lines.append(
+                f"- `{p['skill']}` ({p['skill_md_bytes']}B body / {p['frontmatter_bytes']}B frontmatter, dormant >= {p['dormant_days']}d): {p['action']}"
+            )
+
+    lines.extend(["", "## Recurring Failure Remediations"])
+    recs = d.get("recurring_failure_remediations") or []
+    if not recs:
+        lines.append("- None")
+    else:
+        for r in recs:
+            lines.append(f"- `{r['category']}` (x{r['count']}, layer=`{r['target_layer']}`): {r['action']}")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def process_transcript_lines(
     lines: list[str],
     org_skill_set: set[str],
@@ -469,6 +690,8 @@ def main() -> int:
     parser.add_argument("--emit-eval-candidates", default="", help="Write redacted regression eval candidate JSON derived from failure hotspots and QA fails")
     parser.add_argument("--compare-baseline", default="", help="Compare metrics against a previous trajectories JSON snapshot")
     parser.add_argument("--fail-on-regression", action="store_true", help="Exit with code 1 if --compare-baseline detects a regression")
+    parser.add_argument("--dreaming-min-recurrence", type=int, default=3, help="Minimum failure count to surface in dreaming_distillation (default 3)")
+    parser.add_argument("--dreaming-out", default="", help="Write UTF-8 Markdown Dreaming distillation digest to file path")
     args = parser.parse_args()
 
     repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
@@ -595,6 +818,16 @@ def main() -> int:
         },
         "model_usage": model_summary,
     }
+    report["dreaming_distillation"] = build_dreaming_distillation(
+        report,
+        repo_root=repo_root,
+        min_recurrence=max(1, int(args.dreaming_min_recurrence)),
+    )
+    if args.dreaming_out:
+        dream_p = Path(args.dreaming_out).resolve()
+        dream_p.parent.mkdir(parents=True, exist_ok=True)
+        with dream_p.open("w", encoding="utf-8", newline="\n") as df:
+            df.write(render_dreaming_markdown(report))
     if args.compare_baseline:
         base_p = Path(args.compare_baseline).expanduser().resolve()
         if not base_p.exists():

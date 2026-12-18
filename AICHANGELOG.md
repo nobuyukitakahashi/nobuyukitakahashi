@@ -1,5 +1,17 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-18 (v59.3): OpenAI/Anthropic 先端ハーネス知見の最小厳選導入（`verify_org.py` `FIX:` 修復手順＋ラチェット式ガードレール、`mine_trajectories.py` Dreaming 蒸留出力・常時ルール `±0 B`・`test_verifiers` 19/19 OK）
+
+### 変更理由
+1. OpenAI *Harness Engineering*（修復手順入りエラー・Ratcheting Guardrails）および Anthropic *Dreaming*（オフライン記憶蒸留・ノイズ廃棄）のうち、現行 AGY に未実装かつ Zero-Net-Bloat に直結する3施策のみを最小差分で組み込むため。
+
+### Before / After
+- **修復手順（`FIX:`）標準添付 ＆ ラチェット式ガードレール（[`07_QA_Dept/scripts/verify_org.py`](07_QA_Dept/scripts/verify_org.py)・[`05_System_Evolution_Dept/state/org_quality_ratchet.json`](05_System_Evolution_Dept/state/org_quality_ratchet.json)）**: 全 `errors` / `warnings` へ具体的な修復手順（`| FIX: ...`）を自動付与し、さらに `warnings_count` / `direct_delivery_violations` / `rule_files_total_bytes` / `rule_estimated_tokens` / `skills_frontmatter_bytes` の単調減少上限（ラチェット）を機械強制（`--strict-ratchet` / `--update-baseline` / `--allow-raise` 対応・破損/欠落時は明示 `FAIL`）。
+- **Dreaming 蒸留出力（[`05_System_Evolution_Dept/scripts/mine_trajectories.py`](05_System_Evolution_Dept/scripts/mine_trajectories.py)）**: JSON レポートへ `dreaming_distillation`（休眠スキルの回収可能バイト数・反復失敗カテゴリの是正層・Hook摩擦・QA品質シグナル・P1/P2優先アクション）を常時出力し、Markdown ダイジェストを書き出す `--dreaming-out` と `--dreaming-min-recurrence` を追加。
+- **回帰テスト拡充（[`05_System_Evolution_Dept/scripts/test_verifiers.py`](05_System_Evolution_Dept/scripts/test_verifiers.py)）**: `TestHarnessUpgradeVerifiers`（3テスト追加、`16` ➔ `19/19 OK`）を追加し、2サイクル連続実測（`verify_org.py --strict-ratchet` PASS・常時ルール `20,557 B`［`±0 B`］維持）を通過。
+
+---
+
 ## 2026-12-16 (v59.2): Google Flow Music（`www.flowmusic.app`）× Lyria 4（`v1beta/lyria-4`）ハイブリッド音楽制作スキル `/flow-music` 組み込み ＆ `gemini_video.py bgm` 無圧縮WAV対応（常時ルール `±0 B`・`verify_org` PASS・独立 `qa-verifier` PASS）
 
 ### 変更理由
