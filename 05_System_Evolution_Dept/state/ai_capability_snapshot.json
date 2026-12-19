@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-19T08:42:24",
+  "updated_at": "2026-12-20T01:10:20",
   "pypi_google_genai_latest": "3.12.0",
   "notebook_api_version": "v1",
   "notebook_api_methods": [
@@ -18,6 +18,7 @@
     "video_default_model": "gemini-omni-1.2-flash",
     "tts_default_model": "gemini-3.8-flash-tts",
     "bgm_default_model": "lyria-4",
+    "decision_default_model": "gemini-decision-2",
     "min_genai_version": "3.10.0",
     "flow_default_model_family": "Veo 3.1",
     "notebook_capabilities": {
@@ -70,6 +71,10 @@
       "lyria-3-pro-preview",
       "lyria-3.5",
       "lyria-4"
+    ],
+    "decision": [
+      "gemini-decision-1",
+      "gemini-decision-2"
     ],
     "gemini_4": [
       "gemini-4-argon",

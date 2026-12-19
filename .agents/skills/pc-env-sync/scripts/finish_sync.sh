@@ -194,6 +194,19 @@ if [[ -n "$STATUS_OUT" && -n "$NODE_BIN" ]]; then
   if [[ -n "$SECRET_HITS" ]]; then
     fail_and_exit "安全停止: 秘密ファイル候補が検出されました: $SECRET_HITS。.gitignore へ除外してから再実行してください。"
   fi
+  CONFLICT_HITS="$("$NODE_BIN" -e '
+    const re = / \([0-9]+\)(\/|$|\.)/;
+    const hits = [];
+    for (const line of (process.argv[1] || "").split(/\r?\n/)) {
+      if (line.length < 4 || line.slice(0, 2).includes("D")) continue;
+      const body = line.slice(3).trim().replace(/^"|"$/g, "");
+      if (re.test(body) && !hits.includes(body)) hits.push(body);
+    }
+    if (hits.length) console.log(hits.slice(0, 5).join(", "));
+  ' "$STATUS_OUT")"
+  if [[ -n "$CONFLICT_HITS" ]]; then
+    fail_and_exit "安全停止: Google Drive 競合コピー (' (1)' 等) が未整理です: $CONFLICT_HITS。正本へ統合・削除してから再実行してください。"
+  fi
 fi
 
 echo ""

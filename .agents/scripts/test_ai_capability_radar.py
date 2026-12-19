@@ -28,6 +28,7 @@ class TestAICapabilityRadar(unittest.TestCase):
                 "transcribe_audio": ["gemini-3.5-transcribe"],
                 "live_audio": [],
                 "lyria_music": ["lyria-3.5"],
+                "decision": ["gemini-decision-2"],
                 "gemini_4": ["gemini-4-neon"],
             },
         }
@@ -45,6 +46,8 @@ class TestAICapabilityRadar(unittest.TestCase):
             "models/gemini-transcribe-live-1",
             "models/gemini-4-live",
             "models/lyria-3.5",
+            "models/gemini-decision-2",
+            "models/gemini-decision-3",
             "models/gemini-4-neon",
             "models/gemini-4-helium",
             "models/gemini-helium",
@@ -55,6 +58,8 @@ class TestAICapabilityRadar(unittest.TestCase):
         self.assertIn("gemini-transcribe-1", grouped["transcribe_audio"])
         self.assertIn("gemini-transcribe-live-1", grouped["transcribe_audio"])
         self.assertIn("gemini-4-live", grouped["live_audio"])
+        self.assertIn("gemini-decision-2", grouped["decision"])
+        self.assertIn("gemini-decision-3", grouped["decision"])
         self.assertIn("gemini-4-helium", grouped["gemini_4"])
         self.assertIn("gemini-helium", grouped["gemini_4"])
 
@@ -77,6 +82,7 @@ class TestAICapabilityRadar(unittest.TestCase):
         self.assertIn("tts_delta", t2_ids)
         self.assertIn("transcribe_audio_delta", t2_ids)
         self.assertIn("live_audio_delta", t2_ids)
+        self.assertIn("decision_delta", t2_ids)
 
         # Regression: Non-GA high-version preview/exp models must NEVER trigger Tier 1 auto-apply
         preview_only_grouped = acr.classify_models(

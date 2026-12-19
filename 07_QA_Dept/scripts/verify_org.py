@@ -76,6 +76,7 @@ _REMEDIATION_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"<skills> catalog overflow risk", re.I), "Disable unused heavy plugins via 'agy plugin disable <name>'."),
     (re.compile(r"Zero-Net-Bloat warning|Context budget warning", re.I), "Trim or deduplicate always-on rules so total bytes <= 38,500B and estimated tokens <= 12,000."),
     (re.compile(r"INDEX\.md", re.I), "Repair 04_Delivery_Dept/outputs/INDEX.md (deduplicate projects, match genre link paths, or shorten lines <= 850B)."),
+    (re.compile(r"Sidecar ", re.I), "Align .agents/sidecars/*/sidecar.json prompt commands/output paths with agent_permissions.access_grants and re-run verify_org.py."),
     (re.compile(r"(?:Missing (?:core rule|department AGENTS\.md|delivery genre directory)|Skill directory missing)", re.I), "Create or restore the missing required organization file/directory and re-run verify_org.py."),
 ]
 
@@ -303,6 +304,242 @@ def parse_frontmatter(md_path: Path) -> tuple[bool, str]:
     if not re.search(r"^description:\s*", fm_block, re.MULTILINE):
         return False, "Missing 'description:' in frontmatter"
     return True, "OK"
+
+
+_SIDECAR_CMD_IN_PROMPT_RE = re.compile(
+    r"\b(python3?|node)\s+(?:\"([^\"\r\n]+?\.(?:py|js))\"|'([^'\r\n]+?\.(?:py|js))'|(?!-)([^\s、。）」\"'`()]+?\.(?:py|js)))"
+)
+_SIDECAR_OUT_FLAG_RE = re.compile(
+    r"(?:--out|-o)\s+(?:\"([^\"\r\n]+)\"|'([^'\r\n]+)'|([^\s、。）」\"'`()]+))"
+)
+_SIDECAR_OUT_DEST_FILE_RE = re.compile(
+    r"((?:[A-Za-z]:[\\/]|(?:\.agents|\d{2}_[A-Za-z0-9_]+|outputs|state|evolution_logs)[\\/])[^\s、。）」\"'`()]+?\.(?:md|jsonl?|txt|html|csv))"
+    r"(?=\s*(?:に|へ)[^\n。]{0,60}?(?:保存|出力|追記|書込|書き出|格納|作成|生成))"
+)
+_SIDECAR_OUT_DEST_DIR_RE = re.compile(
+    r"((?:[A-Za-z]:[\\/]|(?:\.agents|\d{2}_[A-Za-z0-9_]+|outputs|state|evolution_logs)[\\/])[^\s、。）」\"'`()]*?)[\\/]"
+    r"(?=\s*内の[^\n。]{0,240}?(?:保存|出力|追記|書込|書き出|格納|作成|生成))"
+)
+_SIDECAR_GRANT_RE = re.compile(r"^([a-z_]+)\((.+)\)$")
+
+
+def _norm_grant_path(p: str) -> str:
+    s = p.strip().strip("\"'").replace("\\", "/").rstrip("/")
+    return s.lower() if os.name == "nt" else s
+
+
+def _extract_sidecar_ws_base(perms: dict | None, root: Path) -> str:
+    if isinstance(perms, dict):
+        uris = perms.get("workspace_uris")
+        if isinstance(uris, list) and uris:
+            u0 = unquote(str(uris[0]).strip())
+            if u0.startswith("file:///"):
+                body = u0[len("file:///") :]
+                if not re.match(r"^[A-Za-z]:/", body):
+                    body = "/" + body
+                return body.replace("\\", "/").rstrip("/")
+    return root.as_posix().rstrip("/")
+
+
+def _resolve_against_ws(raw_p: str, ws_base: str) -> str:
+    clean = raw_p.strip().strip("\"'").replace("\\", "/")
+    if re.match(r"^(?:[A-Za-z]:/|/)", clean):
+        return clean.rstrip("/")
+    return f"{ws_base}/{clean.lstrip('/')}".rstrip("/")
+
+
+def _extract_sidecar_output_paths(prompt_text: str, ws_base: str) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for pat in (_SIDECAR_OUT_FLAG_RE, _SIDECAR_OUT_DEST_FILE_RE, _SIDECAR_OUT_DEST_DIR_RE):
+        for m in pat.finditer(prompt_text):
+            raw_p = next((g.strip() for g in m.groups() if g and g.strip()), "")
+            if not raw_p:
+                continue
+            resolved = _resolve_against_ws(raw_p, ws_base)
+            key = _norm_grant_path(resolved)
+            if key not in seen:
+                seen.add(key)
+                found.append(resolved)
+    return found
+
+
+def _resolve_repo_local_path(raw_path: str, root: Path, ws_base: str = "") -> Path | None:
+    eff = _resolve_against_ws(raw_path, ws_base) if ws_base else raw_path
+    norm_raw = _norm_grant_path(eff)
+    norm_root = _norm_grant_path(root.as_posix())
+    if norm_raw == norm_root:
+        return root
+    if norm_raw.startswith(norm_root + "/"):
+        rel_part = eff.strip().strip("\"'").replace("\\", "/")[len(root.as_posix().rstrip("/")) + 1 :]
+        return root / rel_part
+    marker = "/nobuyukitakahashi/"
+    idx = norm_raw.find(marker)
+    if root.name.lower() == "nobuyukitakahashi" and idx != -1:
+        clean = eff.strip().strip("\"'").replace("\\", "/")
+        rel_part = clean[idx + len(marker) :]
+        return root / rel_part
+    return None
+
+
+def audit_sidecars(root: Path) -> tuple[list[str], int]:
+    sidecar_errors: list[str] = []
+    sidecars_dir = root / ".agents" / "sidecars"
+    if not sidecars_dir.is_dir():
+        return sidecar_errors, 0
+
+    checked = 0
+    for sc_path in sorted(sidecars_dir.glob("*/sidecar.json")):
+        checked += 1
+        rel = sc_path.relative_to(root).as_posix()
+        if has_utf8_bom(sc_path):
+            sidecar_errors.append(f"Sidecar UTF-8 BOM detected: {rel}")
+        try:
+            data = json.loads(sc_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            sidecar_errors.append(f"Sidecar invalid JSON ({rel}): {exc}")
+            continue
+        if not isinstance(data, dict):
+            sidecar_errors.append(f"Sidecar root must be a JSON object: {rel}")
+            continue
+
+        args_list = data.get("args")
+        perms = data.get("agent_permissions")
+        grants_raw = perms.get("access_grants") if isinstance(perms, dict) else None
+        if not isinstance(args_list, list) or not args_list:
+            sidecar_errors.append(f"Sidecar missing non-empty 'args' list: {rel}")
+            continue
+        if not isinstance(grants_raw, list) or not grants_raw:
+            sidecar_errors.append(f"Sidecar missing non-empty 'agent_permissions.access_grants': {rel}")
+            continue
+
+        ws_base = _extract_sidecar_ws_base(perms if isinstance(perms, dict) else None, root)
+        cmd_grants: list[str] = []
+        write_grants: list[str] = []
+        for g in grants_raw:
+            if not isinstance(g, str):
+                continue
+            gm = _SIDECAR_GRANT_RE.match(g.strip())
+            if not gm:
+                sidecar_errors.append(f"Sidecar malformed access_grant '{g}' in {rel}")
+                continue
+            g_kind, g_val = gm.group(1), gm.group(2).strip()
+            if g_kind == "command":
+                cm = re.match(r"^(python3?|node)\s+(.+?\.(?:py|js))(.*)$", g_val.strip())
+                if cm:
+                    g_runner, g_script, g_rest = cm.group(1), cm.group(2).strip(), cm.group(3)
+                    g_resolved = _resolve_against_ws(g_script, ws_base)
+                    norm_cmd = re.sub(r"\s+", " ", f"{g_runner} {g_resolved}{g_rest}".replace("\\", "/")).strip()
+                    local_script = _resolve_repo_local_path(g_resolved, root, ws_base)
+                    if local_script is not None and not local_script.is_file():
+                        sidecar_errors.append(
+                            f"Sidecar command grant references missing repo script in {rel}: {g_script}"
+                        )
+                else:
+                    norm_cmd = re.sub(r"\s+", " ", g_val.replace("\\", "/")).strip()
+                cmd_grants.append(norm_cmd.lower() if os.name == "nt" else norm_cmd)
+            elif g_kind == "write_file":
+                write_grants.append(_norm_grant_path(_resolve_against_ws(g_val, ws_base)))
+
+        prompt_text = "\n".join(str(x) for x in args_list if isinstance(x, str))
+        seen_cmds: set[tuple[str, str]] = set()
+        for m in _SIDECAR_CMD_IN_PROMPT_RE.finditer(prompt_text):
+            runner = m.group(1)
+            script_p = (m.group(2) or m.group(3) or m.group(4) or "").strip()
+            if not script_p:
+                continue
+            resolved_script = _resolve_against_ws(script_p, ws_base)
+            key = (runner.lower(), _norm_grant_path(resolved_script))
+            if key in seen_cmds:
+                continue
+            seen_cmds.add(key)
+
+            expected_cmd = f"{runner} {resolved_script}"
+            expected_cmp = expected_cmd.lower() if os.name == "nt" else expected_cmd
+            if not any(
+                expected_cmp == cg or expected_cmp.startswith(cg + " ") or expected_cmp.startswith(cg + "/")
+                for cg in cmd_grants
+            ):
+                sidecar_errors.append(
+                    f"Sidecar missing command access_grant in {rel} for prompt command: '{runner} {script_p}'"
+                )
+            local_script = _resolve_repo_local_path(resolved_script, root, ws_base)
+            if local_script is not None and not local_script.is_file():
+                sidecar_errors.append(
+                    f"Sidecar prompt references missing repo script in {rel}: '{script_p}'"
+                )
+
+        for out_resolved in _extract_sidecar_output_paths(prompt_text, ws_base):
+            norm_out = _norm_grant_path(out_resolved)
+            if not any(norm_out == wg or norm_out.startswith(wg + "/") for wg in write_grants):
+                sidecar_errors.append(
+                    f"Sidecar missing write_file access_grant in {rel} covering output path: '{out_resolved}'"
+                )
+
+    return sidecar_errors, checked
+
+
+def inspect_files_report(paths: list[str]) -> tuple[list[dict], bool]:
+    rows: list[dict] = []
+    all_ok = True
+    for raw in paths:
+        p = Path(raw).expanduser().resolve()
+        if not p.exists():
+            rows.append({"path": str(p), "exists": False})
+            all_ok = False
+            continue
+        if p.is_dir():
+            rows.append({"path": str(p), "exists": True, "is_dir": True})
+            continue
+        data = p.read_bytes()
+        bom = data.startswith(b"\xef\xbb\xbf")
+        lines = data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
+        ext = p.suffix.lower()
+        syntax_ok: bool | None = None
+        syntax_err: str | None = None
+        if ext == ".json":
+            try:
+                json.loads(data.decode("utf-8-sig"))
+                syntax_ok = True
+            except Exception as exc:
+                syntax_ok = False
+                syntax_err = str(exc)[:160]
+        elif ext == ".py":
+            try:
+                compile(data.decode("utf-8-sig"), str(p), "exec")
+                syntax_ok = True
+            except Exception as exc:
+                syntax_ok = False
+                syntax_err = str(exc)[:160]
+        elif ext == ".js":
+            proc = subprocess.run(["node", "--check", str(p)], capture_output=True, text=True)
+            syntax_ok = proc.returncode == 0
+            if not syntax_ok:
+                syntax_err = (proc.stderr or proc.stdout).strip()[:160]
+        elif ext == ".ps1":
+            non_ascii = any(b >= 128 for b in data)
+            syntax_ok = not non_ascii
+            if non_ascii:
+                syntax_err = "Non-ASCII byte detected in PS1 script"
+        elif ext == ".sh":
+            has_crlf = b"\r\n" in data
+            syntax_ok = not has_crlf
+            if has_crlf:
+                syntax_err = "CRLF line ending detected in shell script"
+        if bom or syntax_ok is False:
+            all_ok = False
+        rows.append(
+            {
+                "path": str(p),
+                "exists": True,
+                "bytes": len(data),
+                "lines": lines,
+                "has_bom": bom,
+                "syntax_ok": syntax_ok,
+                "syntax_error": syntax_err,
+            }
+        )
+    return rows, all_ok
 
 
 def run_audit(
@@ -603,9 +840,10 @@ def run_audit(
             errors.append(f"Direct file outside project subfolder: {v}")
     metrics["direct_delivery_violations"] = len(direct_violations)
 
-    # 5. Hooks & plugin JSON/JS validation
+    # 5. Hooks & plugin JSON/JS validation (including modularized scripts/guards/*.js)
     hooks_json = root / ".agents" / "plugins" / "global-master-rules" / "hooks.json"
-    guard_js = root / ".agents" / "plugins" / "global-master-rules" / "scripts" / "org_guard.js"
+    guard_scripts_dir = root / ".agents" / "plugins" / "global-master-rules" / "scripts"
+    guard_js = guard_scripts_dir / "org_guard.js"
     if hooks_json.exists():
         try:
             json.loads(hooks_json.read_text(encoding="utf-8"))
@@ -616,12 +854,23 @@ def run_audit(
     else:
         warnings.append("Plugin hooks.json not found.")
 
+    guard_js_checked = 0
     if guard_js.exists():
-        if has_utf8_bom(guard_js):
-            errors.append("UTF-8 BOM detected in org_guard.js")
-        proc = subprocess.run(["node", "--check", str(guard_js)], capture_output=True, text=True)
-        if proc.returncode != 0:
-            errors.append(f"org_guard.js syntax error: {proc.stderr.strip()}")
+        for gjs in sorted(guard_scripts_dir.rglob("*.js")):
+            guard_js_checked += 1
+            g_rel = gjs.relative_to(root).as_posix()
+            label = "org_guard.js" if gjs == guard_js else g_rel
+            if has_utf8_bom(gjs):
+                errors.append(f"UTF-8 BOM detected in {label}")
+            proc = subprocess.run(["node", "--check", str(gjs)], capture_output=True, text=True)
+            if proc.returncode != 0:
+                errors.append(f"{label} syntax error: {proc.stderr.strip()}")
+    metrics["guard_js_checked"] = guard_js_checked
+
+    # 5.2 Scheduled automation sidecars (.agents/sidecars/*/sidecar.json) prompt vs access_grants check
+    sc_errs, sc_count = audit_sidecars(root)
+    errors.extend(sc_errs)
+    metrics["sidecars_checked"] = sc_count
 
     # 5.5 Repo plugins markdown/size deep audit (always run) & official `agy plugin validate` (when agy CLI is installed)
     plugins_root = root / ".agents" / "plugins"
@@ -779,7 +1028,20 @@ def main() -> int:
     parser.add_argument("--strict-ratchet", action="store_true", help="Fail if ratchet baseline file is missing")
     parser.add_argument("--update-baseline", action="store_true", help="Write/tighten ratchet baseline JSON after clean audit")
     parser.add_argument("--allow-raise", action="store_true", help="Allow --update-baseline to raise ceilings (explicit approval only)")
+    parser.add_argument("--inspect-files", nargs="+", default=None, help="Lightweight UTF-8 JSON file size/BOM/syntax inspector (replaces ad-hoc python -c)")
     args = parser.parse_args()
+
+    if args.inspect_files:
+        rows, all_ok = inspect_files_report(args.inspect_files)
+        payload_s = json.dumps({"ok": all_ok, "files": rows}, ensure_ascii=False, indent=2)
+        if args.out:
+            out_p = Path(args.out).resolve()
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(payload_s + "\n", encoding="utf-8", newline="\n")
+            print(f"WROTE: {out_p} ({out_p.stat().st_size}B, ok={all_ok})")
+        else:
+            print(payload_s)
+        return 0 if all_ok else 1
 
     if args.root:
         root = Path(args.root).resolve()

@@ -1,6 +1,6 @@
 ---
 name: pc-env-sync
-description: Win/Mac間のGit・SSH・スキル/ルール・全MCP・プラグイン・認証情報の一括同期（/pc-env-sync）。
+description: Win/Mac間のGit自動同期・終了同期(finish_sync)・SSH・スキル/ルール・MCP・認証一括同期（/pc-env-sync）。
 ---
 
 # マルチPC環境同期スキル (`/pc-env-sync`)
@@ -38,6 +38,5 @@ PCローカル依存設定（`~/.gitconfig`, `~/.ssh/config`, `~/.gemini/config/
 3. **4台フリート状態＆衝突ガード**: `<DriveRoot>/_private_backup/fleet/active_machine.json` と `fleet_status.json` により他PCの未push/稼働中状態を自動検知し、`finish_sync` 完了時に安全解放する。
 
 ## 関連リファレンス
-- SSH Vault・Google Drive 4防御・Remote Agents・プラグイン統制：[`references/fleet-and-governance.md`](references/fleet-and-governance.md)
+- SSH Vault・Google Drive 4防御・着手前/完了後Git同期・終了同期（`finish_sync`）・プラグイン統制：[`references/fleet-and-governance.md`](references/fleet-and-governance.md)
 - Windows 非対話ツール導入手順：[`references/windows-noninteractive-install.md`](references/windows-noninteractive-install.md)
-- 終了同期・自動Git同期手順：[`auto-git-sync`](../auto-git-sync/SKILL.md)

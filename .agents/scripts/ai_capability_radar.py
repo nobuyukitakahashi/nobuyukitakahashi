@@ -43,6 +43,7 @@ MEDIA_FAMILIES: dict[str, tuple[str, ...]] = {
     "transcribe_audio": ("transcribe",),
     "live_audio": ("-live",),
     "lyria_music": ("lyria-",),
+    "decision": ("gemini-decision-",),
     "gemini_4": ("gemini-4-", "gemini-helium"),
 }
 
@@ -164,6 +165,7 @@ def inspect_repo_state(repo_root: Path) -> dict[str, Any]:
         "video_default_model": None,
         "tts_default_model": None,
         "bgm_default_model": None,
+        "decision_default_model": None,
         "min_genai_version": None,
         "flow_default_model_family": None,
         "notebook_capabilities": {},
@@ -194,6 +196,13 @@ def inspect_repo_state(repo_root: Path) -> dict[str, Any]:
         m = re.search(r'flow_cfg\.setdefault\("model_family",\s*"([^"]+)"\)', txt)
         if m:
             state["flow_default_model_family"] = m.group(1)
+
+    gd_py = repo_root / ".agents" / "scripts" / "gemini_decision.py"
+    if gd_py.is_file():
+        txt = gd_py.read_text(encoding="utf-8")
+        m = re.search(r'DEFAULT_MODEL\s*=\s*"([^"]+)"', txt)
+        if m:
+            state["decision_default_model"] = m.group(1)
 
     nb_cli = repo_root / ".agents" / "mcp" / "gemini-notebook-mcp" / "cli.js"
     nb_py = repo_root / ".agents" / "scripts" / "nb.py"
@@ -345,6 +354,15 @@ def compute_capability_diff(
                 "tier": 2,
                 "summary": f"New Lyria music model(s) detected: {', '.join(added['lyria_music'])}",
                 "models": added["lyria_music"],
+            }
+        )
+    if added.get("decision"):
+        tier2_actions.append(
+            {
+                "id": "decision_delta",
+                "tier": 2,
+                "summary": f"New Gemini Decision model(s) detected (audit gemini_decision.py): {', '.join(added['decision'])}",
+                "models": added["decision"],
             }
         )
     if removed:

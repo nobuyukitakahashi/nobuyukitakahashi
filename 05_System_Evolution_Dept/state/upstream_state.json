@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-18T23:42:23.108282+00:00",
+  "updated_at": "2026-12-19T16:07:22.702553+00:00",
   "local_agy_version": "1.6.1",
   "local_gwscli": {
     "installed": true,
@@ -35,19 +35,17 @@
   "installed_plugins": [
     "adobe-express-plugin",
     "blender-live-plugin",
-    "canva",
     "data-agent-kit-plugin",
     "dreamina-plugin",
-    "figma",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
     "google-antigravity-sdk",
     "gsheets",
-    "gslides",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
+    "obsidian",
     "suno-mcp-plugin"
   ],
   "changelog_latest": {
@@ -80,7 +78,6 @@
     "document_deliverables",
     "generative_ui",
     "mcp-app-development",
-    "memory",
     "migrate-agent-settings",
     "migrate-workflows",
     "permissioned-github",
@@ -118,7 +115,7 @@
     "gemini-pro-orchestrator",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 194,
+  "llms_txt_count": 195,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -215,6 +212,7 @@
     "https://antigravity.google/docs/implementation-plan/": "Plan",
     "https://antigravity.google/docs/walkthrough/": "Walkthrough",
     "https://antigravity.google/docs/screenshots/": "Screenshots",
+    "https://antigravity.google/docs/build-mcp-servers/": "Build MCP servers",
     "https://antigravity.google/docs/build-plugins/": "Build plugins",
     "https://antigravity.google/docs/cli/using/": "CLI settings and tips",
     "https://antigravity.google/docs/cli/gcli-migration/": "Migration",

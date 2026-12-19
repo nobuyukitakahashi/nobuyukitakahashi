@@ -37,9 +37,20 @@ function readJsonSafe(filePath) {
 function writeJsonAtomic(filePath, obj) {
   const dir = path.dirname(filePath);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const payload = JSON.stringify(obj, null, 2) + "\n";
   const tmp = `${filePath}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2) + "\n", "utf8");
-  fs.renameSync(tmp, filePath);
+  fs.writeFileSync(tmp, payload, "utf8");
+  try {
+    fs.renameSync(tmp, filePath);
+  } catch (_) {
+    try {
+      fs.writeFileSync(filePath, payload, "utf8");
+    } finally {
+      try {
+        if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+      } catch (__) {}
+    }
+  }
 }
 
 function runCmd(cmd, args, opts = {}) {

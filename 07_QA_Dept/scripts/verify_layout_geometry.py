@@ -84,7 +84,8 @@ MEASURE_JS = r"""
     typographyIssues: [],
     footerIssues: [],
     tableIssues: [],
-    editorialIssues: []
+    editorialIssues: [],
+    ctaWrapIssues: []
   };
 
   const pages = document.querySelectorAll('.page, section.page, [data-page]');
@@ -627,11 +628,48 @@ MEASURE_JS = r"""
     }
   });
 
+  // Responsive CTA button / action link wrap & 1-2 char trailing runt check (e.g. SP 390x844 CTA 1-char overflow)
+  const ctaTargets = document.querySelectorAll(
+    'button, [role="button"], a.btn, a.cta, a.button, [class*="btn-"], [class*="-btn"], [class*="cta-"], [class*="-cta"], .btn, .cta, .cta-button'
+  );
+  ctaTargets.forEach((el) => {
+    if (el.closest('svg, code, pre') || el.querySelector('br, div, p, ul, ol, table')) return;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const rawTxt = (el.textContent || '').replace(/\s+/g, '');
+    if (rawTxt.length < 3 || rawTxt.length > 26) return;
+    const lines = measureRenderedLines(el);
+    if (lines.length < 2) return;
+    const lastLine = lines[lines.length - 1];
+    const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '';
+    const tagDesc = el.tagName.toLowerCase() + cls;
+    if (/^.{1,2}[。、．，・▶▸→＞>≫!！?？）)」』】\]｝}]?$/u.test(lastLine)) {
+      result.ctaWrapIssues.push({
+        type: 'cta_runt_wrap',
+        tag: tagDesc,
+        lineCount: lines.length,
+        lastLine: lastLine,
+        sample: rawTxt
+      });
+    } else if (vw <= 480 && rawTxt.length <= 18) {
+      result.ctaWrapIssues.push({
+        type: 'cta_multiline_wrap',
+        tag: tagDesc,
+        lineCount: lines.length,
+        lastLine: lastLine,
+        sample: rawTxt
+      });
+    }
+  });
+
   const pre = document.createElement('script');
   pre.id = '__AGY_GEOMETRY_REPORT__';
   pre.type = 'application/json';
   pre.textContent = JSON.stringify(result);
   document.body.appendChild(pre);
+  if (window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ __agy_geom__: result }, '*'); } catch (e) {}
+  }
 })();
 """
 
@@ -671,7 +709,26 @@ def run_browser_measure(browser_bin: str, input_path: Path, width: int, height: 
             else:
                 wrapped = injected_base + f"<script>{MEASURE_JS}</script>"
         tmp_html.write_text(wrapped, encoding="utf-8")
-        url = tmp_html.resolve().as_uri()
+        if width < 600:
+            # Windows Edge/Chrome clamps outer --window-size width to >=504px; wrap in an exact-dimension iframe so @media (max-width: 480px) & 390x844 SP rules fire accurately
+            outer_html = Path(tmpdir) / "audit_outer_viewport.html"
+            outer_html.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'></head><body style='margin:0;padding:0;overflow:hidden'>"
+                "<script>window.addEventListener('message', function(e) {"
+                "if (e && e.data && e.data.__agy_geom__) {"
+                "var old = document.getElementById('__AGY_GEOMETRY_REPORT__'); if (old) old.remove();"
+                "var s = document.createElement('script'); s.id = '__AGY_GEOMETRY_REPORT__'; s.type = 'application/json';"
+                "s.textContent = JSON.stringify(e.data.__agy_geom__); document.body.appendChild(s);"
+                "}});</script>"
+                f"<iframe src='{tmp_html.resolve().as_uri()}' style='width:{width}px;height:{height}px;border:0;display:block'></iframe>"
+                "</body></html>",
+                encoding="utf-8",
+            )
+            url = outer_html.resolve().as_uri()
+            win_w, win_h = max(800, width + 120), max(1000, height + 160)
+        else:
+            url = tmp_html.resolve().as_uri()
+            win_w, win_h = width, height
 
         cmd = [
             browser_bin,
@@ -679,7 +736,7 @@ def run_browser_measure(browser_bin: str, input_path: Path, width: int, height: 
             "--disable-gpu-sandbox",
             "--no-first-run",
             "--virtual-time-budget=3000",
-            f"--window-size={width},{height}",
+            f"--window-size={win_w},{win_h}",
             "--dump-dom",
             url,
         ]
@@ -742,6 +799,18 @@ def main() -> int:
                 continue
             if args.mode in ("web", "editorial") and rep.get("horizontalOverflowPx", 0) > 1:
                 errors.append(f"Web horizontal overflow at {w}x{h}: +{rep['horizontalOverflowPx']}px")
+            if args.mode in ("web", "editorial"):
+                for ci in rep.get("ctaWrapIssues", []):
+                    if ci["type"] == "cta_runt_wrap":
+                        errors.append(
+                            f"Responsive CTA button 1-2 char runt wrap at {w}x{h} in <{ci['tag']}> "
+                            f"({ci['lineCount']} lines): lastLine='{ci['lastLine']}' ('{ci['sample']}')"
+                        )
+                    elif ci["type"] == "cta_multiline_wrap":
+                        warnings.append(
+                            f"Responsive CTA button multi-line wrap at {w}x{h} in <{ci['tag']}> "
+                            f"({ci['lineCount']} lines): '{ci['sample']}'"
+                        )
             if idx == 0:
                 for ti in rep.get("tableIssues", []):
                     if ti["type"] == "cell_span_collision":

@@ -6,13 +6,13 @@
     "direct_delivery_violations": 0,
     "rule_files_total_bytes": 22057,
     "rule_estimated_tokens": 5964,
-    "skills_frontmatter_bytes": 5202
+    "skills_frontmatter_bytes": 5074
   },
   "snapshot_metrics": {
     "warnings_count": 0,
     "direct_delivery_violations": 0,
-    "rule_files_total_bytes": 20557,
-    "rule_estimated_tokens": 5564,
-    "skills_frontmatter_bytes": 4402
+    "rule_files_total_bytes": 20665,
+    "rule_estimated_tokens": 5592,
+    "skills_frontmatter_bytes": 4274
   }
 }

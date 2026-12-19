@@ -15,7 +15,9 @@ import argparse
 import collections
 import datetime as dt
 import json
+import os
 import re
+import socket
 import sys
 import time
 from pathlib import Path
@@ -35,6 +37,26 @@ BENIGN_SUCCESS_HEAD_RE = re.compile(
     r"^(?:Showing lines \d+-\d+ of \d+|Created file\.|Made \d+ replacement|Applied \d+ edits|OK\b|Tool is running as a background task\b)",
 )
 NON_TRUE_ERROR_BUCKETS = frozenset({"hook_guard_denial", "hook_governance_deny", "benign_probe_exit_1", "user_canceled_step"})
+
+# Canonical 12-genre production skills & core governance skills protected from automatic prune/delete suggestions
+PROTECTED_CORE_SKILLS = frozenset({
+    "blender",
+    "illustrator",
+    "photoshop",
+    "davinci",
+    "writing",
+    "premiere",
+    "aftereffects",
+    "moho",
+    "ptgui",
+    "vr-tour",
+    "wordpress-avada-maintenance",
+    "coo-orchestrator",
+    "system-evolution",
+    "pc-env-sync",
+    "legal-dept",
+    "design-system",
+})
 
 BENIGN_PROBE_CMD_RE = re.compile(
     r"^\s*(?:&\s+)?(?:"
@@ -400,6 +422,114 @@ def _measure_skill_bytes(repo_root: Path, skill_name: str) -> tuple[int, int]:
         return 0, 0
 
 
+def resolve_default_fleet_dir(repo_root: Path) -> Path | None:
+    for cand in (repo_root, *repo_root.parents):
+        priv = cand / "_private_backup"
+        try:
+            if priv.is_dir():
+                return priv / "fleet"
+        except OSError:
+            continue
+    return None
+
+
+def sync_and_merge_fleet_skill_usage(
+    fleet_dir: Path | None,
+    hostname: str,
+    generated_at: str,
+    days: int,
+    dormant_days: int,
+    convos_dormant: int,
+    recent_hits: dict[str, int],
+    dormant_hits: dict[str, int],
+    write_local: bool = True,
+) -> dict:
+    if fleet_dir is None:
+        return {
+            "enabled": False,
+            "machines_merged": [],
+            "merged_dormant_window_hits": dict(dormant_hits),
+        }
+
+    safe_host = re.sub(r"[^A-Za-z0-9_.-]", "_", hostname or "unknown")[:48] or "unknown"
+    try:
+        fleet_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return {
+            "enabled": False,
+            "machines_merged": [],
+            "merged_dormant_window_hits": dict(dormant_hits),
+        }
+
+    if write_local:
+        rec_payload = (
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "hostname": hostname,
+                    "updated_at": generated_at,
+                    "window_days": days,
+                    "dormant_window_days": dormant_days,
+                    "conversations_scanned_dormant_window": convos_dormant,
+                    "active_in_recent_window": dict(recent_hits),
+                    "active_in_dormant_window": dict(dormant_hits),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n"
+        )
+        dst = fleet_dir / f"skill_usage_{safe_host}.json"
+        tmp = fleet_dir / f"skill_usage_{safe_host}.json.{os.getpid()}.tmp"
+        try:
+            tmp.write_text(rec_payload, encoding="utf-8", newline="\n")
+            try:
+                tmp.replace(dst)
+            except OSError:
+                dst.write_text(rec_payload, encoding="utf-8", newline="\n")
+        except OSError:
+            pass
+        finally:
+            try:
+                if tmp.exists():
+                    tmp.unlink()
+            except OSError:
+                pass
+
+    merged_hits: collections.Counter[str] = collections.Counter(dormant_hits)
+    machines: set[str] = {hostname} if hostname else set()
+    cutoff_ts = time.time() - (max(1, dormant_days) * 86400)
+    try:
+        for fp in sorted(fleet_dir.glob("skill_usage_*.json")):
+            try:
+                if fp.stat().st_mtime < cutoff_ts:
+                    continue
+                obj = json.loads(fp.read_text(encoding="utf-8"))
+                if not isinstance(obj, dict):
+                    continue
+                m_host = str(obj.get("hostname") or fp.stem.replace("skill_usage_", "")).strip()
+                if m_host:
+                    machines.add(m_host)
+                if m_host == hostname and write_local:
+                    continue
+                m_hits = obj.get("active_in_dormant_window")
+                if isinstance(m_hits, dict):
+                    for sk, cnt in m_hits.items():
+                        if isinstance(cnt, (int, float)) and cnt > 0:
+                            merged_hits[str(sk)] += int(cnt)
+            except Exception:
+                continue
+    except OSError:
+        pass
+
+    return {
+        "enabled": True,
+        "fleet_dir": str(fleet_dir),
+        "machines_merged": sorted(machines),
+        "merged_dormant_window_hits": dict(merged_hits),
+    }
+
+
 def build_dreaming_distillation(
     report: dict,
     repo_root: Path,
@@ -412,9 +542,13 @@ def build_dreaming_distillation(
     dormant_days = int(report.get("dormant_window_days") or 30)
     dormant_skills = list((report.get("skill_usage") or {}).get("dormant_skills") or [])
     prune_candidates: list[dict] = []
+    protected_dormant: list[str] = []
     reclaim_body_bytes = 0
     reclaim_fm_bytes = 0
     for sk in dormant_skills:
+        if sk in PROTECTED_CORE_SKILLS:
+            protected_dormant.append(sk)
+            continue
         body_b, fm_b = _measure_skill_bytes(repo_root, sk)
         reclaim_body_bytes += body_b
         reclaim_fm_bytes += fm_b
@@ -509,6 +643,7 @@ def build_dreaming_distillation(
         "estimated_bloat_reclaimable_bytes": reclaim_body_bytes,
         "estimated_frontmatter_reclaimable_bytes": reclaim_fm_bytes,
         "prune_or_merge_skill_candidates": prune_candidates,
+        "protected_core_dormant_skills": protected_dormant,
         "recurring_failure_remediations": recurring_failures,
         "hook_friction_analysis": hook_friction,
         "qa_quality_signals": qa_signals,
@@ -692,6 +827,8 @@ def main() -> int:
     parser.add_argument("--fail-on-regression", action="store_true", help="Exit with code 1 if --compare-baseline detects a regression")
     parser.add_argument("--dreaming-min-recurrence", type=int, default=3, help="Minimum failure count to surface in dreaming_distillation (default 3)")
     parser.add_argument("--dreaming-out", default="", help="Write UTF-8 Markdown Dreaming distillation digest to file path")
+    parser.add_argument("--fleet-dir", default="", help="Optional multi-PC fleet telemetry directory to share/merge skill usage")
+    parser.add_argument("--no-fleet", action="store_true", help="Disable multi-PC fleet skill usage read/write")
     args = parser.parse_args()
 
     repo_root = Path(args.root).resolve() if args.root else Path(__file__).resolve().parents[2]
@@ -763,7 +900,24 @@ def main() -> int:
             "output_tokens": st["output_tokens"],
         }
 
-    dormant_skills = [sk for sk in org_skills if skill_hits_dormant_window[sk] == 0]
+    generated_iso = dt.datetime.now(dt.timezone.utc).isoformat()
+    local_dormant_skills = [sk for sk in org_skills if skill_hits_dormant_window[sk] == 0]
+    fleet_dir: Path | None = None
+    if not args.no_fleet:
+        fleet_dir = Path(args.fleet_dir).expanduser().resolve() if args.fleet_dir else resolve_default_fleet_dir(repo_root)
+    fleet_info = sync_and_merge_fleet_skill_usage(
+        fleet_dir=fleet_dir,
+        hostname=socket.gethostname(),
+        generated_at=generated_iso,
+        days=args.days,
+        dormant_days=args.dormant_days,
+        convos_dormant=len(all_files),
+        recent_hits={sk: int(cnt) for sk, cnt in skill_hits_recent.items() if sk in org_skill_set},
+        dormant_hits={sk: int(cnt) for sk, cnt in skill_hits_dormant_window.items() if sk in org_skill_set},
+        write_local=True,
+    )
+    merged_dormant_hits = fleet_info["merged_dormant_window_hits"]
+    dormant_skills = [sk for sk in org_skills if int(merged_dormant_hits.get(sk, 0)) == 0]
     hook_denial_count = int(failure_buckets.get("hook_guard_denial", 0))
     benign_probe_count = int(failure_buckets.get("benign_probe_exit_1", 0))
     user_canceled_count = int(failure_buckets.get("user_canceled_step", 0))
@@ -774,7 +928,7 @@ def main() -> int:
 
     report: dict = {
         "ok": True,
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "generated_at": generated_iso,
         "window_days": args.days,
         "dormant_window_days": args.dormant_days,
         "conversations_scanned_recent": recent_convos,
@@ -815,6 +969,9 @@ def main() -> int:
             "active_in_recent_window": dict(skill_hits_recent.most_common()),
             "active_in_dormant_window_count": len(org_skills) - len(dormant_skills),
             "dormant_skills": dormant_skills,
+            "local_dormant_skills": local_dormant_skills,
+            "fleet_enabled": fleet_info["enabled"],
+            "fleet_machines_merged": fleet_info["machines_merged"],
         },
         "model_usage": model_summary,
     }

@@ -773,7 +773,7 @@ class TestEvo61Verifiers(unittest.TestCase):
                 "<!doctype html><html><head><meta charset='utf-8'>"
                 "<style>"
                 "body{margin:0;background:#F6F4EF;color:#141413;font-family:sans-serif;}"
-                "h1{font-size:84px;line-height:0.95;margin:40px;} p{font-size:15px;line-height:1.8;margin:40px;max-width:48ch;}"
+                "h1{font-size:clamp(48px,10vw,84px);line-height:0.95;margin:24px 5vw;} p{font-size:15px;line-height:1.8;margin:24px 5vw;max-width:48ch;}"
                 "</style></head><body>"
                 "<h1>CRAFT &amp; TENSION</h1>"
                 "<p>十分な余白と高いジャンプ率を備え、均等な角丸カード枠に閉じ込めないエディトリアル構成のサンプル段落です。</p>"
@@ -1162,6 +1162,182 @@ class TestHarnessUpgradeVerifiers(unittest.TestCase):
             empty_dream = mod.build_dreaming_distillation({}, repo_root=root, min_recurrence=3)
             self.assertEqual(empty_dream["recommended_actions"], [])
             self.assertEqual(empty_dream["estimated_bloat_reclaimable_bytes"], 0)
+
+
+class TestEvo595RadarApplyVerifiers(unittest.TestCase):
+    def test_01_verify_org_sidecar_grants_and_inspect_files(self) -> None:
+        mod = _load_module("verify_org_595", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_org.py")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "nobuyukitakahashi"
+            (root / ".agents" / "scripts").mkdir(parents=True)
+            (root / "05_System_Evolution_Dept" / "evolution_logs").mkdir(parents=True)
+            real_sc = root / ".agents" / "scripts" / "radar_demo.py"
+            real_sc.write_text("print('ok')\n", encoding="utf-8")
+
+            sc_dir = root / ".agents" / "sidecars" / "demo-radar"
+            sc_dir.mkdir(parents=True)
+            sc_file = sc_dir / "sidecar.json"
+
+            # 1) Valid sidecar -> 0 errors
+            valid_obj = {
+                "builtin": "schedule",
+                "args": [
+                    "CRON_TZ=Asia/Tokyo 0 9 * * 1",
+                    "agentapi",
+                    "new-conversation",
+                    "--",
+                    "Run python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/radar_demo.py --out G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/out.md",
+                ],
+                "agent_permissions": {
+                    "workspace_uris": ["file:///G:/マイドライブ/git/nobuyukitakahashi"],
+                    "access_grants": [
+                        "command(python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/radar_demo.py)",
+                        "write_file(G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs)",
+                    ],
+                },
+            }
+            sc_file.write_text(json.dumps(valid_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            errs_ok, checked_ok = mod.audit_sidecars(root)
+            self.assertEqual(checked_ok, 1)
+            self.assertEqual(errs_ok, [])
+
+            # 2) Missing command & write_file grants + stale missing script + bracket template [YYYYMMDD] + directory '内の...追記' + unquoted relative script/output + backslash path -> deterministic errors
+            rel_sc = root / "05_System_Evolution_Dept" / "scripts" / "rel_check.py"
+            rel_sc.parent.mkdir(parents=True, exist_ok=True)
+            rel_sc.write_text("print('rel')\n", encoding="utf-8")
+
+            bad_obj = {
+                "builtin": "schedule",
+                "args": [
+                    "Run python G:\\マイドライブ\\git\\nobuyukitakahashi\\.agents\\scripts\\radar_demo.py and "
+                    "python 05_System_Evolution_Dept/scripts/rel_check.py and "
+                    "node .agents/mcp/demo-mcp/cli.js, confirm 05_System_Evolution_Dept/state/rejected_proposals.json を確認した上で, "
+                    "save to G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md に保存してください。"
+                    "また G:/マイドライブ/obsidian/JIN_PA/Research/ 内の当日レポートおよび G:/マイドライブ/git/antigravity/pa/outputs/research/ 内の同ファイルへ追記し、"
+                    "04_Delivery_Dept/outputs/report_YYYY-MM-DD.md へ検収済みマージ提案レポートを出力する。",
+                ],
+                "agent_permissions": {
+                    "workspace_uris": ["file:///G:/マイドライブ/git/nobuyukitakahashi"],
+                    "access_grants": [
+                        "command(python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/deleted_old.py)",
+                    ],
+                },
+            }
+            sc_file.write_text(json.dumps(bad_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            errs_bad, _ = mod.audit_sidecars(root)
+            self.assertTrue(any("missing command access_grant" in e and "radar_demo.py" in e for e in errs_bad), errs_bad)
+            self.assertTrue(any("missing command access_grant" in e and "rel_check.py" in e for e in errs_bad), errs_bad)
+            self.assertTrue(any("missing command access_grant" in e and "cli.js" in e for e in errs_bad), errs_bad)
+            self.assertTrue(any("missing repo script" in e and "deleted_old.py" in e for e in errs_bad), errs_bad)
+            self.assertTrue(any("missing write_file access_grant" in e and "radar_[YYYYMMDD].md" in e for e in errs_bad), errs_bad)
+            self.assertTrue(any("missing write_file access_grant" in e and "JIN_PA/Research" in e for e in errs_bad), errs_bad)
+            self.assertTrue(any("missing write_file access_grant" in e and "pa/outputs/research" in e for e in errs_bad), errs_bad)
+            self.assertTrue(any("missing write_file access_grant" in e and "report_YYYY-MM-DD.md" in e for e in errs_bad), errs_bad)
+            self.assertFalse(any("rejected_proposals.json" in e for e in errs_bad), errs_bad)
+
+            # 3) --inspect-files helper checks BOM & syntax without python -c
+            bad_ps1 = root / "bad.ps1"
+            bad_ps1.write_bytes("Write-Host '日本語'".encode("utf-8"))
+            rows, all_ok = mod.inspect_files_report([str(real_sc), str(bad_ps1)])
+            self.assertFalse(all_ok)
+            self.assertTrue(rows[0]["syntax_ok"])
+            self.assertFalse(rows[1]["syntax_ok"])
+
+    def test_02_verify_layout_geometry_sp_cta_button_1char_runt_wrap(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            html_p = Path(td) / "sp_cta_runt.html"
+            html_p.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'>"
+                "<style>"
+                "body{margin:0;padding:16px;font-family:sans-serif;}"
+                ".cta-btn{display:inline-block;font-size:16px;line-height:1.4;padding:8px;box-sizing:content-box;}"
+                "@media (max-width:480px){.cta-btn{width:6.2em;}}"
+                "</style></head><body>"
+                "<h1>見出しタイトル</h1><p>十分な長さの本文テキストを配置してレイアウト検証を実行します。</p>"
+                "<a class='cta-btn' href='#'>企業一覧を見る</a>"
+                "</body></html>\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(html_p), "--mode", "web"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep = json.loads(proc.stdout)
+            if any("Headless Edge/Chrome not found" in w for w in rep.get("warnings", [])):
+                self.skipTest("Headless browser unavailable")
+            self.assertEqual(rep["status"], "FAIL")
+            self.assertTrue(any("Responsive CTA button 1-2 char runt wrap" in e for e in rep["errors"]), rep["errors"])
+
+    def test_03_mine_trajectories_fleet_merge_and_protected_core_skills(self) -> None:
+        mod = _load_module("mine_traj_595", MINE_TRAJ)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            fleet = root / "_private_backup" / "fleet"
+            fleet.mkdir(parents=True)
+            for sk_name in ("illustrator", "custom-legacy-helper"):
+                sk_d = root / ".agents" / "skills" / sk_name
+                sk_d.mkdir(parents=True)
+                (sk_d / "SKILL.md").write_text(
+                    f"---\nname: {sk_name}\ndescription: Test {sk_name}.\n---\n# {sk_name}\n",
+                    encoding="utf-8",
+                )
+
+            # Machine A recorded activity on custom-legacy-helper
+            res_a = mod.sync_and_merge_fleet_skill_usage(
+                fleet_dir=fleet,
+                hostname="MACHINE-A",
+                generated_at="2026-12-20T00:00:00+00:00",
+                days=14,
+                dormant_days=30,
+                convos_dormant=20,
+                recent_hits={"custom-legacy-helper": 2},
+                dormant_hits={"custom-legacy-helper": 4},
+                write_local=True,
+            )
+            self.assertTrue(res_a["enabled"])
+
+            # Machine B has 0 local hits on custom-legacy-helper, but fleet merge sees Machine A's 4 hits
+            res_b = mod.sync_and_merge_fleet_skill_usage(
+                fleet_dir=fleet,
+                hostname="MACHINE-B",
+                generated_at="2026-12-20T01:00:00+00:00",
+                days=14,
+                dormant_days=30,
+                convos_dormant=10,
+                recent_hits={},
+                dormant_hits={},
+                write_local=True,
+            )
+            self.assertEqual(res_b["machines_merged"], ["MACHINE-A", "MACHINE-B"])
+            self.assertEqual(res_b["merged_dormant_window_hits"].get("custom-legacy-helper"), 4)
+
+            # Core 12-genre skill ('illustrator') must be protected from prune_or_merge_skill_candidates
+            dream = mod.build_dreaming_distillation(
+                {"dormant_window_days": 30, "skill_usage": {"dormant_skills": ["illustrator", "custom-legacy-helper"]}},
+                repo_root=root,
+                min_recurrence=3,
+            )
+            cand_names = [c["skill"] for c in dream["prune_or_merge_skill_candidates"]]
+            self.assertEqual(cand_names, ["custom-legacy-helper"])
+            self.assertEqual(dream["protected_core_dormant_skills"], ["illustrator"])
+
+    def test_04_verify_all_projects_parallel_deterministic_order(self) -> None:
+        mod = _load_module("verify_all_595", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_all_projects.py")
+        with tempfile.TemporaryDirectory() as td:
+            git_base = Path(td) / "git"
+            obs = Path(td) / "obsidian"
+            obs.mkdir(parents=True)
+            for grp_name, sub_name in [("antigravity", "proj-b"), ("antigravity", "proj-a"), ("cvn", "proj-c")]:
+                p = git_base / grp_name / sub_name
+                p.mkdir(parents=True)
+                (p / "AGENTS.md").write_text("# Clean Project Rule\n", encoding="utf-8")
+            r_seq = mod.audit_all(git_base, obs, max_workers=1)
+            r_par = mod.audit_all(git_base, obs, max_workers=4)
+            self.assertEqual(r_seq, r_par)
+            self.assertEqual(r_par["status"], "PASS")
+            self.assertEqual(r_par["audited_count"], 4)
 
 
 if __name__ == "__main__":

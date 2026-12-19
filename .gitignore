@@ -38,6 +38,7 @@
 # Temporary auto-saves, audit frames, TTS trials & intermediate render caches
 **/自動保存/
 **/Document Fonts/
+**/AE 20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] *.txt
 **/temp_*
 **/_tmp*/
 02_Creative_Dept/**/drafts/**/inspect/

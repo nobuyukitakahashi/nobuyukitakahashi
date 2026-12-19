@@ -185,6 +185,21 @@ try {
         throw "ABORT: Potential secret file(s) detected: $($secretHits -join ', '). Add them to .gitignore before syncing."
     }
 
+    # Google Drive conflict copy guard (prevents committing new/untracked ' (1)' copies while allowing deletion of stale ones)
+    $conflictPattern = ' \([0-9]+\)([\\/]|$|\.)'
+    $conflictHits = @()
+    foreach ($line in $statusLines) {
+        if ($line.Length -ge 4 -and $line.Substring(0, 2) -notmatch 'D') {
+            $body = $line.Substring(3).Trim().Trim('"')
+            if ($body -match $conflictPattern -and ($conflictHits -notcontains $body)) {
+                $conflictHits += $body
+            }
+        }
+    }
+    if ($conflictHits.Count -gt 0) {
+        throw "ABORT: Google Drive conflict copy detected in working tree ($($conflictHits.Count) item(s), e.g. $($conflictHits[0])). Reconcile conflict copies before syncing."
+    }
+
     # 2. Commit & Push to GitHub
     Write-Host "`n=== [2/3] Git Commit & Push to GitHub ==="
     $gitSummary = "Clean (already up to date)"

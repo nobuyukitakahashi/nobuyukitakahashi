@@ -7,6 +7,7 @@ Git健全性・偽テンプレート・旧ツール名・BOM・参照ズレ・�
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import os
 import re
@@ -22,29 +23,168 @@ SECRET_NAME_RE = re.compile(r"(^\.env($|\.(?!example$|sample$|template$))|wp-con
 HARDCODED_WIN_BIN_RE = re.compile(r"[A-Za-z]:\\Users\\[^\"'\r\n]+?\.(?:exe|phar)\b", re.I)
 
 
-def run_git(cwd: Path, args: list[str], retries: int = 2) -> tuple[int, str, str]:
-    last_rc, last_out, last_err = -1, "", ""
-    for attempt in range(retries + 1):
-        try:
-            p = subprocess.run(
-                ["git", "-C", str(cwd)] + args,
+def _kill_process_tree(proc: subprocess.Popen[str]) -> None:
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
                 capture_output=True,
+                timeout=5,
+            )
+        else:
+            proc.kill()
+    except Exception:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+
+
+def run_git(cwd: Path, args: list[str], retries: int = 1, timeout_sec: int = 15) -> tuple[int, str, str]:
+    last_rc, last_out, last_err = -1, "", ""
+    cmd = ["git", "-c", "core.fsmonitor=false", "--no-optional-locks", "-C", str(cwd)] + args
+    creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+    for attempt in range(retries + 1):
+        proc: subprocess.Popen[str] | None = None
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=15,
+                creationflags=creationflags,
             )
-            if p.returncode == 0:
-                return 0, p.stdout.strip(), p.stderr.strip()
-            last_rc, last_out, last_err = p.returncode, p.stdout.strip(), p.stderr.strip()
+            out, err = proc.communicate(timeout=timeout_sec)
+            if proc.returncode == 0:
+                return 0, (out or "").strip(), (err or "").strip()
+            last_rc, last_out, last_err = proc.returncode, (out or "").strip(), (err or "").strip()
+        except subprocess.TimeoutExpired:
+            if proc is not None:
+                _kill_process_tree(proc)
+                try:
+                    proc.communicate(timeout=2)
+                except Exception:
+                    pass
+            last_rc, last_out, last_err = -1, "", f"git timed out after {timeout_sec}s"
         except Exception as e:
+            if proc is not None:
+                _kill_process_tree(proc)
             last_rc, last_out, last_err = -1, "", str(e)
         if attempt < retries:
-            time.sleep(1.2 * (attempt + 1))
+            time.sleep(0.8 * (attempt + 1))
     return last_rc, last_out, last_err
 
 
-def audit_all(git_base: Path, obsidian_dir: Path) -> dict:
+def _audit_single_project(item: tuple[str, str, Path]) -> tuple[dict, list[str], list[str]]:
+    grp, name, path = item
+    label = f"{grp}/{name}"
+    has_git = (path / ".git").exists()
+    rec: dict = {"project": label, "has_git": has_git, "dirty": 0, "issues": []}
+    proj_critical: list[str] = []
+    proj_warn: list[str] = []
+
+    # Git health
+    if has_git:
+        rc, st, err = run_git(path, ["status", "--porcelain"])
+        if rc != 0:
+            msg = f"{label}: git status error ({err[:80]})"
+            proj_critical.append(msg)
+            rec["issues"].append(msg)
+        else:
+            lines = [l for l in st.splitlines() if l.strip()]
+            rec["dirty"] = len(lines)
+            if len(lines) > 50:
+                msg = f"{label}: excessive uncommitted changes ({len(lines)})"
+                proj_warn.append(msg)
+                rec["issues"].append(msg)
+        rc2, tr, _ = run_git(path, ["ls-files"])
+        if rc2 == 0:
+            for l in tr.splitlines():
+                if SECRET_NAME_RE.search(os.path.basename(l)):
+                    msg = f"{label}: tracked sensitive/backup file ({l})"
+                    proj_critical.append(msg)
+                    rec["issues"].append(msg)
+
+    # Rules & legacy template checks
+    am = path / "AGENTS.md"
+    if am.exists():
+        raw = am.read_bytes()
+        if raw.startswith(b"\xef\xbb\xbf"):
+            msg = f"{label}: UTF-8 BOM in AGENTS.md"
+            proj_critical.append(msg)
+            rec["issues"].append(msg)
+        if len(raw) > 24000:
+            msg = f"{label}: AGENTS.md exceeds 24,000B ({len(raw)}B)"
+            proj_critical.append(msg)
+            rec["issues"].append(msg)
+        txt = raw.decode("utf-8", errors="ignore")
+        if "Framework: Streamlit" in txt and name != "your-project-template":
+            msg = f"{label}: fake Streamlit template left in AGENTS.md"
+            proj_critical.append(msg)
+            rec["issues"].append(msg)
+        if OLD_TOOLS_RE.search(txt):
+            msg = f"{label}: deprecated tool names in AGENTS.md"
+            proj_critical.append(msg)
+            rec["issues"].append(msg)
+        if STALE_REF_RE.search(txt):
+            msg = f"{label}: stale rule section reference in AGENTS.md"
+            proj_critical.append(msg)
+            rec["issues"].append(msg)
+
+    # Legacy 3 copied skills
+    sk_dir = path / ".agents" / "skills"
+    if sk_dir.exists():
+        legacy = [d.name for d in sk_dir.iterdir() if d.is_dir() and d.name in ("loop-step", "plan", "review")]
+        if legacy:
+            msg = f"{label}: legacy duplicated skills {legacy}"
+            proj_warn.append(msg)
+            rec["issues"].append(msg)
+
+    # Wrapper hardcoded user-specific binary path drift check (*.bat / *.ps1 at project root)
+    for wf in sorted(path.glob("*.bat")) + sorted(path.glob("*.ps1")):
+        try:
+            wtxt = wf.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for m_bin in HARDCODED_WIN_BIN_RE.finditer(wtxt):
+            raw_bin = m_bin.group(0)
+            if os.name == "nt" and not Path(raw_bin).exists():
+                msg = f"{label}: broken hardcoded binary path in {wf.name} ({raw_bin})"
+            else:
+                msg = f"{label}: non-portable hardcoded user binary path in {wf.name} ({raw_bin})"
+            proj_warn.append(msg)
+            rec["issues"].append(msg)
+
+    # Uncompressed SQL dumps
+    sql_mb = 0.0
+    sql_cnt = 0
+    bkp = path / "backups"
+    if bkp.exists():
+        for f in bkp.rglob("*.sql"):
+            try:
+                sql_mb += f.stat().st_size / 1048576
+                sql_cnt += 1
+            except OSError:
+                pass
+    if sql_cnt > 0:
+        msg = f"{label}: {sql_cnt} uncompressed .sql backups ({round(sql_mb, 1)}MB)"
+        proj_warn.append(msg)
+        rec["issues"].append(msg)
+
+    # Obsidian misplaced org dirs
+    if grp == "obsidian":
+        for bad_d in ("02_Creative_Dept", "04_Delivery_Dept"):
+            if (path / bad_d).exists():
+                msg = f"{label}: misplaced org directory '{bad_d}'"
+                proj_critical.append(msg)
+                rec["issues"].append(msg)
+
+    return rec, proj_critical, proj_warn
+
+
+def audit_all(git_base: Path, obsidian_dir: Path, max_workers: int = 4) -> dict:
     projects: list[tuple[str, str, Path]] = []
     if git_base.exists():
         for grp in sorted(git_base.iterdir()):
@@ -60,108 +200,17 @@ def audit_all(git_base: Path, obsidian_dir: Path) -> dict:
     issues_warn: list[str] = []
     summary: list[dict] = []
 
-    for grp, name, path in projects:
-        label = f"{grp}/{name}"
-        has_git = (path / ".git").exists()
-        rec = {"project": label, "has_git": has_git, "dirty": 0, "issues": []}
+    workers = max(1, min(int(max_workers or 1), 8))
+    if workers > 1 and len(projects) > 1:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(_audit_single_project, projects))
+    else:
+        results = [_audit_single_project(p) for p in projects]
 
-        # Git health
-        if has_git:
-            rc, st, err = run_git(path, ["status", "--porcelain"])
-            if rc != 0:
-                msg = f"{label}: git status error ({err[:80]})"
-                issues_critical.append(msg)
-                rec["issues"].append(msg)
-            else:
-                lines = [l for l in st.splitlines() if l.strip()]
-                rec["dirty"] = len(lines)
-                if len(lines) > 50:
-                    msg = f"{label}: excessive uncommitted changes ({len(lines)})"
-                    issues_warn.append(msg)
-                    rec["issues"].append(msg)
-            rc2, tr, _ = run_git(path, ["ls-files"])
-            if rc2 == 0:
-                for l in tr.splitlines():
-                    if SECRET_NAME_RE.search(os.path.basename(l)):
-                        msg = f"{label}: tracked sensitive/backup file ({l})"
-                        issues_critical.append(msg)
-                        rec["issues"].append(msg)
-
-        # Rules & legacy template checks
-        am = path / "AGENTS.md"
-        if am.exists():
-            raw = am.read_bytes()
-            if raw.startswith(b"\xef\xbb\xbf"):
-                msg = f"{label}: UTF-8 BOM in AGENTS.md"
-                issues_critical.append(msg)
-                rec["issues"].append(msg)
-            if len(raw) > 24000:
-                msg = f"{label}: AGENTS.md exceeds 24,000B ({len(raw)}B)"
-                issues_critical.append(msg)
-                rec["issues"].append(msg)
-            txt = raw.decode("utf-8", errors="ignore")
-            if "Framework: Streamlit" in txt and name != "your-project-template":
-                msg = f"{label}: fake Streamlit template left in AGENTS.md"
-                issues_critical.append(msg)
-                rec["issues"].append(msg)
-            if OLD_TOOLS_RE.search(txt):
-                msg = f"{label}: deprecated tool names in AGENTS.md"
-                issues_critical.append(msg)
-                rec["issues"].append(msg)
-            if STALE_REF_RE.search(txt):
-                msg = f"{label}: stale rule section reference in AGENTS.md"
-                issues_critical.append(msg)
-                rec["issues"].append(msg)
-
-        # Legacy 3 copied skills
-        sk_dir = path / ".agents" / "skills"
-        if sk_dir.exists():
-            legacy = [d.name for d in sk_dir.iterdir() if d.is_dir() and d.name in ("loop-step", "plan", "review")]
-            if legacy:
-                msg = f"{label}: legacy duplicated skills {legacy}"
-                issues_warn.append(msg)
-                rec["issues"].append(msg)
-
-        # Wrapper hardcoded user-specific binary path drift check (*.bat / *.ps1 at project root)
-        for wf in sorted(path.glob("*.bat")) + sorted(path.glob("*.ps1")):
-            try:
-                wtxt = wf.read_text(encoding="utf-8", errors="ignore")
-            except OSError:
-                continue
-            for m_bin in HARDCODED_WIN_BIN_RE.finditer(wtxt):
-                raw_bin = m_bin.group(0)
-                if os.name == "nt" and not Path(raw_bin).exists():
-                    msg = f"{label}: broken hardcoded binary path in {wf.name} ({raw_bin})"
-                else:
-                    msg = f"{label}: non-portable hardcoded user binary path in {wf.name} ({raw_bin})"
-                issues_warn.append(msg)
-                rec["issues"].append(msg)
-
-        # Uncompressed SQL dumps
-        sql_mb = 0.0
-        sql_cnt = 0
-        bkp = path / "backups"
-        if bkp.exists():
-            for f in bkp.rglob("*.sql"):
-                try:
-                    sql_mb += f.stat().st_size / 1048576
-                    sql_cnt += 1
-                except OSError:
-                    pass
-        if sql_cnt > 0:
-            msg = f"{label}: {sql_cnt} uncompressed .sql backups ({round(sql_mb, 1)}MB)"
-            issues_warn.append(msg)
-            rec["issues"].append(msg)
-
-        # Obsidian misplaced org dirs
-        if grp == "obsidian":
-            for bad_d in ("02_Creative_Dept", "04_Delivery_Dept"):
-                if (path / bad_d).exists():
-                    msg = f"{label}: misplaced org directory '{bad_d}'"
-                    issues_critical.append(msg)
-                    rec["issues"].append(msg)
-
+    for rec, p_crit, p_warn in results:
         summary.append(rec)
+        issues_critical.extend(p_crit)
+        issues_warn.extend(p_warn)
 
     return {
         "status": "PASS" if not issues_critical else "FAIL",
@@ -177,10 +226,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Cross-project health audit")
     parser.add_argument("--git-base", default=r"G:\マイドライブ\git")
     parser.add_argument("--obsidian", default=r"G:\マイドライブ\obsidian")
+    parser.add_argument("--workers", type=int, default=4, help="Parallel worker count (default: 4)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    res = audit_all(Path(args.git_base), Path(args.obsidian))
+    res = audit_all(Path(args.git_base), Path(args.obsidian), max_workers=args.workers)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
