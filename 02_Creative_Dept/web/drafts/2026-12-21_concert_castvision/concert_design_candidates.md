@@ -1,4 +1,14 @@
-# 光キャストビジョンコンサート（`concert.castvision.net`）新デザイン候補3案（v2：1ページ占有・多層パララックス・スライドショーUI）
+# 光キャストビジョンコンサート（`concert.castvision.net`）新デザイン候補3案 ＆ 案1×案3合体版（`AC-v2`）
+
+> [!TIP]
+> **【最新】案1（A-v2）× 案3（C-v2）合体プロトタイプ（`AC-v2：CHAMBER STAGE × LIVE POSTER REEL`）完成**
+> - **実動HTMLプロトタイプ**：[v2_ac_hybrid.html](v2_ac_hybrid.html)（独立審美QA Round 3 **`VERDICT: PASS`（23 / 25点・全軸4〜5点・違反0件）**）
+> - **明暗交互スイッチ（Dark ⇄ Light）**：案1のエスプレッソ暗室サロン（`#14100D` / `#111214`）と案3の明色ギャラリー紙面（`#EAEAE4`）がスライドごとに斜めポリゴンシャッターで切り替わり、上部1pxグリッドトップバー・中央Z軸X-Ray 3層舞台・下端A4フライヤー9枚リールが完全同期。右端 `64px` 予告縦スリットには常に**次スライドの反対極空間**が覗きます。
+> - **スライドショー操作ボタン完全0個**：`<` `>` `▶` `❚❚` `→` ドット等のコントロールボタンを100%排除し、下端A4フライヤーリール・右端反対極スリット・ドラッグ／スワイプ・自動進行（1pxシーム進行線）のみで操作できます。
+> - **プレビュー画像**：[Slide 01 Dark](previews/v2/v2_ac_s01_hero.png) ｜ [Slide 02 Light](previews/v2/v2_ac_s02_switched.png) ｜ [Slide 03 Dark Jazz](previews/v2/v2_ac_s03_switched.png) ｜ [Slide 04 Light](previews/v2/v2_ac_s04_switched.png) ｜ [斜めシャッター遷移途中](previews/v2/v2_ac_shutter_mid.png) ｜ [A4拡大Dialog](previews/v2/v2_ac_dialog.png) ｜ [Mobile Dark](previews/v2/v2_ac_mobile_dark.png) ｜ [Mobile Light](previews/v2/v2_ac_mobile_light.png) ｜ [全長](previews/v2/v2_ac_full.png)
+
+![合体版 AC-v2 Slide 01（暗室サロン × 右端明室予告スリット × 下端A4リール）](previews/v2/v2_ac_s01_hero.png)
+![合体版 AC-v2 Slide 02（明色ギャラリー反転 × 右端暗室予告スリット × X-Rayチェロ交差）](previews/v2/v2_ac_s02_switched.png)
 
 > [!IMPORTANT]
 > **設計方針（v2：Slider Revolution ハイエンドショーケース級 `100svh` 多層スライドショーUI）**

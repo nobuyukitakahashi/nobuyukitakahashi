@@ -1,0 +1,2637 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>光キャストビジョンコンサート｜CHAMBER × POSTER REEL HYBRID（案A×C）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700;900&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --espresso: #14100D;
+      --espresso-deep: #0E0B09;
+      --espresso-elev: #1B1612;
+      --jazz: #111214;
+      --jazz-deep: #0C0D0F;
+      --gallery: #EAEAE4;
+      --gallery-dock: #DFDFD7;
+      --accent: #00A273;
+      --accent-dark: #007A56;
+      --accent-deep: #006B4B;
+      --accent-bright: #1EC896;
+
+      --font-mincho: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+      --font-condensed: "Barlow Condensed", sans-serif;
+      --font-sans: "Noto Sans JP", "Hiragino Sans", sans-serif;
+      --font-mono: "IBM Plex Mono", monospace;
+
+      --topbar-h: 48px;
+      --reel-h: 140px;
+      --sliver-w: 64px;
+      --max-w: 1440px;
+
+      --ease-shutter: cubic-bezier(0.77, 0, 0.18, 1);
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--espresso);
+      color: #F3ECE0;
+    }
+
+    body {
+      margin: 0;
+      background: var(--gallery);
+      color: #111214;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+
+    .u-brand-lower { text-transform: none !important; }
+
+    /* =====================================================================
+       THEME TOKENS ON HERO (Dark <-> Light Polarity Sync)
+       ===================================================================== */
+    .hybrid-hero {
+      --stage-bg: var(--espresso);
+      --topbar-bg: var(--espresso);
+      --dock-bg: var(--espresso-deep);
+      --ink: #F3ECE0;
+      --ink-muted: #C2B7A7;
+      --ink-soft: #9E9384;
+      --rule: rgba(243, 236, 224, 0.16);
+      --rule-strong: rgba(243, 236, 224, 0.34);
+      --accent-ink: #1EC896;
+      --seam-color: #1EC896;
+      --card-bg: #1B1612;
+      --card-ink: #F3ECE0;
+      --card-border: rgba(243, 236, 224, 0.24);
+      --card-active-border: #1EC896;
+      --sliver-stage-bg: var(--gallery);
+      --sliver-dock-bg: var(--gallery-dock);
+      --sliver-ink: #111214;
+      --sliver-rule: rgba(17, 18, 20, 0.26);
+      --sliver-veil: rgba(234, 234, 228, 0.74);
+      --typo-thumb-bg: #F3ECE0;
+      --typo-thumb-ink: #14100D;
+      --typo-thumb-accent: #007A56;
+
+      position: relative;
+      height: 100svh;
+      min-height: 100svh;
+      max-height: 100svh;
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--sliver-w);
+      grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--reel-h);
+      overflow: hidden;
+      background: var(--stage-bg);
+      color: var(--ink);
+      user-select: none;
+      touch-action: pan-y;
+      transition: background 0.55s var(--ease-out-expo), color 0.45s ease;
+    }
+
+    .hybrid-hero[data-theme="light-oak"],
+    .hybrid-hero[data-theme="light-plaster"] {
+      --stage-bg: var(--gallery);
+      --topbar-bg: var(--gallery);
+      --dock-bg: var(--gallery-dock);
+      --ink: #111214;
+      --ink-muted: #494A4D;
+      --ink-soft: #5A5C61;
+      --rule: rgba(17, 18, 20, 0.16);
+      --rule-strong: #111214;
+      --accent-ink: #006B4B;
+      --seam-color: #007A56;
+      --card-bg: #FFFFFF;
+      --card-ink: #111214;
+      --card-border: #111214;
+      --card-active-border: #007A56;
+      --sliver-ink: #F3ECE0;
+      --sliver-rule: rgba(243, 236, 224, 0.22);
+      --typo-thumb-bg: #14100D;
+      --typo-thumb-ink: #F3ECE0;
+      --typo-thumb-accent: #1EC896;
+    }
+
+    .hybrid-hero[data-theme="light-oak"] {
+      --sliver-stage-bg: var(--jazz);
+      --sliver-dock-bg: var(--jazz-deep);
+      --sliver-veil: rgba(17, 18, 20, 0.66);
+    }
+
+    .hybrid-hero[data-theme="dark-jazz"] {
+      --stage-bg: var(--jazz);
+      --topbar-bg: var(--jazz);
+      --dock-bg: var(--jazz-deep);
+      --ink: #F4F4EE;
+      --ink-muted: #C7C9CE;
+      --ink-soft: #9CA1AA;
+      --rule: rgba(244, 244, 238, 0.18);
+      --rule-strong: rgba(244, 244, 238, 0.36);
+      --accent-ink: #1EC896;
+      --seam-color: #1EC896;
+      --card-bg: #1B1D21;
+      --card-ink: #F4F4EE;
+      --card-border: rgba(244, 244, 238, 0.22);
+      --card-active-border: #1EC896;
+      --sliver-stage-bg: var(--gallery);
+      --sliver-dock-bg: var(--gallery-dock);
+      --sliver-ink: #111214;
+      --sliver-rule: rgba(17, 18, 20, 0.26);
+      --sliver-veil: rgba(234, 234, 228, 0.74);
+      --typo-thumb-bg: #F3ECE0;
+      --typo-thumb-ink: #14100D;
+      --typo-thumb-accent: #007A56;
+    }
+
+    .hybrid-hero[data-theme="light-plaster"] {
+      --sliver-stage-bg: var(--espresso);
+      --sliver-dock-bg: var(--espresso-deep);
+      --sliver-veil: rgba(20, 16, 13, 0.66);
+    }
+
+    /* =====================================================================
+       1. TOPBAR (48px, Full Width across Stage + Sliver)
+       ===================================================================== */
+    .topbar {
+      grid-column: 1 / 3;
+      grid-row: 1 / 2;
+      position: relative;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: auto 1fr auto auto;
+      height: var(--topbar-h);
+      background: var(--topbar-bg);
+      color: var(--ink);
+      border-bottom: 1px solid var(--rule-strong);
+      transition: background 0.55s var(--ease-out-expo), color 0.45s ease, border-color 0.45s ease;
+    }
+
+    .tb-cell {
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      border-right: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .tb-brand {
+      background: #FFFFFF !important;
+      color: #111214 !important;
+      gap: 12px;
+      padding: 0 16px;
+      border-right: 1px solid var(--rule-strong);
+    }
+
+    .tb-logo {
+      width: 90px;
+      height: auto;
+      aspect-ratio: 275 / 63;
+      object-fit: contain;
+    }
+
+    .tb-series {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      color: #111214;
+      letter-spacing: 0.06em;
+    }
+
+    .tb-est {
+      color: var(--ink-muted);
+    }
+
+    .tb-nav {
+      gap: 24px;
+    }
+
+    .tb-nav a {
+      padding: 4px 0;
+      border-bottom: 1px solid transparent;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .tb-nav a:hover {
+      color: var(--accent-ink);
+      border-bottom-color: var(--accent-ink);
+    }
+
+    .tb-cta {
+      background: var(--accent-dark);
+      color: #FFFFFF !important;
+      font-weight: 500;
+      padding: 0 22px;
+      border-right: none;
+      transition: background 0.2s ease;
+    }
+
+    .tb-cta:hover {
+      background: var(--accent-deep);
+    }
+
+    /* =====================================================================
+       2. MAIN STAGE VIEWPORT (1376 x 716px on 1440x900)
+       Zero-CLS Grid Stack + Diagonal Shutter + Z-Axis 5-Layer Depth
+       ===================================================================== */
+    .stage-viewport {
+      grid-column: 1 / 2;
+      grid-row: 2 / 3;
+      position: relative;
+      display: grid;
+      overflow: hidden;
+      background: var(--stage-bg);
+    }
+
+    .slide {
+      --s-bg: var(--espresso);
+      --s-ink: #F3ECE0;
+      --s-muted: #C2B7A7;
+      --s-accent: #1EC896;
+      --s-btn-bg: #007A56;
+      --s-btn-hover: #006B4B;
+      --s-btn-ink: #FFFFFF;
+      --s-grid-line: rgba(243, 236, 224, 0.075);
+      --s-giant-back-1: rgba(243, 236, 224, 0.90);
+      --s-giant-back-2: rgba(0, 162, 115, 0.92);
+      --s-giant-stroke-1: transparent;
+      --s-giant-stroke-2: rgba(30, 200, 150, 0.42);
+      --s-rule-strong: rgba(243, 236, 224, 0.34);
+
+      grid-area: 1 / 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--s-bg);
+      color: var(--s-ink);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 1;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .slide-visual {
+      display: contents;
+    }
+
+    .slide[data-theme="dark-jazz"] {
+      --s-bg: var(--jazz);
+      --s-ink: #F4F4EE;
+      --s-muted: #C7C9CE;
+      --s-grid-line: rgba(244, 244, 238, 0.08);
+      --s-giant-back-1: rgba(243, 236, 224, 0.90);
+      --s-giant-back-2: rgba(0, 162, 115, 0.92);
+      --s-giant-stroke-1: transparent;
+      --s-giant-stroke-2: rgba(30, 200, 150, 0.42);
+      --s-rule-strong: rgba(244, 244, 238, 0.36);
+    }
+
+    .slide[data-theme="light-oak"],
+    .slide[data-theme="light-plaster"] {
+      --s-bg: var(--gallery);
+      --s-ink: #111214;
+      --s-muted: #494A4D;
+      --s-accent: #006B4B;
+      --s-btn-bg: #111214;
+      --s-btn-hover: #006B4B;
+      --s-btn-ink: #FFFFFF;
+      --s-grid-line: rgba(17, 18, 20, 0.095);
+      --s-giant-back-1: rgba(20, 16, 13, 0.88);
+      --s-giant-back-2: rgba(0, 143, 101, 0.90);
+      --s-giant-stroke-1: transparent;
+      --s-giant-stroke-2: rgba(30, 200, 150, 0.80);
+      --s-rule-strong: #111214;
+    }
+
+    .slide.is-under {
+      z-index: 3;
+      opacity: 1;
+      visibility: visible;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .slide.is-active {
+      z-index: 5;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    .slide.is-entering {
+      z-index: 6;
+      opacity: 1;
+      visibility: visible;
+      animation: shutterInRight 0.92s var(--ease-shutter) forwards;
+    }
+
+    .slide.is-entering.is-dir-prev {
+      animation: shutterInLeft 0.92s var(--ease-shutter) forwards;
+    }
+
+    @keyframes shutterInRight {
+      0%   { clip-path: polygon(118% 0, 118% 0, 100% 100%, 100% 100%); }
+      45%  { clip-path: polygon(62% 0, 100% 0, 100% 100%, 42% 100%); }
+      75%  { clip-path: polygon(22% 0, 100% 0, 100% 100%, 2% 100%); }
+      100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+    }
+
+    @keyframes shutterInLeft {
+      0%   { clip-path: polygon(0 0, 0 0, -18% 100%, -18% 100%); }
+      45%  { clip-path: polygon(0 0, 58% 0, 38% 100%, 0 100%); }
+      75%  { clip-path: polygon(0 0, 98% 0, 78% 100%, 0 100%); }
+      100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+    }
+
+    /* Layer 1: Background Space (z-index: 1) */
+    .layer-bg {
+      position: absolute;
+      inset: -4%;
+      z-index: 1;
+      overflow: hidden;
+      transform: translate3d(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -10px), 0);
+      transition: transform 0.26s ease-out;
+      will-change: transform;
+    }
+
+    .layer-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transform: scale(1.05);
+      transform-origin: center;
+    }
+
+    .slide[data-polarity="dark"] .layer-bg img {
+      filter: brightness(0.68) contrast(1.06) saturate(0.92);
+    }
+
+    .slide[data-polarity="light"] .layer-bg img {
+      opacity: 0.36;
+      filter: brightness(1.08) contrast(1.02) saturate(0.70);
+    }
+
+    .slide.is-active .layer-bg img,
+    .slide.is-entering .layer-bg img {
+      animation: kenBurnsSalon 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes kenBurnsSalon {
+      0%   { transform: scale(1.04) translate3d(-0.6%, 0.4%, 0); }
+      100% { transform: scale(1.10) translate3d(0.7%, -0.4%, 0); }
+    }
+
+    .layer-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .slide[data-theme="dark-espresso"] .layer-scrim {
+      background:
+        linear-gradient(96deg, rgba(20, 16, 13, 0.90) 0%, rgba(20, 16, 13, 0.66) 38%, rgba(20, 16, 13, 0.16) 70%, rgba(20, 16, 13, 0.32) 100%),
+        linear-gradient(180deg, rgba(20, 16, 13, 0.56) 0%, rgba(20, 16, 13, 0.0) 24%, rgba(20, 16, 13, 0.08) 70%, rgba(20, 16, 13, 0.88) 100%);
+    }
+
+    .slide[data-theme="dark-jazz"] .layer-scrim {
+      background:
+        linear-gradient(96deg, rgba(17, 18, 20, 0.90) 0%, rgba(17, 18, 20, 0.64) 38%, rgba(17, 18, 20, 0.16) 70%, rgba(17, 18, 20, 0.32) 100%),
+        linear-gradient(180deg, rgba(17, 18, 20, 0.54) 0%, rgba(17, 18, 20, 0.0) 24%, rgba(17, 18, 20, 0.08) 70%, rgba(17, 18, 20, 0.88) 100%);
+    }
+
+    .slide[data-polarity="light"] .layer-scrim {
+      background:
+        linear-gradient(96deg, rgba(234, 234, 228, 0.90) 0%, rgba(234, 234, 228, 0.64) 40%, rgba(234, 234, 228, 0.24) 70%, rgba(234, 234, 228, 0.18) 100%),
+        linear-gradient(180deg, rgba(234, 234, 228, 0.44) 0%, rgba(234, 234, 228, 0.0) 26%, rgba(234, 234, 228, 0.08) 72%, rgba(234, 234, 228, 0.58) 100%);
+    }
+
+    /* Layer 1.5: Exposed 1px Swiss Grid Overlay inside Slide (z-index: 2) */
+    .stage-grid-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--s-grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--s-grid-line) 1px, transparent 1px);
+      background-size: 12.5% 50%;
+    }
+
+    /* Layer 2 (z-index: 10) & Layer 4 (z-index: 24): Solid Back + Delicate Lower X-Ray */
+    .layer-giant-back,
+    .layer-giant-front {
+      position: absolute;
+      top: 15%;
+      right: 28px;
+      bottom: 6%;
+      left: 46%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0;
+      pointer-events: none;
+      transform: translate3d(calc(var(--px, 0) * -22px), calc(var(--py, 0) * -10px), 0);
+      transition: transform 0.26s ease-out;
+      will-change: transform;
+    }
+
+    .layer-giant-back { z-index: 10; }
+    .layer-giant-front { z-index: 24; }
+
+    .slide[data-theme="dark-espresso"] .layer-giant-back,
+    .slide[data-theme="dark-espresso"] .layer-giant-front {
+      left: 39%;
+    }
+
+    .giant-line {
+      margin: 0;
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: clamp(118px, 14.2vw, 204px);
+      line-height: 0.78;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      opacity: 0;
+    }
+
+    .giant-line.line-1 {
+      align-self: flex-start;
+      transform: translate3d(-8vw, 0, 0);
+    }
+
+    .slide[data-theme="light-oak"] .giant-line.line-1,
+    .slide[data-theme="light-plaster"] .giant-line.line-1 {
+      margin-left: 5%;
+    }
+
+    .slide[data-theme="dark-jazz"] .giant-line.line-1 {
+      margin-left: 6%;
+    }
+
+    .giant-line.line-2 {
+      align-self: flex-end;
+      transform: translate3d(10vw, 0, 0);
+    }
+
+    .layer-giant-back .giant-line.line-1 { color: var(--s-giant-back-1); }
+    .layer-giant-back .giant-line.line-2 { color: var(--s-giant-back-2); }
+
+    .layer-giant-front .giant-line {
+      color: transparent;
+    }
+    .layer-giant-front .giant-line.line-1 {
+      opacity: 0 !important;
+      -webkit-text-stroke: 0 transparent;
+    }
+    .layer-giant-front .giant-line.line-2 {
+      -webkit-text-stroke: 1.15px var(--s-giant-stroke-2);
+    }
+
+    .slide[data-polarity="light"] .layer-giant-front .giant-line.line-2 {
+      -webkit-text-stroke-width: 1.3px;
+    }
+
+    .slide.is-active .giant-line {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      transition: transform 0.88s var(--ease-out-expo) 0.08s, opacity 0.45s ease 0.04s;
+    }
+
+    .slide.is-entering .giant-line {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      transition: transform 0.88s var(--ease-out-expo) 0s, opacity 0.2s ease 0s;
+    }
+
+    .slide.is-entering .layer-giant-back,
+    .slide.is-entering .layer-giant-front {
+      animation: enteringGiantWrapIn 0.36s var(--ease-out-expo) 0.14s both;
+    }
+
+    .slide.is-under .layer-giant-back,
+    .slide.is-under .layer-giant-front {
+      animation: underGiantWrapOut 0.24s var(--ease-shutter) forwards;
+    }
+
+    @keyframes enteringGiantWrapIn {
+      0%   { opacity: 0; transform: translate3d(24px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes underGiantWrapOut {
+      0%   { opacity: 1; transform: translate3d(0, 0, 0); }
+      100% { opacity: 0; transform: translate3d(-40px, 0, 0); }
+    }
+
+    /* Layer 3: Transparent RGBA Cutout Performer (z-index: 20) */
+    .layer-cutout {
+      position: absolute;
+      z-index: 20;
+      right: 52px;
+      bottom: 0;
+      height: 94%;
+      width: auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      pointer-events: none;
+      transform: translate3d(calc(var(--px, 0) * 20px), calc(var(--py, 0) * 10px), 0);
+      transition: transform 0.22s ease-out;
+      will-change: transform;
+    }
+
+    .layer-cutout.is-violin { right: 50px; height: 95%; }
+    .layer-cutout.is-cello  { right: 56px; height: 93%; }
+    .layer-cutout.is-sax    { right: 24px; height: 92%; }
+    .layer-cutout.is-flute  { right: 48px; height: 93%; }
+
+    .layer-cutout img {
+      height: 100%;
+      width: auto;
+      max-width: none;
+      object-fit: contain;
+      object-position: bottom right;
+      transform: translate3d(0, 48px, 0) scale(0.95);
+      opacity: 0;
+    }
+
+    .slide[data-polarity="dark"] .layer-cutout img {
+      filter: drop-shadow(-18px 16px 34px rgba(0, 0, 0, 0.52));
+    }
+
+    .slide[data-polarity="light"] .layer-cutout img {
+      filter: drop-shadow(0 16px 32px rgba(17, 18, 20, 0.24));
+    }
+
+    .slide.is-active .layer-cutout img {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+      transition: transform 0.96s var(--ease-out-expo) 0.14s, opacity 0.5s ease 0.1s;
+    }
+
+    .slide.is-entering .layer-cutout img {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+      transition: transform 0.92s var(--ease-out-expo) 0s, opacity 0.25s ease 0s;
+    }
+
+    .slide.is-under .layer-cutout img {
+      animation: underCutoutOut 0.72s var(--ease-shutter) forwards;
+    }
+
+    @keyframes underCutoutOut {
+      0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+      100% { transform: translate3d(-24px, 16px, 0) scale(0.98); opacity: 0.62; }
+    }
+
+    /* Layer 5: Editorial Copy (z-index: 30) */
+    .slide-copy {
+      position: absolute;
+      z-index: 30;
+      left: clamp(32px, 4.4vw, 64px);
+      bottom: 52px;
+      width: min(41vw, 540px);
+      pointer-events: auto;
+    }
+
+    .slide-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--s-accent);
+      margin-bottom: 14px;
+      transform: translate3d(0, 16px, 0);
+      opacity: 0;
+    }
+
+    .slide-kicker::before {
+      content: "";
+      width: 26px;
+      height: 1px;
+      background: var(--s-accent);
+    }
+
+    .mobile-slide-num { display: none; }
+
+    .slide-heading {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-feature-settings: "palt" 0;
+      font-size: clamp(30px, 3.2vw, 48px);
+      line-height: 1.24;
+      letter-spacing: 0.02em;
+      color: var(--s-ink);
+      transform: translate3d(0, 22px, 0);
+      opacity: 0;
+    }
+
+    .slide[data-polarity="dark"] .slide-heading {
+      text-shadow: 0 2px 24px rgba(14, 11, 9, 0.72);
+    }
+
+    .slide-meta-line {
+      margin: 16px 0 0;
+      font-size: 13.5px;
+      line-height: 1.72;
+      color: var(--s-muted);
+      max-width: 480px;
+      transform: translate3d(0, 18px, 0);
+      opacity: 0;
+    }
+
+    .slide-meta-line strong {
+      color: var(--s-ink);
+      font-weight: 700;
+    }
+
+    .slide-actions {
+      margin-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      transform: translate3d(0, 14px, 0);
+      opacity: 0;
+    }
+
+    .btn-primary-stage {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--s-btn-bg);
+      color: var(--s-btn-ink);
+      padding: 13px 24px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      border: 1px solid var(--s-btn-bg);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary-stage:hover {
+      background: var(--s-btn-hover);
+      border-color: var(--s-btn-hover);
+    }
+
+    .btn-ghost-stage {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 0;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      color: var(--s-ink);
+      border-bottom: 1px solid var(--s-rule-strong);
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-ghost-stage:hover {
+      color: var(--s-accent);
+      border-bottom-color: var(--s-accent);
+    }
+
+    .slide.is-active .slide-kicker,
+    .slide.is-active .slide-heading,
+    .slide.is-active .slide-meta-line,
+    .slide.is-active .slide-actions {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    .slide.is-entering .slide-kicker,
+    .slide.is-entering .slide-heading,
+    .slide.is-entering .slide-meta-line,
+    .slide.is-entering .slide-actions {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      transition: transform 0.65s var(--ease-out-expo) 0s, opacity 0.28s ease 0s;
+    }
+
+    .slide.is-under .slide-kicker,
+    .slide.is-under .slide-heading,
+    .slide.is-under .slide-meta-line,
+    .slide.is-under .slide-actions {
+      animation: underCopyOut 0.68s var(--ease-shutter) forwards;
+    }
+
+    @keyframes underCopyOut {
+      0%   { opacity: 1; transform: translate3d(0, 0, 0); }
+      100% { opacity: 0.55; transform: translate3d(-18px, 0, 0); }
+    }
+
+    .slide.is-active .slide-kicker { transition: transform 0.65s var(--ease-out-expo) 0.20s, opacity 0.45s ease 0.18s; }
+    .slide.is-active .slide-heading { transition: transform 0.76s var(--ease-out-expo) 0.26s, opacity 0.55s ease 0.24s; }
+    .slide.is-active .slide-meta-line { transition: transform 0.70s var(--ease-out-expo) 0.32s, opacity 0.50s ease 0.30s; }
+    .slide.is-active .slide-actions { transition: transform 0.66s var(--ease-out-expo) 0.38s, opacity 0.48s ease 0.36s; }
+
+    /* =====================================================================
+       3. BOTTOM 136px A4 FLYER REEL DOCK (9 Cards Fit 1 Row on 1440px)
+       ===================================================================== */
+    .reel-dock {
+      grid-column: 1 / 2;
+      grid-row: 3 / 4;
+      position: relative;
+      z-index: 32;
+      height: var(--reel-h);
+      background: var(--dock-bg);
+      border-top: 1px solid var(--rule-strong);
+      display: flex;
+      align-items: stretch;
+      padding-right: 18px;
+      overflow: visible;
+      transition: background 0.55s var(--ease-out-expo), border-color 0.45s ease;
+    }
+
+    /* Ultra-thin 2px Seam Progress Indicator (replaces playback buttons) */
+    .progress-seam {
+      position: absolute;
+      top: -1px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--seam-color);
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+      z-index: 36;
+    }
+
+    .reel-label-col {
+      flex: 0 0 110px;
+      width: 110px;
+      padding: 16px 14px 16px 18px;
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+    }
+
+    .reel-slide-counter {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .reel-slide-counter small {
+      font-weight: 400;
+      color: var(--ink-muted);
+    }
+
+    .reel-dock-title {
+      font-size: 10px;
+      line-height: 1.45;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .reel-track {
+      position: relative;
+      z-index: 33;
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 0 18px 16px;
+      height: 100%;
+    }
+
+    .reel-card {
+      position: relative;
+      flex: 0 0 auto;
+      height: 96px;
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      padding: 4px 6px 4px 4px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--card-ink);
+      text-align: left;
+      transition: transform 0.35s var(--ease-out-expo), border-color 0.2s ease, background 0.45s ease, color 0.45s ease;
+    }
+
+    .reel-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--card-active-border);
+    }
+
+    .reel-card.is-active {
+      transform: translateY(-8px);
+      border: 2px solid var(--card-active-border);
+      z-index: 5;
+    }
+
+    .reel-thumb-wrap {
+      height: 100%;
+      width: auto;
+      aspect-ratio: 210 / 297;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #F4F4EE;
+      overflow: hidden;
+      flex: 0 0 auto;
+    }
+
+    .reel-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 210 / 297;
+      object-fit: contain;
+    }
+
+    .reel-thumb-typographic {
+      width: 100%;
+      height: 100%;
+      background: var(--typo-thumb-bg);
+      color: var(--typo-thumb-ink);
+      border-top: 4px solid #00A273;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 5px 6px;
+      transition: background 0.45s ease, color 0.45s ease;
+    }
+
+    .typo-top {
+      font-family: var(--font-mono);
+      font-size: 7.5px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      opacity: 0.78;
+      line-height: 1;
+    }
+
+    .typo-num {
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: 28px;
+      line-height: 0.85;
+      letter-spacing: -0.02em;
+    }
+
+    .typo-bottom {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--typo-thumb-accent);
+      line-height: 1;
+    }
+
+    .reel-meta {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 46px;
+      padding: 2px 0;
+    }
+
+    .reel-meta-vol {
+      font-family: var(--font-condensed);
+      font-weight: 700;
+      font-size: 16.5px;
+      letter-spacing: 0.03em;
+      line-height: 1;
+    }
+
+    .reel-meta-name {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 500;
+      line-height: 1.2;
+      opacity: 0.92;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+
+    .reel-card[data-vol="Vol.18"] {
+      padding-right: 8px;
+    }
+
+    .reel-card[data-vol="Vol.18"] .reel-meta-name {
+      font-size: 8.5px;
+      letter-spacing: 0.01em;
+    }
+
+    /* =====================================================================
+       4. RIGHT-EDGE 64px OPPOSITE-POLARITY SLIVER (NO Arrows, NO SVG)
+       ===================================================================== */
+    .next-sliver {
+      grid-column: 2 / 3;
+      grid-row: 2 / 4;
+      width: var(--sliver-w);
+      position: relative;
+      z-index: 35;
+      border: none;
+      border-left: 1px solid var(--rule-strong);
+      padding: 0;
+      background: transparent;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) var(--reel-h);
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .sliver-stage {
+      position: relative;
+      overflow: hidden;
+      background: var(--sliver-stage-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.55s var(--ease-out-expo);
+    }
+
+    .sliver-crop-img {
+      position: absolute;
+      top: 0;
+      left: calc(-1 * (100vw - var(--sliver-w)) * var(--sliver-img-shift, 0.35) + var(--sliver-w) / 2);
+      width: calc(100vw - var(--sliver-w));
+      height: 100%;
+      max-width: none;
+      object-fit: cover;
+      object-position: center center;
+      transition: transform 0.65s var(--ease-out-expo), filter 0.45s ease;
+    }
+
+    .hybrid-hero[data-theme="dark-espresso"] .sliver-crop-img,
+    .hybrid-hero[data-theme="dark-jazz"] .sliver-crop-img {
+      filter: brightness(1.18) contrast(0.95) saturate(0.68);
+    }
+
+    .next-sliver:hover .sliver-crop-img {
+      transform: scale(1.04);
+    }
+
+    .sliver-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: var(--sliver-veil);
+      transition: background 0.55s var(--ease-out-expo);
+    }
+
+    .sliver-vertical-label {
+      position: relative;
+      z-index: 2;
+      writing-mode: vertical-rl;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      color: var(--sliver-ink);
+      white-space: nowrap;
+      transition: color 0.45s ease;
+    }
+
+    .sliver-dock {
+      position: relative;
+      z-index: 2;
+      background: var(--sliver-dock-bg);
+      border-top: 1px solid var(--sliver-rule);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--sliver-ink);
+      font-family: var(--font-mono);
+      transition: background 0.55s var(--ease-out-expo), color 0.45s ease, border-color 0.45s ease;
+    }
+
+    .sliver-next-word {
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
+      opacity: 0.8;
+    }
+
+    .sliver-next-num {
+      font-family: var(--font-condensed);
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.04em;
+    }
+
+    /* =====================================================================
+       5. LOWER SEAMLESS SECTIONS (A-v2 × C-v2 Integrated Editorial Swiss Grid)
+       ===================================================================== */
+    .ticker-bar {
+      background: var(--espresso);
+      color: #F3ECE0;
+      padding: 11px 32px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 28px;
+      border-bottom: 1px solid #111214;
+    }
+
+    .ticker-bar .sep { color: var(--accent-bright); margin-right: 6px; }
+
+    .swiss-band {
+      background: var(--gallery);
+      color: #111214;
+      border-bottom: 1px solid #111214;
+    }
+
+    .swiss-container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+    }
+
+    /* #next 8:4 Asymmetric Split: Light Gallery Mincho × Dark Espresso Ticket Desk */
+    .next-swiss-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .ns-left {
+      grid-column: 1 / span 8;
+      padding: clamp(52px, 6vw, 88px) clamp(24px, 3.2vw, 48px);
+      border-right: 1px solid #111214;
+      background: var(--gallery);
+    }
+
+    .ns-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: var(--accent-deep);
+      margin-bottom: 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ns-kicker::before {
+      content: "";
+      width: 22px;
+      height: 1px;
+      background: var(--accent-deep);
+    }
+
+    .ns-vol {
+      margin: 0;
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: clamp(56px, 6.4vw, 92px);
+      line-height: 0.85;
+      color: rgba(17, 18, 20, 0.12);
+      -webkit-text-stroke: 1.2px rgba(17, 18, 20, 0.45);
+    }
+
+    .ns-heading {
+      margin: 12px 0 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-feature-settings: "palt" 0;
+      letter-spacing: 0.02em;
+      font-size: clamp(28px, 3.2vw, 42px);
+      line-height: 1.32;
+      color: #111214;
+    }
+
+    .ns-artists {
+      margin: 20px 0 0;
+      font-family: var(--font-mincho);
+      font-size: 19px;
+      font-weight: 500;
+      color: #111214;
+    }
+
+    .ns-artists small {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: #494A4D;
+      margin-left: 4px;
+    }
+
+    .ns-copy {
+      margin: 20px 0 0;
+      font-size: 14.5px;
+      line-height: 1.9;
+      color: #3B3D40;
+      max-width: 60ch;
+      text-wrap: pretty;
+    }
+
+    .ns-sample {
+      margin: 16px 0 0;
+      font-size: 12px;
+      color: #494A4D;
+      border-left: 2px solid var(--accent-dark);
+      padding-left: 12px;
+    }
+
+    .ns-table {
+      margin: 30px 0 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid #111214;
+      border-left: 1px solid rgba(17, 18, 20, 0.16);
+    }
+
+    .ns-table div {
+      padding: 16px 18px;
+      border-right: 1px solid rgba(17, 18, 20, 0.16);
+      border-bottom: 1px solid rgba(17, 18, 20, 0.16);
+    }
+
+    .ns-table dt {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: #494A4D;
+      margin-bottom: 4px;
+    }
+
+    .ns-table dd {
+      margin: 0;
+      font-weight: 700;
+      font-size: 14px;
+      color: #111214;
+    }
+
+    .ns-table dd .sub {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+      color: #494A4D;
+      margin-top: 3px;
+    }
+
+    .ns-right {
+      grid-column: 9 / span 4;
+      background: var(--espresso);
+      color: #F3ECE0;
+      padding: clamp(52px, 6vw, 88px) clamp(24px, 3vw, 40px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 26px;
+    }
+
+    .desk-facts {
+      margin: 0;
+      border-top: 1px solid rgba(243, 236, 224, 0.18);
+    }
+
+    .desk-facts div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(243, 236, 224, 0.16);
+      font-size: 12.5px;
+    }
+
+    .desk-facts dt {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: #C2B7A7;
+      white-space: nowrap;
+    }
+
+    .desk-facts dd {
+      margin: 0;
+      color: #F3ECE0;
+      text-align: right;
+    }
+
+    .desk-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--accent-bright);
+    }
+
+    .desk-price {
+      margin: 12px 0 0;
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: clamp(58px, 5.2vw, 72px);
+      line-height: 0.9;
+      color: #F3ECE0;
+    }
+
+    .desk-note {
+      margin: 10px 0 0;
+      font-size: 13px;
+      color: #C2B7A7;
+    }
+
+    .desk-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--accent-dark);
+      color: #FFFFFF;
+      padding: 16px 20px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      border: 1px solid var(--accent-dark);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .desk-btn:hover {
+      background: var(--accent-deep);
+      border-color: var(--accent-bright);
+    }
+
+    .desk-tel-note {
+      margin-top: 14px;
+      font-size: 12px;
+      line-height: 1.75;
+      color: #C2B7A7;
+    }
+
+    .desk-tel-note strong {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: #F3ECE0;
+      margin-right: 8px;
+    }
+
+    /* #archive Specimen Grid (All 8 Real A4 Flyers Uncropped) */
+    .archive-head-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      padding: 32px clamp(24px, 3.2vw, 48px);
+      border-bottom: 1px solid #111214;
+      background: var(--gallery-dock);
+    }
+
+    .archive-head-bar h2 {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-feature-settings: "palt" 0;
+      font-size: clamp(24px, 2.6vw, 34px);
+      line-height: 1.25;
+    }
+
+    .archive-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      color: var(--accent-deep);
+      margin-bottom: 6px;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      border: 1px solid #111214;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid #111214;
+      padding: 9px 15px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #111214;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .filter-btn:last-child { border-right: none; }
+    .filter-btn:hover { background: rgba(17, 18, 20, 0.08); }
+    .filter-btn.is-active {
+      background: #111214;
+      color: var(--gallery);
+    }
+
+    .specimen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .sp-card {
+      background: var(--gallery);
+      border: none;
+      border-right: 1px solid rgba(17, 18, 20, 0.16);
+      border-bottom: 1px solid rgba(17, 18, 20, 0.16);
+      padding: 20px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.2s ease;
+    }
+
+    .sp-card:hover { background: #FFFFFF; }
+    .sp-card.is-hidden { display: none; }
+
+    .sp-poster-wrap {
+      width: 100%;
+      background: #F4F4EE;
+      border: 1px solid rgba(17, 18, 20, 0.16);
+      padding: 6px;
+    }
+
+    .sp-poster-wrap img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 210 / 297;
+      object-fit: contain;
+    }
+
+    .sp-meta { padding-top: 12px; }
+
+    .sp-meta-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-deep);
+      margin-bottom: 5px;
+    }
+
+    .sp-title {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #111214;
+    }
+
+    .sp-mob-br { display: none; }
+
+    .sp-sub {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 400;
+      color: #3B3D40;
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .sp-artist {
+      display: block;
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: #494A4D;
+      line-height: 1.5;
+    }
+
+    .early-bar {
+      padding: 24px clamp(24px, 3.2vw, 48px);
+      border-bottom: 1px solid #111214;
+      background: var(--gallery-dock);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .early-bar h3 {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-size: 19px;
+      font-weight: 500;
+    }
+
+    .early-bar span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #494A4D;
+    }
+
+    .early-rows {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .early-rows li {
+      padding: 16px 24px;
+      border-right: 1px solid rgba(17, 18, 20, 0.16);
+      border-bottom: 1px solid rgba(17, 18, 20, 0.16);
+      font-size: 13px;
+    }
+
+    .early-rows strong {
+      font-family: var(--font-condensed);
+      font-size: 19px;
+      font-weight: 800;
+      margin-right: 8px;
+      color: var(--accent-deep);
+    }
+
+    .early-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #494A4D;
+      margin-top: 4px;
+    }
+
+    /* #supporters Dark Espresso 4:8 Monospace Credits */
+    .supporters-band {
+      background: var(--espresso);
+      color: #F3ECE0;
+      border-bottom: 1px solid rgba(243, 236, 224, 0.16);
+    }
+
+    .supporters-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .sup-left {
+      grid-column: 1 / span 4;
+      padding: clamp(52px, 6vw, 84px) clamp(24px, 3vw, 40px);
+      border-right: 1px solid rgba(243, 236, 224, 0.18);
+    }
+
+    .sup-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--accent-bright);
+      margin-bottom: 16px;
+    }
+
+    .sup-heading {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-size: clamp(26px, 2.5vw, 34px);
+      line-height: 1.3;
+      color: #F3ECE0;
+    }
+
+    .sup-note {
+      margin: 18px 0 0;
+      font-size: 13.5px;
+      line-height: 1.9;
+      color: #C2B7A7;
+    }
+
+    .sup-list {
+      grid-column: 5 / span 8;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .sup-list a {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) 74px;
+      gap: 12px;
+      padding: 17px 32px;
+      border-bottom: 1px solid rgba(243, 236, 224, 0.16);
+      align-items: center;
+      color: #F3ECE0;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .sup-list li:last-child a { border-bottom: none; }
+
+    .sup-list a:hover {
+      background: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    .sup-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent-bright);
+    }
+
+    .sup-list a:hover .sup-num { color: #FFFFFF; }
+
+    .sup-name {
+      font-family: var(--font-mincho);
+      font-size: 15px;
+      letter-spacing: 0.03em;
+    }
+
+    .sup-go {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #C2B7A7;
+    }
+
+    .sup-list a:hover .sup-go { color: #FFFFFF; }
+
+    /* Footer */
+    .footer {
+      background: var(--espresso-deep);
+      color: #C2B7A7;
+      padding: 32px clamp(24px, 3.2vw, 48px);
+      font-size: 12px;
+    }
+
+    .footer-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .footer-brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-logo-plate {
+      background: #FFFFFF;
+      padding: 5px 10px;
+      display: inline-flex;
+    }
+
+    .footer-logo {
+      width: 96px;
+      height: auto;
+      aspect-ratio: 275 / 63;
+      object-fit: contain;
+    }
+
+    /* Native <dialog> A4 Flyer Lightbox */
+    dialog.flyer-dialog {
+      max-width: min(92vw, 960px);
+      width: 100%;
+      padding: 0;
+      border: 1px solid rgba(243, 236, 224, 0.34);
+      background: var(--espresso-elev);
+      color: #F3ECE0;
+    }
+
+    dialog.flyer-dialog::backdrop {
+      background: rgba(10, 8, 6, 0.86);
+      backdrop-filter: blur(4px);
+    }
+
+    .dialog-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .dialog-media {
+      background: var(--espresso-deep);
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid rgba(243, 236, 224, 0.16);
+    }
+
+    .dialog-media img {
+      max-height: 78svh;
+      width: auto;
+      aspect-ratio: 210 / 297;
+      object-fit: contain;
+    }
+
+    .dialog-info {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 20px;
+    }
+
+    .dialog-close {
+      align-self: flex-end;
+      background: transparent;
+      border: 1px solid rgba(243, 236, 224, 0.36);
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: #F3ECE0;
+    }
+
+    .dialog-close:focus {
+      outline: none;
+    }
+
+    .dialog-close:focus-visible {
+      outline: 1.5px solid #1EC896;
+      outline-offset: 2px;
+    }
+
+    .dialog-close:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    .dialog-vol {
+      margin: 0;
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: 56px;
+      line-height: 0.9;
+      color: var(--accent-bright);
+    }
+
+    .dialog-title {
+      margin: 12px 0 0;
+      font-family: var(--font-mincho);
+      font-size: 24px;
+      line-height: 1.4;
+      font-weight: 500;
+      color: #F3ECE0;
+    }
+
+    .dialog-meta {
+      margin: 20px 0 0;
+      border-top: 1px solid rgba(243, 236, 224, 0.16);
+      padding-top: 18px;
+      font-size: 13.5px;
+      line-height: 1.9;
+      color: #C2B7A7;
+    }
+
+    .dialog-tel {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #C2B7A7;
+      border-top: 1px solid rgba(243, 236, 224, 0.16);
+      padding-top: 16px;
+      margin-top: 8px;
+    }
+
+    .dialog-tel strong {
+      font-size: 16px;
+      color: #F3ECE0;
+      margin-left: 6px;
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (max-width: 1320px) {
+      .reel-label-col { display: none; }
+      .reel-track { padding-left: 14px; }
+    }
+
+    @media (max-width: 1180px) {
+      .reel-dock {
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 0 14px;
+      }
+      .reel-track {
+        justify-content: flex-start;
+        padding-left: 0;
+      }
+      .ns-left, .ns-right, .sup-left, .sup-list {
+        grid-column: 1 / span 12;
+        border-right: none;
+      }
+      .specimen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .early-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dialog-grid { grid-template-columns: minmax(0, 1fr); }
+      .dialog-media { border-right: none; border-bottom: 1px solid rgba(243, 236, 224, 0.16); }
+      .dialog-media img { max-height: 48svh; }
+    }
+
+    @media (max-width: 900px) {
+      :root {
+        --topbar-h: 44px;
+        --reel-h: 108px;
+        --sliver-w: 0px;
+      }
+
+      .hybrid-hero {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .topbar {
+        grid-column: 1 / 2;
+        grid-template-columns: 1fr auto;
+      }
+
+      .tb-est, .tb-nav { display: none; }
+      .tb-brand {
+        padding: 0 10px;
+        gap: 8px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .tb-logo { width: 68px; flex: 0 0 auto; }
+      .tb-series {
+        display: inline;
+        font-size: 10.5px;
+        white-space: nowrap;
+        letter-spacing: 0.02em;
+      }
+      .tb-cell { padding: 0 10px; font-size: 10px; }
+      .tb-cta { padding: 0 12px; font-size: 10px; }
+
+      .next-sliver { display: none; }
+
+      /* Mobile Flexible Grid Split: Fluid Visual Row / Auto Solid Copy Row */
+      .stage-viewport {
+        grid-column: 1 / 2;
+      }
+
+      .slide {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .slide-visual {
+        display: block;
+        grid-row: 1 / 2;
+        position: relative;
+        overflow: hidden;
+        min-height: 0;
+      }
+
+      .layer-bg,
+      .layer-scrim,
+      .stage-grid-overlay {
+        inset: 0;
+        height: 100%;
+      }
+
+      .slide[data-theme="dark-espresso"] .layer-scrim {
+        background: linear-gradient(180deg, rgba(20, 16, 13, 0.50) 0%, rgba(20, 16, 13, 0.08) 45%, rgba(20, 16, 13, 0.66) 100%);
+      }
+
+      .slide[data-theme="dark-jazz"] .layer-scrim {
+        background: linear-gradient(180deg, rgba(17, 18, 20, 0.50) 0%, rgba(17, 18, 20, 0.08) 45%, rgba(17, 18, 20, 0.66) 100%);
+      }
+
+      .slide[data-polarity="light"] .layer-scrim {
+        background: linear-gradient(180deg, rgba(234, 234, 228, 0.48) 0%, rgba(234, 234, 228, 0.06) 45%, rgba(234, 234, 228, 0.42) 100%);
+      }
+
+      .layer-giant-back,
+      .layer-giant-front,
+      .slide[data-theme="dark-espresso"] .layer-giant-back,
+      .slide[data-theme="dark-espresso"] .layer-giant-front {
+        inset: 0;
+        height: 100%;
+        padding: 14px 18px 14px;
+        justify-content: space-between;
+        gap: 0;
+        transform: none;
+      }
+
+      .giant-line {
+        font-size: clamp(46px, 13.8vw, 60px);
+        line-height: 0.80;
+      }
+
+      .slide[data-theme="light-oak"] .giant-line.line-1,
+      .slide[data-theme="light-plaster"] .giant-line.line-1,
+      .slide[data-theme="dark-jazz"] .giant-line.line-1 {
+        margin-left: 0;
+      }
+
+      .layer-giant-front .giant-line.line-1 {
+        opacity: 1 !important;
+        -webkit-text-stroke: 1px rgba(244, 244, 238, 0.55);
+      }
+
+      .slide[data-polarity="light"] .layer-giant-front .giant-line.line-1 {
+        -webkit-text-stroke: 1px rgba(20, 16, 13, 0.35);
+      }
+
+      .layer-giant-front .giant-line.line-2,
+      .slide[data-polarity="light"] .layer-giant-front .giant-line.line-2 {
+        -webkit-text-stroke: 1.25px rgba(30, 200, 150, 0.80);
+        opacity: 1;
+      }
+
+      .layer-cutout,
+      .layer-cutout.is-violin,
+      .layer-cutout.is-cello,
+      .layer-cutout.is-sax,
+      .layer-cutout.is-flute {
+        right: auto;
+        left: 50%;
+        top: 10px;
+        bottom: 0;
+        height: auto;
+        justify-content: center;
+        transform: translate3d(-50%, 0, 0);
+      }
+
+      .layer-cutout img {
+        height: 100%;
+        max-height: 100%;
+        width: auto;
+        max-width: 94vw;
+        object-fit: contain;
+        object-position: bottom center;
+      }
+
+      .slide-copy {
+        grid-row: 2 / 3;
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: auto;
+        padding: 18px 20px 18px;
+        background: var(--s-bg);
+        border-top: 1px solid var(--s-rule-strong);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        overflow: hidden;
+      }
+
+      .mobile-slide-num { display: inline; }
+
+      .slide-kicker {
+        margin-bottom: 10px;
+        font-size: 10px;
+        gap: 8px;
+      }
+      .slide-kicker::before { width: 18px; }
+
+      .slide-heading {
+        font-size: 24px;
+        line-height: 1.3;
+        text-shadow: none !important;
+      }
+
+      .slide-meta-line {
+        margin-top: 10px;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+
+      .slide-actions {
+        margin-top: 16px;
+        gap: 14px;
+      }
+
+      .btn-primary-stage {
+        padding: 10px 16px;
+        font-size: 11.5px;
+      }
+
+      .btn-ghost-stage {
+        font-size: 11.5px;
+        padding: 9px 0;
+      }
+
+      .reel-dock {
+        grid-column: 1 / 2;
+        padding: 0 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .reel-track {
+        gap: 8px;
+        padding-bottom: 12px;
+        justify-content: flex-start;
+      }
+
+      .reel-card {
+        height: 80px;
+        gap: 5px;
+        padding: 3px 5px 3px 3px;
+      }
+
+      .reel-card.is-active {
+        transform: translateY(-8px);
+      }
+
+      .reel-meta {
+        width: 44px;
+      }
+
+      .reel-meta-vol {
+        font-size: 14.5px;
+      }
+
+      .reel-meta-name {
+        font-size: 8.5px;
+      }
+
+      .ns-table { grid-template-columns: minmax(0, 1fr); }
+      .specimen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sp-card { padding: 12px; }
+      .sp-mob-br { display: inline; }
+      .early-rows { grid-template-columns: minmax(0, 1fr); }
+      .sup-list a {
+        grid-template-columns: 38px minmax(0, 1fr) 56px;
+        padding: 14px 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .layer-bg img,
+      .slide.is-entering,
+      .giant-line,
+      .layer-cutout img,
+      .slide-copy > *,
+      .hybrid-hero,
+      .topbar,
+      .reel-dock,
+      .sliver-stage,
+      .sliver-dock {
+        animation: none !important;
+        transition: opacity 0.25s ease !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP 100svh HYBRID SHOWCASE (A-v2 Chamber Stage × C-v2 Poster Reel, ZERO Slideshow Buttons) -->
+  <section class="hybrid-hero" id="top" data-theme="dark-espresso" aria-label="光キャストビジョンコンサート メインショーケース">
+
+    <!-- 1. Topbar (48px) -->
+    <header class="topbar">
+      <a href="#top" class="tb-cell tb-brand" aria-label="cvn 光キャストビジョンコンサート">
+        <img class="tb-logo" src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" width="275" height="63" />
+        <span class="tb-series">光キャストビジョンコンサート</span>
+      </a>
+      <div class="tb-cell tb-est">EST.1986 / IIDA CITY — <span class="u-brand-lower" style="margin-left:4px;">cvn 11ch</span></div>
+      <nav class="tb-cell tb-nav" aria-label="主要ナビゲーション">
+        <a href="#next">NEXT</a>
+        <a href="#archive">ARCHIVE</a>
+        <a href="#supporters">PARTNERS</a>
+      </nav>
+      <a href="#next" class="tb-cell tb-cta">TICKETS ↗</a>
+    </header>
+
+    <!-- 2. Main 3D Stage Viewport -->
+    <div class="stage-viewport" id="stageViewport">
+
+      <!-- Slide 01: Dark Espresso (Violinist) -> Next Sliver: 02 Light -->
+      <article class="slide is-active" data-index="0" data-theme="dark-espresso" data-polarity="dark" data-next-num="02" data-next-label="11ch ON AIR" data-next-bg="assets/v2/bg_oak_acoustic.png" data-next-shift="0.35">
+        <div class="slide-visual">
+          <div class="layer-bg">
+            <img src="assets/v2/bg_espresso_salon.png" alt="" aria-hidden="true" />
+          </div>
+          <div class="layer-scrim" aria-hidden="true"></div>
+          <div class="stage-grid-overlay" aria-hidden="true"></div>
+          <div class="layer-giant-back" aria-hidden="true">
+            <p class="giant-line line-1">CLOSE</p>
+            <p class="giant-line line-2">LIVE 18</p>
+          </div>
+          <div class="layer-cutout is-violin">
+            <img src="assets/v2/fg_violinist.png" alt="至近距離でヴァイオリンを奏でるクラシック奏者" />
+          </div>
+          <div class="layer-giant-front" aria-hidden="true">
+            <p class="giant-line line-1">CLOSE</p>
+            <p class="giant-line line-2">LIVE 18</p>
+          </div>
+        </div>
+        <div class="slide-copy">
+          <div class="slide-kicker"><span class="mobile-slide-num">01 / 04 · </span><span class="u-brand-lower">cvn</span> 40th · Featured Preview</div>
+          <h1 class="slide-heading">数メートル先で鳴る、<br />弦と鍵盤の息遣い。</h1>
+          <p class="slide-meta-line"><strong>Vol.18</strong> 森岡 聡（ヴァイオリン）× 秋元 孝介（ピアノ）<br />SALON De TATSUH（最新構成サンプル）</p>
+          <div class="slide-actions">
+            <a href="#next" class="btn-primary-stage"><span>次回公演の詳細</span><span>↗</span></a>
+            <a href="#archive" class="btn-ghost-stage">過去18回の記録</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 02: Light Gallery (Cellist) -> Next Sliver: 03 Dark -->
+      <article class="slide" data-index="1" data-theme="light-oak" data-polarity="light" data-next-num="03" data-next-label="SOUL JAZZ 17" data-next-bg="assets/v2/bg_jazz_charcoal.png" data-next-shift="0.72">
+        <div class="slide-visual">
+          <div class="layer-bg">
+            <img src="assets/v2/bg_oak_acoustic.png" alt="" aria-hidden="true" />
+          </div>
+          <div class="layer-scrim" aria-hidden="true"></div>
+          <div class="stage-grid-overlay" aria-hidden="true"></div>
+          <div class="layer-giant-back" aria-hidden="true">
+            <p class="giant-line line-1"><span class="u-brand-lower">11ch</span></p>
+            <p class="giant-line line-2">ON AIR</p>
+          </div>
+          <div class="layer-cutout is-cello">
+            <img src="assets/v2/fg_cellist_cutout.png" alt="至近距離でチェロを奏でるクラシック奏者（サロン演奏イメージ）" />
+          </div>
+          <div class="layer-giant-front" aria-hidden="true">
+            <p class="giant-line line-1"><span class="u-brand-lower">11ch</span></p>
+            <p class="giant-line line-2">ON AIR</p>
+          </div>
+        </div>
+        <div class="slide-copy">
+          <div class="slide-kicker"><span class="mobile-slide-num">02 / 04 · </span>Living Room Broadcast · <span class="u-brand-lower">cvn 11ch</span></div>
+          <h2 class="slide-heading">街のサロンと、<br />あなたのリビングへ。</h2>
+          <p class="slide-meta-line"><strong>Vol.15</strong> 西川 悟平 トーク＆ピアノ特別公演 ほか<br />飯田文化会館 ＆ <span class="u-brand-lower">cvn 11ch</span> 特別番組放送</p>
+          <div class="slide-actions">
+            <button type="button" class="btn-primary-stage btn-flyer-open js-open-flyer" data-vol="Vol.15"><span>Vol.15 チラシ拡大</span><span>↗</span></button>
+            <a href="#next" class="btn-ghost-stage">放送・申込案内</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 03: Dark Jazz Charcoal (Saxophonist) -> Next Sliver: 04 Light -->
+      <article class="slide" data-index="2" data-theme="dark-jazz" data-polarity="dark" data-next-num="04" data-next-label="WIND ECHO 16" data-next-bg="assets/v2/bg_plaster_studio.png" data-next-shift="0.72">
+        <div class="slide-visual">
+          <div class="layer-bg">
+            <img src="assets/v2/bg_jazz_charcoal.png" alt="" aria-hidden="true" />
+          </div>
+          <div class="layer-scrim" aria-hidden="true"></div>
+          <div class="stage-grid-overlay" aria-hidden="true"></div>
+          <div class="layer-giant-back" aria-hidden="true">
+            <p class="giant-line line-1">SOUL</p>
+            <p class="giant-line line-2">JAZZ 17</p>
+          </div>
+          <div class="layer-cutout is-sax">
+            <img src="assets/v2/fg_saxophonist_v2.png" alt="黄金色のライトに映えるジャズ・アルトサックス奏者" />
+          </div>
+          <div class="layer-giant-front" aria-hidden="true">
+            <p class="giant-line line-1">SOUL</p>
+            <p class="giant-line line-2">JAZZ 17</p>
+          </div>
+        </div>
+        <div class="slide-copy">
+          <div class="slide-kicker"><span class="mobile-slide-num">03 / 04 · </span>Archive Highlight · 2026.9.6 SUN</div>
+          <h2 class="slide-heading">夜の余韻に溶ける、<br />真鍮とソウルピアノ。</h2>
+          <p class="slide-meta-line"><strong>Vol.17</strong> 鈴木 夕里（pf）× 西川 雄三郎（vo）<br />Soul &amp; Jazz meets Piano（2026.9.6 開催実績）</p>
+          <div class="slide-actions">
+            <button type="button" class="btn-primary-stage btn-flyer-open js-open-flyer" data-vol="Vol.17"><span>Vol.17 チラシ拡大</span><span>↗</span></button>
+            <a href="#archive" class="btn-ghost-stage">全アーカイブへ</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Slide 04: Light Gallery (Flutist) -> Next Sliver: 01 Dark -->
+      <article class="slide" data-index="3" data-theme="light-plaster" data-polarity="light" data-next-num="01" data-next-label="CLOSE LIVE 18" data-next-bg="assets/v2/bg_espresso_salon.png" data-next-shift="0.72">
+        <div class="slide-visual">
+          <div class="layer-bg">
+            <img src="assets/v2/bg_plaster_studio.png" alt="" aria-hidden="true" />
+          </div>
+          <div class="layer-scrim" aria-hidden="true"></div>
+          <div class="stage-grid-overlay" aria-hidden="true"></div>
+          <div class="layer-giant-back" aria-hidden="true">
+            <p class="giant-line line-1">WIND</p>
+            <p class="giant-line line-2">ECHO 16</p>
+          </div>
+          <div class="layer-cutout is-flute">
+            <img src="assets/v2/fg_flutist.png" alt="銀のフルートを斜めに構えて演奏するクラシック奏者" />
+          </div>
+          <div class="layer-giant-front" aria-hidden="true">
+            <p class="giant-line line-1">WIND</p>
+            <p class="giant-line line-2">ECHO 16</p>
+          </div>
+        </div>
+        <div class="slide-copy">
+          <div class="slide-kicker"><span class="mobile-slide-num">04 / 04 · </span>Archive Highlight · 2026.4.19 SUN</div>
+          <h2 class="slide-heading">光が差す午後の、<br />澄みわたるフルート。</h2>
+          <p class="slide-meta-line"><strong>Vol.16</strong> 七海 由加里（fl）× 日下部 かおり（pf）<br />ノスタルジックコンサート in 飯田（2026.4.19 開催実績）</p>
+          <div class="slide-actions">
+            <button type="button" class="btn-primary-stage btn-flyer-open js-open-flyer" data-vol="Vol.16"><span>Vol.16 チラシ拡大</span><span>↗</span></button>
+            <a href="#supporters" class="btn-ghost-stage">協賛11社を見る</a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- 3. Bottom A4 Flyer Reel Dock (NO playback buttons; 2px seam line + quiet counter) -->
+    <div class="reel-dock" id="reelDock" aria-label="公演フライヤー連動フィルムストリップ">
+      <div class="progress-seam" id="progressSeam" aria-hidden="true"></div>
+      <div class="reel-label-col">
+        <div class="reel-slide-counter" aria-live="polite"><span id="reelCurrent">01</span> <small>/ 04</small></div>
+        <div class="reel-dock-title">A4 REEL<br />VOL.18—10</div>
+      </div>
+      <div class="reel-track" id="reelTrack"></div>
+    </div>
+
+    <!-- 4. Right-Edge Opposite-Polarity Sliver (Zero SVG / Zero Arrows) -->
+    <div class="next-sliver" id="nextSliver" role="button" tabindex="0" aria-label="次へ：02 11ch ON AIR">
+      <div class="sliver-stage">
+        <img class="sliver-crop-img" id="sliverBg" src="assets/v2/bg_oak_acoustic.png" alt="" aria-hidden="true" />
+        <div class="sliver-veil" aria-hidden="true"></div>
+        <span class="sliver-vertical-label" id="sliverLabel">11ch ON AIR</span>
+      </div>
+      <div class="sliver-dock">
+        <span class="sliver-next-word">NEXT</span>
+        <span class="sliver-next-num" id="sliverNum">02</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOWER INTEGRATED SECTIONS -->
+  <div class="ticker-bar" aria-label="公演要点">
+    <span><strong class="sep">//</strong>NEXT: VOL.18 SAMPLE PREVIEW</span>
+    <span><strong class="sep">//</strong>SALON De TATSUH (飯田市銀座)</span>
+    <span><strong class="sep">//</strong>ON AIR: <span class="u-brand-lower">cvn 11ch</span> 特別番組予定</span>
+    <span><strong class="sep">//</strong>ARCHIVE: VOL.01 — VOL.18</span>
+  </div>
+
+  <main>
+    <!-- #next: 8:4 Asymmetric Split (Light Gallery Mincho × Dark Espresso Ticket Desk) -->
+    <section id="next" class="swiss-band" aria-labelledby="next-heading">
+      <div class="swiss-container next-swiss-grid">
+        <div class="ns-left">
+          <div class="ns-kicker">VOL.18 // FEATURED PREVIEW</div>
+          <p class="ns-vol">Vol.18</p>
+          <h2 id="next-heading" class="ns-heading">指先の温度まで届く、<br />ふたりだけの室内楽。</h2>
+          <p class="ns-artists">森岡 聡 <small>ヴァイオリン</small> × 秋元 孝介 <small>ピアノ</small></p>
+          <p class="ns-copy">舞台と客席を隔てる高い段差はありません。わずか数メートルの距離で、弓が弦に触れる音やピアノの余韻がそのまま身体に届きます。当日は足を運べない方も、後日 <span class="u-brand-lower">cvn 11ch</span> の特別番組で、いつものリビングからゆっくりお楽しみいただけます。</p>
+          <p class="ns-sample">※日程・料金等の表示は最新公演フィーチャーの構成サンプルです。正式発表時に更新いたします。</p>
+          <dl class="ns-table">
+            <div><dt>VENUE</dt><dd>SALON De TATSUH<span class="sub">長野県飯田市銀座3-1-1 トップヒルズ第2D棟</span></dd></div>
+            <div><dt>DATE</dt><dd>2027年 春頃予定（サンプル）<span class="sub">開場・開演時刻は決定次第お知らせします</span></dd></div>
+            <div><dt>BROADCAST</dt><dd><span class="u-brand-lower">cvn 11ch</span> 特別番組予定<span class="sub">ご家庭のテレビでもお楽しみいただけます</span></dd></div>
+            <div><dt>CONTACT</dt><dd>安心スマートセンター 0800-800-2794<span class="sub">案内番号5／NTT飯田ビル1F窓口</span></dd></div>
+          </dl>
+        </div>
+        <div class="ns-right">
+          <div>
+            <div class="desk-label">TICKET DESK / UNRESERVED</div>
+            <p class="desk-price">¥6,600</p>
+            <p class="desk-note">お一人様（税込・全席自由・サンプル表示）</p>
+          </div>
+          <dl class="desk-facts">
+            <div><dt>SEATING</dt><dd>全席自由</dd></div>
+            <div><dt>BOOKING</dt><dd>事前申込制（電話・窓口）</dd></div>
+            <div><dt>BROADCAST</dt><dd><span class="u-brand-lower">cvn 11ch</span> 後日特別番組放送</dd></div>
+          </dl>
+          <div>
+            <a href="tel:08008002794" class="desk-btn"><span>お電話で予約・お問い合わせ</span><span>↗</span></a>
+            <p class="desk-tel-note">
+              <strong>0800-800-2794</strong>安心スマートセンター（案内番号5）<br />
+              キャストビジョンセンター（NTT飯田ビル1F）でも承ります。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- #archive: Past 18 Concerts & 8 Uncropped Real A4 Flyers -->
+    <section id="archive" class="swiss-band" aria-labelledby="archive-heading">
+      <div class="swiss-container">
+        <div class="archive-head-bar">
+          <div>
+            <div class="archive-kicker">ARCHIVE — VOL.01 TO VOL.18</div>
+            <h2 id="archive-heading">過去公演ポスター標本（全8枚実録＋初期記録）</h2>
+          </div>
+          <div class="filter-tabs" role="tablist" aria-label="ジャンル絞込">
+            <button type="button" role="tab" aria-selected="true" class="filter-btn is-active" data-filter="all">ALL</button>
+            <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="classic">CLASSIC</button>
+            <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="jazz">JAZZ</button>
+            <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="vocal">VOCAL/WIND</button>
+            <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="special">SPECIAL</button>
+          </div>
+        </div>
+        <div class="specimen-grid" id="specimenGrid"></div>
+        <div class="early-bar">
+          <h3>2023–2024 初期シリーズ（Vol.01–09）</h3>
+          <span>画像未収録回を公演記録カタログとして収録</span>
+        </div>
+        <ul class="early-rows" id="earlyRows"></ul>
+      </div>
+    </section>
+
+    <!-- #supporters: Dark Espresso 4:8 Monospace Credits (11 Local Sponsors) -->
+    <section id="supporters" class="supporters-band" aria-labelledby="patrons-heading">
+      <div class="swiss-container supporters-grid">
+        <div class="sup-left">
+          <div class="sup-kicker">01 — 11 // LOCAL SUPPORTERS</div>
+          <h2 id="patrons-heading" class="sup-heading">地域の協賛企業</h2>
+          <p class="sup-note">飯田・下伊那で身近な生演奏を続けてこられたのは、地域に根ざす11社の皆さまの温かい応援のおかげです。<br />五十音順・敬称略（全11社）</p>
+        </div>
+        <ul class="sup-list" id="supList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="footer-logo-plate">
+          <img class="footer-logo" src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" width="275" height="63" />
+        </span>
+        <span>株式会社<span class="u-brand-lower">cvn</span>（<span class="u-brand-lower">cast vision network</span>）｜窓口：キャストビジョンセンター 長野県飯田市中央通り2-6 NTT飯田ビル1F</span>
+      </div>
+      <span>安心スマートセンター 0800-800-2794　&copy; 2026 <span class="u-brand-lower">cvn</span></span>
+    </div>
+  </footer>
+
+  <!-- Native <dialog> A4 Flyer Lightbox -->
+  <dialog class="flyer-dialog" id="flyerDialog" aria-labelledby="dlgTitle">
+    <div class="dialog-grid">
+      <div class="dialog-media">
+        <img id="dlgImg" src="assets/vol_17_640_905.png" alt="" />
+      </div>
+      <div class="dialog-info">
+        <button type="button" class="dialog-close" id="dlgClose" aria-label="閉じる">CLOSE ×</button>
+        <div>
+          <p class="dialog-vol" id="dlgVol">Vol.17</p>
+          <h3 class="dialog-title" id="dlgTitle"></h3>
+          <div class="dialog-meta" id="dlgMeta"></div>
+        </div>
+        <div class="dialog-tel">お問い合わせ：安心スマートセンター<strong>0800-800-2794</strong></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const FLYERS = [
+      { vol: "Vol.17", cat: "jazz", title: "Soul & Jazz meets Piano 〜Timeless Songs〜", artist: "鈴木 夕里（pf）× 西川 雄三郎（vo）", date: "2026.9.6 SUN", venue: "SALON De TATSUH", price: "6,600円（税込）", img: "assets/vol_17_640_905.png" },
+      { vol: "Vol.16", cat: "classic", title: "ノスタルジックコンサート in 飯田", artist: "七海 由加里（fl）× 日下部 かおり（pf）", date: "2026.4.19 SUN", venue: "SALON De TATSUH", price: "5,000円（税込）", img: "assets/vol_16_640_905.png" },
+      { vol: "Vol.15", cat: "special", title: "奇跡の7本指のピアニスト 西川悟平 トーク＆ピアノコンサート", artist: "西川 悟平（pf / talk）", date: "2025.12.7 SUN", venue: "飯田文化会館（特別公演）", price: "4,400円（税込）", img: "assets/vol_15_640_905.png" },
+      { vol: "Vol.14", cat: "classic", title: "ヴァイオリンで描く チェコの響き", artist: "石川 静（vn）× ルカーシュ・クランスキー（pf）", date: "2025.11.9 SUN", venue: "SALON De TATSUH", price: "12,000円（税込）", img: "assets/vol_14_640_905.png" },
+      { vol: "Vol.13", cat: "jazz", title: "Jazz Concert", artist: "ティト・モンテ（acc / pf）× 高橋 誠（vn）", date: "2025.4.27 SUN", venue: "SALON De TATSUH", price: "5,500円（税込）", img: "assets/hkv_vol13_640_905.jpg" },
+      { vol: "Vol.12", cat: "vocal", title: "継承 — 吉江忠男 バリトン・リサイタル", artist: "吉江 忠男（br）× 森田 基子（pf）", date: "2025.2.9 SUN", venue: "SALON De TATSUH", price: "6,600円（税込）", img: "assets/vol_12_640_905.jpg" },
+      { vol: "Vol.11", cat: "vocal", title: "秋風に奏でる音彩 〜サックス四重奏とリズムの調べ〜", artist: "西浦 颯／カルテット DALUMA × 日下部 かおり × 田中 良明", date: "2024.10.27 SUN", venue: "SALON De TATSUH", price: "5,500円（税込）", img: "assets/vol11_640_909.jpg" },
+      { vol: "Vol.10", cat: "vocal", title: "The Magic of Music", artist: "大山 大輔（br）× 日下部 かおり（pf）", date: "2024.9.16 MON", venue: "SALON De TATSUH", price: "6,000円（税込）", img: "assets/vol10_640_905.jpg" }
+    ];
+
+    const EARLY = [
+      { vol: "Vol.09", date: "2024", title: "初期シリーズ第9回 公演記録", note: "アーカイブ整理中" },
+      { vol: "Vol.08", date: "2024", title: "初期シリーズ第8回 公演記録", note: "アーカイブ整理中" },
+      { vol: "Vol.07", date: "2024", title: "初期シリーズ第7回 公演記録", note: "アーカイブ整理中" },
+      { vol: "Vol.06", date: "2024", title: "初期シリーズ第6回 公演記録", note: "アーカイブ整理中" },
+      { vol: "Vol.05", date: "2024", title: "初期シリーズ第5回 公演記録", note: "アーカイブ整理中" },
+      { vol: "Vol.04", date: "2024", title: "初期シリーズ第4回 公演記録", note: "アーカイブ整理中" },
+      { vol: "Vol.03", date: "2024", title: "初期シリーズ第3回 公演記録", note: "アーカイブ整理中" },
+      { vol: "Vol.02", date: "2023–2024", title: "初期シリーズ第2回 公演記録", note: "アーカイブ整理中" },
+      { vol: "Vol.01", date: "2023.11.26", title: "開局35周年記念 サクソフォーン四重奏", note: "シリーズ第1回" }
+    ];
+
+    const SPONSORS = [
+      ["飯田信用金庫", "https://www.iidashinkin.co.jp/"],
+      ["株式会社飯田まちづくりカンパニー", "https://www.machikan.jp/"],
+      ["飯田まちづくり電力株式会社", "http://iiden.co.jp/"],
+      ["木下建設株式会社", "https://www.kinoshitakensetsu.jp/"],
+      ["神稲建設株式会社", "https://www.kumashiro.co.jp/"],
+      ["長野県信用組合", "https://www.naganokenshin.jp/"],
+      ["株式会社八十二長野銀行", "https://bank.82group.jp/index.html"],
+      ["株式会社ホンカ・ジャパン", "https://www.honka.co.jp/"],
+      ["株式会社三六組", "https://www.36kumi.co.jp/"],
+      ["株式会社南信州新聞社", "https://minamishinshu.jp/"],
+      ["吉川建設株式会社", "https://www.yoshikawaken.co.jp/"]
+    ];
+
+    // Map Vol.18/15/17/16 -> slides 0/1/2/3 on filmstrip reel
+    const REEL_SLIDE_MAP = { "Vol.18": 0, "Vol.15": 1, "Vol.17": 2, "Vol.16": 3 };
+    const reelDock = document.getElementById("reelDock");
+    const reelTrack = document.getElementById("reelTrack");
+    const reelItems = [
+      { vol: "Vol.18", short: "PREVIEW", typo: true },
+      ...FLYERS.map(f => ({ vol: f.vol, short: f.date.split(" ")[0].slice(2), img: f.img, flyer: f }))
+    ];
+    const reelButtons = [];
+    reelItems.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "reel-card";
+      btn.dataset.vol = item.vol;
+      if (REEL_SLIDE_MAP[item.vol] !== undefined) btn.dataset.slide = String(REEL_SLIDE_MAP[item.vol]);
+      const thumb = item.typo
+        ? `<div class="reel-thumb-wrap"><div class="reel-thumb-typographic"><span class="typo-top">VOL.18</span><span class="typo-num">18</span><span class="typo-bottom">SALON</span></div></div>`
+        : `<div class="reel-thumb-wrap"><img src="${item.img}" alt="${item.vol} チラシサムネイル" width="640" height="905" /></div>`;
+      btn.innerHTML = `${thumb}<div class="reel-meta"><span class="reel-meta-vol">${item.vol.replace("Vol.", "V.")}</span><span class="reel-meta-name">${item.short}</span></div>`;
+      btn.addEventListener("click", () => {
+        if (item.vol in REEL_SLIDE_MAP) {
+          const idx = REEL_SLIDE_MAP[item.vol];
+          if (current === idx) {
+            if (item.flyer) openDialog(item.flyer, btn);
+            else document.getElementById("next").scrollIntoView({ behavior: "smooth" });
+          } else {
+            goTo(idx);
+          }
+        } else if (item.flyer) {
+          openDialog(item.flyer, btn);
+        }
+      });
+      reelTrack.appendChild(btn);
+      reelButtons.push(btn);
+    });
+
+    // Render Lower Archive Specimen Grid (8 Real A4 Flyers)
+    const specimenGrid = document.getElementById("specimenGrid");
+    const CARD_TITLES = {
+      "Vol.17": `Soul &amp; Jazz meets Piano<span class="sp-sub">〜Timeless Songs〜</span>`,
+      "Vol.15": `西川悟平 トーク＆ピアノコンサート<span class="sp-sub">奇跡の7本指のピアニスト</span>`,
+      "Vol.11": `秋風に奏でる音彩<span class="sp-sub">〜サックス四重奏と<br class="sp-mob-br" />リズムの調べ〜</span>`
+    };
+    FLYERS.forEach(f => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sp-card";
+      b.dataset.cat = f.cat;
+      b.dataset.vol = f.vol;
+      const displayTitle = CARD_TITLES[f.vol] || f.title;
+      b.innerHTML = `
+        <div class="sp-poster-wrap">
+          <img src="${f.img}" alt="${f.vol} ${f.title} フライヤー" width="640" height="905" loading="lazy" />
+        </div>
+        <div class="sp-meta">
+          <div class="sp-meta-top"><span>${f.vol}</span><span>${f.date}</span></div>
+          <h3 class="sp-title">${displayTitle}</h3>
+          <span class="sp-artist">${f.artist}</span>
+        </div>`;
+      b.addEventListener("click", () => openDialog(f, b));
+      specimenGrid.appendChild(b);
+    });
+
+    // Render Early Series Vol.01–09
+    const earlyRows = document.getElementById("earlyRows");
+    EARLY.forEach(e => {
+      const li = document.createElement("li");
+      li.innerHTML = `<strong>${e.vol}</strong>${e.title}<div class="early-sub">${e.date} / ${e.note}</div>`;
+      earlyRows.appendChild(li);
+    });
+
+    // Render 11 Sponsors (01–11 Monospace Grid)
+    const supList = document.getElementById("supList");
+    SPONSORS.forEach(([name, url], i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="${url}" target="_blank" rel="noopener"><span class="sup-num">${String(i + 1).padStart(2, "0")}</span><span class="sup-name">${name}</span><span class="sup-go">SITE ↗</span></a>`;
+      supList.appendChild(li);
+    });
+
+    // Filter tabs
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(x => {
+          x.classList.remove("is-active");
+          x.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("is-active");
+        btn.setAttribute("aria-selected", "true");
+        const f = btn.dataset.filter;
+        document.querySelectorAll(".sp-card").forEach(c => {
+          c.classList.toggle("is-hidden", f !== "all" && c.dataset.cat !== f);
+        });
+      });
+    });
+
+    // Native <dialog> Lightbox with Focus Restore
+    const dlg = document.getElementById("flyerDialog");
+    let lastTrigger = null;
+
+    function openDialog(f, triggerEl = null) {
+      lastTrigger = triggerEl || document.activeElement;
+      document.getElementById("dlgImg").src = f.img;
+      document.getElementById("dlgImg").alt = `${f.vol} ${f.title}`;
+      document.getElementById("dlgVol").textContent = f.vol;
+      document.getElementById("dlgTitle").textContent = f.title;
+      document.getElementById("dlgMeta").innerHTML = `出演：${f.artist}<br>日程：${f.date}<br>会場：${f.venue}<br>料金：${f.price}`;
+      if (typeof dlg.showModal === "function") dlg.showModal();
+    }
+
+    function closeDialog() {
+      if (dlg.open) dlg.close();
+    }
+
+    document.getElementById("dlgClose").addEventListener("click", closeDialog);
+    dlg.addEventListener("click", e => { if (e.target === dlg) closeDialog(); });
+    dlg.addEventListener("close", () => {
+      if (lastTrigger && typeof lastTrigger.focus === "function") {
+        lastTrigger.focus();
+      }
+      lastTrigger = null;
+    });
+
+    document.querySelectorAll(".js-open-flyer").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const f = FLYERS.find(x => x.vol === btn.dataset.vol);
+        if (f) openDialog(f, btn);
+      });
+    });
+
+    // Hybrid Showcase Engine (Dark <-> Light Polarity + Diagonal Shutter + Progress Seam)
+    const hero = document.getElementById("top");
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const reelCurrent = document.getElementById("reelCurrent");
+    const progressSeam = document.getElementById("progressSeam");
+    const nextSliver = document.getElementById("nextSliver");
+    const sliverBg = document.getElementById("sliverBg");
+    const sliverLabel = document.getElementById("sliverLabel");
+    const sliverNum = document.getElementById("sliverNum");
+
+    const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const DURATION = 7200;
+    let current = 0;
+    let busy = false;
+    let hovering = false;
+    let heroInView = true;
+    let elapsed = 0;
+    let lastTs = performance.now();
+
+    function scrollReelToActive(idx, instantScroll = false) {
+      if (reelDock.scrollWidth <= reelDock.clientWidth + 2) return;
+      const activeBtn = reelButtons.find(rb => Number(rb.dataset.slide) === idx);
+      if (!activeBtn) return;
+      const targetLeft = Math.max(0, activeBtn.offsetLeft - (reelDock.clientWidth - activeBtn.offsetWidth) / 2);
+      if (instantScroll) reelDock.scrollLeft = targetLeft;
+      else reelDock.scrollTo({ left: targetLeft, behavior: "smooth" });
+    }
+
+    function syncChrome(idx, allowReelScroll = true, instantScroll = false) {
+      const s = slides[idx];
+      hero.dataset.theme = s.dataset.theme;
+      reelCurrent.textContent = String(idx + 1).padStart(2, "0");
+      sliverNum.textContent = s.dataset.nextNum;
+      sliverLabel.textContent = s.dataset.nextLabel;
+      sliverBg.src = s.dataset.nextBg;
+      sliverBg.style.setProperty("--sliver-img-shift", s.dataset.nextShift || "0.50");
+      nextSliver.setAttribute("aria-label", `次へ：${s.dataset.nextNum} ${s.dataset.nextLabel}`);
+      reelButtons.forEach(rb => {
+        const isAct = Number(rb.dataset.slide) === idx;
+        rb.classList.toggle("is-active", isAct);
+        rb.setAttribute("aria-current", isAct ? "true" : "false");
+      });
+      if (allowReelScroll) scrollReelToActive(idx, instantScroll);
+    }
+
+    function getDirection(fromIdx, toIdx) {
+      if (fromIdx === slides.length - 1 && toIdx === 0) return "next";
+      if (fromIdx === 0 && toIdx === slides.length - 1) return "prev";
+      return toIdx > fromIdx ? "next" : "prev";
+    }
+
+    function goTo(targetIdx, instant = false) {
+      const next = (targetIdx + slides.length) % slides.length;
+      if (next === current && !instant) return;
+      if (busy && !instant) return;
+
+      const prev = current;
+      const dir = getDirection(prev, next);
+      elapsed = 0;
+      progressSeam.style.transform = "scaleX(0)";
+
+      const prevSlide = slides[prev];
+      const nextSlide = slides[next];
+
+      slides.forEach(s => {
+        if (s !== prevSlide && s !== nextSlide) s.className = "slide";
+      });
+
+      if (instant || prefersReduced) {
+        slides.forEach((s, i) => { s.className = i === next ? "slide is-active" : "slide"; });
+        current = next;
+        syncChrome(current, true, true);
+        busy = false;
+        return;
+      }
+
+      busy = true;
+      prevSlide.className = "slide is-under";
+      nextSlide.className = dir === "prev" ? "slide is-entering is-dir-prev" : "slide is-entering";
+      void nextSlide.offsetWidth;
+
+      current = next;
+      syncChrome(current, true, false);
+
+      setTimeout(() => {
+        slides.forEach((s, i) => { s.className = i === next ? "slide is-active" : "slide"; });
+        busy = false;
+      }, 940);
+    }
+
+    window.__goToSlide = (idx, instant = true) => goTo(idx, instant);
+    syncChrome(0, false);
+
+    // Opposite-Polarity Sliver click & keyboard activation
+    nextSliver.addEventListener("click", () => goTo(current + 1));
+    nextSliver.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        goTo(current + 1);
+      }
+    });
+
+    // Hover pause & reset parallax
+    hero.addEventListener("mouseenter", () => { hovering = true; });
+    hero.addEventListener("mouseleave", () => {
+      hovering = false;
+      hero.style.setProperty("--px", "0");
+      hero.style.setProperty("--py", "0");
+    });
+
+    // Pointer Z-axis parallax
+    hero.addEventListener("pointermove", e => {
+      if (prefersReduced || window.innerWidth <= 900) return;
+      const r = hero.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+      hero.style.setProperty("--px", nx.toFixed(3));
+      hero.style.setProperty("--py", ny.toFixed(3));
+    });
+
+    // Horizontal drag / swipe (never blocks vertical page scroll)
+    let sx = 0, sy = 0, drag = false;
+    hero.addEventListener("pointerdown", e => {
+      if (e.target.closest("a, button, .reel-dock, .next-sliver")) return;
+      sx = e.clientX;
+      sy = e.clientY;
+      drag = true;
+    });
+    hero.addEventListener("pointerup", e => {
+      if (!drag) return;
+      drag = false;
+      const dx = e.clientX - sx;
+      const dy = e.clientY - sy;
+      if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        goTo(dx < 0 ? current + 1 : current - 1);
+      }
+    });
+
+    // Horizontal wheel (trackpad two-finger swipe only; NEVER blocks vertical scrolling)
+    let wheelLock = false;
+    hero.addEventListener("wheel", e => {
+      if (e.target.closest(".reel-dock")) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4 && Math.abs(e.deltaX) > 28) {
+        if (wheelLock) return;
+        wheelLock = true;
+        goTo(e.deltaX > 0 ? current + 1 : current - 1);
+        setTimeout(() => { wheelLock = false; }, 980);
+      }
+    }, { passive: true });
+
+    // Keyboard ArrowLeft / ArrowRight
+    window.addEventListener("keydown", e => {
+      if (dlg.open) return;
+      if (e.key === "ArrowRight") goTo(current + 1);
+      if (e.key === "ArrowLeft") goTo(current - 1);
+    });
+
+    // Pause autoplay when hero scrolls offscreen
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(entries => {
+        heroInView = entries[0].isIntersecting;
+      }, { threshold: 0.25 });
+      io.observe(hero);
+    }
+
+    // Autoplay Loop synced with 2px progress seam
+    function tick(now) {
+      const dt = Math.min(100, now - lastTs);
+      lastTs = now;
+      if (!prefersReduced && !hovering && !dlg.open && heroInView && !busy) {
+        elapsed += dt;
+        const ratio = Math.min(1, elapsed / DURATION);
+        progressSeam.style.transform = `scaleX(${ratio.toFixed(4)})`;
+        if (elapsed >= DURATION) goTo(current + 1);
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
