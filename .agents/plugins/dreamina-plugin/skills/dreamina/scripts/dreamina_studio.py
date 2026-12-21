@@ -37,6 +37,12 @@ import urllib.request
 import zipfile
 
 DREAMINA_HOME_URL = "https://dreamina.capcut.com/ai-tool/home"
+DREAMINA_MCP_URL = "https://www.dreamina.com/mcp"
+DREAMINA_MCP_URL_HASH = hashlib.md5(DREAMINA_MCP_URL.encode("utf-8")).hexdigest()
+DREAMINA_MCP_INSTALL_URL = "https://dreamina.capcut.com/ai-tool/install?from_page=explore&tab=mcp"
+DREAMINA_MCP_METADATA_URL = "https://www.dreamina.com/.well-known/oauth-protected-resource"
+DREAMINA_CANVAS_INSTALL_PS1 = "https://dreamina.capcut.com/canvas-cli/install.ps1"
+DREAMINA_CANVAS_INSTALL_SH = "https://dreamina.capcut.com/canvas-cli/install.sh"
 DEFAULT_ARK_BASE_URL = "https://ark.ap-southeast.bytepluses.com/api/v3"
 
 TEMP_DOWNLOAD_SUFFIXES = (".crdownload", ".part", ".download", ".tmp", ".opdownload")
@@ -429,6 +435,207 @@ def get_ark_api_key() -> str | None:
     return None
 
 
+def resolve_isolated_canvas_skill_root() -> Path:
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData/Local")))
+        return (base / "dreamina-canvas" / "skills").resolve()
+    return (Path.home() / ".local" / "share" / "dreamina-canvas" / "skills").resolve()
+
+
+def find_dreamina_canvas_binary() -> str | None:
+    exe = "dreamina-canvas.exe" if sys.platform == "win32" else "dreamina-canvas"
+    found = shutil.which("dreamina-canvas") or shutil.which(exe)
+    if found:
+        return found
+    for cand in (
+        Path.home() / ".local" / "bin" / exe,
+        Path.home() / "bin" / exe,
+    ):
+        if cand.is_file():
+            return str(cand)
+    return None
+
+
+def _inspect_token_file_safe(path: Path, required_keys: tuple[str, ...]) -> dict[str, Any]:
+    """Checks token JSON validity without ever returning secret values."""
+    if not path.is_file():
+        return {"exists": False, "valid": False, "mtime": None}
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8"))
+        valid = isinstance(obj, dict) and any(bool(obj.get(k)) for k in required_keys)
+        mtime = datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="seconds")
+        return {"exists": True, "valid": valid, "mtime": mtime}
+    except Exception:
+        return {"exists": True, "valid": False, "mtime": None}
+
+
+def inspect_official_mcp_status(probe_remote: bool = False) -> dict[str, Any]:
+    plugin_root = skill_dir().parent.parent
+    mcp_cfg_path = plugin_root / "mcp_config.json"
+    mcp_config_valid = False
+    configured_url = None
+    if mcp_cfg_path.is_file():
+        try:
+            cfg = json.loads(mcp_cfg_path.read_text(encoding="utf-8"))
+            srv = (cfg.get("mcpServers") or {}).get("dreamina") or {}
+            args = srv.get("args") or []
+            if srv.get("url") == DREAMINA_MCP_URL:
+                mcp_config_valid = True
+                configured_url = srv.get("url")
+            elif isinstance(args, list) and DREAMINA_MCP_URL in args:
+                mcp_config_valid = True
+                configured_url = DREAMINA_MCP_URL
+        except Exception:
+            mcp_config_valid = False
+
+    npx_bin = shutil.which("npx.cmd") or shutil.which("npx")
+    agy_cfg_path = Path.home() / ".gemini" / "config" / "config.json"
+    plugin_enabled = False
+    if agy_cfg_path.is_file():
+        try:
+            ac = json.loads(agy_cfg_path.read_text(encoding="utf-8"))
+            entry = (ac.get("plugins") or {}).get("dreamina-plugin")
+            if isinstance(entry, dict) and "enabled" in entry:
+                plugin_enabled = bool(entry["enabled"])
+        except Exception:
+            pass
+
+    auth_dir = Path.home() / ".mcp-auth" / "mcp-remote-v1"
+    tokens_path = auth_dir / f"{DREAMINA_MCP_URL_HASH}_tokens.json"
+    client_path = auth_dir / f"{DREAMINA_MCP_URL_HASH}_client_info.json"
+    tok_state = _inspect_token_file_safe(tokens_path, ("access_token", "refresh_token"))
+    cli_state = _inspect_token_file_safe(client_path, ("client_id",))
+
+    remote_probe = None
+    if probe_remote:
+        try:
+            req = urllib.request.Request(DREAMINA_MCP_METADATA_URL, headers={"User-Agent": "dreamina-studio/2.0"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                meta = json.loads(resp.read().decode("utf-8", errors="replace"))
+                remote_probe = {
+                    "reachable": resp.status == 200,
+                    "resource": meta.get("resource"),
+                    "authorization_servers": meta.get("authorization_servers"),
+                    "scopes_supported": meta.get("scopes_supported"),
+                }
+        except Exception as exc:
+            remote_probe = {"reachable": False, "error": str(exc)}
+
+    return {
+        "endpoint_url": DREAMINA_MCP_URL,
+        "url_hash": DREAMINA_MCP_URL_HASH,
+        "mcp_config_path": str(mcp_cfg_path),
+        "mcp_config_valid": mcp_config_valid,
+        "configured_url": configured_url,
+        "npx_executable": npx_bin,
+        "plugin_enabled": plugin_enabled,
+        "tokens_file": str(tokens_path),
+        "authenticated": bool(tok_state["valid"]),
+        "token_mtime": tok_state["mtime"],
+        "client_registered": bool(cli_state["valid"]),
+        "remote_probe": remote_probe,
+    }
+
+
+def inspect_official_canvas_cli(skip_live: bool = False) -> dict[str, Any]:
+    bin_path = find_dreamina_canvas_binary()
+    iso_skill_md = resolve_isolated_canvas_skill_root() / "dreamina-canvas-cli" / "SKILL.md"
+    result: dict[str, Any] = {
+        "installed": bool(bin_path),
+        "executable": bin_path,
+        "isolated_skill_md": str(iso_skill_md),
+        "isolated_skill_present": iso_skill_md.is_file(),
+        "version": None,
+        "logged_in": False,
+        "auth_mode": None,
+        "profile": None,
+    }
+    if bin_path and not skip_live:
+        try:
+            proc = subprocess.run(
+                [bin_path, "auth", "status", "--format", "json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=8,
+            )
+            if proc.stdout.strip():
+                payload = json.loads(proc.stdout.strip())
+                data = payload.get("data") or {}
+                result["version"] = data.get("version")
+                result["logged_in"] = bool(data.get("loggedIn"))
+                result["auth_mode"] = data.get("authMode")
+                result["profile"] = data.get("profile")
+        except Exception as exc:
+            result["live_error"] = str(exc)
+    return result
+
+
+def cmd_cli_install(args: argparse.Namespace) -> int:
+    install_dir = Path(args.install_dir).expanduser().resolve() if args.install_dir else (Path.home() / ".local" / "bin").resolve()
+    skill_root = Path(args.skill_dir).expanduser().resolve() if args.skill_dir else resolve_isolated_canvas_skill_root()
+    installer_url = DREAMINA_CANVAS_INSTALL_PS1 if sys.platform == "win32" else DREAMINA_CANVAS_INSTALL_SH
+
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "ok": True,
+                    "dry_run": True,
+                    "platform": sys.platform,
+                    "installer_url": installer_url,
+                    "install_dir": str(install_dir),
+                    "isolated_skill_dir": str(skill_root),
+                    "skip_path_mutation": True,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
+    install_dir.mkdir(parents=True, exist_ok=True)
+    skill_root.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["DREAMINA_CANVAS_INSTALL_DIR"] = str(install_dir)
+    env["DREAMINA_CANVAS_SKILL_DIR"] = str(skill_root)
+    env["DREAMINA_CANVAS_SKIP_PATH"] = "1"
+
+    req = urllib.request.Request(installer_url, headers={"User-Agent": "dreamina-studio/2.0"})
+    script_text = urllib.request.urlopen(req, timeout=20).read().decode("utf-8")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        if sys.platform == "win32":
+            script_file = Path(tmp) / "install_dreamina_canvas.ps1"
+            script_file.write_text(script_text, encoding="utf-8")
+            cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script_file)]
+        else:
+            script_file = Path(tmp) / "install_dreamina_canvas.sh"
+            script_file.write_text(script_text, encoding="utf-8")
+            cmd = ["bash", str(script_file)]
+        proc = subprocess.run(cmd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+        if proc.returncode != 0:
+            raise RuntimeError(f"dreamina-canvas installer failed (rc={proc.returncode}): {proc.stderr or proc.stdout}")
+
+    cli_state = inspect_official_canvas_cli(skip_live=False)
+    print(
+        json.dumps(
+            {
+                "ok": bool(cli_state["installed"]),
+                "installer_url": installer_url,
+                "canvas_cli": cli_state,
+                "next_step": "Run `dreamina-canvas auth login --format json` and then `dreamina-canvas auth wait --device-code <deviceCode> --timeout 5m --format json`."
+                if not cli_state["logged_in"]
+                else "Ready for immediate use.",
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0 if cli_state["installed"] else 1
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     ws_root = resolve_workspace_root(args.workspace_root)
     dl_dir = resolve_downloads_dir(args.downloads_dir)
@@ -437,20 +644,36 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     chrome_bin = find_chrome_executable()
     cdp = inspect_devtools_port()
     ark_key_set = bool(get_ark_api_key())
+    official_mcp = inspect_official_mcp_status(probe_remote=bool(getattr(args, "probe_remote", False)))
+    official_cli = inspect_official_canvas_cli(skip_live=bool(getattr(args, "skip_live_cli", False)))
     banana_cli = Path.home() / ".local" / "bin" / "banana_image.py"
     if not banana_cli.is_file():
         banana_cli = ws_root / ".agents" / "scripts" / "banana_image.py"
 
-    recommended_engine = (
-        "modelark_api"
-        if ark_key_set and not cdp["devtools_ready"]
-        else ("agy_browser" if cdp["devtools_ready"] else "agy_browser_pending_devtools")
-    )
+    if official_mcp["plugin_enabled"] and official_mcp["authenticated"]:
+        recommended_engine = "official_mcp"
+    elif official_cli["installed"] and official_cli["logged_in"]:
+        recommended_engine = "official_canvas_cli"
+    elif official_mcp["mcp_config_valid"] and official_mcp["npx_executable"] and official_mcp["plugin_enabled"]:
+        recommended_engine = "official_mcp_pending_auth"
+    elif ark_key_set:
+        recommended_engine = "modelark_api"
+    elif cdp["devtools_ready"]:
+        recommended_engine = "agy_browser"
+    else:
+        recommended_engine = "official_mcp_or_cli_setup"
+
     hints: list[str] = []
-    if not cdp["devtools_ready"]:
+    if not official_mcp["plugin_enabled"]:
+        hints.append("Enable Dreamina official MCP when needed: `agy plugin enable dreamina-plugin` (auto-disables on /pc-env-sync).")
+    if not official_mcp["authenticated"]:
         hints.append(
-            "AGY browser subagent requires Chrome remote debugging: launch Chrome, open chrome://inspect/#remote-debugging to enable it, and sign in to https://dreamina.capcut.com/ai-tool/home"
+            f"Official MCP OAuth not completed yet ({DREAMINA_MCP_URL}); enable dreamina-plugin and approve browser sign-in at https://dreamina.capcut.com/ai-tool/mcp-auth"
         )
+    if not official_cli["installed"]:
+        hints.append("Install official dreamina-canvas CLI into ~/.local/bin with isolated skills: `python dreamina_studio.py cli-install`")
+    elif not official_cli["logged_in"]:
+        hints.append("Authenticate official CLI: `dreamina-canvas auth login` (then `dreamina-canvas auth wait --device-code <deviceCode> --timeout 5m --format json`).")
     if not ffmpeg_bin:
         hints.append("FFmpeg not found; install FFmpeg for CFR/ProRes mastering and visual QA audit boards.")
 
@@ -462,12 +685,15 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         "downloads_dir_exists": dl_dir.is_dir(),
         "ffmpeg": ffmpeg_bin,
         "ffprobe": ffprobe_bin,
+        "official_mcp": official_mcp,
+        "official_canvas_cli": official_cli,
         "chrome_executable": chrome_bin,
         "chrome_devtools": cdp,
         "modelark_api_key_configured": ark_key_set,
         "modelark_base_url": os.environ.get("ARK_BASE_URL", DEFAULT_ARK_BASE_URL),
         "banana_keyframe_cli_available": banana_cli.is_file(),
         "dreamina_home_url": DREAMINA_HOME_URL,
+        "dreamina_mcp_install_url": DREAMINA_MCP_INSTALL_URL,
         "recommended_engine": recommended_engine,
         "action_hints": hints,
     }
@@ -1429,10 +1655,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Dreamina x AGY Hybrid Video & Image Production CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_doc = sub.add_parser("doctor", help="Diagnose FFmpeg, Downloads, Chrome DevToolsActivePort & ModelArk API key")
+    p_doc = sub.add_parser("doctor", help="Diagnose Official MCP, dreamina-canvas CLI, FFmpeg, Chrome CDP & ModelArk API")
     p_doc.add_argument("--downloads-dir", default=None)
     p_doc.add_argument("--workspace-root", default=None)
+    p_doc.add_argument("--probe-remote", action="store_true", help="Probe Dreamina OAuth protected-resource metadata over HTTPS")
+    p_doc.add_argument("--skip-live-cli", action="store_true", help="Skip live `dreamina-canvas auth status` subprocess call")
     p_doc.set_defaults(func=cmd_doctor)
+
+    p_cli_inst = sub.add_parser("cli-install", help="Install/update official dreamina-canvas CLI into ~/.local/bin with isolated skills")
+    p_cli_inst.add_argument("--install-dir", default=None)
+    p_cli_inst.add_argument("--skill-dir", default=None)
+    p_cli_inst.add_argument("--dry-run", action="store_true")
+    p_cli_inst.set_defaults(func=cmd_cli_install)
 
     p_open = sub.add_parser("open-browser", help="Open Dreamina home in Chrome for login / remote-debugging setup")
     p_open.add_argument("--url", default=DREAMINA_HOME_URL)
@@ -1450,7 +1684,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_plan.add_argument("--aspect-ratio", default=None)
     p_plan.add_argument("--resolution", default=None)
     p_plan.add_argument("--fps", type=int, default=None)
-    p_plan.add_argument("--engine", default="hybrid", choices=("browser", "modelark_api", "hybrid"))
+    p_plan.add_argument("--engine", default="hybrid", choices=("mcp", "canvas_cli", "browser", "modelark_api", "hybrid"))
     p_plan.add_argument("--api-model", default=None)
     p_plan.add_argument("--first-frame", default=None)
     p_plan.add_argument("--last-frame", default=None)

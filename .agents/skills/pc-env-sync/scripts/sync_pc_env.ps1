@@ -1196,6 +1196,43 @@ if (-not (Test-Path (Join-Path $GoogleAdsAuthDir "tokens.json"))) {
     Write-Host "  [INFO] Google Ads API not authenticated yet (run: node .agents/mcp/google-ads-mcp/cli.js auth-setup --reuse-gemini-notebook --customer-id <ID> && login)"
 }
 
+$DreaminaMcpAuthDir = Join-Path $env:USERPROFILE ".mcp-auth\mcp-remote-v1"
+$DreaminaMcpDriveDir = Join-Path $DriveRoot "_private_backup\dreamina-mcp"
+if (-not (Test-Path $DreaminaMcpAuthDir)) {
+    New-Item -ItemType Directory -Path $DreaminaMcpAuthDir -Force | Out-Null
+}
+if (-not (Test-Path $DreaminaMcpDriveDir)) {
+    New-Item -ItemType Directory -Path $DreaminaMcpDriveDir -Force | Out-Null
+}
+foreach ($drmFile in @("a5ba835851857da83c08c180d3d5a8ab_client_info.json", "a5ba835851857da83c08c180d3d5a8ab_tokens.json")) {
+    $localDrmPath = Join-Path $DreaminaMcpAuthDir $drmFile
+    $driveDrmPath = Join-Path $DreaminaMcpDriveDir $drmFile
+    $hasLocal = Test-Path $localDrmPath
+    $hasDrive = Test-Path $driveDrmPath
+    if ($hasLocal -and -not $hasDrive) {
+        Copy-Item -Path $localDrmPath -Destination $driveDrmPath -Force
+        Write-Host "  [OK] Backed up Dreamina MCP $drmFile -> Google Drive (_private_backup)"
+    } elseif ($hasDrive -and -not $hasLocal) {
+        Copy-Item -Path $driveDrmPath -Destination $localDrmPath -Force
+        Write-Host "  [OK] Restored Dreamina MCP $drmFile <- Google Drive (_private_backup)"
+    } elseif ($hasLocal -and $hasDrive) {
+        $localMtime = (Get-Item $localDrmPath).LastWriteTimeUtc
+        $driveMtime = (Get-Item $driveDrmPath).LastWriteTimeUtc
+        if ($localMtime -gt $driveMtime.AddSeconds(2)) {
+            Copy-Item -Path $localDrmPath -Destination $driveDrmPath -Force
+            Write-Host "  [OK] Synced newer local Dreamina MCP $drmFile -> Google Drive"
+        } elseif ($driveMtime -gt $localMtime.AddSeconds(2)) {
+            Copy-Item -Path $driveDrmPath -Destination $localDrmPath -Force
+            Write-Host "  [OK] Synced newer Drive Dreamina MCP $drmFile -> local PC"
+        } else {
+            Write-Host "  [OK] Dreamina MCP $drmFile in sync ($localDrmPath)"
+        }
+    }
+}
+if (-not (Test-Path (Join-Path $DreaminaMcpAuthDir "a5ba835851857da83c08c180d3d5a8ab_tokens.json"))) {
+    Write-Host "  [INFO] Dreamina Official MCP OAuth not completed yet (run: agy plugin enable dreamina-plugin -> approve https://dreamina.capcut.com/ai-tool/mcp-auth)"
+}
+
 Write-Host "`n=== [6.5/6] Configuring SessionStart Hook & Auto-Sync Launch Shortcuts ==="
 $HooksJsonPath = Join-Path $env:USERPROFILE ".gemini\config\hooks.json"
 $SessionHookScript = Join-Path $env:USERPROFILE ".gemini\config\skills\pc-env-sync\scripts\session_start_sync.ps1"

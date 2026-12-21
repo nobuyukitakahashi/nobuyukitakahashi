@@ -760,6 +760,41 @@ if [ ! -f "$GOOGLE_ADS_AUTH_DIR/tokens.json" ]; then
   echo "  [INFO] Google Ads API not authenticated on this Mac yet (run: node .agents/mcp/google-ads-mcp/cli.js auth-setup --reuse-gemini-notebook --customer-id <ID> && login)"
 fi
 
+DREAMINA_MCP_AUTH_DIR="$HOME/.mcp-auth/mcp-remote-v1"
+DREAMINA_MCP_DRIVE_DIR="$DRIVE_ROOT/_private_backup/dreamina-mcp"
+mkdir -p "$DREAMINA_MCP_AUTH_DIR" "$DREAMINA_MCP_DRIVE_DIR"
+chmod 700 "$DREAMINA_MCP_AUTH_DIR" 2>/dev/null || true
+
+for drm_file in a5ba835851857da83c08c180d3d5a8ab_client_info.json a5ba835851857da83c08c180d3d5a8ab_tokens.json; do
+  local_f="$DREAMINA_MCP_AUTH_DIR/$drm_file"
+  drive_f="$DREAMINA_MCP_DRIVE_DIR/$drm_file"
+  if [ -f "$local_f" ] && [ ! -f "$drive_f" ]; then
+    cp -p "$local_f" "$drive_f"
+    echo "  [OK] Backed up Dreamina MCP $drm_file -> Google Drive (_private_backup)"
+  elif [ -f "$drive_f" ] && [ ! -f "$local_f" ]; then
+    cp -p "$drive_f" "$local_f"
+    chmod 600 "$local_f" 2>/dev/null || true
+    touch -r "$drive_f" "$local_f" 2>/dev/null || true
+    echo "  [OK] Restored Dreamina MCP $drm_file <- Google Drive (_private_backup)"
+  elif [ -f "$local_f" ] && [ -f "$drive_f" ]; then
+    if [ "$local_f" -nt "$drive_f" ]; then
+      cp -p "$local_f" "$drive_f"
+      echo "  [OK] Synced newer local Dreamina MCP $drm_file -> Google Drive"
+    elif [ "$drive_f" -nt "$local_f" ]; then
+      cp -p "$drive_f" "$local_f"
+      chmod 600 "$local_f" 2>/dev/null || true
+      touch -r "$drive_f" "$local_f" 2>/dev/null || true
+      echo "  [OK] Synced newer Drive Dreamina MCP $drm_file -> local Mac"
+    else
+      echo "  [OK] Dreamina MCP $drm_file in sync ($local_f)"
+    fi
+  fi
+done
+
+if [ ! -f "$DREAMINA_MCP_AUTH_DIR/a5ba835851857da83c08c180d3d5a8ab_tokens.json" ]; then
+  echo "  [INFO] Dreamina Official MCP OAuth not completed on this Mac yet (run: agy plugin enable dreamina-plugin -> approve https://dreamina.capcut.com/ai-tool/mcp-auth)"
+fi
+
 echo ""
 echo "=== [7.5/7] Configuring SessionStart Hook & Auto-Sync Launchers ==="
 GLOBAL_SCRIPTS_DIR="$HOME/.gemini/config/skills/pc-env-sync/scripts"

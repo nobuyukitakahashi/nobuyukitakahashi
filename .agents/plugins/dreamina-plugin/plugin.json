@@ -1,13 +1,13 @@
 {
   "name": "dreamina-plugin",
-  "displayName": "Dreamina Hybrid Video & NLE Suite",
-  "version": "1.0.0",
-  "description": "On-demand ByteDance Dreamina (Seedance 2.0/2.5 & Seedream) hybrid production skill with AGY browser brief, BytePlus ModelArk API bridge, FFmpeg CFR/ProRes mastering, and DaVinci/Premiere FCPXML/EDL export. Disabled by default for zero idle token usage.",
-  "homepage": "https://dreamina.capcut.com/ai-tool/home",
+  "displayName": "Dreamina Official MCP, Canvas CLI & NLE Suite",
+  "version": "2.0.0",
+  "description": "On-demand official ByteDance Dreamina Remote MCP (https://www.dreamina.com/mcp via OAuth 2.1) + official dreamina-canvas CLI + AGY browser/ModelArk fallback + FFmpeg CFR/ProRes mastering & DaVinci/Premiere NLE export. Disabled by default for zero idle token usage.",
+  "homepage": "https://dreamina.capcut.com/ai-tool/install?from_page=explore&tab=mcp",
   "disabled": true,
   "suggestedPrompts": [
-    "/dreamina 朝霧を抜ける次世代EVの15秒シネマティックCMを3カットで企画して",
-    "/dreamina 開始フレームと終了フレームを繋ぐ製品トランジション動画を準備して",
-    "/dreamina ダウンロードしたクリップを24fpsマスタリングしてDaVinci用FCPXMLを書き出して"
+    "/dreamina 朝霧を抜ける次世代EVの15秒シネマティックCMを3カットで企画してDreamina MCPで生成して",
+    "/dreamina 開始フレームと終了フレームを繋ぐ製品トランジション動画をDreamina Canvasで生成して",
+    "/dreamina 生成したクリップを24fpsマスタリングしてDaVinci用FCPXMLを書き出して"
   ]
 }

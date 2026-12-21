@@ -1,5 +1,45 @@
 # Dreamina（Seedance 2.0/2.5 ＆ Seedream）プロンプト設計 ＆ ModelArk 公式APIガイド
 
+## 0. 公式 Remote MCP (`https://www.dreamina.com/mcp`) ＆ 公式 CLI (`dreamina-canvas`) 仕様
+
+### A. 公式 Remote MCP Server（最優先チャネル）
+- **エンドポイント**: `https://www.dreamina.com/mcp`（MCP Streamable HTTP）
+- **認証方式**: RFC 9728 Protected Resource Metadata + RFC 8414 OAuth 2.1 + PKCE (`S256`) + Dynamic Client Registration（`https://dreamina.capcut.com/oauth/register`）+ Refresh Token
+- **認可画面**: `https://dreamina.capcut.com/ai-tool/mcp-auth`
+- **対応スコープ**: `canvas:mcp:read`, `canvas:mcp:write`, `canvas:mcp:team`
+- **AGY 登録方式**: `dreamina-plugin/mcp_config.json` に `npx -y mcp-remote https://www.dreamina.com/mcp` を定義済み（既定 OFF・使用時のみ `agy plugin enable dreamina-plugin`）。
+- **トークンキャッシュ（秘密値は出力・Git登録厳禁）**:
+  - `~/.mcp-auth/mcp-remote-v1/a5ba835851857da83c08c180d3d5a8ab_tokens.json`（`md5("https://www.dreamina.com/mcp")`）
+  - `/pc-env-sync` および `Stop` フックにより `<DriveRoot>/_private_backup/dreamina-mcp/` へ自動バックアップ・4台PC間双方向同期される。
+
+### B. 公式ネイティブ CLI (`dreamina-canvas`)（JIT 実行・バッチ・3D/Director対応）
+- **導入（Win/Mac共通・`<skills>` 隔離維持）**:
+  ```powershell
+  python "$HOME/.gemini/config/plugins/dreamina-plugin/skills/dreamina/scripts/dreamina_studio.py" cli-install
+  ```
+  - バイナリ配置先: `~/.local/bin/dreamina-canvas(.exe)`
+  - 公式バンドル Skill 隔離先（`DREAMINA_CANVAS_SKILL_DIR` で `~/.agents/skills` 汚染を防止）:
+    - Windows: `%LOCALAPPDATA%\dreamina-canvas\skills\dreamina-canvas-cli`
+    - macOS/Linux: `~/.local/share/dreamina-canvas/skills/dreamina-canvas-cli`
+- **認証（OAuth Device Flow）**:
+  ```powershell
+  dreamina-canvas auth status --format json
+  dreamina-canvas auth login --format json
+  # authorization_required 時は返却された data.challenge.deviceCode で待機:
+  dreamina-canvas auth wait --device-code "<deviceCode>" --timeout 5m --format json
+  ```
+- **主要コマンド群（必ず `--format json` 併用）**:
+  - 動的探索: `model ls --type image|video|audio|model3d --format json` / `voice ls --format json` / `preset ls --format json`
+  - Canvas管理: `canvas ls --format json` / `canvas create --title "<name>" --use --format json`
+  - ノード生成・実行: `node create image|video|audio|model3d ...` ➔ `node run --node-id <nodeId> --wait --format json`
+  - 非同期冪等待機: `operation status|wait <submitId> --format json`
+  - 素材入出力: `resource upload <file> [--as-node]` / `resource download --resource-id <id> --out <path>`
+  - クレジット見積り: `workflow` / クレジット上限確認（HITL承認必須）
+  - 3D空間演出: `director`（カメラ・キャラクター・モーション配置と書き出し）
+  - 自己更新確認: `dreamina-canvas update --check --format json`
+
+---
+
 ## 1. Seedance 黄金プロンプト構造（6要素分離）
 Seedance 系動画モデルは単語羅列ではなく、**被写体の動きとカメラの動きを明確に分離した時系列シネマティック記述**で最高品質を発揮する：
 

@@ -66,7 +66,9 @@ if ($ShouldRun) {
                 @{ Src = (Join-Path $env:LOCALAPPDATA "adsense-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\adsense-mcp\config.json"); Keys = @() },
                 @{ Src = (Join-Path $env:LOCALAPPDATA "adsense-mcp\tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\adsense-mcp\tokens.json"); Keys = @("refresh_token", "access_token") },
                 @{ Src = (Join-Path $env:LOCALAPPDATA "google-ads-mcp\config.json"); Dst = (Join-Path $driveRoot "_private_backup\google-ads-mcp\config.json"); Keys = @() },
-                @{ Src = (Join-Path $env:LOCALAPPDATA "google-ads-mcp\tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\google-ads-mcp\tokens.json"); Keys = @("refresh_token", "access_token") }
+                @{ Src = (Join-Path $env:LOCALAPPDATA "google-ads-mcp\tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\google-ads-mcp\tokens.json"); Keys = @("refresh_token", "access_token") },
+                @{ Src = (Join-Path $env:USERPROFILE ".mcp-auth\mcp-remote-v1\a5ba835851857da83c08c180d3d5a8ab_client_info.json"); Dst = (Join-Path $driveRoot "_private_backup\dreamina-mcp\a5ba835851857da83c08c180d3d5a8ab_client_info.json"); Keys = @("client_id") },
+                @{ Src = (Join-Path $env:USERPROFILE ".mcp-auth\mcp-remote-v1\a5ba835851857da83c08c180d3d5a8ab_tokens.json"); Dst = (Join-Path $driveRoot "_private_backup\dreamina-mcp\a5ba835851857da83c08c180d3d5a8ab_tokens.json"); Keys = @("refresh_token", "access_token") }
             )
             foreach ($p in $pairs) {
                 if (-not (Test-Path $p.Src)) { continue }

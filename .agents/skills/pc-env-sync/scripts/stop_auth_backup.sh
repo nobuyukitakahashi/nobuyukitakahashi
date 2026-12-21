@@ -71,7 +71,9 @@ if [[ "$SHOULD_RUN" -eq 1 ]] && command -v node >/dev/null 2>&1; then
       [path.join(appSupport, "adsense-mcp", "config.json"), path.join(driveRoot, "_private_backup", "adsense-mcp", "config.json"), []],
       [path.join(appSupport, "adsense-mcp", "tokens.json"), path.join(driveRoot, "_private_backup", "adsense-mcp", "tokens.json"), ["refresh_token", "access_token"]],
       [path.join(appSupport, "google-ads-mcp", "config.json"), path.join(driveRoot, "_private_backup", "google-ads-mcp", "config.json"), []],
-      [path.join(appSupport, "google-ads-mcp", "tokens.json"), path.join(driveRoot, "_private_backup", "google-ads-mcp", "tokens.json"), ["refresh_token", "access_token"]]
+      [path.join(appSupport, "google-ads-mcp", "tokens.json"), path.join(driveRoot, "_private_backup", "google-ads-mcp", "tokens.json"), ["refresh_token", "access_token"]],
+      [path.join(os.homedir(), ".mcp-auth", "mcp-remote-v1", "a5ba835851857da83c08c180d3d5a8ab_client_info.json"), path.join(driveRoot, "_private_backup", "dreamina-mcp", "a5ba835851857da83c08c180d3d5a8ab_client_info.json"), ["client_id"]],
+      [path.join(os.homedir(), ".mcp-auth", "mcp-remote-v1", "a5ba835851857da83c08c180d3d5a8ab_tokens.json"), path.join(driveRoot, "_private_backup", "dreamina-mcp", "a5ba835851857da83c08c180d3d5a8ab_tokens.json"), ["refresh_token", "access_token"]]
     ];
 
     for (const [src, dst, keys] of pairs) {

@@ -41,15 +41,41 @@ def run_cli(args: list[str]) -> tuple[int, dict]:
 
 class TestDreaminaStudio(unittest.TestCase):
     def test_01_doctor_and_open_browser_dry_run(self) -> None:
-        code, doc = run_cli(["doctor"])
+        code, doc = run_cli(["doctor", "--skip-live-cli"])
         self.assertEqual(code, 0, f"doctor failed: {doc}")
         self.assertTrue(doc["ok"])
         self.assertIn("chrome_devtools", doc)
         self.assertIn("devtools_ready", doc["chrome_devtools"])
+        self.assertIn("official_mcp", doc)
+        self.assertTrue(doc["official_mcp"]["mcp_config_valid"])
+        self.assertEqual(doc["official_mcp"]["endpoint_url"], "https://www.dreamina.com/mcp")
+        self.assertEqual(doc["official_mcp"]["url_hash"], "a5ba835851857da83c08c180d3d5a8ab")
+        self.assertIn("official_canvas_cli", doc)
 
         code2, ob = run_cli(["open-browser", "--dry-run"])
         self.assertEqual(code2, 0)
         self.assertTrue(ob["dry_run"])
+
+        code3, ci = run_cli(["cli-install", "--dry-run"])
+        self.assertEqual(code3, 0)
+        self.assertTrue(ci["dry_run"])
+        self.assertTrue(ci["skip_path_mutation"])
+        self.assertIn("dreamina.capcut.com/canvas-cli/install.", ci["installer_url"])
+        self.assertNotIn(".agents\\skills", ci["isolated_skill_dir"])
+        self.assertNotIn(".agents/skills", ci["isolated_skill_dir"])
+
+    def test_01b_token_inspector_never_leaks_secrets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "tokens.json"
+            p.write_text(json.dumps({"access_token": "SUPER_SECRET_TOKEN_XYZ", "refresh_token": "REF_SECRET"}), encoding="utf-8")
+            state = ds._inspect_token_file_safe(p, ("access_token", "refresh_token"))
+            self.assertTrue(state["valid"])
+            self.assertNotIn("SUPER_SECRET_TOKEN_XYZ", json.dumps(state))
+            self.assertNotIn("REF_SECRET", json.dumps(state))
+
+            bad = Path(tmp) / "bad.json"
+            bad.write_text("{invalid json", encoding="utf-8")
+            self.assertFalse(ds._inspect_token_file_safe(bad, ("access_token",))["valid"])
 
     def test_02_plan_validate_prep_and_modelark_dry_run(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

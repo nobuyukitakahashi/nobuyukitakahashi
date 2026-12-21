@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "dreamina": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://www.dreamina.com/mcp"
+      ]
+    }
+  }
+}
