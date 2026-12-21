@@ -56,6 +56,7 @@
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-21 | `20261221_iiden_simpleplan_cm_15s/`<br>飯田まちづくり電力 シンプルプラン 15秒CM（Dreamina Seedance 2.6 Flash 完パケ） | [`full.md`](davinci/20261221_iiden_simpleplan_cm_15s/output_20261221_iiden_simpleplan_cm_15s_full.md) / [`_master.mp4`](davinci/20261221_iiden_simpleplan_cm_15s/20261221_iiden_simpleplan_cm_15s_master.mp4) / [`_bgm_only.mp4`](davinci/20261221_iiden_simpleplan_cm_15s/20261221_iiden_simpleplan_cm_15s_bgm_only.mp4) / [`_48k24b.wav`](davinci/20261221_iiden_simpleplan_cm_15s/iiden_cm_15s_master_audio_48k24b.wav) | `.mp4`×2 / `.wav` / `.png` / JSON | Seedance 2.6 Flash 1080p×3カット＋公式ロゴ無改変抽出＋Lyria 4 BGM＋日本語NA（`-15.8 LUFS`・QA PASS）。 |
 | 2026-12-11 | `20261115_nagano_ekiden_iida_op/`<br>第75回長野県縦断駅伝 飯田下伊那優勝祝賀ムービー（v9） | [`full.md`](davinci/20261115_nagano_ekiden_iida_op/output_20261208_nagano_ekiden_iida_op_full.md) / [`_FHD.mp4`](davinci/20261115_nagano_ekiden_iida_op/20261115_NaganoEkiden75_IidaShimoina_OP_7min_FHD.mp4) / [`_Suno_FHD.mp4`](davinci/20261115_nagano_ekiden_iida_op/20261115_NaganoEkiden75_IidaShimoina_OP_v6_SunoEpicRemix_FHD.mp4) / [`.drp`](davinci/20261115_nagano_ekiden_iida_op/20261115_NaganoEkiden75_IidaShimoina_OP.drp) | `.mp4`×2 / `.drp` / MD | 通常版＋Suno版 `08:44.8`（QA PASS・詳細 `full.md`）。 |
 | 2026-11 | 2026年11月完了案件（4件） | [`INDEX_archive_2026_11.md`](INDEX_archive_2026_11.md) | — | ワインとジャズのコンサート4K・DaVinci全15案件バックアップ・議会映像2件。 |
 

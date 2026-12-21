@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "project_id": "20261221_iiden_cm_15s",
+  "title": "飯田まちづくり電力 シンプルプラン 15秒CM（ブランド＋シンプルプラン汎用版）",
+  "client": "飯田まちづくり電力株式会社",
+  "website": "http://iiden.co.jp",
+  "tel": "0265-53-0130",
+  "canvas": {
+    "project_uuid": "7f3c9b12-4e8a-4d61-9c2f-8a5e1b3d4f09",
+    "name": "飯田まちづくり電力_CM_15s_SimplePlan",
+    "web_url": "https://dreamina.capcut.com/ai-tool/ai-canvas/7f3c9b12-4e8a-4d61-9c2f-8a5e1b3d4f09"
+  },
+  "video_generation": {
+    "engine": "official_mcp",
+    "model": "seedance_2.6_flash",
+    "resolution": "1080p",
+    "aspect_ratio": "16:9",
+    "total_credits_consumed": 600,
+    "cuts": [
+      {
+        "cut": 1,
+        "timeline_sec": "0.00-5.00",
+        "node_id": "node_0vsq2mfseb",
+        "submit_id": "65c56912-efc8-4f4f-b2a2-9a2ff1957696",
+        "resource_id": "b0853f5d-f986-45b9-a5f3-d26300a67508",
+        "credits": 200,
+        "telop": "飯田・下伊那の自然エネルギー / この街の光が、暮らしのチカラになる。",
+        "narration": "飯田の豊かな自然が生む、やさしい電気。"
+      },
+      {
+        "cut": 2,
+        "timeline_sec": "4.75-9.75",
+        "node_id": "node_dyrgffe44b",
+        "submit_id": "749fc87c-79e7-48c2-8d3d-b0fefae10231",
+        "resource_id": "cf44453c-c1d8-45d6-a101-3ecf40399301",
+        "credits": 200,
+        "telop": "シンプルプラン / 基本料金 0円 | 使った分だけ、わかりやすい。",
+        "narration": "基本料金ゼロ円。使った分だけの、シンプルプラン。"
+      },
+      {
+        "cut": 3,
+        "timeline_sec": "9.50-12.75",
+        "node_id": "node_655hw81bgt",
+        "submit_id": "f4e2c867-b7e2-448b-ac34-e0eaabeddfb8",
+        "resource_id": "0c338a4b-0ba2-4123-aeb4-58593a852ade",
+        "credits": 200,
+        "telop": "エネルギーの地産・地消で、地域を豊かに。",
+        "narration": "エネルギーの地産・地消で、地域を豊かに。"
+      },
+      {
+        "cut": 4,
+        "type": "endcard",
+        "timeline_sec": "12.35-15.00",
+        "official_logo_source": "02_Creative_Dept/illustrator/drafts/iiden_simpleplan_printpack/after_front.png",
+        "telop": "エネルギーの地産・地消で、地域を豊かに。 / 公式ロゴ / お問い合わせ TEL 0265-53-0130 / 飯田まちづくり電力株式会社 | http://iiden.co.jp",
+        "narration": "飯田まちづくり電力。"
+      }
+    ]
+  },
+  "audio_generation": {
+    "bgm_engine": "lyria-4 (Google Flow Music / Gemini API v1beta)",
+    "tts_engine": "gemini-3.8-flash-tts (voice: Kore)",
+    "master_spec": "48kHz / 24bit stereo WAV, target -16.0 LUFS, True Peak <= -1.5 dBTP"
+  },
+  "master_video_spec": {
+    "resolution": "1920x1080",
+    "fps": 24,
+    "frame_rate_mode": "CFR",
+    "duration_sec": 15.0,
+    "video_codec": "H.264 High@L4.1 (yuv420p)",
+    "audio_codec": "AAC-LC 192kbps 48kHz stereo"
+  }
+}
