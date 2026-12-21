@@ -1,0 +1,224 @@
+{
+  "a": {
+    "file": "v2_a_chamber_stage.html",
+    "pc": {
+      "vw": 1440,
+      "vh": 900,
+      "sw": 1440,
+      "sh": 4553,
+      "overflowX": 0,
+      "heroHeight": 900,
+      "heroExactMatch": true,
+      "brokenImgCount": 0,
+      "croppedFlyerCount": 0,
+      "pianoHandsRefs": 0,
+      "roundedCount": 0,
+      "upperCVN": 0,
+      "sponsorOrderOK": true,
+      "selfRefNextLinks": 0,
+      "tabRoleCount": 5,
+      "ariaSelectedCount": 5,
+      "sampleContrast": 5.37,
+      "vol15FullPresent": true,
+      "l3InFrontOfL2": true,
+      "l2l3Overlap": 23815,
+      "h1CutoutOverlap": 0,
+      "ctaGiantOverlap": 0,
+      "hasGhostFront": false,
+      "orphanCount": 0,
+      "orphans": []
+    },
+    "slides": {
+      "s02": {
+        "l2l3Overlap": 33355,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      },
+      "s03": {
+        "l2l3Overlap": 36192,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      },
+      "s04": {
+        "l2l3Overlap": 48359,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      }
+    },
+    "sp": {
+      "vw": 390,
+      "vh": 844,
+      "sw": 390,
+      "sh": 6594,
+      "overflowX": 0,
+      "heroHeight": 844,
+      "heroExactMatch": true,
+      "brokenImgCount": 0,
+      "croppedFlyerCount": 0,
+      "pianoHandsRefs": 0,
+      "roundedCount": 0,
+      "upperCVN": 0,
+      "sponsorOrderOK": true,
+      "selfRefNextLinks": 0,
+      "tabRoleCount": 5,
+      "ariaSelectedCount": 5,
+      "sampleContrast": 5.37,
+      "vol15FullPresent": true,
+      "l3InFrontOfL2": true,
+      "l2l3Overlap": 12975,
+      "h1CutoutOverlap": 0,
+      "ctaGiantOverlap": 0,
+      "hasGhostFront": false,
+      "orphanCount": 0,
+      "orphans": []
+    }
+  },
+  "b": {
+    "file": "v2_b_dual_split.html",
+    "pc": {
+      "vw": 1440,
+      "vh": 900,
+      "sw": 1440,
+      "sh": 4568,
+      "overflowX": 0,
+      "heroHeight": 900,
+      "heroExactMatch": true,
+      "brokenImgCount": 0,
+      "croppedFlyerCount": 0,
+      "pianoHandsRefs": 0,
+      "roundedCount": 0,
+      "upperCVN": 0,
+      "sponsorOrderOK": true,
+      "selfRefNextLinks": 0,
+      "tabRoleCount": 5,
+      "ariaSelectedCount": 5,
+      "sampleContrast": 6.52,
+      "vol15FullPresent": true,
+      "l3InFrontOfL2": true,
+      "l2l3Overlap": 87303,
+      "h1CutoutOverlap": 0,
+      "ctaGiantOverlap": 0,
+      "hasGhostFront": false,
+      "orphanCount": 0,
+      "orphans": []
+    },
+    "slides": {
+      "s02": {
+        "l2l3Overlap": 78205,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      },
+      "s03": {
+        "l2l3Overlap": 81067,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      },
+      "s04": {
+        "l2l3Overlap": 73657,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      }
+    },
+    "sp": {
+      "vw": 390,
+      "vh": 844,
+      "sw": 390,
+      "sh": 6641,
+      "overflowX": 0,
+      "heroHeight": 844,
+      "heroExactMatch": true,
+      "brokenImgCount": 0,
+      "croppedFlyerCount": 0,
+      "pianoHandsRefs": 0,
+      "roundedCount": 0,
+      "upperCVN": 0,
+      "sponsorOrderOK": true,
+      "selfRefNextLinks": 0,
+      "tabRoleCount": 5,
+      "ariaSelectedCount": 5,
+      "sampleContrast": 6.52,
+      "vol15FullPresent": true,
+      "l3InFrontOfL2": true,
+      "l2l3Overlap": 13706,
+      "h1CutoutOverlap": 0,
+      "ctaGiantOverlap": 0,
+      "hasGhostFront": false,
+      "orphanCount": 0,
+      "orphans": []
+    }
+  },
+  "c": {
+    "file": "v2_c_poster_reel.html",
+    "pc": {
+      "vw": 1440,
+      "vh": 900,
+      "sw": 1440,
+      "sh": 3908,
+      "overflowX": 0,
+      "heroHeight": 900,
+      "heroExactMatch": true,
+      "brokenImgCount": 0,
+      "croppedFlyerCount": 0,
+      "pianoHandsRefs": 0,
+      "roundedCount": 0,
+      "upperCVN": 0,
+      "sponsorOrderOK": true,
+      "selfRefNextLinks": 0,
+      "tabRoleCount": 5,
+      "ariaSelectedCount": 5,
+      "sampleContrast": 7.34,
+      "vol15FullPresent": true,
+      "l3InFrontOfL2": true,
+      "l2l3Overlap": 21103,
+      "h1CutoutOverlap": 0,
+      "ctaGiantOverlap": 0,
+      "hasGhostFront": true,
+      "orphanCount": 0,
+      "orphans": []
+    },
+    "slides": {
+      "s02": {
+        "l2l3Overlap": 16361,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      },
+      "s03": {
+        "l2l3Overlap": 11015,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      },
+      "s04": {
+        "l2l3Overlap": 31873,
+        "ctaGiantOverlap": 0,
+        "l3InFront": true
+      }
+    },
+    "sp": {
+      "vw": 390,
+      "vh": 844,
+      "sw": 390,
+      "sh": 5801,
+      "overflowX": 0,
+      "heroHeight": 844,
+      "heroExactMatch": true,
+      "brokenImgCount": 0,
+      "croppedFlyerCount": 0,
+      "pianoHandsRefs": 0,
+      "roundedCount": 0,
+      "upperCVN": 0,
+      "sponsorOrderOK": true,
+      "selfRefNextLinks": 0,
+      "tabRoleCount": 5,
+      "ariaSelectedCount": 5,
+      "sampleContrast": 7.34,
+      "vol15FullPresent": true,
+      "l3InFrontOfL2": true,
+      "l2l3Overlap": 12418,
+      "h1CutoutOverlap": 0,
+      "ctaGiantOverlap": 0,
+      "hasGhostFront": true,
+      "orphanCount": 0,
+      "orphans": []
+    }
+  }
+}

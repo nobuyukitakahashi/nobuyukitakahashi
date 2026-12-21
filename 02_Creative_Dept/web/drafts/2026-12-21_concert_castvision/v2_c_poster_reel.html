@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>光キャストビジョンコンサート｜POSTER REEL &amp; ARCHIVE（案C-v2）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #EAEAE4;
+      --bg-alt: #DFDFD7;
+      --ink: #111214;
+      --ink-muted: #494A4D;
+      --grid-line: rgba(17, 18, 20, 0.16);
+      --grid-strong: #111214;
+      --accent: #00A273;
+      --accent-dark: #007A56;
+      --accent-bright: #1EC896;
+
+      --font-condensed: "Barlow Condensed", sans-serif;
+      --font-sans: "Noto Sans JP", "Hiragino Sans", sans-serif;
+      --font-mono: "IBM Plex Mono", monospace;
+
+      --topbar-h: 48px;
+      --reel-h: 148px;
+      --max-w: 1440px;
+      --ease-poster: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; color: inherit; cursor: pointer; }
+
+    .u-brand-lower { text-transform: none !important; }
+
+    /* =====================================================================
+       TOP 100svh SWISS POSTER REEL & ARCHIVE SHOWCASE
+       (48px Topbar + Poster Stage + 148px Live A4 Flyer Filmstrip)
+       ===================================================================== */
+    .reel-hero {
+      position: relative;
+      height: 100svh;
+      min-height: 100svh;
+      max-height: 100svh;
+      width: 100%;
+      display: grid;
+      grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--reel-h);
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      transition: background 0.55s var(--ease-poster), color 0.55s var(--ease-poster);
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    /* POLARITY SWAP FOR SLIDE 03 (SOUL / JAZZ 17) */
+    .reel-hero.is-dark-polarity {
+      background: #111214;
+      color: #F4F4EE;
+    }
+    .reel-hero.is-dark-polarity .topbar {
+      background: #111214;
+      border-bottom-color: rgba(244, 244, 238, 0.24);
+      color: #F4F4EE;
+    }
+    .reel-hero.is-dark-polarity .tb-cell {
+      border-right-color: rgba(244, 244, 238, 0.20);
+    }
+    .reel-hero.is-dark-polarity .reel-dock {
+      background: #111214;
+      border-top-color: rgba(244, 244, 238, 0.24);
+    }
+    .reel-hero.is-dark-polarity .reel-card {
+      background: #1B1D21;
+      border-color: rgba(244, 244, 238, 0.22);
+      color: #F4F4EE;
+    }
+    .reel-hero.is-dark-polarity .reel-card.is-active {
+      border-color: var(--accent-bright);
+    }
+    .reel-hero.is-dark-polarity .corner-btn {
+      border-color: rgba(244, 244, 238, 0.34);
+      color: #F4F4EE;
+    }
+    .reel-hero.is-dark-polarity .stage-grid-overlay {
+      background-image:
+        linear-gradient(to right, rgba(244, 244, 238, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(244, 244, 238, 0.08) 1px, transparent 1px);
+    }
+    .reel-hero.is-dark-polarity .giant-line {
+      color: #F4F4EE;
+    }
+    .reel-hero.is-dark-polarity .p-giant-front .giant-line {
+      color: transparent;
+      -webkit-text-stroke: 1.6px rgba(244, 244, 238, 0.72);
+    }
+    .reel-hero.is-dark-polarity .p-giant-front .giant-line.line-2 {
+      color: transparent;
+      -webkit-text-stroke: 1.6px rgba(30, 200, 150, 0.86);
+    }
+    .reel-hero.is-dark-polarity .corner-jp-sub {
+      color: #C7C9CE;
+    }
+
+    /* 1. Top 48px Swiss Grid Bar */
+    .topbar {
+      position: relative;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: auto 1fr auto auto auto;
+      height: var(--topbar-h);
+      border-bottom: 1px solid var(--grid-strong);
+      background: var(--bg);
+      transition: background 0.55s var(--ease-poster), color 0.55s var(--ease-poster);
+    }
+
+    .tb-cell {
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      border-right: 1px solid var(--grid-line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .tb-brand {
+      background: #FFFFFF;
+      color: #111214;
+      gap: 12px;
+      padding: 0 16px;
+      border-right: 1px solid var(--grid-strong);
+    }
+
+    .tb-logo {
+      width: 90px;
+      height: auto;
+      aspect-ratio: 275 / 63;
+      object-fit: contain;
+    }
+
+    .tb-series {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 500;
+      color: #111214;
+    }
+
+    .tb-nav {
+      gap: 22px;
+    }
+
+    .tb-nav a:hover { color: var(--accent); }
+
+    .tb-cta {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 500;
+      padding: 0 22px;
+      border-right: none;
+      transition: background 0.2s ease;
+    }
+
+    .tb-cta:hover { background: var(--accent-dark); }
+
+    /* 2. Main Poster Stage */
+    .poster-stage {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+    }
+
+    /* Exposed 1px Swiss Grid Overlay */
+    .stage-grid-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(17, 18, 20, 0.11) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(17, 18, 20, 0.08) 1px, transparent 1px);
+      background-size: 12.5% 50%;
+    }
+
+    .p-slide {
+      grid-area: 1 / 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .p-slide.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 4;
+    }
+
+    .p-slide.is-leaving {
+      opacity: 1;
+      visibility: visible;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .p-slide.is-leaving .giant-line.line-1 {
+      transform: translate3d(-16vw, 0, 0);
+      opacity: 0;
+      transition: transform 0.68s var(--ease-poster), opacity 0.55s ease;
+    }
+
+    .p-slide.is-leaving .giant-line.line-2 {
+      transform: translate3d(16vw, 0, 0);
+      opacity: 0;
+      transition: transform 0.68s var(--ease-poster), opacity 0.55s ease;
+    }
+
+    .p-slide.is-leaving .p-cutout img {
+      transform: translate3d(0, 56px, 0) scale(0.95);
+      opacity: 0;
+      transition: transform 0.62s var(--ease-poster), opacity 0.48s ease;
+    }
+
+    /* Layer 1: Subtle Atmospheric Space Background */
+    .p-bg {
+      position: absolute;
+      inset: -3%;
+      z-index: 0;
+      transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -8px), 0);
+      transition: transform 0.28s ease-out;
+    }
+
+    .p-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.30;
+      filter: contrast(1.04) saturate(0.75);
+    }
+
+    .p-slide[data-polarity="dark"] .p-bg img {
+      opacity: 0.48;
+      filter: brightness(0.75) contrast(1.1);
+    }
+
+    /* Layer 2: Full-Width Giant 2-Line Condensed Typography — Duotone X-Ray Stack!
+       z-index 20 = solid back fill, z-index 30 = cutout performer, z-index 32 = transparent outline ghost! */
+    .p-giant-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0 2.5vw 104px;
+      pointer-events: none;
+      transform: translate3d(calc(var(--px, 0) * -22px), calc(var(--py, 0) * -10px), 0);
+      transition: transform 0.26s ease-out;
+    }
+
+    .p-giant-front {
+      z-index: 32;
+    }
+
+    .giant-line {
+      margin: 0;
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: clamp(98px, 16vw, 228px);
+      line-height: 0.80;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+      opacity: 0;
+    }
+
+    .giant-line.line-1 {
+      align-self: flex-start;
+      transform: translate3d(-14vw, 0, 0);
+    }
+
+    .giant-line.line-2 {
+      align-self: flex-end;
+      color: var(--accent);
+      transform: translate3d(14vw, 0, 0);
+    }
+
+    .p-giant-front .giant-line {
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(17, 18, 20, 0.42);
+    }
+
+    .p-giant-front .giant-line.line-2 {
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(0, 162, 115, 0.62);
+    }
+
+    .p-slide.is-active .giant-line {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      transition: transform 0.86s var(--ease-poster) 0.08s, opacity 0.56s ease 0.06s;
+    }
+
+    /* Layer 3: Cutout Performer Rising Straight Up from Bottom Filmstrip Border! */
+    .p-cutout {
+      position: absolute;
+      z-index: 30;
+      bottom: 0;
+      left: 50%;
+      height: 94%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+      transform: translate3d(calc(-50% + var(--px, 0) * 20px), calc(var(--py, 0) * 10px), 0);
+      transition: transform 0.22s ease-out;
+    }
+
+    .p-cutout.is-sax {
+      left: 44%;
+      height: 93%;
+    }
+
+    .p-cutout img {
+      height: 100%;
+      width: auto;
+      max-width: none;
+      object-fit: contain;
+      object-position: bottom center;
+      filter: drop-shadow(0 16px 32px rgba(17, 18, 20, 0.28));
+      transform: translate3d(0, 56px, 0) scale(0.95);
+      opacity: 0;
+    }
+
+    .p-slide.is-active .p-cutout img {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+      transition: transform 0.96s var(--ease-poster) 0.16s, opacity 0.55s ease 0.14s;
+    }
+
+    /* Layer 4 Corner Annotations (upper-left JP title / lower-right CTA + controls) */
+    .corner-tl {
+      position: absolute;
+      top: 22px;
+      left: 28px;
+      z-index: 38;
+      max-width: min(32vw, 390px);
+    }
+
+    .corner-tag {
+      display: inline-block;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      padding: 4px 10px;
+      margin-bottom: 10px;
+    }
+
+    .corner-jp-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-weight: 900;
+      font-feature-settings: "palt" 0;
+      letter-spacing: 0;
+      font-size: clamp(22px, 2.35vw, 32px);
+      line-height: 1.32;
+    }
+
+    .corner-jp-sub {
+      margin: 8px 0 0;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    .corner-br {
+      position: absolute;
+      right: 28px;
+      bottom: 18px;
+      z-index: 38;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .corner-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--ink);
+      color: #FFFFFF;
+      border: 1px solid var(--ink);
+      padding: 12px 22px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .reel-hero.is-dark-polarity .corner-action-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .corner-action-btn:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+    }
+
+    .stage-hud-tr {
+      position: absolute;
+      top: 22px;
+      right: 28px;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .stage-progress-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-bar-bg {
+      width: 72px;
+      height: 2px;
+      background: rgba(128, 128, 128, 0.35);
+      position: relative;
+    }
+
+    .progress-bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: var(--accent);
+    }
+
+    .corner-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--grid-strong);
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .corner-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .corner-scroll-bl {
+      position: absolute;
+      left: 28px;
+      bottom: 20px;
+      z-index: 12;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 3. Bottom 148px Persistent Interactive A4 Flyer Filmstrip Reel */
+    .reel-dock {
+      position: relative;
+      z-index: 15;
+      height: var(--reel-h);
+      border-top: 1px solid var(--grid-strong);
+      background: var(--bg-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      gap: 12px;
+      overflow-x: auto;
+      overflow-y: visible;
+      transition: background 0.55s var(--ease-poster);
+    }
+
+    .reel-label-col {
+      flex: 0 0 auto;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.5;
+      letter-spacing: 0.08em;
+      padding-right: 14px;
+      border-right: 1px solid var(--grid-line);
+    }
+
+    .reel-track {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+      padding-bottom: 12px;
+      height: 100%;
+    }
+
+    .reel-card {
+      position: relative;
+      flex: 0 0 auto;
+      height: 98px;
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      padding: 4px 6px 4px 4px;
+      background: #FFFFFF;
+      border: 1px solid var(--grid-strong);
+      color: #111214;
+      text-align: left;
+      transition: transform 0.35s var(--ease-poster), border-color 0.2s ease;
+    }
+
+    .reel-card:hover {
+      transform: translateY(-8px);
+      border-color: var(--accent);
+    }
+
+    .reel-card.is-active {
+      transform: translateY(-18px);
+      border: 2px solid var(--accent);
+      z-index: 5;
+    }
+
+    .reel-thumb-wrap {
+      height: 100%;
+      width: auto;
+      aspect-ratio: 210 / 297;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #F4F4EE;
+      overflow: hidden;
+    }
+
+    .reel-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 210 / 297;
+      object-fit: contain;
+    }
+
+    .reel-thumb-typographic {
+      width: 100%;
+      height: 100%;
+      background: #111214;
+      color: #F4F4EE;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 5px;
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: 16px;
+      line-height: 0.9;
+    }
+
+    .reel-thumb-typographic span:last-child {
+      color: var(--accent-bright);
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    .reel-meta {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 44px;
+      padding: 2px 0;
+    }
+
+    .reel-meta-vol {
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .reel-meta-name {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      line-height: 1.25;
+      opacity: 0.78;
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       LOWER EXPOSED 1px SWISS GRID SECTIONS
+       ===================================================================== */
+    .swiss-band {
+      border-bottom: 1px solid var(--grid-strong);
+    }
+
+    .swiss-container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+    }
+
+    .ticker-bar {
+      background: var(--ink);
+      color: var(--bg);
+      padding: 10px 28px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px 28px;
+    }
+
+    .ticker-bar .sep { color: var(--accent-bright); margin-right: 6px; }
+
+    /* 8:4 Next Concert Feature */
+    .next-swiss-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .ns-left {
+      grid-column: 1 / span 8;
+      padding: clamp(48px, 6vw, 84px) 32px;
+      border-right: 1px solid var(--grid-strong);
+    }
+
+    .ns-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--accent-dark);
+      margin-bottom: 14px;
+    }
+
+    .ns-heading {
+      margin: 0;
+      font-weight: 900;
+      font-feature-settings: "palt" 0;
+      letter-spacing: 0;
+      font-size: clamp(28px, 3.2vw, 44px);
+      line-height: 1.3;
+    }
+
+    .ns-artists {
+      margin: 18px 0 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .ns-copy {
+      margin: 18px 0 0;
+      font-size: 14.5px;
+      line-height: 1.85;
+      color: var(--ink-muted);
+      max-width: 62ch;
+    }
+
+    .ns-sample {
+      margin: 14px 0 0;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      border-left: 2px solid var(--accent);
+      padding-left: 10px;
+    }
+
+    .ns-table {
+      margin: 28px 0 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--grid-strong);
+      border-left: 1px solid var(--grid-line);
+    }
+
+    .ns-table div {
+      padding: 16px 18px;
+      border-right: 1px solid var(--grid-line);
+      border-bottom: 1px solid var(--grid-line);
+    }
+
+    .ns-table dt {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .ns-table dd {
+      margin: 0;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .ns-right {
+      grid-column: 9 / span 4;
+      background: var(--accent);
+      color: #FFFFFF;
+      padding: clamp(48px, 6vw, 84px) 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .desk-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+    }
+
+    .desk-price {
+      margin: 8px 0 0;
+      font-family: var(--font-condensed);
+      font-weight: 800;
+      font-size: 64px;
+      line-height: 0.9;
+    }
+
+    .desk-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #111214;
+      color: #FFFFFF;
+      padding: 16px 20px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    .desk-btn:hover { background: #26292E; }
+
+    /* Archive Specimen Grid (all 8 real A4 flyers uncropped!) */
+    .archive-head-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 28px 32px;
+      border-bottom: 1px solid var(--grid-strong);
+      background: var(--bg-alt);
+    }
+
+    .archive-head-bar h2 {
+      margin: 0;
+      font-weight: 900;
+      font-feature-settings: "palt" 0;
+      letter-spacing: 0;
+      font-size: clamp(24px, 2.5vw, 32px);
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      border: 1px solid var(--grid-strong);
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--grid-strong);
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .filter-btn:last-child { border-right: none; }
+
+    .filter-btn.is-active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .specimen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .sp-card {
+      background: var(--bg);
+      border: none;
+      border-right: 1px solid var(--grid-line);
+      border-bottom: 1px solid var(--grid-line);
+      padding: 20px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.18s ease;
+    }
+
+    .sp-card:hover { background: #FFFFFF; }
+    .sp-card.is-hidden { display: none; }
+
+    .sp-poster-wrap {
+      width: 100%;
+      background: #F4F4EE;
+      border: 1px solid var(--grid-line);
+      padding: 6px;
+    }
+
+    .sp-poster-wrap img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 210 / 297;
+      object-fit: contain;
+    }
+
+    .sp-meta {
+      padding-top: 12px;
+    }
+
+    .sp-meta-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+    }
+
+    .sp-title {
+      margin: 0;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .sp-artist {
+      display: block;
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .early-bar {
+      padding: 24px 32px;
+      border-bottom: 1px solid var(--grid-strong);
+      background: var(--bg-alt);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .early-bar h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .early-rows {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .early-rows li {
+      padding: 14px 24px;
+      border-right: 1px solid var(--grid-line);
+      border-bottom: 1px solid var(--grid-line);
+      font-size: 12.5px;
+    }
+
+    .early-rows strong {
+      font-family: var(--font-condensed);
+      font-size: 18px;
+      margin-right: 8px;
+      color: var(--accent-dark);
+    }
+
+    /* 01–11 Monospace Supporters Matrix */
+    .supporters-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .sup-left {
+      grid-column: 1 / span 4;
+      padding: clamp(44px, 5vw, 72px) 32px;
+      border-right: 1px solid var(--grid-strong);
+    }
+
+    .sup-list {
+      grid-column: 5 / span 8;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .sup-list a {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) 74px;
+      gap: 12px;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--grid-line);
+      align-items: center;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .sup-list a:hover {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .sup-num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .sup-list a:hover .sup-num { color: #FFFFFF; }
+
+    .sup-name { font-weight: 500; font-size: 14.5px; }
+    .sup-go { text-align: right; font-family: var(--font-mono); font-size: 11px; }
+
+    .footer {
+      background: var(--bg-alt);
+      padding: 28px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .footer-brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-logo-plate {
+      background: #FFFFFF;
+      padding: 5px 10px;
+      border: 1px solid var(--grid-line);
+      display: inline-flex;
+    }
+
+    .footer-logo {
+      width: 96px;
+      height: auto;
+      aspect-ratio: 275 / 63;
+      object-fit: contain;
+    }
+
+    /* Native <dialog> Lightbox */
+    dialog.flyer-dialog {
+      max-width: min(92vw, 940px);
+      width: 100%;
+      padding: 0;
+      border: 2px solid var(--ink);
+      background: var(--bg);
+      color: var(--ink);
+    }
+    dialog.flyer-dialog::backdrop { background: rgba(17, 18, 20, 0.84); }
+    .dlg-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    .dlg-media { background: #111214; padding: 20px; display: flex; align-items: center; justify-content: center; }
+    .dlg-media img { max-height: 78svh; width: auto; aspect-ratio: 210 / 297; object-fit: contain; }
+    .dlg-info { padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+    .dlg-close { align-self: flex-end; background: transparent; border: 1px solid var(--ink); padding: 7px 14px; font-family: var(--font-mono); font-size: 11px; }
+    .dlg-close:hover { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .dlg-vol { margin: 0; font-family: var(--font-condensed); font-weight: 800; font-size: 56px; line-height: 0.9; color: var(--accent); }
+    .dlg-title { margin: 12px 0 0; font-weight: 900; font-size: 22px; line-height: 1.4; }
+    .dlg-meta { margin: 16px 0 0; border-top: 1px solid var(--grid-strong); padding-top: 14px; font-size: 13.5px; line-height: 1.85; color: var(--ink-muted); }
+
+    @media (max-width: 1180px) {
+      .reel-label-col { display: none; }
+      .reel-track { justify-content: flex-start; }
+      .ns-left, .ns-right, .sup-left, .sup-list { grid-column: 1 / span 12; border-right: none; }
+      .specimen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .early-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dlg-grid { grid-template-columns: minmax(0,1fr); }
+      .dlg-media img { max-height: 48svh; }
+    }
+
+    @media (max-width: 680px) {
+      :root { --topbar-h: 44px; --reel-h: 116px; }
+      .tb-series, .tb-est { display: none; }
+      .topbar { grid-template-columns: auto 1fr auto; }
+      .tb-logo { width: 78px; }
+      .tb-cell { padding: 0 10px; font-size: 10px; }
+      .tb-nav { gap: 10px; justify-content: center; }
+      .tb-cta { padding: 0 12px; }
+      .corner-tl { top: 14px; left: 16px; max-width: 72vw; }
+      .corner-jp-title { font-size: 19px; }
+      .corner-jp-sub { display: none; }
+      .stage-hud-tr { top: 14px; right: 12px; gap: 6px; }
+      .stage-progress-box { display: none; }
+      .corner-btn { width: 28px; height: 28px; }
+      .p-giant-wrap { justify-content: flex-end; padding: 0 12px 136px; }
+      .giant-line { font-size: clamp(66px, 21vw, 96px); }
+      .p-giant-front .giant-line.line-1 { -webkit-text-stroke: 1.4px rgba(244, 244, 238, 0.72); }
+      .p-giant-front .giant-line.line-2 { -webkit-text-stroke: 1.5px rgba(30, 200, 150, 0.85); }
+      .p-cutout, .p-cutout.is-sax { left: 50%; height: 68%; }
+      .corner-br { right: 14px; bottom: 16px; }
+      .corner-action-btn { padding: 9px 14px; font-size: 10.5px; }
+      .corner-scroll-bl { left: 14px; bottom: 18px; }
+      .reel-dock { padding: 0 10px; }
+      .reel-card { height: 86px; gap: 6px; padding: 4px 6px 4px 4px; }
+      .reel-card.is-active { transform: translateY(-10px); }
+      .reel-meta { width: 52px; }
+      .reel-meta-vol { font-size: 14px; }
+      .reel-meta-name { display: none; }
+      .ns-table { grid-template-columns: minmax(0, 1fr); }
+      .specimen-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sp-card { padding: 12px; }
+      .early-rows { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .giant-line, .p-cutout img, .reel-hero { animation: none !important; transition: opacity 0.25s ease !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP 100svh POSTER REEL & ARCHIVE SHOWCASE -->
+  <section class="reel-hero" id="top" aria-label="光キャストビジョンコンサート ポスターリールスライドショー">
+
+    <!-- 1. Top 48px Swiss Grid Bar -->
+    <header class="topbar">
+      <a href="#top" class="tb-cell tb-brand" aria-label="cvn 光キャストビジョンコンサート">
+        <img class="tb-logo" src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" width="275" height="63" />
+        <span class="tb-series">光キャストビジョンコンサート</span>
+      </a>
+      <div class="tb-cell tb-est">EST.1986 / IIDA CITY — <span class="u-brand-lower" style="margin-left:4px;">cvn 11ch</span></div>
+      <nav class="tb-cell tb-nav" aria-label="主要ナビゲーション">
+        <a href="#next">NEXT</a>
+        <a href="#archive">ARCHIVE</a>
+        <a href="#supporters">PARTNERS</a>
+      </nav>
+      <a href="#next" class="tb-cell tb-cta">TICKETS ↗</a>
+    </header>
+
+    <!-- 2. Main Poster Stage -->
+    <div class="poster-stage" id="posterStage">
+      <div class="stage-grid-overlay" aria-hidden="true"></div>
+
+      <!-- Slide 01: CLOSE / LIVE 18 (Light Craft Poster) -->
+      <article class="p-slide is-active" data-i="0" data-polarity="light">
+        <div class="p-bg"><img src="assets/v2/bg_plaster_studio.png" alt="" aria-hidden="true" /></div>
+        <div class="p-giant-wrap" aria-hidden="true">
+          <p class="giant-line line-1">CLOSE</p>
+          <p class="giant-line line-2">LIVE 18</p>
+        </div>
+        <div class="p-cutout">
+          <img src="assets/v2/fg_violinist.png" alt="ポスターリール境界から立ち上がるヴァイオリン奏者" />
+        </div>
+        <div class="p-giant-wrap p-giant-front" aria-hidden="true">
+          <p class="giant-line line-1">CLOSE</p>
+          <p class="giant-line line-2">LIVE 18</p>
+        </div>
+        <div class="corner-tl">
+          <span class="corner-tag">VOL.18 / FEATURED PREVIEW</span>
+          <h1 class="corner-jp-title">街角で鳴る、<br />至近距離の生音。</h1>
+          <p class="corner-jp-sub">森岡 聡（vn）× 秋元 孝介（pf）<br />SALON De TATSUH（構成サンプル）</p>
+        </div>
+        <div class="corner-br">
+          <a href="#next" class="corner-action-btn"><span>次回公演の詳細</span><span>↗</span></a>
+        </div>
+      </article>
+
+      <!-- Slide 02: 11ch / ON AIR (Light — Organic Cellist Silhouette!) -->
+      <article class="p-slide" data-i="1" data-polarity="light">
+        <div class="p-bg"><img src="assets/v2/bg_oak_acoustic.png" alt="" aria-hidden="true" /></div>
+        <div class="p-giant-wrap" aria-hidden="true">
+          <p class="giant-line line-1"><span class="u-brand-lower">11ch</span></p>
+          <p class="giant-line line-2">ON AIR</p>
+        </div>
+        <div class="p-cutout">
+          <img src="assets/v2/fg_cellist_cutout.png" alt="チェロを奏でるクラシック奏者（サロン演奏イメージ）" />
+        </div>
+        <div class="p-giant-wrap p-giant-front" aria-hidden="true">
+          <p class="giant-line line-1"><span class="u-brand-lower">11ch</span></p>
+          <p class="giant-line line-2">ON AIR</p>
+        </div>
+        <div class="corner-tl">
+          <span class="corner-tag">VOL.15 / <span class="u-brand-lower">cvn 11ch</span></span>
+          <h2 class="corner-jp-title">テレビでも出会う、<br />特別な演奏会。</h2>
+          <p class="corner-jp-sub">西川悟平 トーク＆ピアノコンサート<br />特別番組で放送（写真はイメージ）</p>
+        </div>
+        <div class="corner-br">
+          <button type="button" class="corner-action-btn js-open-flyer" data-vol="Vol.15"><span>Vol.15 チラシ拡大</span><span>↗</span></button>
+        </div>
+      </article>
+
+      <!-- Slide 03: SOUL / JAZZ 17 (DYNAMIC BLACK/WHITE POLARITY SWAP!) -->
+      <article class="p-slide" data-i="2" data-polarity="dark">
+        <div class="p-bg"><img src="assets/v2/bg_jazz_charcoal.png" alt="" aria-hidden="true" /></div>
+        <div class="p-giant-wrap" aria-hidden="true">
+          <p class="giant-line line-1">SOUL</p>
+          <p class="giant-line line-2">JAZZ 17</p>
+        </div>
+        <div class="p-cutout is-sax">
+          <img src="assets/v2/fg_saxophonist_v2.png" alt="黒白反転ステージに浮かぶジャズ・アルトサックス奏者" />
+        </div>
+        <div class="p-giant-wrap p-giant-front" aria-hidden="true">
+          <p class="giant-line line-1">SOUL</p>
+          <p class="giant-line line-2">JAZZ 17</p>
+        </div>
+        <div class="corner-tl">
+          <span class="corner-tag">VOL.17 / 2026.9.6 SUN</span>
+          <h2 class="corner-jp-title">夜のジャズに<br />身をゆだねる。</h2>
+          <p class="corner-jp-sub">鈴木 夕里（pf）× 西川 雄三郎（vo）<br />Soul &amp; Jazz meets Piano</p>
+        </div>
+        <div class="corner-br">
+          <button type="button" class="corner-action-btn js-open-flyer" data-vol="Vol.17"><span>Vol.17 チラシ拡大</span><span>↗</span></button>
+        </div>
+      </article>
+
+      <!-- Slide 04: WIND / ECHO 16 (Light) -->
+      <article class="p-slide" data-i="3" data-polarity="light">
+        <div class="p-bg"><img src="assets/v2/bg_plaster_studio.png" alt="" aria-hidden="true" /></div>
+        <div class="p-giant-wrap" aria-hidden="true">
+          <p class="giant-line line-1">WIND</p>
+          <p class="giant-line line-2">ECHO 16</p>
+        </div>
+        <div class="p-cutout">
+          <img src="assets/v2/fg_flutist.png" alt="銀のフルートを構える奏者" />
+        </div>
+        <div class="p-giant-wrap p-giant-front" aria-hidden="true">
+          <p class="giant-line line-1">WIND</p>
+          <p class="giant-line line-2">ECHO 16</p>
+        </div>
+        <div class="corner-tl">
+          <span class="corner-tag">VOL.16 / 2026.4.19 SUN</span>
+          <h2 class="corner-jp-title">澄んだ息遣いの<br />ノスタルジー。</h2>
+          <p class="corner-jp-sub">七海 由加里（fl）× 日下部 かおり（pf）<br />ノスタルジックコンサート in 飯田</p>
+        </div>
+        <div class="corner-br">
+          <button type="button" class="corner-action-btn js-open-flyer" data-vol="Vol.16"><span>Vol.16 チラシ拡大</span><span>↗</span></button>
+        </div>
+      </article>
+
+      <!-- Stage Controls HUD -->
+      <div class="stage-hud-tr">
+        <div class="stage-progress-box">
+          <span id="stageNum">01 / 04</span>
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+        </div>
+        <button type="button" class="corner-btn" id="btnPrev" aria-label="前のスライド">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="corner-btn" id="btnPause" aria-label="自動再生を一時停止" aria-pressed="false">
+          <svg id="iconPause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          <svg id="iconPlay" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button type="button" class="corner-btn" id="btnNext" aria-label="次のスライド">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <a href="#next" class="corner-scroll-bl">
+        <span>SCROLL</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+      </a>
+    </div>
+
+    <!-- 3. Bottom 148px Live Interactive A4 Flyer Filmstrip Reel -->
+    <div class="reel-dock" aria-label="公演フライヤー連動フィルムストリップ">
+      <div class="reel-label-col">A4 REEL<br />VOL.18—10</div>
+      <div class="reel-track" id="reelTrack"></div>
+    </div>
+  </section>
+
+  <!-- LOWER SWISS GRID CONTENT -->
+  <div class="ticker-bar" aria-label="公演要点">
+    <span><strong class="sep">//</strong>NEXT: VOL.18 SAMPLE PREVIEW</span>
+    <span><strong class="sep">//</strong>SALON De TATSUH (飯田市銀座)</span>
+    <span><strong class="sep">//</strong>ON AIR: <span class="u-brand-lower">cvn 11ch</span> 特別番組予定</span>
+    <span><strong class="sep">//</strong>ARCHIVE: VOL.01 — VOL.18</span>
+  </div>
+
+  <main>
+    <section id="next" class="swiss-band" aria-labelledby="next-heading">
+      <div class="swiss-container next-swiss-grid">
+        <div class="ns-left">
+          <div class="ns-kicker">VOL.18 // FEATURED PREVIEW</div>
+          <h2 id="next-heading" class="ns-heading">指先の温度まで届く、ふたりだけの室内楽。</h2>
+          <p class="ns-artists">森岡 聡（ヴァイオリン）× 秋元 孝介（ピアノ）</p>
+          <p class="ns-copy">舞台と客席を隔てる高い段差はありません。わずか数メートルの距離で、弓が弦に触れる音やピアノの余韻がそのまま身体に届きます。当日は会場に足を運べない方も、<span class="u-brand-lower">cvn 11ch</span> の特別番組でご家庭のリビングからゆっくりお楽しみいただけます。</p>
+          <p class="ns-sample">※日程・料金等の表示は最新公演フィーチャーの構成サンプルです。正式発表時に更新いたします。</p>
+          <dl class="ns-table">
+            <div><dt>VENUE</dt><dd>SALON De TATSUH（飯田市銀座3-1-1）</dd></div>
+            <div><dt>DATE</dt><dd>2027年 春頃予定（サンプル）</dd></div>
+            <div><dt>BROADCAST</dt><dd><span class="u-brand-lower">cvn 11ch</span> 特別番組予定</dd></div>
+            <div><dt>CONTACT</dt><dd>安心スマートセンター 0800-800-2794</dd></div>
+          </dl>
+        </div>
+        <div class="ns-right">
+          <div>
+            <div class="desk-label">TICKET DESK / UNRESERVED</div>
+            <p class="desk-price">¥6,600</p>
+            <p style="margin:8px 0 0;font-size:13px;">お一人様（税込・全席自由・サンプル表示）</p>
+          </div>
+          <a href="tel:08008002794" class="desk-btn"><span>電話予約・お問合せ（0800-800-2794）</span><span>↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="archive" class="swiss-band" aria-labelledby="archive-heading">
+      <div class="swiss-container">
+        <div class="archive-head-bar">
+          <h2 id="archive-heading">過去公演ポスター標本（全8枚実録＋初期記録）</h2>
+          <div class="filter-tabs" role="tablist" aria-label="ジャンル絞込">
+            <button type="button" role="tab" aria-selected="true" class="filter-btn is-active" data-filter="all">ALL</button>
+            <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="classic">CLASSIC</button>
+            <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="jazz">JAZZ</button>
+            <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="vocal">VOCAL/WIND</button>
+            <button type="button" role="tab" aria-selected="false" class="filter-btn" data-filter="special">SPECIAL</button>
+          </div>
+        </div>
+        <div class="specimen-grid" id="specimenGrid"></div>
+        <div class="early-bar">
+          <h3>2023–2024 初期シリーズ（Vol.01–09）</h3>
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">INDEX RECORD / NO BROKEN ASSETS</span>
+        </div>
+        <ul class="early-rows" id="earlyRows"></ul>
+      </div>
+    </section>
+
+    <section id="supporters" class="swiss-band" aria-labelledby="patrons-heading">
+      <div class="swiss-container supporters-grid">
+        <div class="sup-left">
+          <div class="ns-kicker">01 — 11 // LOCAL SUPPORTERS</div>
+          <h2 id="patrons-heading" class="ns-heading" style="font-size:clamp(24px,2.4vw,32px);">地域の協賛企業</h2>
+          <p class="ns-copy">飯田・下伊那に根ざす11社の皆さまの応援により、身近で本物の生演奏を届けています。（五十音順・敬称略）</p>
+        </div>
+        <ul class="sup-list" id="supList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="swiss-container" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;width:100%;">
+      <div class="footer-brand">
+        <span class="footer-logo-plate">
+          <img class="footer-logo" src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" width="275" height="63" />
+        </span>
+        <span>株式会社<span class="u-brand-lower">cvn</span>（<span class="u-brand-lower">cast vision network</span>）｜キャストビジョンセンター 長野県飯田市中央通り2-6 NTT飯田ビル1F</span>
+      </div>
+      <span style="font-family:var(--font-mono);font-size:11px;">0800-800-2794 / &copy; 2026 <span class="u-brand-lower">cvn</span></span>
+    </div>
+  </footer>
+
+  <dialog class="flyer-dialog" id="flyerDialog" aria-labelledby="dlgTitle">
+    <div class="dlg-grid">
+      <div class="dlg-media"><img id="dlgImg" src="assets/vol_17_640_905.png" alt="" /></div>
+      <div class="dlg-info">
+        <button type="button" class="dlg-close" id="dlgClose">CLOSE ×</button>
+        <div>
+          <p class="dlg-vol" id="dlgVol">Vol.17</p>
+          <h3 class="dlg-title" id="dlgTitle"></h3>
+          <div class="dlg-meta" id="dlgMeta"></div>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:12px;">安心スマートセンター 0800-800-2794</div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const FLYERS = [
+      { vol: "Vol.17", cat: "jazz", title: "Soul & Jazz meets Piano 〜Timeless Songs〜", artist: "鈴木 夕里（pf）× 西川 雄三郎（vo）", date: "2026.9.6 SUN", venue: "SALON De TATSUH", price: "6,600円（税込）", img: "assets/vol_17_640_905.png" },
+      { vol: "Vol.16", cat: "classic", title: "ノスタルジックコンサート in 飯田", artist: "七海 由加里（fl）× 日下部 かおり（pf）", date: "2026.4.19 SUN", venue: "SALON De TATSUH", price: "5,000円（税込）", img: "assets/vol_16_640_905.png" },
+      { vol: "Vol.15", cat: "special", title: "奇跡の7本指のピアニスト 西川悟平 トーク＆ピアノコンサート", artist: "西川 悟平（pf / talk）", date: "2025.12.7 SUN", venue: "飯田文化会館（特別公演）", price: "4,400円（税込）", img: "assets/vol_15_640_905.png" },
+      { vol: "Vol.14", cat: "classic", title: "ヴァイオリンで描く チェコの響き", artist: "石川 静（vn）× ルカーシュ・クランスキー（pf）", date: "2025.11.9 SUN", venue: "SALON De TATSUH", price: "12,000円（税込）", img: "assets/vol_14_640_905.png" },
+      { vol: "Vol.13", cat: "jazz", title: "Jazz Concert", artist: "ティト・モンテ（acc / pf）× 高橋 誠（vn）", date: "2025.4.27 SUN", venue: "SALON De TATSUH", price: "5,500円（税込）", img: "assets/hkv_vol13_640_905.jpg" },
+      { vol: "Vol.12", cat: "vocal", title: "継承 — 吉江忠男 バリトン・リサイタル", artist: "吉江 忠男（br）× 森田 基子（pf）", date: "2025.2.9 SUN", venue: "SALON De TATSUH", price: "6,600円（税込）", img: "assets/vol_12_640_905.jpg" },
+      { vol: "Vol.11", cat: "vocal", title: "秋風に奏でる音彩 〜サックス四重奏とリズムの調べ〜", artist: "西浦 颯／カルテット DALUMA × 日下部 かおり × 田中 良明", date: "2024.10.27 SUN", venue: "SALON De TATSUH", price: "5,500円（税込）", img: "assets/vol11_640_909.jpg" },
+      { vol: "Vol.10", cat: "vocal", title: "The Magic of Music", artist: "大山 大輔（br）× 日下部 かおり（pf）", date: "2024.9.16 MON", venue: "SALON De TATSUH", price: "6,000円（税込）", img: "assets/vol10_640_905.jpg" }
+    ];
+
+    const EARLY = [
+      ["Vol.09", "2024", "初期シリーズ第9回 公演記録"],
+      ["Vol.08", "2024", "初期シリーズ第8回 公演記録"],
+      ["Vol.07", "2024", "初期シリーズ第7回 公演記録"],
+      ["Vol.06", "2024", "初期シリーズ第6回 公演記録"],
+      ["Vol.05", "2024", "初期シリーズ第5回 公演記録"],
+      ["Vol.04", "2024", "初期シリーズ第4回 公演記録"],
+      ["Vol.03", "2024", "初期シリーズ第3回 公演記録"],
+      ["Vol.02", "2023–2024", "初期シリーズ第2回 公演記録"],
+      ["Vol.01", "2023.11.26", "開局35周年記念 サクソフォーン四重奏"]
+    ];
+
+    const SPONSORS = [
+      ["飯田信用金庫", "https://www.iidashinkin.co.jp/"],
+      ["株式会社飯田まちづくりカンパニー", "https://www.machikan.jp/"],
+      ["飯田まちづくり電力株式会社", "http://iiden.co.jp/"],
+      ["木下建設株式会社", "https://www.kinoshitakensetsu.jp/"],
+      ["神稲建設株式会社", "https://www.kumashiro.co.jp/"],
+      ["長野県信用組合", "https://www.naganokenshin.jp/"],
+      ["株式会社八十二長野銀行", "https://bank.82group.jp/index.html"],
+      ["株式会社ホンカ・ジャパン", "https://www.honka.co.jp/"],
+      ["株式会社三六組", "https://www.36kumi.co.jp/"],
+      ["株式会社南信州新聞社", "https://minamishinshu.jp/"],
+      ["吉川建設株式会社", "https://www.yoshikawaken.co.jp/"]
+    ];
+
+    // Map Vol.18/15/17/16 -> slides 0/1/2/3 on filmstrip reel
+    const REEL_SLIDE_MAP = { "Vol.18": 0, "Vol.15": 1, "Vol.17": 2, "Vol.16": 3 };
+    const reelTrack = document.getElementById("reelTrack");
+    const reelItems = [
+      { vol: "Vol.18", short: "NEXT", typo: true },
+      ...FLYERS.map(f => ({ vol: f.vol, short: f.date.split(" ")[0].slice(2), img: f.img, flyer: f }))
+    ];
+    const reelButtons = [];
+    reelItems.forEach(item => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "reel-card";
+      btn.dataset.vol = item.vol;
+      if (REEL_SLIDE_MAP[item.vol] !== undefined) btn.dataset.slide = REEL_SLIDE_MAP[item.vol];
+      const thumb = item.typo
+        ? `<div class="reel-thumb-wrap"><div class="reel-thumb-typographic"><span>18</span><span>NEXT</span></div></div>`
+        : `<div class="reel-thumb-wrap"><img src="${item.img}" alt="${item.vol} チラシサムネイル" width="640" height="905" /></div>`;
+      btn.innerHTML = `${thumb}<div class="reel-meta"><span class="reel-meta-vol">${item.vol.replace("Vol.", "V.")}</span><span class="reel-meta-name">${item.short}</span></div>`;
+      btn.addEventListener("click", () => {
+        if (item.vol in REEL_SLIDE_MAP) {
+          goTo(REEL_SLIDE_MAP[item.vol]);
+        } else if (item.flyer) {
+          openDialog(item.flyer);
+        }
+      });
+      reelTrack.appendChild(btn);
+      reelButtons.push(btn);
+    });
+
+    // Render Lower Archive Specimen Grid
+    const grid = document.getElementById("specimenGrid");
+    FLYERS.forEach(f => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sp-card";
+      b.dataset.cat = f.cat;
+      const displayTitle = f.vol === "Vol.11"
+        ? `秋風に奏でる音彩<br /><span style="font-size:11.5px;font-weight:500;">〜サックス四重奏とリズムの調べ〜</span>`
+        : f.vol === "Vol.15"
+        ? `西川悟平 トーク＆ピアノコンサート<br /><span style="font-size:11.5px;font-weight:500;">奇跡の7本指のピアニスト</span>`
+        : f.title;
+      b.innerHTML = `<div class="sp-poster-wrap"><img src="${f.img}" alt="${f.vol} ${f.title}" width="640" height="905" loading="lazy" /></div><div class="sp-meta"><div class="sp-meta-top"><span>${f.vol}</span><span>${f.date}</span></div><h3 class="sp-title">${displayTitle}</h3><span class="sp-artist">${f.artist}</span></div>`;
+      b.addEventListener("click", () => openDialog(f));
+      grid.appendChild(b);
+    });
+
+    const earlyRows = document.getElementById("earlyRows");
+    EARLY.forEach(([v, d, t]) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<strong>${v}</strong>${t}<div style="font-family:var(--font-mono);font-size:10.5px;color:var(--ink-muted);margin-top:3px;">${d}</div>`;
+      earlyRows.appendChild(li);
+    });
+
+    const supList = document.getElementById("supList");
+    SPONSORS.forEach(([name, url], i) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<a href="${url}" target="_blank" rel="noopener"><span class="sup-num">${String(i+1).padStart(2,"0")}</span><span class="sup-name">${name}</span><span class="sup-go">SITE ↗</span></a>`;
+      supList.appendChild(li);
+    });
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(x => {
+          x.classList.remove("is-active");
+          x.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("is-active");
+        btn.setAttribute("aria-selected", "true");
+        const f = btn.dataset.filter;
+        document.querySelectorAll(".sp-card").forEach(c => {
+          c.classList.toggle("is-hidden", f !== "all" && c.dataset.cat !== f);
+        });
+      });
+    });
+
+    const dlg = document.getElementById("flyerDialog");
+    function openDialog(f) {
+      document.getElementById("dlgImg").src = f.img;
+      document.getElementById("dlgImg").alt = `${f.vol} ${f.title}`;
+      document.getElementById("dlgVol").textContent = f.vol;
+      document.getElementById("dlgTitle").textContent = f.title;
+      document.getElementById("dlgMeta").innerHTML = `出演：${f.artist}<br>日程：${f.date}<br>会場：${f.venue}<br>料金：${f.price}`;
+      if (typeof dlg.showModal === "function") dlg.showModal();
+    }
+    document.getElementById("dlgClose").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+    document.querySelectorAll(".js-open-flyer").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const f = FLYERS.find(x => x.vol === btn.dataset.vol);
+        if (f) openDialog(f);
+      });
+    });
+
+    // Poster Reel Engine (with Polarity Swap on Slide 03!)
+    const hero = document.getElementById("top");
+    const slides = Array.from(document.querySelectorAll(".p-slide"));
+    const stageNum = document.getElementById("stageNum");
+    const progressBar = document.getElementById("progressBar");
+    const btnPause = document.getElementById("btnPause");
+    const iconPause = document.getElementById("iconPause");
+    const iconPlay = document.getElementById("iconPlay");
+
+    const DURATION = 6800;
+    let current = 0, busy = false, paused = false, hovering = false, elapsed = 0, lastTs = performance.now();
+
+    function applyState(idx) {
+      slides.forEach((s, i) => { s.className = i === idx ? "p-slide is-active" : "p-slide"; });
+      const isDark = slides[idx].dataset.polarity === "dark";
+      hero.classList.toggle("is-dark-polarity", isDark);
+      stageNum.textContent = `${String(idx + 1).padStart(2, "0")} / 04`;
+      reelButtons.forEach(rb => rb.classList.toggle("is-active", Number(rb.dataset.slide) === idx));
+    }
+
+    function goTo(targetIdx, instant = false) {
+      const next = (targetIdx + slides.length) % slides.length;
+      if (next === current && !instant) return;
+      if (busy && !instant) return;
+      elapsed = 0;
+      progressBar.style.width = "0%";
+      if (instant) {
+        current = next;
+        applyState(current);
+        return;
+      }
+      busy = true;
+      const prev = current;
+      slides[prev].className = "p-slide is-leaving";
+      slides[next].className = "p-slide is-active";
+      const isDark = slides[next].dataset.polarity === "dark";
+      hero.classList.toggle("is-dark-polarity", isDark);
+      stageNum.textContent = `${String(next + 1).padStart(2, "0")} / 04`;
+      reelButtons.forEach(rb => rb.classList.toggle("is-active", Number(rb.dataset.slide) === next));
+      setTimeout(() => {
+        slides.forEach((s, i) => { s.className = i === next ? "p-slide is-active" : "p-slide"; });
+        busy = false;
+      }, 720);
+      current = next;
+    }
+
+    window.__goToSlide = (idx, instant = true) => goTo(idx, instant);
+    applyState(0);
+
+    document.getElementById("btnPrev").addEventListener("click", () => goTo(current - 1));
+    document.getElementById("btnNext").addEventListener("click", () => goTo(current + 1));
+    btnPause.addEventListener("click", () => {
+      paused = !paused;
+      btnPause.setAttribute("aria-pressed", String(paused));
+      iconPause.style.display = paused ? "none" : "block";
+      iconPlay.style.display = paused ? "block" : "none";
+    });
+
+    hero.addEventListener("mouseenter", () => hovering = true);
+    hero.addEventListener("mouseleave", () => {
+      hovering = false;
+      hero.style.setProperty("--px", "0");
+      hero.style.setProperty("--py", "0");
+    });
+
+    hero.addEventListener("pointermove", e => {
+      const r = hero.getBoundingClientRect();
+      hero.style.setProperty("--px", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
+      hero.style.setProperty("--py", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
+    });
+
+    let sx = 0, sy = 0, drag = false;
+    hero.addEventListener("pointerdown", e => {
+      if (e.target.closest("a, button, .reel-dock")) return;
+      sx = e.clientX; sy = e.clientY; drag = true;
+    });
+    hero.addEventListener("pointerup", e => {
+      if (!drag) return; drag = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.3) goTo(dx < 0 ? current + 1 : current - 1);
+    });
+
+    window.addEventListener("keydown", e => {
+      if (dlg.open) return;
+      if (e.key === "ArrowRight") goTo(current + 1);
+      if (e.key === "ArrowLeft") goTo(current - 1);
+    });
+
+    function tick(now) {
+      const dt = Math.min(100, now - lastTs);
+      lastTs = now;
+      if (!paused && !hovering && !dlg.open) {
+        elapsed += dt;
+        progressBar.style.width = `${Math.min(100, (elapsed / DURATION) * 100)}%`;
+        if (elapsed >= DURATION) goTo(current + 1);
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
