@@ -1,0 +1,663 @@
+{
+  "a": {
+    "file": "candidate_a_nocturne.html",
+    "hero_png": "C:\\Users\\nobuy\\.gemini\\antigravity\\brain\\8a00571a-3597-4a5a-83e7-68072674b018\\candidate_a_hero.png",
+    "full_png": "C:\\Users\\nobuy\\.gemini\\antigravity\\brain\\8a00571a-3597-4a5a-83e7-68072674b018\\candidate_a_full.png",
+    "pc": {
+      "vw": 1440,
+      "sw": 1440,
+      "sh": 3570,
+      "overflowPx": 0,
+      "h1Px": 123.84,
+      "maxTextPx": 123.84,
+      "maxTextEl": "hero-title",
+      "bodyPx": 15,
+      "h1JumpRatio": 8.26,
+      "maxJumpRatio": 8.26,
+      "h1Font": "\"Cormorant Garamond\", Georgia, serif",
+      "bodyFont": "Inter, \"Noto Sans JP\", \"Hiragino Sans\", sans-serif",
+      "totalImgs": 6,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "flyerCount": 3,
+      "croppedFlyerCount": 0,
+      "croppedFlyers": [],
+      "flyerRatios": [
+        {
+          "src": "assets/vol_17_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 358,
+          "renH": 506
+        },
+        {
+          "src": "assets/vol_16_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 112,
+          "renH": 158
+        },
+        {
+          "src": "assets/vol_15_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 112,
+          "renH": 158
+        }
+      ],
+      "roundedCount": 0,
+      "roundedEls": [],
+      "inlineSvgCount": 0,
+      "orphanCount": 0,
+      "orphans": [],
+      "boldPaltIssues": [],
+      "missingSponsors": [],
+      "uppercaseCvnCount": 0,
+      "contrast": {
+        "body": 15.88,
+        "h1": 15.88,
+        "muted": 8.03
+      },
+      "fontsLoaded": [
+        "Cormorant Garamond:400",
+        "Cormorant Garamond:500",
+        "Inter:400",
+        "Inter:500",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400"
+      ]
+    },
+    "sp": {
+      "vw": 390,
+      "sw": 390,
+      "sh": 5323,
+      "overflowPx": 0,
+      "h1Px": 68,
+      "maxTextPx": 68,
+      "maxTextEl": "hero-title",
+      "bodyPx": 15,
+      "h1JumpRatio": 4.53,
+      "maxJumpRatio": 4.53,
+      "h1Font": "\"Cormorant Garamond\", Georgia, serif",
+      "bodyFont": "Inter, \"Noto Sans JP\", \"Hiragino Sans\", sans-serif",
+      "totalImgs": 6,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "flyerCount": 3,
+      "croppedFlyerCount": 0,
+      "croppedFlyers": [],
+      "flyerRatios": [
+        {
+          "src": "assets/vol_17_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 348,
+          "renH": 492
+        },
+        {
+          "src": "assets/vol_16_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 112,
+          "renH": 158
+        },
+        {
+          "src": "assets/vol_15_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 112,
+          "renH": 158
+        }
+      ],
+      "roundedCount": 0,
+      "roundedEls": [],
+      "inlineSvgCount": 0,
+      "orphanCount": 0,
+      "orphans": [],
+      "boldPaltIssues": [],
+      "missingSponsors": [],
+      "uppercaseCvnCount": 0,
+      "contrast": {
+        "body": 15.88,
+        "h1": 15.88,
+        "muted": 8.03
+      },
+      "fontsLoaded": [
+        "Cormorant Garamond:400",
+        "Cormorant Garamond:500",
+        "Inter:400",
+        "Inter:500",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400"
+      ]
+    }
+  },
+  "b": {
+    "file": "candidate_b_playbill.html",
+    "hero_png": "C:\\Users\\nobuy\\.gemini\\antigravity\\brain\\8a00571a-3597-4a5a-83e7-68072674b018\\candidate_b_hero.png",
+    "full_png": "C:\\Users\\nobuy\\.gemini\\antigravity\\brain\\8a00571a-3597-4a5a-83e7-68072674b018\\candidate_b_full.png",
+    "pc": {
+      "vw": 1440,
+      "sw": 1440,
+      "sh": 5974,
+      "overflowPx": 0,
+      "h1Px": 46,
+      "maxTextPx": 118.08,
+      "maxTextEl": "P.hero-numeral: \"No.18\"",
+      "bodyPx": 14,
+      "h1JumpRatio": 3.29,
+      "maxJumpRatio": 8.43,
+      "h1Font": "\"Shippori Mincho B1\", \"Yu Mincho\", \"Hiragino Mincho ProN\", serif",
+      "bodyFont": "\"Noto Sans JP\", \"Hiragino Sans\", sans-serif",
+      "totalImgs": 11,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "flyerCount": 8,
+      "croppedFlyerCount": 0,
+      "croppedFlyers": [],
+      "flyerRatios": [
+        {
+          "src": "assets/vol_17_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 385,
+          "renH": 545
+        },
+        {
+          "src": "assets/vol_16_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 385,
+          "renH": 545
+        },
+        {
+          "src": "assets/vol_15_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 493,
+          "renH": 697
+        },
+        {
+          "src": "assets/vol_14_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 385,
+          "renH": 545
+        },
+        {
+          "src": "assets/hkv_vol13_640_905.jpg",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 278,
+          "renH": 393
+        },
+        {
+          "src": "assets/vol_12_640_905.jpg",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 385,
+          "renH": 545
+        },
+        {
+          "src": "assets/vol11_640_909.jpg",
+          "natRatio": 0.7041,
+          "renRatio": 0.7071,
+          "diff": 0.003,
+          "renW": 278,
+          "renH": 393
+        },
+        {
+          "src": "assets/vol10_640_905.jpg",
+          "natRatio": 0.7048,
+          "renRatio": 0.7071,
+          "diff": 0.0022,
+          "renW": 278,
+          "renH": 393
+        }
+      ],
+      "roundedCount": 0,
+      "roundedEls": [],
+      "inlineSvgCount": 0,
+      "orphanCount": 0,
+      "orphans": [],
+      "boldPaltIssues": [],
+      "missingSponsors": [],
+      "uppercaseCvnCount": 0,
+      "contrast": {
+        "body": 15.68,
+        "h1": 15.68,
+        "muted": 6.61
+      },
+      "fontsLoaded": [
+        "Newsreader:400",
+        "Newsreader:400",
+        "Newsreader:500",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400"
+      ]
+    },
+    "sp": {
+      "vw": 390,
+      "sw": 390,
+      "sh": 9658,
+      "overflowPx": 0,
+      "h1Px": 28,
+      "maxTextPx": 64,
+      "maxTextEl": "P.hero-numeral: \"No.18\"",
+      "bodyPx": 14,
+      "h1JumpRatio": 2,
+      "maxJumpRatio": 4.57,
+      "h1Font": "\"Shippori Mincho B1\", \"Yu Mincho\", \"Hiragino Mincho ProN\", serif",
+      "bodyFont": "\"Noto Sans JP\", \"Hiragino Sans\", sans-serif",
+      "totalImgs": 11,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "flyerCount": 8,
+      "croppedFlyerCount": 0,
+      "croppedFlyers": [],
+      "flyerRatios": [
+        {
+          "src": "assets/vol_17_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 348,
+          "renH": 492
+        },
+        {
+          "src": "assets/vol_16_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 348,
+          "renH": 492
+        },
+        {
+          "src": "assets/vol_15_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 348,
+          "renH": 492
+        },
+        {
+          "src": "assets/vol_14_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 348,
+          "renH": 492
+        },
+        {
+          "src": "assets/hkv_vol13_640_905.jpg",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 348,
+          "renH": 492
+        },
+        {
+          "src": "assets/vol_12_640_905.jpg",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 348,
+          "renH": 492
+        },
+        {
+          "src": "assets/vol11_640_909.jpg",
+          "natRatio": 0.7041,
+          "renRatio": 0.7071,
+          "diff": 0.003,
+          "renW": 348,
+          "renH": 492
+        },
+        {
+          "src": "assets/vol10_640_905.jpg",
+          "natRatio": 0.7048,
+          "renRatio": 0.7071,
+          "diff": 0.0022,
+          "renW": 348,
+          "renH": 492
+        }
+      ],
+      "roundedCount": 0,
+      "roundedEls": [],
+      "inlineSvgCount": 0,
+      "orphanCount": 0,
+      "orphans": [],
+      "boldPaltIssues": [],
+      "missingSponsors": [],
+      "uppercaseCvnCount": 0,
+      "contrast": {
+        "body": 15.68,
+        "h1": 15.68,
+        "muted": 6.61
+      },
+      "fontsLoaded": [
+        "Newsreader:400",
+        "Newsreader:400",
+        "Newsreader:500",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400"
+      ]
+    }
+  },
+  "c": {
+    "file": "candidate_c_swiss.html",
+    "hero_png": "C:\\Users\\nobuy\\.gemini\\antigravity\\brain\\8a00571a-3597-4a5a-83e7-68072674b018\\candidate_c_hero.png",
+    "full_png": "C:\\Users\\nobuy\\.gemini\\antigravity\\brain\\8a00571a-3597-4a5a-83e7-68072674b018\\candidate_c_full.png",
+    "pc": {
+      "vw": 1440,
+      "sw": 1440,
+      "sh": 4375,
+      "overflowPx": 0,
+      "h1Px": 146.88,
+      "maxTextPx": 146.88,
+      "maxTextEl": "hero-display",
+      "bodyPx": 14.5,
+      "h1JumpRatio": 10.13,
+      "maxJumpRatio": 10.13,
+      "h1Font": "\"Barlow Condensed\", \"Helvetica Neue\", sans-serif",
+      "bodyFont": "\"Noto Sans JP\", \"Hiragino Sans\", sans-serif",
+      "totalImgs": 11,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "flyerCount": 8,
+      "croppedFlyerCount": 0,
+      "croppedFlyers": [],
+      "flyerRatios": [
+        {
+          "src": "assets/vol_17_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 320,
+          "renH": 453
+        },
+        {
+          "src": "assets/vol_16_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 311,
+          "renH": 440
+        },
+        {
+          "src": "assets/vol_15_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 311,
+          "renH": 440
+        },
+        {
+          "src": "assets/vol_14_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 311,
+          "renH": 440
+        },
+        {
+          "src": "assets/hkv_vol13_640_905.jpg",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 311,
+          "renH": 440
+        },
+        {
+          "src": "assets/vol_12_640_905.jpg",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 311,
+          "renH": 440
+        },
+        {
+          "src": "assets/vol11_640_909.jpg",
+          "natRatio": 0.7041,
+          "renRatio": 0.7071,
+          "diff": 0.003,
+          "renW": 311,
+          "renH": 440
+        },
+        {
+          "src": "assets/vol10_640_905.jpg",
+          "natRatio": 0.7048,
+          "renRatio": 0.7071,
+          "diff": 0.0022,
+          "renW": 311,
+          "renH": 440
+        }
+      ],
+      "roundedCount": 0,
+      "roundedEls": [],
+      "inlineSvgCount": 0,
+      "orphanCount": 0,
+      "orphans": [],
+      "boldPaltIssues": [],
+      "missingSponsors": [],
+      "uppercaseCvnCount": 0,
+      "contrast": {
+        "body": 16.16,
+        "h1": 16.16,
+        "muted": 6.71
+      },
+      "fontsLoaded": [
+        "Barlow Condensed:700",
+        "Barlow Condensed:800",
+        "IBM Plex Mono:400",
+        "IBM Plex Mono:500",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400"
+      ]
+    },
+    "sp": {
+      "vw": 390,
+      "sw": 390,
+      "sh": 9613,
+      "overflowPx": 0,
+      "h1Px": 64,
+      "maxTextPx": 64,
+      "maxTextEl": "hero-display",
+      "bodyPx": 14.5,
+      "h1JumpRatio": 4.41,
+      "maxJumpRatio": 4.41,
+      "h1Font": "\"Barlow Condensed\", \"Helvetica Neue\", sans-serif",
+      "bodyFont": "\"Noto Sans JP\", \"Hiragino Sans\", sans-serif",
+      "totalImgs": 11,
+      "brokenImgCount": 0,
+      "brokenImgs": [],
+      "flyerCount": 8,
+      "croppedFlyerCount": 0,
+      "croppedFlyers": [],
+      "flyerRatios": [
+        {
+          "src": "assets/vol_17_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 333,
+          "renH": 471
+        },
+        {
+          "src": "assets/vol_16_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 341,
+          "renH": 482
+        },
+        {
+          "src": "assets/vol_15_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 341,
+          "renH": 482
+        },
+        {
+          "src": "assets/vol_14_640_905.png",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 341,
+          "renH": 482
+        },
+        {
+          "src": "assets/hkv_vol13_640_905.jpg",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 341,
+          "renH": 482
+        },
+        {
+          "src": "assets/vol_12_640_905.jpg",
+          "natRatio": 0.7072,
+          "renRatio": 0.7071,
+          "diff": 0.0001,
+          "renW": 341,
+          "renH": 482
+        },
+        {
+          "src": "assets/vol11_640_909.jpg",
+          "natRatio": 0.7041,
+          "renRatio": 0.7071,
+          "diff": 0.003,
+          "renW": 341,
+          "renH": 482
+        },
+        {
+          "src": "assets/vol10_640_905.jpg",
+          "natRatio": 0.7048,
+          "renRatio": 0.7071,
+          "diff": 0.0022,
+          "renW": 341,
+          "renH": 482
+        }
+      ],
+      "roundedCount": 0,
+      "roundedEls": [],
+      "inlineSvgCount": 0,
+      "orphanCount": 0,
+      "orphans": [],
+      "boldPaltIssues": [],
+      "missingSponsors": [],
+      "uppercaseCvnCount": 0,
+      "contrast": {
+        "body": 16.16,
+        "h1": 16.16,
+        "muted": 6.71
+      },
+      "fontsLoaded": [
+        "Barlow Condensed:700",
+        "Barlow Condensed:800",
+        "IBM Plex Mono:400",
+        "IBM Plex Mono:500",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400",
+        "Noto Sans JP:400"
+      ]
+    }
+  }
+}

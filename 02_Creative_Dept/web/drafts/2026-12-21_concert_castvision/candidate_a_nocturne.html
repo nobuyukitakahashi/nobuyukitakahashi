@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>光キャストビジョンコンサート｜SALON SESSION（案A）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500&family=Noto+Sans+JP:wght@400;500&family=Shippori+Mincho:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #181512;
+      --bg-warm: #1E1A17;
+      --bg-deep: #14110F;
+      --ink: #F4EFE6;
+      --ink-muted: #B6ADA0;
+      --ink-soft: #8F877B;
+      --hairline: rgba(244, 239, 230, 0.16);
+      --hairline-strong: rgba(244, 239, 230, 0.30);
+      --accent: #00A273;
+      --accent-bright: #1EC896;
+
+      --font-display: "Cormorant Garamond", Georgia, serif;
+      --font-mincho: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+      --font-sans: "Inter", "Noto Sans JP", "Hiragino Sans", sans-serif;
+
+      --max-w: 1360px;
+      --pad-x: clamp(20px, 4.2vw, 60px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Ultra-slim translucent salon header */
+    .header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      border-bottom: 1px solid rgba(244, 239, 230, 0.12);
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px var(--pad-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      width: 118px;
+      height: auto;
+      aspect-ratio: 275 / 63;
+      object-fit: contain;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      border-left: 1px solid var(--hairline);
+      padding-left: 16px;
+      white-space: nowrap;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+    }
+
+    .nav a {
+      padding: 4px 0;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .nav a:hover {
+      color: var(--accent-bright);
+    }
+
+    .nav .nav-cta {
+      border-bottom: 1px solid var(--accent-bright);
+      color: var(--accent-bright);
+    }
+
+    /* Hero: Full-Bleed Intimate Salon Session (warm espresso dissolve) */
+    .hero {
+      position: relative;
+      min-height: 760px;
+      height: min(92vh, 880px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 62% 38%;
+    }
+
+    /* Seamless warm espresso veil so left typography breathes while right musicians glow */
+    .hero-veil {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(24, 21, 18, 0.94) 0%, rgba(24, 21, 18, 0.78) 38%, rgba(24, 21, 18, 0.28) 68%, rgba(24, 21, 18, 0.14) 100%),
+        linear-gradient(180deg, rgba(24, 21, 18, 0.62) 0%, rgba(24, 21, 18, 0.0) 26%, rgba(24, 21, 18, 0.0) 64%, rgba(24, 21, 18, 0.95) 100%);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 10;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 120px var(--pad-x) 42px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+      margin-bottom: 18px;
+    }
+
+    .hero-eyebrow::before {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: var(--accent-bright);
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-style: italic;
+      font-size: clamp(68px, 8.6vw, 128px);
+      line-height: 0.9;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .hero-jp {
+      margin: 24px 0 0;
+      font-family: var(--font-mincho);
+      font-weight: 400;
+      font-size: clamp(19px, 1.9vw, 26px);
+      line-height: 1.55;
+      letter-spacing: 0.06em;
+      color: var(--ink);
+    }
+
+    .hero-desc {
+      margin: 12px 0 0;
+      max-width: 44ch;
+      font-size: 14px;
+      line-height: 1.85;
+      color: #DDD4C6;
+    }
+
+    .hero-image-credit {
+      margin: 18px 0 0;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    /* Bottom 1px hairline telemetry strip */
+    .telemetry-bar {
+      position: relative;
+      z-index: 10;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      background: rgba(24, 21, 18, 0.72);
+    }
+
+    .telemetry-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px var(--pad-x);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      gap: 24px;
+      align-items: center;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    .tel-item span {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .tel-item strong {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .tel-action {
+      color: var(--accent-bright);
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--accent-bright);
+      padding-bottom: 2px;
+    }
+
+    /* Shared section wrapper */
+    .section {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: clamp(76px, 8.8vw, 132px) var(--pad-x);
+    }
+
+    .section-band-warm {
+      background: var(--bg-warm);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .kicker {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+      margin-bottom: 14px;
+    }
+
+    /* Next Concert: 7:5 Asymmetric Split */
+    .next-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: clamp(40px, 6vw, 96px);
+      align-items: start;
+    }
+
+    .next-vol {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 28px;
+      color: var(--ink-muted);
+      margin: 0 0 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .next-title {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 400;
+      font-size: clamp(30px, 3.6vw, 48px);
+      line-height: 1.35;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .next-artists {
+      margin: 28px 0 0;
+      padding: 20px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      font-family: var(--font-mincho);
+      font-size: clamp(20px, 2vw, 26px);
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .next-artists small {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-left: 6px;
+      margin-right: 14px;
+    }
+
+    .next-copy {
+      margin: 26px 0 0;
+      max-width: 58ch;
+      font-size: 14.5px;
+      line-height: 1.95;
+      color: #DDD4C6;
+    }
+
+    .next-sample-caption {
+      margin: 18px 0 0;
+      font-size: 12px;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .next-ledger-col {
+      padding-top: 16px;
+    }
+
+    .ledger {
+      margin: 0;
+      border-top: 1px solid var(--hairline-strong);
+    }
+
+    .ledger-row {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr);
+      gap: 16px;
+      align-items: baseline;
+    }
+
+    .ledger-row dt {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+
+    .ledger-row dd {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    .ledger-row dd .sub {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .apply-block {
+      margin-top: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .btn-salon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 26px;
+      background: var(--accent);
+      color: #0E1512;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-salon:hover {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .tel-line {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.7;
+    }
+
+    .tel-line strong {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      margin-right: 10px;
+    }
+
+    /* Archive: 5:7 Interactive Hairline Index + Spotlight A4 Flyer */
+    .archive-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: clamp(36px, 5vw, 60px);
+      border-bottom: 1px solid var(--hairline-strong);
+      padding-bottom: 22px;
+    }
+
+    .archive-heading {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 400;
+      font-size: clamp(28px, 3.2vw, 44px);
+      line-height: 1.3;
+      letter-spacing: 0.04em;
+    }
+
+    .archive-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      max-width: 44ch;
+    }
+
+    .archive-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(36px, 5vw, 80px);
+      align-items: start;
+    }
+
+    .index-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--hairline);
+    }
+
+    .index-item button {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--hairline);
+      padding: 17px 6px;
+      display: grid;
+      grid-template-columns: 62px minmax(0, 1fr) 84px;
+      gap: 14px;
+      align-items: baseline;
+      text-align: left;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .index-item button:hover,
+    .index-item button.is-active {
+      background: rgba(244, 239, 230, 0.05);
+      border-bottom-color: var(--accent-bright);
+    }
+
+    .idx-vol {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 19px;
+      color: var(--ink-muted);
+    }
+
+    .index-item button.is-active .idx-vol {
+      color: var(--accent-bright);
+    }
+
+    .idx-title {
+      font-family: var(--font-mincho);
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .idx-artist {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    .idx-date {
+      text-align: right;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .index-archive-summary {
+      padding: 18px 6px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .index-archive-summary span:first-child {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    /* Right 7 cols: Large uncropped A4 spotlight + 2 sub-flyer previews */
+    .spotlight-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    .spotlight-main {
+      display: grid;
+      grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+      gap: clamp(24px, 3vw, 44px);
+      align-items: end;
+    }
+
+    .spotlight-img-wrap {
+      background: #231F1B;
+      border: 1px solid var(--hairline);
+    }
+
+    .spotlight-img-wrap img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 210 / 297;
+      object-fit: contain;
+    }
+
+    .spotlight-meta {
+      padding-bottom: 6px;
+    }
+
+    .spot-vol {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 40px;
+      line-height: 1;
+      color: var(--accent-bright);
+      margin: 0 0 12px;
+    }
+
+    .spot-title {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-size: 22px;
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .spot-detail {
+      margin: 14px 0 0;
+      font-size: 13px;
+      line-height: 1.85;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--hairline);
+      padding-top: 14px;
+    }
+
+    .sub-flyers-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 28px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hairline);
+      align-items: start;
+    }
+
+    .sub-flyer-item {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 16px;
+      align-items: end;
+    }
+
+    .sub-flyer-item img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 210 / 297;
+      object-fit: contain;
+      border: 1px solid var(--hairline);
+    }
+
+    .sub-flyer-item p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    .sub-flyer-item strong {
+      display: block;
+      font-family: var(--font-mincho);
+      font-weight: 400;
+      font-size: 14px;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    /* End-roll Patron Wall (11 Local Sponsors) */
+    .patrons-wrap {
+      background: var(--bg-deep);
+      border-top: 1px solid var(--hairline);
+    }
+
+    .patrons-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: clamp(72px, 8vw, 120px) var(--pad-x) clamp(52px, 6vw, 80px);
+    }
+
+    .patrons-header {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto clamp(40px, 5vw, 64px);
+    }
+
+    .patrons-title {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 400;
+      font-size: clamp(24px, 2.5vw, 34px);
+      letter-spacing: 0.08em;
+      color: var(--ink);
+    }
+
+    .patrons-note {
+      margin: 14px 0 0;
+      font-size: 13px;
+      line-height: 1.9;
+      color: var(--ink-muted);
+    }
+
+    .endroll-wall {
+      list-style: none;
+      margin: 0;
+      padding: 36px 0;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .endroll-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px 26px;
+    }
+
+    .endroll-wall a {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      font-family: var(--font-mincho);
+      font-size: clamp(14px, 1.12vw, 15.5px);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      color: var(--ink);
+      padding-bottom: 4px;
+      border-bottom: 1px solid transparent;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .endroll-wall a:hover {
+      color: var(--accent-bright);
+      border-bottom-color: var(--accent-bright);
+    }
+
+    .endroll-wall .ext {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    .patrons-order-note {
+      text-align: center;
+      margin: 18px 0 0;
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    /* Footer */
+    .footer {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 36px var(--pad-x) 44px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      border-top: 1px solid var(--hairline);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .footer-logo {
+      width: 102px;
+      height: auto;
+      aspect-ratio: 275 / 63;
+      object-fit: contain;
+    }
+
+    @media (max-width: 1060px) {
+      .hero { height: auto; min-height: 640px; }
+      .telemetry-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .next-grid, .archive-grid { grid-template-columns: minmax(0, 1fr); }
+      .spotlight-main { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
+    }
+
+    @media (max-width: 680px) {
+      .brand-sub { display: none; }
+      .nav { gap: 16px; font-size: 11px; }
+      .hero { min-height: 580px; }
+      .hero-bg { object-position: 70% 35%; }
+      .hero-veil {
+        background: linear-gradient(180deg, rgba(24,21,18,0.68) 0%, rgba(24,21,18,0.35) 38%, rgba(24,21,18,0.92) 74%, rgba(24,21,18,0.98) 100%);
+      }
+      .hero-content { padding: 140px 20px 32px; }
+      .telemetry-inner { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .ledger-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .spotlight-main { grid-template-columns: minmax(0, 1fr); }
+      .sub-flyers-row { grid-template-columns: minmax(0, 1fr); }
+      .index-item button { grid-template-columns: 52px minmax(0, 1fr); }
+      .idx-date { display: none; }
+      .endroll-wall { align-items: flex-start; gap: 16px; }
+      .endroll-row { justify-content: flex-start; gap: 14px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="cvn 光キャストビジョンコンサート">
+        <img class="brand-logo" src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" width="275" height="63" />
+        <span class="brand-sub">光キャストビジョンコンサート</span>
+      </a>
+      <nav class="nav" aria-label="主要ナビゲーション">
+        <a href="#next">次回公演</a>
+        <a href="#archive">これまでの公演</a>
+        <a href="#supporters">地域の協賛企業</a>
+        <a href="#next" class="nav-cta">お申し込み ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero: Full-Bleed Intimate Wooden Salon -->
+    <section class="hero" aria-label="トップビジュアル">
+      <img class="hero-bg" src="assets/hero_a_salon_v3.png" alt="木の温もりに包まれた小さな音楽サロンで至近距離で聴くピアノとヴァイオリン" />
+      <div class="hero-veil" aria-hidden="true"></div>
+
+      <div class="hero-content">
+        <div class="hero-eyebrow"><span style="text-transform: none;">cvn</span> 40th Anniversary · Neighborhood Salon</div>
+        <h1 class="hero-title">Salon<br />Session</h1>
+        <p class="hero-jp">数メートル先で鳴る、弦と鍵盤の息遣い。</p>
+        <p class="hero-desc">今夜、街の小さなサロンとあなたのリビングがつながる。<br />木の温もりと柔らかな灯りのなかで楽しむ、<br />等身大のアコースティック・コンサートです。</p>
+        <p class="hero-image-credit">※背景はサロン空間のイメージ写真です</p>
+      </div>
+
+      <div class="telemetry-bar">
+        <div class="telemetry-inner">
+          <div class="tel-item"><span>Venue</span><strong>SALON De TATSUH（飯田市銀座）</strong></div>
+          <div class="tel-item"><span>Next Edition</span><strong>Vol.18 サンプル予告（2027 春予定）</strong></div>
+          <div class="tel-item"><span>Living Broadcast</span><strong>cvn 11ch 特別番組で放送予定</strong></div>
+          <a href="#next" class="tel-action">TICKETS ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Next Concert: 7:5 Asymmetric Feature -->
+    <section id="next" class="section-band-warm" aria-labelledby="next-heading">
+      <div class="section">
+        <div class="kicker">Next Session — Sample Preview</div>
+        <div class="next-grid">
+          <div>
+            <p class="next-vol">Vol.18</p>
+            <h2 id="next-heading" class="next-title">指先の温度まで届く、<br />ふたりだけの室内楽。</h2>
+            <p class="next-artists">
+              森岡 聡 <small>ヴァイオリン</small> × 秋元 孝介 <small>ピアノ</small>
+            </p>
+            <p class="next-copy">
+              舞台と客席を隔てる高い段差はありません。わずか数メートルの距離で、弓が弦に触れる音やピアノの余韻がそのまま身体に届きます。当日は足を運べない方も、後日 cvn 11ch の特別番組で、いつものリビングからゆっくりお楽しみいただけます。
+            </p>
+            <p class="next-sample-caption">※本欄は次回公演の企画モック表示です。正式な日時・曲目は発表時に更新いたします。</p>
+          </div>
+
+          <div class="next-ledger-col">
+            <dl class="ledger">
+              <div class="ledger-row">
+                <dt>会 場</dt>
+                <dd>SALON De TATSUH<span class="sub">飯田市銀座3-1-1 トップヒルズ第2D棟</span></dd>
+              </div>
+              <div class="ledger-row">
+                <dt>日 程</dt>
+                <dd>2027年 春頃予定（サンプル）<span class="sub">開場・開演時刻は決定次第お知らせします</span></dd>
+              </div>
+              <div class="ledger-row">
+                <dt>料 金</dt>
+                <dd>お一人様 6,600円（税込）<span class="sub">全席自由</span></dd>
+              </div>
+              <div class="ledger-row">
+                <dt>放 送</dt>
+                <dd>cvn 11ch 特別番組予定<span class="sub">ご家庭のテレビでもお楽しみいただけます</span></dd>
+              </div>
+            </dl>
+
+            <div class="apply-block">
+              <a href="#next" class="btn-salon"><span>公演を申し込む（ご案内）</span><span>↗</span></a>
+              <div class="tel-line">
+                <strong>0800-800-2794</strong>安心スマートセンター（案内番号5）<br />
+                サロン・ド・タツ窓口でも受付いたします。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Archive: 5:7 Hairline Index + Spotlight A4 Flyer -->
+    <section id="archive" class="section" aria-labelledby="archive-heading">
+      <div class="archive-top">
+        <div>
+          <div class="kicker">Archive — Vol.01 to Vol.17</div>
+          <h2 id="archive-heading" class="archive-heading">これまでの音と記憶</h2>
+        </div>
+        <p class="archive-sub">回次を選ぶと、当時のA4フライヤーを原寸比率のまま大きくご覧いただけます。</p>
+      </div>
+
+      <div class="archive-grid">
+        <div>
+          <ul class="index-list" id="archive-index">
+            <li class="index-item">
+              <button type="button" class="is-active" data-vol="Vol.17" data-title="Soul &amp; Jazz meets Piano 〜Timeless Songs〜" data-artist="鈴木 夕里（pf）× 西川 雄三郎（vo）" data-date="2026.9.6 SUN" data-venue="SALON De TATSUH" data-price="6,600円（税込）" data-img="assets/vol_17_640_905.png">
+                <span class="idx-vol">17</span>
+                <span class="idx-title">Soul &amp; Jazz meets Piano<span class="idx-artist">鈴木 夕里 × 西川 雄三郎</span></span>
+                <span class="idx-date">2026.09</span>
+              </button>
+            </li>
+            <li class="index-item">
+              <button type="button" data-vol="Vol.16" data-title="ノスタルジックコンサート in 飯田" data-artist="七海 由加里（fl）× 日下部 かおり（pf）" data-date="2026.4.19 SUN" data-venue="SALON De TATSUH" data-price="5,000円（税込）" data-img="assets/vol_16_640_905.png">
+                <span class="idx-vol">16</span>
+                <span class="idx-title">ノスタルジックコンサート in 飯田<span class="idx-artist">七海 由加里 × 日下部 かおり</span></span>
+                <span class="idx-date">2026.04</span>
+              </button>
+            </li>
+            <li class="index-item">
+              <button type="button" data-vol="Vol.15" data-title="奇跡の7本指のピアニスト 西川悟平 トーク＆ピアノコンサート" data-artist="西川 悟平（pf / talk）" data-date="2025.12.7 SUN" data-venue="飯田文化会館（特別公演）" data-price="4,400円（税込）" data-img="assets/vol_15_640_905.png">
+                <span class="idx-vol">15</span>
+                <span class="idx-title">西川悟平 トーク＆ピアノ<span class="idx-artist">西川 悟平｜飯田文化会館</span></span>
+                <span class="idx-date">2025.12</span>
+              </button>
+            </li>
+            <li class="index-item">
+              <button type="button" data-vol="Vol.14" data-title="ヴァイオリンで描く チェコの響き" data-artist="石川 静（vn）× ルカーシュ・クランスキー（pf）" data-date="2025.11.9 SUN" data-venue="SALON De TATSUH" data-price="12,000円（税込）" data-img="assets/vol_14_640_905.png">
+                <span class="idx-vol">14</span>
+                <span class="idx-title">ヴァイオリンで描く チェコの響き<span class="idx-artist">石川 静 × L. クランスキー</span></span>
+                <span class="idx-date">2025.11</span>
+              </button>
+            </li>
+            <li class="index-item">
+              <button type="button" data-vol="Vol.13" data-title="Jazz Concert" data-artist="ティト・モンテ（acc / pf）× 高橋 誠（vn）" data-date="2025.4.27 SUN" data-venue="SALON De TATSUH" data-price="5,500円（税込）" data-img="assets/hkv_vol13_640_905.jpg">
+                <span class="idx-vol">13</span>
+                <span class="idx-title">Jazz Concert<span class="idx-artist">ティト・モンテ × 高橋 誠</span></span>
+                <span class="idx-date">2025.04</span>
+              </button>
+            </li>
+            <li class="index-item">
+              <button type="button" data-vol="Vol.12" data-title="継承 — 吉江忠男 バリトン・リサイタル" data-artist="吉江 忠男（br）× 森田 基子（pf）" data-date="2025.2.9 SUN" data-venue="SALON De TATSUH" data-price="6,600円（税込）" data-img="assets/vol_12_640_905.jpg">
+                <span class="idx-vol">12</span>
+                <span class="idx-title">継承 — 吉江忠男 リサイタル<span class="idx-artist">吉江 忠男 × 森田 基子</span></span>
+                <span class="idx-date">2025.02</span>
+              </button>
+            </li>
+            <li class="index-item">
+              <button type="button" data-vol="Vol.11" data-title="秋風に奏でる音彩 〜サックス四重奏とリズムの調べ〜" data-artist="西浦 颯／カルテット DALUMA × 日下部 かおり × 田中 良明" data-date="2024.10.27 SUN" data-venue="SALON De TATSUH" data-price="5,500円（税込）" data-img="assets/vol11_640_909.jpg">
+                <span class="idx-vol">11</span>
+                <span class="idx-title">秋風に奏でる音彩<span class="idx-artist">カルテット DALUMA 他</span></span>
+                <span class="idx-date">2024.10</span>
+              </button>
+            </li>
+            <li class="index-item">
+              <button type="button" data-vol="Vol.10" data-title="The Magic of Music" data-artist="大山 大輔（br）× 日下部 かおり（pf）" data-date="2024.9.16 MON" data-venue="SALON De TATSUH" data-price="6,000円（税込）" data-img="assets/vol10_640_905.jpg">
+                <span class="idx-vol">10</span>
+                <span class="idx-title">The Magic of Music<span class="idx-artist">大山 大輔 × 日下部 かおり</span></span>
+                <span class="idx-date">2024.09</span>
+              </button>
+            </li>
+          </ul>
+          <div class="index-archive-summary">
+            <span>01 — 09</span>
+            <span>初期9公演も全チラシ収録済 ↗</span>
+          </div>
+        </div>
+
+        <div class="spotlight-stage">
+          <div class="spotlight-main">
+            <div class="spotlight-img-wrap">
+              <img id="spot-img" src="assets/vol_17_640_905.png" alt="Vol.17 Soul & Jazz meets Piano チラシ" width="640" height="905" />
+            </div>
+            <div class="spotlight-meta">
+              <p class="spot-vol" id="spot-vol">Vol.17</p>
+              <h3 class="spot-title" id="spot-title">Soul &amp; Jazz meets Piano 〜Timeless Songs〜</h3>
+              <p class="spot-detail" id="spot-detail">
+                鈴木 夕里（pf）× <span style="white-space: nowrap;">西川 雄三郎（vo）</span><br />
+                2026.9.6 SUN<br />
+                SALON De TATSUH<br />
+                6,600円（税込）
+              </p>
+            </div>
+          </div>
+
+          <div class="sub-flyers-row">
+            <div class="sub-flyer-item">
+              <img src="assets/vol_16_640_905.png" alt="Vol.16 七海由加里 ノスタルジックコンサート" width="640" height="905" />
+              <p><strong>Vol.16｜2026.4</strong>七海 由加里（fl）× 日下部 かおり（pf）<br />SALON De TATSUH</p>
+            </div>
+            <div class="sub-flyer-item">
+              <img src="assets/vol_15_640_905.png" alt="Vol.15 西川悟平 トーク＆ピアノコンサート" width="640" height="905" />
+              <p><strong>Vol.15｜2025.12</strong>西川 悟平（pf / talk）<br />飯田文化会館 特別公演</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- End-Roll Local Patrons Wall -->
+    <section id="supporters" class="patrons-wrap" aria-labelledby="patrons-heading">
+      <div class="patrons-inner">
+        <div class="patrons-header">
+          <div class="kicker">Local Partners</div>
+          <h2 id="patrons-heading" class="patrons-title">地域の協賛企業</h2>
+          <p class="patrons-note">この街で身近な生演奏を続けてこられたのは、<br />飯田・下伊那に根ざす皆さまの温かい応援のおかげです。</p>
+        </div>
+
+        <div class="endroll-wall" role="list" aria-label="地域の協賛企業 11社（五十音順）">
+          <div class="endroll-row">
+            <a role="listitem" href="https://www.iidashinkin.co.jp/" target="_blank" rel="noopener">飯田信用金庫<span class="ext">↗</span></a>
+            <a role="listitem" href="https://www.machikan.jp/" target="_blank" rel="noopener">株式会社飯田まちづくりカンパニー<span class="ext">↗</span></a>
+            <a role="listitem" href="http://iiden.co.jp/" target="_blank" rel="noopener">飯田まちづくり電力株式会社<span class="ext">↗</span></a>
+            <a role="listitem" href="https://www.kinoshitakensetsu.jp/" target="_blank" rel="noopener">木下建設株式会社<span class="ext">↗</span></a>
+            <a role="listitem" href="https://www.kumashiro.co.jp/" target="_blank" rel="noopener">神稲建設株式会社<span class="ext">↗</span></a>
+            <a role="listitem" href="https://www.naganokenshin.jp/" target="_blank" rel="noopener">長野県信用組合<span class="ext">↗</span></a>
+          </div>
+          <div class="endroll-row">
+            <a role="listitem" href="https://www.honka.co.jp/" target="_blank" rel="noopener">株式会社ホンカ・ジャパン<span class="ext">↗</span></a>
+            <a role="listitem" href="https://www.36kumi.co.jp/" target="_blank" rel="noopener">株式会社三六組<span class="ext">↗</span></a>
+            <a role="listitem" href="https://minamishinshu.jp/" target="_blank" rel="noopener">株式会社南信州新聞社<span class="ext">↗</span></a>
+            <a role="listitem" href="https://www.yoshikawaken.co.jp/" target="_blank" rel="noopener">吉川建設株式会社<span class="ext">↗</span></a>
+            <a role="listitem" href="https://bank.82group.jp/index.html" target="_blank" rel="noopener">株式会社八十二長野銀行<span class="ext">↗</span></a>
+          </div>
+        </div>
+        <p class="patrons-order-note">五十音順・敬称略（全11社）</p>
+      </div>
+
+      <footer class="footer">
+        <div class="footer-brand">
+          <img class="footer-logo" src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" width="275" height="63" />
+          <span>株式会社キャストビジョンネットワーク｜飯田市中央通り2-6 NTT飯田ビル1F</span>
+        </div>
+        <span>安心スマートセンター 0800-800-2794　&copy; 2026 cvn</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll('#archive-index button');
+      const spotImg = document.getElementById('spot-img');
+      const spotVol = document.getElementById('spot-vol');
+      const spotTitle = document.getElementById('spot-title');
+      const spotDetail = document.getElementById('spot-detail');
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          spotImg.src = btn.dataset.img;
+          spotImg.alt = btn.dataset.vol + ' ' + btn.dataset.title + ' チラシ';
+          spotVol.textContent = btn.dataset.vol;
+          spotTitle.textContent = btn.dataset.title;
+          spotDetail.innerHTML = `${btn.dataset.artist}<br />${btn.dataset.date}<br />${btn.dataset.venue}<br />${btn.dataset.price}`;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

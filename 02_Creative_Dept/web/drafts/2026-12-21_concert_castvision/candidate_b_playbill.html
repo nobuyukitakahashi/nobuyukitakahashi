@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>光キャストビジョンコンサート｜MUSIC ZINE &amp; LIVING（案B）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho+B1:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #F7F4EE;
+      --bg-header: #FAF8F4;
+      --bg-colophon: #EFEAE0;
+      --ink: #1C1B19;
+      --ink-muted: #5C564D;
+      --hairline: rgba(28, 27, 25, 0.16);
+      --hairline-strong: rgba(28, 27, 25, 0.34);
+      --accent: #B84A39;
+      --accent-dark: #93382A;
+      --cvn-green: #00A273;
+
+      --font-latin: "Newsreader", Georgia, serif;
+      --font-mincho: "Shippori Mincho B1", "Yu Mincho", "Hiragino Mincho ProN", serif;
+      --font-sans: "Noto Sans JP", "Hiragino Sans", sans-serif;
+
+      --max-w: 1360px;
+      --pad-x: clamp(20px, 4vw, 56px);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Header: clean white-margin masthead isolating official unmodified cvn logo */
+    .masthead {
+      position: relative;
+      z-index: 20;
+      background: var(--bg-header);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .masthead-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px var(--pad-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 118px;
+      height: auto;
+      aspect-ratio: 275 / 63;
+      object-fit: contain;
+    }
+
+    .brand-caption {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      border-left: 1px solid var(--hairline);
+      padding-left: 14px;
+      white-space: nowrap;
+    }
+
+    .issue-line {
+      font-family: var(--font-latin);
+      font-style: italic;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    .nav a {
+      position: relative;
+      padding: 4px 0;
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .nav a:hover {
+      color: var(--accent);
+    }
+
+    .nav a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.25s ease;
+    }
+
+    .nav a:hover::after {
+      transform: scaleX(1);
+    }
+
+    /* Hero: 62:38 Asymmetric Open Magazine Spread */
+    .hero-spread {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+      min-height: 760px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .hero-visual-col {
+      position: relative;
+      overflow: hidden;
+      background: #E9E3D8;
+    }
+
+    .hero-visual-col::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 110px;
+      background: linear-gradient(180deg, rgba(28, 27, 25, 0) 0%, rgba(28, 27, 25, 0.56) 100%);
+      pointer-events: none;
+    }
+
+    .hero-photo {
+      width: 100%;
+      height: 100%;
+      min-height: 540px;
+      object-fit: cover;
+      object-position: center 52%;
+    }
+
+    /* Intentional overlapping issue numeral */
+    .hero-numeral {
+      position: absolute;
+      right: 28px;
+      bottom: -24px;
+      margin: 0;
+      font-family: var(--font-latin);
+      font-weight: 300;
+      font-style: italic;
+      font-size: clamp(72px, 8.2vw, 128px);
+      line-height: 0.9;
+      letter-spacing: -0.03em;
+      color: var(--bg-paper);
+      text-shadow: 0 2px 24px rgba(28, 27, 25, 0.22);
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .hero-photo-note {
+      position: absolute;
+      z-index: 2;
+      left: 24px;
+      bottom: 18px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #F7F4EE;
+      text-shadow: 0 1px 8px rgba(28, 27, 25, 0.72);
+    }
+
+    .hero-editorial-col {
+      padding: clamp(40px, 5vw, 72px) clamp(28px, 4.2vw, 60px) clamp(36px, 4vw, 56px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-left: 1px solid var(--hairline);
+      background: var(--bg-paper);
+    }
+
+    .hero-kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 12px;
+    }
+
+    .hero-vertical-stage {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: flex-start;
+      justify-content: center;
+      gap: clamp(20px, 2.8vw, 40px);
+      padding: 40px 0 32px;
+    }
+
+    .hero-title-v {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-size: clamp(32px, 3.3vw, 46px);
+      line-height: 1.5;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+    }
+
+    .hero-sub-v {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      margin: 12px 0 0;
+      font-family: var(--font-mincho);
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 2.0;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    .hero-footer-meta {
+      border-top: 1px solid var(--hairline);
+      padding-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hero-lead-small {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--ink-muted);
+    }
+
+    .hero-jump-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-latin);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 500;
+      width: fit-content;
+      border-bottom: 1px solid var(--accent);
+      padding-bottom: 3px;
+      transition: opacity 0.2s ease;
+    }
+
+    .hero-jump-link:hover {
+      opacity: 0.72;
+    }
+
+    /* Section wrapper */
+    .section {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: clamp(72px, 8.5vw, 128px) var(--pad-x);
+    }
+
+    /* Feature: 4:8 Reverse Asymmetric Next Concert Spread */
+    .next-section {
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .next-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: clamp(32px, 5vw, 80px);
+      align-items: start;
+    }
+
+    .next-side {
+      display: flex;
+      align-items: flex-start;
+      gap: 28px;
+      padding-top: 8px;
+    }
+
+    .vertical-section-tag {
+      writing-mode: vertical-rl;
+      font-family: var(--font-mincho);
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      color: var(--accent);
+      padding-right: 16px;
+      border-right: 1px solid var(--accent);
+      margin: 0;
+    }
+
+    .next-side-note {
+      font-size: 12px;
+      line-height: 1.9;
+      color: var(--ink-muted);
+    }
+
+    .next-side-note strong {
+      display: block;
+      font-family: var(--font-latin);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 18px;
+      color: var(--ink);
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .next-body {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .next-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    .next-sample-dot {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .next-heading {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-size: clamp(28px, 3.2vw, 44px);
+      line-height: 1.4;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+
+    .next-artists {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-size: clamp(19px, 1.8vw, 24px);
+      line-height: 1.6;
+      color: var(--ink);
+      border-left: 2px solid var(--accent);
+      padding-left: 20px;
+    }
+
+    .next-artists span {
+      display: inline-block;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-left: 6px;
+      margin-right: 12px;
+    }
+
+    .next-prose {
+      margin: 0;
+      max-width: 62ch;
+      font-size: 14px;
+      line-height: 2.0;
+      color: var(--ink-muted);
+    }
+
+    .playbill-ledger {
+      margin: 4px 0 0;
+      border-top: 1px solid var(--hairline-strong);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ledger-row {
+      display: grid;
+      grid-template-columns: 140px minmax(0, 1fr);
+      gap: 16px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--hairline);
+      align-items: baseline;
+    }
+
+    .ledger-row:last-child {
+      border-bottom: none;
+    }
+
+    .ledger-row dt {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    .ledger-row dd {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.7;
+    }
+
+    .ledger-row dd .note-sub {
+      color: var(--ink-muted);
+      font-size: 12px;
+      margin-left: 8px;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 28px;
+      padding-top: 8px;
+    }
+
+    .btn-terracotta {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 30px;
+      background: var(--accent);
+      color: #FAF8F4;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      border: 1px solid var(--accent);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-terracotta:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+    }
+
+    .cta-tel {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.7;
+    }
+
+    .cta-tel strong {
+      font-family: var(--font-latin);
+      font-size: 19px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      margin-right: 8px;
+    }
+
+    /* Archive: Museum Wall Asymmetric Staggered Gallery */
+    .archive-head {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 32px;
+      align-items: end;
+      border-bottom: 1px solid var(--hairline-strong);
+      padding-bottom: 24px;
+      margin-bottom: clamp(44px, 6vw, 80px);
+    }
+
+    .archive-title {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.25;
+      letter-spacing: 0.04em;
+    }
+
+    .archive-title em {
+      display: block;
+      font-family: var(--font-latin);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .archive-intro {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.9;
+      color: var(--ink-muted);
+    }
+
+    .museum-wall {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: clamp(20px, 3vw, 44px);
+      row-gap: clamp(48px, 6.5vw, 96px);
+      align-items: start;
+    }
+
+    .wall-item {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .wall-frame {
+      background: #EDE8DE;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--hairline);
+    }
+
+    .wall-frame img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 210 / 297;
+      object-fit: contain;
+      background: #EDE8DE;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .wall-item:hover .wall-frame img {
+      transform: scale(1.018);
+    }
+
+    .wall-caption {
+      border-top: 1px solid var(--hairline);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .wall-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-latin);
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    .wall-meta span.date {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .wall-name {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .wall-artist {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    .wall-badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* Strict descending chronological gallery order: 17 → 16 → 15(XL) → 14 → 13 → 12 → 11 → 10 */
+    .pos-17 { grid-column: 1 / span 4; margin-top: 0; }
+    .pos-16 { grid-column: 7 / span 4; margin-top: 68px; }
+    .pos-15 { grid-column: 2 / span 5; margin-top: 0; } /* Special hall concert featured extra-large */
+    .pos-14 { grid-column: 9 / span 4; margin-top: 84px; }
+    .pos-13 { grid-column: 1 / span 3; margin-top: 20px; }
+    .pos-12 { grid-column: 5 / span 4; margin-top: 64px; }
+    .pos-11 { grid-column: 10 / span 3; margin-top: 0; }
+    .pos-10 { grid-column: 1 / span 3; margin-top: 0; }
+    .pos-early {
+      grid-column: 5 / span 8;
+      align-self: end;
+      border-top: 1px solid var(--hairline-strong);
+      border-bottom: 1px solid var(--hairline);
+      padding: 28px 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .pos-early strong {
+      display: block;
+      font-family: var(--font-latin);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 28px;
+      line-height: 1.2;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .pos-15 .wall-name {
+      font-size: 21px;
+    }
+
+    .early-archive-note {
+      margin-top: clamp(48px, 6vw, 76px);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      padding: 20px 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .early-archive-note strong {
+      font-family: var(--font-latin);
+      font-style: italic;
+      font-weight: 400;
+      font-size: 17px;
+      color: var(--ink);
+      margin-right: 12px;
+    }
+
+    /* Colophon: 4-column ruled patron directory */
+    .colophon {
+      background: var(--bg-colophon);
+      border-top: 1px solid var(--hairline-strong);
+    }
+
+    .colophon-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: clamp(64px, 7.5vw, 108px) var(--pad-x) clamp(48px, 5vw, 72px);
+    }
+
+    .colophon-head {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      gap: 40px;
+      align-items: end;
+      margin-bottom: 40px;
+    }
+
+    .colophon-title {
+      margin: 0;
+      font-family: var(--font-mincho);
+      font-weight: 500;
+      font-size: clamp(23px, 2.2vw, 31px);
+      line-height: 1.45;
+      letter-spacing: 0.04em;
+    }
+
+    .colophon-lead {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.9;
+    }
+
+    .patron-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--hairline-strong);
+    }
+
+    .patron-cell {
+      padding: 20px 18px 20px 0;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      transition: color 0.2s ease;
+    }
+
+    .patron-cell a {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-family: var(--font-mincho);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .patron-cell a:hover {
+      color: var(--accent);
+    }
+
+    .patron-cell .idx {
+      font-family: var(--font-latin);
+      font-style: italic;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .patron-cell .arrow {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .patron-cell-empty {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--hairline);
+      margin-top: 56px;
+      padding-top: 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 28px;
+      align-items: center;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-logo {
+      width: 104px;
+      height: auto;
+      aspect-ratio: 275 / 63;
+      object-fit: contain;
+    }
+
+    .footer-meta {
+      font-size: 12px;
+      line-height: 1.8;
+      color: var(--ink-muted);
+    }
+
+    .footer-right {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 1024px) {
+      .hero-spread {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: auto;
+      }
+      .hero-editorial-col {
+        border-left: none;
+        border-top: 1px solid var(--hairline);
+      }
+      .hero-vertical-stage {
+        padding: 28px 0;
+      }
+      .next-grid,
+      .archive-head,
+      .colophon-head,
+      .site-footer {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .pos-17, .pos-16, .pos-14, .pos-15, .pos-13, .pos-12, .pos-11, .pos-10 {
+        grid-column: span 6;
+        margin-top: 0;
+      }
+      .pos-early { grid-column: span 12; }
+      .patron-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .issue-line, .brand-caption {
+        display: none;
+      }
+      .nav {
+        gap: 16px;
+        font-size: 11px;
+      }
+      .hero-photo {
+        min-height: 300px;
+      }
+      .hero-numeral {
+        font-size: 64px;
+        right: 16px;
+        bottom: -14px;
+      }
+      .hero-title-v {
+        font-size: 28px;
+      }
+      .ledger-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+      .pos-17, .pos-16, .pos-14, .pos-15, .pos-13, .pos-12, .pos-11, .pos-10 {
+        grid-column: span 12;
+      }
+      .patron-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="#top" class="brand-link" aria-label="cvn 光キャストビジョンコンサート">
+        <img class="brand-logo" src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" width="275" height="63" />
+        <span class="brand-caption">光キャストビジョンコンサート</span>
+      </a>
+      <span class="issue-line">Music Zine &amp; Living — Iida</span>
+      <nav class="nav" aria-label="主要ナビゲーション">
+        <a href="#next">次回公演</a>
+        <a href="#archive">街の記憶</a>
+        <a href="#supporters">協賛各社</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero: 62:38 Open Magazine Spread -->
+    <section class="hero-spread" aria-label="トップビジュアル">
+      <div class="hero-visual-col">
+        <img class="hero-photo" src="assets/hero_b_zine.png" alt="陽の差し込む小さな音楽室に置かれた木のピアノとヴァイオリン" />
+        <span class="hero-photo-note">イメージ写真｜音楽が暮らしのすぐそばにある街、飯田</span>
+        <p class="hero-numeral" aria-hidden="true">No.18</p>
+      </div>
+      <div class="hero-editorial-col">
+        <div class="hero-kicker">
+          <span>光キャストビジョン</span>
+          <span>cvn 40th</span>
+        </div>
+
+        <div class="hero-vertical-stage">
+          <h1 class="hero-title-v">すぐそばで鳴る、<br />ほんものの音。</h1>
+          <p class="hero-sub-v">休日の午後に、<br />ふらりと立ち寄る音楽室。<br />街の小さなサロンから、<br />いつものリビングへ。</p>
+        </div>
+
+        <div class="hero-footer-meta">
+          <p class="hero-lead-small">奏者との距離は、わずか数メートル。<br />指先の温度や息づかいまで届く演奏会を、<br />ここ飯田からお届けしています。</p>
+          <a href="#next" class="hero-jump-link">Read Next Session →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Next Concert Spread: 4:8 Reverse Asymmetry -->
+    <section id="next" class="section next-section" aria-labelledby="next-heading">
+      <div class="next-grid">
+        <div class="next-side">
+          <h2 class="vertical-section-tag">次回のこと</h2>
+          <div class="next-side-note">
+            <strong>Next Session</strong>
+            2027年 春季開催予定の<br />企画モック表示です。<br />日程・演目は確定次第<br />お知らせします。
+          </div>
+        </div>
+
+        <div class="next-body">
+          <div class="next-eyebrow">
+            <span class="next-sample-dot">● 次回予告サンプル</span>
+            <span>Vol.18</span>
+            <span>SALON De TATSUH（サロン・ド・タツ）</span>
+          </div>
+
+          <h3 id="next-heading" class="next-heading">弦と鍵盤が、<br />すぐ目の前で響き合う午後。</h3>
+
+          <p class="next-artists">
+            森岡 聡 <span>ヴァイオリン</span> × 秋元 孝介 <span>ピアノ</span>
+          </p>
+
+          <p class="next-prose">
+            大きなホールでは味わえない、木の床と至近距離ならではの自然な響き。クラシックの定番から季節に似合う小品まで、お話を交えながら肩の力を抜いて楽しめるひとときです。当日の模様は後日、cvn 11ch でもお家のテレビからお楽しみいただけます。
+          </p>
+
+          <dl class="playbill-ledger">
+            <div class="ledger-row">
+              <dt>会場</dt>
+              <dd>SALON De TATSUH — サロン・ド・タツ<span class="note-sub">（飯田市銀座3-1-1 トップヒルズ第2D棟）</span></dd>
+            </div>
+            <div class="ledger-row">
+              <dt>開催日程</dt>
+              <dd>2027年 春頃予定<span class="note-sub">（企画モック／日時・開場時間は発表時に更新）</span></dd>
+            </div>
+            <div class="ledger-row">
+              <dt>入場料</dt>
+              <dd>お一人様 6,600円（税込）<span class="note-sub">全席自由</span></dd>
+            </div>
+            <div class="ledger-row">
+              <dt>放送予定</dt>
+              <dd>cvn 11ch 特別番組として後日放送予定</dd>
+            </div>
+          </dl>
+
+          <div class="cta-row">
+            <a href="#next" class="btn-terracotta">お申し込み・ご案内 ↗</a>
+            <div class="cta-tel">
+              <strong>0800-800-2794</strong>安心スマートセンター（案内番号5）<br />
+              お電話・サロン窓口でもお気軽にお問い合わせください。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Archive: Museum Staggered Wall (Real Uncropped A4 Flyers) -->
+    <section id="archive" class="section" aria-labelledby="archive-heading">
+      <div class="archive-head">
+        <h2 id="archive-heading" class="archive-title">
+          <em>Archive — Vol.01 to Vol.17</em>
+          街の音楽の記憶
+        </h2>
+        <p class="archive-intro">
+          これまで飯田のサロンやホールで鳴り響いてきた音楽たち。<br />
+          当時のA4フライヤーを、そのままのかたちで並べています。
+        </p>
+      </div>
+
+      <div class="museum-wall">
+        <figure class="wall-item pos-17">
+          <div class="wall-frame">
+            <img src="assets/vol_17_640_905.png" alt="Vol.17 Soul & Jazz meets Piano チラシ" width="640" height="905" loading="eager" />
+          </div>
+          <figcaption class="wall-caption">
+            <div class="wall-meta"><span>Vol.17</span><span class="date">2026.9.6 SUN</span></div>
+            <p class="wall-name">Soul &amp; Jazz meets Piano</p>
+            <p class="wall-artist">鈴木 夕里（pf）× 西川 雄三郎（vo）｜SALON De TATSUH</p>
+          </figcaption>
+        </figure>
+
+        <figure class="wall-item pos-16">
+          <div class="wall-frame">
+            <img src="assets/vol_16_640_905.png" alt="Vol.16 七海由加里 ノスタルジックコンサート チラシ" width="640" height="905" loading="eager" />
+          </div>
+          <figcaption class="wall-caption">
+            <div class="wall-meta"><span>Vol.16</span><span class="date">2026.4.19 SUN</span></div>
+            <p class="wall-name">ノスタルジックコンサート in 飯田</p>
+            <p class="wall-artist">七海 由加里（fl）× 日下部 かおり（pf）</p>
+          </figcaption>
+        </figure>
+
+        <figure class="wall-item pos-15">
+          <div class="wall-frame">
+            <img src="assets/vol_15_640_905.png" alt="Vol.15 西川悟平 トーク＆ピアノコンサート チラシ" width="640" height="905" loading="eager" />
+          </div>
+          <figcaption class="wall-caption">
+            <div class="wall-meta"><span>Vol.15 — Special Hall Edition</span><span class="date">2025.12.7 SUN</span></div>
+            <p class="wall-name">西川悟平 トーク＆ピアノコンサート</p>
+            <p class="wall-artist">西川 悟平（pf / talk）｜飯田文化会館<br />特別公演・<span style="white-space: nowrap;">全席自由 4,400円</span></p>
+          </figcaption>
+        </figure>
+
+        <figure class="wall-item pos-14">
+          <div class="wall-frame">
+            <img src="assets/vol_14_640_905.png" alt="Vol.14 ヴァイオリンで描く チェコの響き チラシ" width="640" height="905" loading="eager" />
+          </div>
+          <figcaption class="wall-caption">
+            <div class="wall-meta"><span>Vol.14</span><span class="date">2025.11.9 SUN</span></div>
+            <p class="wall-name">ヴァイオリンで描く チェコの響き</p>
+            <p class="wall-artist">石川 静（vn）× ルカーシュ・クランスキー（pf）</p>
+          </figcaption>
+        </figure>
+
+        <figure class="wall-item pos-13">
+          <div class="wall-frame">
+            <img src="assets/hkv_vol13_640_905.jpg" alt="Vol.13 Jazz Concert ティト・モンテ × 高橋誠 チラシ" width="640" height="905" loading="eager" />
+          </div>
+          <figcaption class="wall-caption">
+            <div class="wall-meta"><span>Vol.13</span><span class="date">2025.4.27 SUN</span></div>
+            <p class="wall-name">Jazz Concert</p>
+            <p class="wall-artist">ティト・モンテ（acc / pf）× 高橋 誠（vn）｜SALON De TATSUH</p>
+          </figcaption>
+        </figure>
+
+        <figure class="wall-item pos-12">
+          <div class="wall-frame">
+            <img src="assets/vol_12_640_905.jpg" alt="Vol.12 継承 吉江忠男 バリトン・リサイタル チラシ" width="640" height="905" loading="eager" />
+          </div>
+          <figcaption class="wall-caption">
+            <div class="wall-meta"><span>Vol.12</span><span class="date">2025.2.9 SUN</span></div>
+            <p class="wall-name">継承 — 吉江忠男 バリトン・リサイタル</p>
+            <p class="wall-artist">吉江 忠男（br）× 森田 基子（pf）</p>
+          </figcaption>
+        </figure>
+
+        <figure class="wall-item pos-11">
+          <div class="wall-frame">
+            <img src="assets/vol11_640_909.jpg" alt="Vol.11 秋風に奏でる音彩 サックス四重奏 チラシ" width="640" height="909" loading="eager" />
+          </div>
+          <figcaption class="wall-caption">
+            <div class="wall-meta"><span>Vol.11</span><span class="date">2024.10.27 SUN</span></div>
+            <p class="wall-name">秋風に奏でる音彩</p>
+            <p class="wall-artist">カルテット DALUMA × 日下部 かおり × 田中 良明</p>
+          </figcaption>
+        </figure>
+
+        <figure class="wall-item pos-10">
+          <div class="wall-frame">
+            <img src="assets/vol10_640_905.jpg" alt="Vol.10 The Magic of Music 大山大輔 × 日下部かおり チラシ" width="640" height="908" loading="eager" />
+          </div>
+          <figcaption class="wall-caption">
+            <div class="wall-meta"><span>Vol.10</span><span class="date">2024.9.16 MON</span></div>
+            <p class="wall-name">The Magic of Music</p>
+            <p class="wall-artist">大山 大輔（br）× 日下部 かおり（pf）</p>
+          </figcaption>
+        </figure>
+
+        <div class="pos-early">
+          <div><strong>Vol.01 — Vol.09</strong>2022年からの初期9公演もアーカイブ一覧ページに全チラシを収録しています。</div>
+          <a href="#archive" class="hero-jump-link">過去の全17回をみる ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Colophon: Local Supporters Directory -->
+    <section id="supporters" class="colophon" aria-labelledby="supporters-heading">
+      <div class="colophon-inner">
+        <div class="colophon-head">
+          <h2 id="supporters-heading" class="colophon-title">この街の音楽を、<br /><span style="white-space: nowrap;">いっしょに支えてくださる皆さま</span></h2>
+          <p class="colophon-lead">光キャストビジョンコンサートは、飯田・下伊那に根ざす11社の温かいご協賛によって、身近な距離で生の音を楽しめる場をつくり続けています（五十音順）。</p>
+        </div>
+
+        <div class="patron-grid">
+          <div class="patron-cell"><span class="idx">01</span><a href="https://www.iidashinkin.co.jp/" target="_blank" rel="noopener"><span>飯田信用金庫</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">02</span><a href="https://www.machikan.jp/" target="_blank" rel="noopener"><span>株式会社飯田まちづくりカンパニー</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">03</span><a href="http://iiden.co.jp/" target="_blank" rel="noopener"><span>飯田まちづくり電力株式会社</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">04</span><a href="https://www.kinoshitakensetsu.jp/" target="_blank" rel="noopener"><span>木下建設株式会社</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">05</span><a href="https://www.kumashiro.co.jp/" target="_blank" rel="noopener"><span>神稲建設株式会社</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">06</span><a href="https://www.naganokenshin.jp/" target="_blank" rel="noopener"><span>長野県信用組合</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">07</span><a href="https://www.honka.co.jp/" target="_blank" rel="noopener"><span>株式会社ホンカ・ジャパン</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">08</span><a href="https://www.36kumi.co.jp/" target="_blank" rel="noopener"><span>株式会社三六組</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">09</span><a href="https://minamishinshu.jp/" target="_blank" rel="noopener"><span>株式会社南信州新聞社</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">10</span><a href="https://www.yoshikawaken.co.jp/" target="_blank" rel="noopener"><span>吉川建設株式会社</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell"><span class="idx">11</span><a href="https://bank.82group.jp/index.html" target="_blank" rel="noopener"><span>株式会社八十二長野銀行</span><span class="arrow">↗</span></a></div>
+          <div class="patron-cell-empty">五十音順・敬称略（全11社）</div>
+        </div>
+
+        <footer class="site-footer">
+          <div class="footer-brand">
+            <img class="footer-logo" src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" width="275" height="63" />
+            <div class="footer-meta">
+              株式会社キャストビジョンネットワーク<br />
+              飯田市中央通り2-6 NTT飯田ビル1F（旧・飯田ケーブルテレビ）
+            </div>
+          </div>
+          <div class="footer-right">
+            <span>安心スマートセンター 0800-800-2794</span>
+            <span>&copy; 2026 cast vision network</span>
+          </div>
+        </footer>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
