@@ -12,7 +12,7 @@ Gemini 3段構成（`Carbon` / `Neon` / `Hydrogen`）でプロ品質の組版・
 | :--- | :--- | :--- |
 | **A4/B5 印刷物・公式報告書・説明会配布資料・PDFスライド（Utility）** | [`references/genre-print.md`](references/genre-print.md) | `public-forensic-print`（A4縦）／`briefing-landscape`（A4横） |
 | **Web業務UI・WordPress/Avada保守・ダッシュボード（Utility）** | [`references/genre-web.md`](references/genre-web.md) | `web-dashboard` |
-| **LP・ブランドサイト・ポスター・冊子・サムネ・高表現クリエイティブ（Editorial）** | [`references/genre-editorial.md`](references/genre-editorial.md) | `editorial-bold` / `jp-magazine` / `swiss-poster` |
+| **LP・ブランドサイト・特設ショーケース・ポスター・冊子・高表現（Editorial）** | [`references/genre-editorial.md`](references/genre-editorial.md) | `fullscreen-showcase` / `editorial-bold` / `jp-magazine` / `swiss-poster` |
 | **独立SVG図解・比較表・時系列・土木断面図・3D図版** | [`references/genre-diagram.md`](references/genre-diagram.md) | `diagram-cud` |
 
 ## 2. デザイン自己改善8原則（詳細正本：[`references/pipeline-and-rubric.md`](references/pipeline-and-rubric.md) §0 / `global-master-rules` §8）
@@ -24,6 +24,7 @@ Gemini 3段構成（`Carbon` / `Neon` / `Hydrogen`）でプロ品質の組版・
 6. **SVG挿絵禁止**: 人物・建物・挿絵は [`banana_image.py`](../../scripts/banana_image.py)（`gpt26-dense`）か支給実写のみ（SVGはロゴ・`<=24px`アイコン・幾何線のみ）。
 7. **実測並置**: 参考サイトは実画面スクショ＋実DOM数値を取得し `read_file` 目視比較・並置検収。
 8. **和文精密ロック**: ロゴとコピー基準幅・左軸同期（`<=2px`）、極太 `palt`×負字間潰れ・1文字落ち禁止、QA `PASS` 前完了禁止。
+9. **1画面多層ショーケース標準**: ブランド・特設サイトの複数案提案時は縦スクロールLPの色/書体着せ替えを禁止し、Slider Revolution ハイエンド級 `100svh` フルスクリーン・スライドショーUI（背景空間＋背面特大タイポ＋透過切り抜き前景＋四隅固定HUDの多層パララックス＋スプリット/マスク時間差遷移＋1画面オーバーレイ情報統合）を標準骨格とする。
 
 ## 3. Gemini 3段制作パイプライン（詳細：[`references/pipeline-and-rubric.md`](references/pipeline-and-rubric.md)）
 1. **Phase 1（`Carbon High`）**: 1リファレンスのみ読込。Webは `design_radar.py study-sankou "<種別/要素>" --ingest`（SANKOU! CSS DNA研究）＋`web_guidance.py brief`、Editorialは `design_radar.py brief`＋Visual Anchor FirstでDNA・`design_spec.json`・代表1頁をPNG目視確定。
