@@ -12,10 +12,10 @@ research_tasks = [
     {
         "role": "AGY, Google AI & Workspace Official Ecosystem Analyst",
         "prompt": (
-            "Analyze the latest Google Antigravity, Google AI / Gemini / Labs / Marketing products (filtered high-signal blog.google feeds), "
+            "Analyze the latest Google Antigravity, Google AI / DeepMind / Gemini / Labs / Marketing products (filtered high-signal blog.google + deepmind.google feeds), "
             "and Google Workspace official AI/CLI/MCP ecosystem updates based on this sensor diff:\n"
             f"{sensor_summary}\n\n"
-            "Search antigravity.google docs, developers.googleblog.com, and the high-signal `blog_google_added` / `blog_google_latest` URLs "
+            "Search antigravity.google docs, developers.googleblog.com, deepmind.google/blog/, and the high-signal `blog_google_added` / `blog_google_latest` URLs "
             "(each pre-mapped with `matched_skills`). Greedily extract concrete technical learnings while ignoring PR fluff:\n"
             "1) New official Antigravity features/commands/hooks/SDK/Orchestrator/Swarm capabilities, AI plan/quota benefits, and Marketplace plugins.\n"
             "2) New Gemini API / Models / Labs / Marketing capabilities (e.g., Interactions API `system_input` cache-preserving updates, "
@@ -107,7 +107,7 @@ synthesis = await agent(
     f"{rejected_summary}\n"
     "2) ZERO-NET-BLOAT LAW: Always-on rules have a 20,000-token aggregate budget (target <= 38,500B). "
     "Any proposal that adds bytes to AGENTS.md must specify an equal/greater subtraction or move details into skill references/.\n"
-    "3) GREEDY SKILL ADOPTION WITHOUT BLOAT: Proactively adopt high-ROI upstream capabilities from `blog.google` / `developers.googleblog.com` / AGY docs "
+    "3) GREEDY SKILL ADOPTION WITHOUT BLOAT: Proactively adopt high-ROI upstream capabilities from `deepmind.google` / `blog.google` / `developers.googleblog.com` / AGY docs "
     "into deterministic scripts (`.py`/`.js`) or skill `references/` (Tier 1) so JIN continuously upgrades its capabilities at zero always-on token cost.\n"
     "4) Classify strictly: Tier 0 (state/link/archive), Tier 1 (skill/script/non-breaking hook), Tier 2 (core AGENTS.md / safety cap / skill removal).\n"
     "5) Output maximum 5 highest-ROI proposals in Japanese.\n\n"

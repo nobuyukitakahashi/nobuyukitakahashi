@@ -5,7 +5,7 @@
     "agentapi",
     "new-conversation",
     "--",
-    "G:/マイドライブ/git/nobuyukitakahashi の system-evolution スキル（Unattended Radar モード：完全読み取り＆提案レポート作成専用）を実行してください。具体的には：(1) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/check_upstream_radar.py --strict（AGY公式・blog.google 6特化RSS［二重ノイズ遮断＋正規スキル直結マッピング］・Google Developers Blog・gwscli）、(2) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/ai_capability_radar.py scan、(3) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/mine_trajectories.py --days 14 --dormant-days 30、(4) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_org.py --json、(5) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_all_projects.py を実行し、05_System_Evolution_Dept/state/rejected_proposals.json を確認した上で、blog_google_added 等の高シグナル記事本文および Claude Code / Cursor / Codex 最新ハーネス工学を調査し、Zero-Net-Bloat 原則に基づく改善提案レポート（Tier 0/1/2 分類・削除統合候補付き）を G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md に保存してください。無人実行のため既存のルール・スキル・スクリプトの編集や git commit/push は絶対に行わないでください。"
+    "G:/マイドライブ/git/nobuyukitakahashi の system-evolution スキル（Unattended Radar モード：完全読み取り＆提案レポート作成専用）を実行してください。具体的には：(1) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/check_upstream_radar.py --strict（AGY公式・blog.google 6特化RSS＋deepmind.google公式RSS［二重ノイズ遮断＋正規スキル直結マッピング］・Google Developers Blog・gwscli）、(2) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/ai_capability_radar.py scan、(3) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/mine_trajectories.py --days 14 --dormant-days 30、(4) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_org.py --json、(5) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_all_projects.py を実行し、05_System_Evolution_Dept/state/rejected_proposals.json を確認した上で、blog_google_added 等の高シグナル記事本文（deepmind.google 含む）および Claude Code / Cursor / Codex 最新ハーネス工学を調査し、Zero-Net-Bloat 原則に基づく改善提案レポート（Tier 0/1/2 分類・削除統合候補付き）を G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md に保存してください。無人実行のため既存のルール・スキル・スクリプトの編集や git commit/push は絶対に行わないでください。"
   ],
   "restart_policy": "always",
   "display_name": "JIN Self-Evolution Radar",
@@ -24,6 +24,7 @@
       "write_file(G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs)",
       "read_url(antigravity.google)",
       "read_url(blog.google)",
+      "read_url(deepmind.google)",
       "read_url(developers.googleblog.com)"
     ]
   }

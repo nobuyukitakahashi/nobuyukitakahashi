@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import gzip
 import html
 import json
 import os
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
+import zlib
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -32,12 +34,16 @@ BLOG_GOOGLE_FEEDS: dict[str, str] = {
     "gemini": "https://blog.google/products/gemini/rss/",
     "google_labs": "https://blog.google/innovation-and-ai/models-and-research/google-labs/rss/",
     "google_deepmind": "https://blog.google/technology/google-deepmind/rss/",
+    "deepmind_google": "https://deepmind.google/blog/rss.xml",
     "workspace": "https://blog.google/products/workspace/rss/",
     "ads_commerce": "https://blog.google/products/ads-commerce/rss/",
 }
+BLOG_GOOGLE_FEED_LIMITS: dict[str, int] = {
+    "deepmind_google": 20,
+}
 GWSCLI_WIN_URL = "https://dl.google.com/workspace-cli/windows/gwscli.exe"
 GWSCLI_README_URL = "https://dl.google.com/workspace-cli/README.md"
-USER_AGENT = "JIN-System-Evolution-Radar/2.2"
+USER_AGENT = "JIN-System-Evolution-Radar/2.3"
 
 # All keys MUST map strictly to canonical skill directories under .agents/skills/<name>/SKILL.md
 BLOG_GOOGLE_SKILL_SIGNALS: dict[str, tuple[re.Pattern[str], ...]] = {
@@ -67,7 +73,7 @@ BLOG_GOOGLE_SKILL_SIGNALS: dict[str, tuple[re.Pattern[str], ...]] = {
             r"\bposttooluse\b",
             r"\bai evaluation\b",
             r"\bplugin marketplace\b",
-            r"\bgemini 4 (?:carbon|neon|hydrogen|argon)\b",
+            r"\bgemini (?:4 )?(?:carbon|neon|hydrogen|helium|argon)\b",
         )
     ),
     "remote-agents": tuple(
@@ -134,7 +140,9 @@ BLOG_GOOGLE_SKILL_SIGNALS: dict[str, tuple[re.Pattern[str], ...]] = {
             r"\bmulti-speaker\b",
             r"\bspeaker separation\b",
             r"\bword-level timestamps\b",
-            r"\bgemini 4 live\b",
+            r"\bgemini (?:4 )?live(?: duplex)?(?: \d)?\b",
+            r"\btranscription for (?:real-world )?audio\b",
+            r"\baudio transcription\b",
         )
     ),
     "gemini-notebook": tuple(
@@ -267,18 +275,39 @@ def _build_ssl_context() -> ssl.SSLContext:
     return ctx
 
 
+def _decode_http_bytes(raw: bytes, content_encoding: str = "") -> str:
+    """Decode HTTP response bytes, transparently decompressing gzip/deflate payloads."""
+    enc = (content_encoding or "").lower()
+    data = raw
+    if "gzip" in enc or data[:2] == b"\x1f\x8b":
+        data = gzip.decompress(data)
+    elif "deflate" in enc:
+        try:
+            data = zlib.decompress(data)
+        except zlib.error:
+            data = zlib.decompress(data, -zlib.MAX_WBITS)
+    return data.decode("utf-8", errors="replace")
+
+
 def fetch_text(url: str, timeout: int = 15, strict: bool = False) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept-Encoding": "gzip, identity",
+        },
+    )
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=_build_ssl_context()) as resp:
-            return resp.read().decode("utf-8", errors="replace")
+            raw = resp.read()
+            return _decode_http_bytes(raw, resp.headers.get("Content-Encoding") or "")
     except Exception as urllib_exc:
         if strict:
             raise
         curl_bin = shutil.which("curl")
         if curl_bin:
             proc = subprocess.run(
-                [curl_bin, "-fsSL", "--max-time", str(timeout), "-A", USER_AGENT, url],
+                [curl_bin, "-fsSL", "--compressed", "--max-time", str(timeout), "-A", USER_AGENT, url],
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -341,6 +370,14 @@ def normalize_blog_url(raw_url: str) -> str:
     return urlunsplit((parts.scheme.lower() or "https", parts.netloc.lower(), path, "", ""))
 
 
+def normalize_post_title(raw_title: str) -> str:
+    """Normalize post title for cross-domain deduplication (e.g. blog.google vs deepmind.google)."""
+    cleaned = html.unescape(raw_title or "").strip().lower()
+    cleaned = re.sub(r"\s*&\s*", " and ", cleaned)
+    cleaned = re.sub(r"[^a-z0-9]+", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 def _strip_html_summary(raw_html: str, max_chars: int = 280) -> str:
     no_tags = re.sub(r"<[^>]+>", " ", raw_html or "")
     unescaped = html.unescape(no_tags)
@@ -388,24 +425,33 @@ def parse_blog_google_rss_feed(text: str, feed_id: str, limit: int = 12) -> list
 
 def filter_and_map_blog_google_posts(raw_items: list[dict[str, object]]) -> dict[str, object]:
     """
-    Deduplicate blog.google posts across feeds, suppress PR/lifestyle noise,
-    and map actionable engineering/product posts to JIN's target skills.
+    Deduplicate blog.google & deepmind.google posts across feeds (by URL and normalized title),
+    suppress PR/lifestyle noise, and map actionable engineering/product posts to JIN's target skills.
     """
     merged_by_url: dict[str, dict[str, object]] = {}
+    url_by_norm_title: dict[str, str] = {}
     for item in raw_items:
         link = normalize_blog_url(str(item.get("link") or ""))
         if not link:
             continue
-        existing = merged_by_url.get(link)
+        title = str(item.get("title") or "").strip()
+        norm_title = normalize_post_title(title)
+        target_link = link
+        if link not in merged_by_url and norm_title and norm_title in url_by_norm_title:
+            target_link = url_by_norm_title[norm_title]
+
+        existing = merged_by_url.get(target_link)
         if existing is None:
             merged_by_url[link] = {
-                "title": str(item.get("title") or "").strip(),
+                "title": title,
                 "link": link,
                 "pubDate": str(item.get("pubDate") or "").strip(),
                 "summary": str(item.get("summary") or "").strip(),
                 "categories": sorted(set(str(c) for c in (item.get("categories") or []) if c)),
                 "feeds": sorted(set(str(f) for f in (item.get("feeds") or []) if f)),
             }
+            if norm_title:
+                url_by_norm_title[norm_title] = link
         else:
             existing["feeds"] = sorted(
                 set(str(f) for f in (existing.get("feeds") or []))
@@ -417,10 +463,15 @@ def filter_and_map_blog_google_posts(raw_items: list[dict[str, object]]) -> dict
             )
             if not existing.get("summary") and item.get("summary"):
                 existing["summary"] = str(item.get("summary") or "").strip()
+            if link != target_link:
+                alt = set(str(u) for u in (existing.get("alternate_links") or []) if u)
+                alt.add(link)
+                existing["alternate_links"] = sorted(alt)
 
     accepted: list[dict[str, object]] = []
     filtered_noise_count = 0
     skill_hits: dict[str, int] = {}
+    feed_accepted_counts: dict[str, int] = {}
 
     for post in merged_by_url.values():
         title = str(post.get("title") or "")
@@ -449,6 +500,9 @@ def filter_and_map_blog_google_posts(raw_items: list[dict[str, object]]) -> dict
 
         for sk in matched_skills:
             skill_hits[sk] = skill_hits.get(sk, 0) + 1
+        for fd in (post.get("feeds") or []):
+            fd_s = str(fd)
+            feed_accepted_counts[fd_s] = feed_accepted_counts.get(fd_s, 0) + 1
 
         enriched = dict(post)
         enriched["matched_skills"] = sorted(matched_skills)
@@ -461,6 +515,7 @@ def filter_and_map_blog_google_posts(raw_items: list[dict[str, object]]) -> dict
         "accepted_count": len(accepted),
         "filtered_noise_count": filtered_noise_count,
         "skill_hits": dict(sorted(skill_hits.items(), key=lambda kv: (-kv[1], kv[0]))),
+        "feed_accepted_counts": dict(sorted(feed_accepted_counts.items())),
         "posts": accepted,
     }
 
@@ -485,7 +540,7 @@ def detect_local_agy_version() -> str | None:
         if not Path(cmd).exists():
             continue
         try:
-            proc = subprocess.run([cmd, "--version"], capture_output=True, text=True, timeout=5)
+            proc = subprocess.run([cmd, "--version"], capture_output=True, text=True, timeout=15)
             out = (proc.stdout or proc.stderr or "").strip()
             if out:
                 return out.splitlines()[0].strip()
@@ -508,10 +563,10 @@ def detect_local_gwscli() -> dict[str, object]:
         if not Path(cmd).exists():
             continue
         try:
-            v_proc = subprocess.run([cmd, "version"], capture_output=True, text=True, timeout=5)
+            v_proc = subprocess.run([cmd, "version"], capture_output=True, text=True, timeout=15)
             ver_raw = (v_proc.stdout or v_proc.stderr or "").strip()
             ver = ver_raw.replace("gwscli version", "").strip() if ver_raw else None
-            h_proc = subprocess.run([cmd, "--help"], capture_output=True, text=True, timeout=5)
+            h_proc = subprocess.run([cmd, "--help"], capture_output=True, text=True, timeout=15)
             help_txt = h_proc.stdout or ""
             services: list[str] = []
             in_services = False
@@ -714,10 +769,16 @@ def main() -> int:
             network_errors.append(f"google_dev_blog_rss fetch failed: {exc}")
 
         raw_blog_google_items: list[dict[str, object]] = []
+        feed_fetched_counts: dict[str, int] = {}
         for feed_id, feed_url in BLOG_GOOGLE_FEEDS.items():
             try:
                 feed_xml = fetch_text(feed_url, strict=args.strict)
-                raw_blog_google_items.extend(parse_blog_google_rss_feed(feed_xml, feed_id=feed_id))
+                limit = BLOG_GOOGLE_FEED_LIMITS.get(feed_id, 12)
+                parsed_items = parse_blog_google_rss_feed(feed_xml, feed_id=feed_id, limit=limit)
+                feed_fetched_counts[feed_id] = len(parsed_items)
+                if not parsed_items and args.strict:
+                    network_errors.append(f"blog_google_rss[{feed_id}] yielded 0 items")
+                raw_blog_google_items.extend(parsed_items)
             except Exception as exc:
                 network_errors.append(f"blog_google_rss[{feed_id}] fetch failed: {exc}")
         if raw_blog_google_items:
@@ -728,6 +789,8 @@ def main() -> int:
                 "accepted_count": filtered_res["accepted_count"],
                 "filtered_noise_count": filtered_res["filtered_noise_count"],
                 "skill_hits": filtered_res["skill_hits"],
+                "feed_fetched_counts": dict(sorted(feed_fetched_counts.items())),
+                "feed_accepted_counts": filtered_res["feed_accepted_counts"],
             }
         elif args.strict:
             network_errors.append("blog_google_rss yielded 0 items across all configured feeds")
@@ -787,14 +850,30 @@ def main() -> int:
     prev_gdev_links = {p.get("link") for p in prev_state.get("google_dev_blog_posts", []) if isinstance(p, dict)}
     gdev_added = [p for p in gdev_posts if p.get("link") not in prev_gdev_links]
 
-    prev_bg_links = {
-        normalize_blog_url(str(p.get("link") or ""))
-        for p in prev_state.get("blog_google_posts", [])
-        if isinstance(p, dict) and p.get("link")
-    }
-    blog_google_added = [
-        p for p in blog_google_posts if normalize_blog_url(str(p.get("link") or "")) not in prev_bg_links
-    ]
+    prev_bg_links: set[str] = set()
+    prev_bg_titles: set[str] = set()
+    for p in prev_state.get("blog_google_posts", []):
+        if not isinstance(p, dict):
+            continue
+        if p.get("link"):
+            prev_bg_links.add(normalize_blog_url(str(p.get("link") or "")))
+        for alt in (p.get("alternate_links") or []):
+            if alt:
+                prev_bg_links.add(normalize_blog_url(str(alt)))
+        nt = normalize_post_title(str(p.get("title") or ""))
+        if nt:
+            prev_bg_titles.add(nt)
+
+    def _is_prev_bg_post(post: dict[str, object]) -> bool:
+        urls = [normalize_blog_url(str(post.get("link") or ""))] + [
+            normalize_blog_url(str(u)) for u in (post.get("alternate_links") or []) if u
+        ]
+        if any(u in prev_bg_links for u in urls if u):
+            return True
+        nt = normalize_post_title(str(post.get("title") or ""))
+        return bool(nt and nt in prev_bg_titles)
+
+    blog_google_added = [p for p in blog_google_posts if not _is_prev_bg_post(p)]
 
     next_state = {
         "schema_version": 3,

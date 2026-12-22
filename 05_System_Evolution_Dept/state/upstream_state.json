@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-19T16:07:22.702553+00:00",
+  "updated_at": "2026-12-22T04:41:13.157290+00:00",
   "local_agy_version": "1.6.1",
   "local_gwscli": {
     "installed": true,
@@ -35,17 +35,19 @@
   "installed_plugins": [
     "adobe-express-plugin",
     "blender-live-plugin",
+    "canva",
     "data-agent-kit-plugin",
     "dreamina-plugin",
+    "figma",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
     "google-antigravity-sdk",
     "gsheets",
+    "gslides",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
-    "obsidian",
     "suno-mcp-plugin"
   ],
   "changelog_latest": {
@@ -115,13 +117,15 @@
     "gemini-pro-orchestrator",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 195,
+  "llms_txt_count": 202,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
     "https://antigravity.google/download/?os=windows": "Download for Windows",
     "https://antigravity.google/download/?os=linux": "Download for Linux",
     "https://antigravity.google/download/?os=googlebook": "Download for Googlebook",
+    "https://antigravity.google/download/?os=android": "Download for Android",
+    "https://antigravity.google/download/?os=ios": "Download for iOS and iPadOS",
     "https://antigravity.google/pricing/": "Pricing",
     "https://antigravity.google/docs/changelog/": "Changelog",
     "https://antigravity.google/support/": "Support",
@@ -135,6 +139,7 @@
     "https://antigravity.google/interest-form/": "Organization interest form",
     "https://antigravity.google/llms.txt": "LLMs resource index",
     "https://antigravity.google/product/antigravity-2/": "Antigravity App",
+    "https://antigravity.google/product/antigravity-mobile/": "Antigravity Mobile",
     "https://antigravity.google/docs/ide/extensions/": "IDE extensions",
     "https://antigravity.google/product/antigravity-cli/": "Antigravity CLI",
     "https://antigravity.google/product/antigravity-ide/": "Antigravity IDE",
@@ -214,6 +219,9 @@
     "https://antigravity.google/docs/screenshots/": "Screenshots",
     "https://antigravity.google/docs/build-mcp-servers/": "Build MCP servers",
     "https://antigravity.google/docs/build-plugins/": "Build plugins",
+    "https://antigravity.google/docs/mobile/overview/": "Antigravity Mobile overview",
+    "https://antigravity.google/docs/mobile/getting-started/": "Get started with Antigravity Mobile",
+    "https://antigravity.google/docs/mobile/workflows/": "Mobile workflows and UI",
     "https://antigravity.google/docs/cli/using/": "CLI settings and tips",
     "https://antigravity.google/docs/cli/gcli-migration/": "Migration",
     "https://antigravity.google/docs/cli/prompting/": "Prompting and interaction",
@@ -221,6 +229,7 @@
     "https://antigravity.google/docs/cli/acp/": "ACP server (agy acp)",
     "https://antigravity.google/docs/cli/artifacts/": "Reviewing artifacts",
     "https://antigravity.google/docs/cli/conversations/": "Managing conversations",
+    "https://antigravity.google/docs/cli/agent-view/": "Agent View",
     "https://antigravity.google/docs/cli/modes/": "Choose an execution mode",
     "https://antigravity.google/docs/cli/vim-editor-mode/": "Vim editor mode",
     "https://antigravity.google/docs/cli/credits/": "CLI AI credits",
@@ -315,18 +324,8 @@
   },
   "google_dev_blog_posts": [
     {
-      "title": "Upgrading from TensorFlow Lite to LiteRT for faster, smaller, more capable apps",
-      "link": "https://developers.googleblog.com/upgrading-from-tensorflow-lite-to-litert-for-faster-smaller-more-capable-apps/",
-      "pubDate": ""
-    },
-    {
-      "title": "Thinking Less, Answering Faster: RL Fine-Tuning Gemma 4 for BigQuery Conversational Analytics with Tunix on TPUs",
-      "link": "https://developers.googleblog.com/thinking-less-answering-faster-rl-fine-tuning-gemma-4-for-bigquery-conversational-analytics-with-tunix-on-tpus/",
-      "pubDate": ""
-    },
-    {
-      "title": "Self evolving AI in practice: Six emerging enterprise patterns",
-      "link": "https://developers.googleblog.com/self-evolving-ai-in-practice-six-emerging-enterprise-patterns/",
+      "title": "Using decision models with A2UI",
+      "link": "https://developers.googleblog.com/using-decision-models-with-a2ui/",
       "pubDate": ""
     },
     {
@@ -335,8 +334,18 @@
       "pubDate": ""
     },
     {
-      "title": "Beyond the chat window: Calling Gemini Enterprise agents with A2A",
-      "link": "https://developers.googleblog.com/beyond-the-chat-window-calling-gemini-enterprise-agents-with-a2a/",
+      "title": "Upgrading from TensorFlow Lite to LiteRT for faster, smaller, more capable apps",
+      "link": "https://developers.googleblog.com/upgrading-from-tensorflow-lite-to-litert-for-faster-smaller-more-capable-apps/",
+      "pubDate": ""
+    },
+    {
+      "title": "Self evolving AI in practice: Six emerging enterprise patterns",
+      "link": "https://developers.googleblog.com/self-evolving-ai-in-practice-six-emerging-enterprise-patterns/",
+      "pubDate": ""
+    },
+    {
+      "title": "Thinking Less, Answering Faster: RL Fine-Tuning Gemma 4 for BigQuery Conversational Analytics with Tunix on TPUs",
+      "link": "https://developers.googleblog.com/thinking-less-answering-faster-rl-fine-tuning-gemma-4-for-bigquery-conversational-analytics-with-tunix-on-tpus/",
       "pubDate": ""
     },
     {
@@ -345,13 +354,18 @@
       "pubDate": ""
     },
     {
-      "title": "Announcing ADK for Java 2.0: Graph-Based Workflows for Production JVM Agents",
-      "link": "https://developers.googleblog.com/announcing-adk-for-java-20-graph-based-workflows-for-production-jvm-agents/",
+      "title": "Beyond the chat window: Calling Gemini Enterprise agents with A2A",
+      "link": "https://developers.googleblog.com/beyond-the-chat-window-calling-gemini-enterprise-agents-with-a2a/",
       "pubDate": ""
     },
     {
       "title": "Evaluating sandbox agents with Harbor on Gemini platform",
       "link": "https://developers.googleblog.com/evaluating-sandbox-agents-with-harbor-on-gemini-platform/",
+      "pubDate": ""
+    },
+    {
+      "title": "Announcing ADK for Java 2.0: Graph-Based Workflows for Production JVM Agents",
+      "link": "https://developers.googleblog.com/announcing-adk-for-java-20-graph-based-workflows-for-production-jvm-agents/",
       "pubDate": ""
     },
     {
@@ -382,11 +396,6 @@
     {
       "title": "What's new in TensorFlow 2.22",
       "link": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
-      "pubDate": ""
-    },
-    {
-      "title": "Securing machine-to-machine access to Gemini Enterprise agents",
-      "link": "https://developers.googleblog.com/securing-machine-to-machine-access-to-gemini-enterprise-agents/",
       "pubDate": ""
     }
   ],
@@ -429,6 +438,28 @@
       "signal_score": 7
     },
     {
+      "title": "Accurate, robust transcription for real-world audio",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/",
+      "pubDate": "Thu, 10 Dec 2026 17:00:00 +0000",
+      "summary": "Gemini Transcribe 1 and Live 1 bring higher-accuracy voice-agent streaming, 8-hour batch transcription, and 1,000-term biasing.",
+      "categories": [
+        "Developer tools",
+        "Gemini models",
+        "Google Cloud"
+      ],
+      "feeds": [
+        "deepmind_google",
+        "developers_tools"
+      ],
+      "alternate_links": [
+        "https://deepmind.google/blog/accurate-robust-transcription-for-real-world-audio/"
+      ],
+      "matched_skills": [
+        "audio-meeting-minutes"
+      ],
+      "signal_score": 6
+    },
+    {
       "title": "Lyria 4: Evolving music generation into co-production",
       "link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/",
       "pubDate": "Tue, 15 Dec 2026 18:00:00 +0000",
@@ -437,7 +468,11 @@
         "Google DeepMind"
       ],
       "feeds": [
+        "deepmind_google",
         "google_deepmind"
+      ],
+      "alternate_links": [
+        "https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/"
       ],
       "matched_skills": [
         "flow-music"
@@ -480,6 +515,27 @@
         "remote-agents"
       ],
       "signal_score": 6
+    },
+    {
+      "title": "Introducing Gemini Helium",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+      "pubDate": "Fri, 18 Dec 2026 16:00:00 +0000",
+      "summary": "Gemini Helium brings best-in-class intelligence speed and efficiency to high-volume workloads, parallel subagents, and everyday tasks.",
+      "categories": [
+        "Gemini models"
+      ],
+      "feeds": [
+        "deepmind_google",
+        "gemini"
+      ],
+      "alternate_links": [
+        "https://deepmind.google/blog/introducing-gemini-helium/"
+      ],
+      "matched_skills": [
+        "coo-orchestrator",
+        "system-evolution"
+      ],
+      "signal_score": 4
     },
     {
       "title": "Introducing Nano Banana 3 and a fresh new image experience in Gemini",
@@ -567,7 +623,11 @@
         "Translate"
       ],
       "feeds": [
+        "deepmind_google",
         "developers_tools"
+      ],
+      "alternate_links": [
+        "https://deepmind.google/blog/introducing-gemini-4-live-and-gemini-4-live-translate/"
       ],
       "matched_skills": [
         "audio-meeting-minutes"
@@ -575,17 +635,21 @@
       "signal_score": 3
     },
     {
-      "title": "Accurate, robust transcription for real-world audio",
-      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/",
-      "pubDate": "Thu, 10 Dec 2026 17:00:00 +0000",
-      "summary": "Gemini Transcribe 1 and Live 1 bring higher-accuracy voice-agent streaming, 8-hour batch transcription, and 1,000-term biasing.",
+      "title": "Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1",
+      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/",
+      "pubDate": "Wed, 16 Dec 2026 20:00:00 +0000",
+      "summary": "Today, we’re announcing Gemini Live 1 and Gemini Live Duplex 1, pushing the frontier of natural, real-time audio and video conversation.",
       "categories": [
         "Developer tools",
-        "Gemini models",
-        "Google Cloud"
+        "Gemini models"
       ],
       "feeds": [
-        "developers_tools"
+        "deepmind_google",
+        "developers_tools",
+        "gemini"
+      ],
+      "alternate_links": [
+        "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/"
       ],
       "matched_skills": [
         "audio-meeting-minutes"
@@ -608,6 +672,22 @@
       ],
       "matched_skills": [
         "gemini-video"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "The biggest upgrade to Gemini Live yet",
+      "link": "https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-live-agent/",
+      "pubDate": "Mon, 14 Dec 2026 17:00:00 +0000",
+      "summary": "Gemini Live is transforming from a helpful voice assistant to a proactive personal agent.",
+      "categories": [
+        "Gemini App"
+      ],
+      "feeds": [
+        "gemini"
+      ],
+      "matched_skills": [
+        "audio-meeting-minutes"
       ],
       "signal_score": 3
     },
@@ -678,20 +758,88 @@
       "signal_score": 3
     },
     {
-      "title": "Introducing Gemini Helium",
-      "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
-      "pubDate": "Fri, 18 Dec 2026 16:00:00 +0000",
-      "summary": "Gemini Helium brings best-in-class intelligence speed and efficiency to high-volume workloads, parallel subagents, and everyday tasks.",
-      "categories": [
-        "Gemini models"
-      ],
+      "title": "Gemini 4 Carbon is now available",
+      "link": "https://deepmind.google/blog/gemini-4-carbon-is-now-available/",
+      "pubDate": "Tue, 10 Nov 2026 16:03:47 +0000",
+      "summary": "",
+      "categories": [],
       "feeds": [
-        "gemini"
+        "deepmind_google"
       ],
       "matched_skills": [
-        "coo-orchestrator"
+        "system-evolution"
       ],
-      "signal_score": 1
+      "signal_score": 3
+    },
+    {
+      "title": "From spectrum to structure: Identifying molecules with Mass Spec Skills for Google Antigravity",
+      "link": "https://deepmind.google/blog/interpreting-mass-spectra-with-google-antigravity/",
+      "pubDate": "Tue, 24 Nov 2026 13:07:53 +0000",
+      "summary": "Mass Spec Skills empowers scientists using Google Antigravity to interpret tandem mass spectra.",
+      "categories": [],
+      "feeds": [
+        "deepmind_google"
+      ],
+      "matched_skills": [
+        "system-evolution"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Introducing Gemini 4 Hydrogen",
+      "link": "https://deepmind.google/blog/introducing-gemini-4-hydrogen/",
+      "pubDate": "Thu, 12 Nov 2026 18:00:50 +0000",
+      "summary": "",
+      "categories": [],
+      "feeds": [
+        "deepmind_google"
+      ],
+      "matched_skills": [
+        "system-evolution"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Introducing Gemini 4 Neon",
+      "link": "https://deepmind.google/blog/introducing-gemini-4-neon/",
+      "pubDate": "Wed, 18 Nov 2026 21:35:43 +0000",
+      "summary": "",
+      "categories": [],
+      "feeds": [
+        "deepmind_google"
+      ],
+      "matched_skills": [
+        "system-evolution"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Nano Banana 3 brings precise creative control to your images",
+      "link": "https://deepmind.google/blog/nano-banana-3-brings-precise-creative-control-to-your-images/",
+      "pubDate": "Tue, 08 Dec 2026 14:20:38 +0000",
+      "summary": "",
+      "categories": [],
+      "feeds": [
+        "deepmind_google"
+      ],
+      "matched_skills": [
+        "design-system"
+      ],
+      "signal_score": 3
+    },
+    {
+      "title": "Accurate scientific data curation and citation verification with Google Antigravity",
+      "link": "https://deepmind.google/blog/scientific-data-curation-citation-verification-with-google-antigravity/",
+      "pubDate": "Tue, 01 Dec 2026 16:58:29 +0000",
+      "summary": "New Scientific Literature customizations to turn papers into datasets and verified manuscripts.",
+      "categories": [],
+      "feeds": [
+        "deepmind_google"
+      ],
+      "matched_skills": [
+        "system-evolution"
+      ],
+      "signal_score": 3
     },
     {
       "title": "How Gemini 4 is helping scientists accelerate their research",
@@ -704,11 +852,31 @@
         "Google DeepMind"
       ],
       "feeds": [
+        "deepmind_google",
         "gemini",
         "google_deepmind"
       ],
+      "alternate_links": [
+        "https://deepmind.google/blog/how-gemini-4-is-helping-scientists-accelerate-their-research/"
+      ],
       "matched_skills": [
         "system-evolution"
+      ],
+      "signal_score": 1
+    },
+    {
+      "title": "Meet the new Gemini agent, built to stay steps ahead",
+      "link": "https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/",
+      "pubDate": "Mon, 14 Dec 2026 17:00:00 +0000",
+      "summary": "We're bringing new agentic capabilities to Gemini Live globally at no cost, and introducing the new Gemini agent in select countries.",
+      "categories": [
+        "Gemini App"
+      ],
+      "feeds": [
+        "gemini"
+      ],
+      "matched_skills": [
+        "audio-meeting-minutes"
       ],
       "signal_score": 1
     },

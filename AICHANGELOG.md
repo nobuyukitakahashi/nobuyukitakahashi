@@ -1,5 +1,16 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-22 (v59.6): `https://deepmind.google/` 公式RSS（`https://deepmind.google/blog/rss.xml`）をシステム進化レーダー＆無人巡回 sidecar 3種へ正式組み込み（gzip自動展開・クロスドメイン重複統合・常時ルール `±0 B`・`test_verifiers` 24/24 PASS）
+
+### 変更理由
+1. 従来の `blog.google/technology/google-deepmind/rss/` のみでは、`https://deepmind.google/blog/rss.xml` 独自配信の主要モデル・Antigravity 連携記事（`Gemini Helium`・`Gemini Live Duplex 1`・`Gemini 4 Neon`・`Mass Spec Skills for Google Antigravity` 等）が漏れていたため、`deepmind.google` 本体を正式な定期巡回・差分検知対象へ組み込むため。
+
+### Before / After
+- **レーダー本体 ＆ シグナル強化（[`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py)・[`test_verifiers.py`](05_System_Evolution_Dept/scripts/test_verifiers.py)・[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)）**: `BLOG_GOOGLE_FEEDS` に `"deepmind_google": "https://deepmind.google/blog/rss.xml"`（取得上限20件）を追加し、エッジキャッシュ時の `Content-Encoding: gzip`（`\x1f\x8b`）および `deflate` 自動展開（`_decode_http_bytes`）・`blog.google` との正規化タイトル（`&`/`&amp;` ⇄ `and` 統一含む）によるクロスドメイン重複統合（`alternate_links` 保持）・欠落シグナル補完（`Gemini Helium`・`Gemini Live (Duplex) 1`・`transcription for real-world audio`）・フィード別件数統計（`feed_fetched_counts` / `feed_accepted_counts`）を実装。`--strict` 2サイクル連続実測（72ユニーク記事中43ノイズ遮断・29高シグナル採用［うち `deepmind_google` 20件取得/12件採用］・2周目新規差分 `0`）および `test_verifiers.py` **`23` ➔ `24/24 PASS`**（2サイクル連続）を通過。
+- **ワークフロー・スキル・無人巡回 sidecar 同期（[`deep_evolution_audit.py`](05_System_Evolution_Dept/workflows/deep_evolution_audit.py)・[`system-evolution/SKILL.md`](.agents/skills/system-evolution/SKILL.md)・[`sensor-and-workflow-spec.md`](.agents/skills/system-evolution/references/sensor-and-workflow-spec.md)・[`jin-evolution-radar/sidecar.json`](.agents/sidecars/jin-evolution-radar/sidecar.json)・[`google-ai-capability-watcher/sidecar.json`](.agents/sidecars/google-ai-capability-watcher/sidecar.json)・[`jin-pa-gemini-radar/sidecar.json`](.agents/sidecars/jin-pa-gemini-radar/sidecar.json)）**: 3種すべての無人定期巡回 sidecar へ `deepmind.google` と `read_url(deepmind.google)` 権限を追加し、`verify_org.py --strict-ratchet` **`STATUS: PASS`**（常時有効ルール `20,665 B`［`±0 B`］・FM `4,274 B`［`±0 B`］・`eval_harness` 170/170・全4 sidecar 検査合格）を確認。
+
+---
+
 ## 2026-12-20 (v59.5): Radar 提案 1〜5 全件適用 — `org_guard.js` 5モジュール分割（`106.3KB ➔ <27KB`）・`verify_all_projects.py` 85倍高速化（`3m13s ➔ 2.3s`）・SP `390×844` 厳密計測＆CTA 1文字落ち検知・`sidecar.json` 権限監査・`Gemini Decision 2` レーダー追加・フリート休眠合算＆`auto-git-sync` 減算統合（常時ルール `±0 B`・FM `-128 B` 純減・`eval_harness` 170/170・`test_verifiers` 23/23 PASS）
 
 ### 変更理由

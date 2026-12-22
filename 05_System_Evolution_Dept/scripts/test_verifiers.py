@@ -1000,6 +1000,135 @@ class TestEvo62Verifiers(unittest.TestCase):
         self.assertIn("coo-orchestrator", by_link[ultra_url]["matched_skills"])
         self.assertIn("remote-agents", by_link[ultra_url]["matched_skills"])
 
+    def test_02_deepmind_google_gzip_dedup_and_signals(self) -> None:
+        import gzip
+        import zlib
+
+        mod = _load_module("check_upstream_radar", UPSTREAM_RADAR)
+        self.assertEqual(
+            mod.BLOG_GOOGLE_FEEDS.get("deepmind_google"),
+            "https://deepmind.google/blog/rss.xml",
+        )
+
+        sample_xml = '<?xml version="1.0" encoding="utf-8"?><rss><channel><title>Google DeepMind News</title></channel></rss>'
+        raw_utf8 = sample_xml.encode("utf-8")
+        gz_bytes = gzip.compress(raw_utf8)
+        zlib_bytes = zlib.compress(raw_utf8)
+        raw_deflate_comp = zlib.compressobj(wbits=-zlib.MAX_WBITS)
+        raw_deflate_bytes = raw_deflate_comp.compress(raw_utf8) + raw_deflate_comp.flush()
+        self.assertEqual(mod._decode_http_bytes(gz_bytes, "gzip"), sample_xml)
+        self.assertEqual(mod._decode_http_bytes(gz_bytes, ""), sample_xml)
+        self.assertEqual(mod._decode_http_bytes(zlib_bytes, "deflate"), sample_xml)
+        self.assertEqual(mod._decode_http_bytes(raw_deflate_bytes, "deflate"), sample_xml)
+        self.assertEqual(mod._decode_http_bytes(raw_utf8, ""), sample_xml)
+
+        raw_items = [
+            # Cross-domain duplicate (blog.google + deepmind.google) with identical title
+            {
+                "title": "Lyria 4: Evolving music generation into co-production",
+                "link": "https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/",
+                "pubDate": "Tue, 15 Dec 2026",
+                "summary": "Introducing Lyria 4 music generation.",
+                "categories": ["Google DeepMind"],
+                "feeds": ["google_deepmind"],
+            },
+            {
+                "title": "Lyria 4: Evolving music generation into co-production",
+                "link": "https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/",
+                "pubDate": "Tue, 15 Dec 2026",
+                "summary": "",
+                "categories": [],
+                "feeds": ["deepmind_google"],
+            },
+            # Cross-domain duplicate with "and" vs "&" / "&amp;" punctuation variant
+            {
+                "title": "Introducing Gemini 4 Live and Gemini 4 Live Translate",
+                "link": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/",
+                "pubDate": "Thu, 19 Nov 2026",
+                "summary": "Gemini 4 Live expands real-time audio translation.",
+                "categories": ["Developer tools"],
+                "feeds": ["developers_tools"],
+            },
+            {
+                "title": "Introducing Gemini 4 Live &amp; Gemini 4 Live Translate",
+                "link": "https://deepmind.google/blog/introducing-gemini-4-live-and-gemini-4-live-translate/",
+                "pubDate": "Thu, 19 Nov 2026",
+                "summary": "",
+                "categories": [],
+                "feeds": ["deepmind_google"],
+            },
+            # DeepMind-exclusive model & audio releases (empty RSS description)
+            {
+                "title": "Introducing Gemini Helium",
+                "link": "https://deepmind.google/blog/introducing-gemini-helium/",
+                "pubDate": "Tue, 08 Dec 2026",
+                "summary": "",
+                "categories": [],
+                "feeds": ["deepmind_google"],
+            },
+            {
+                "title": "Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1",
+                "link": "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/",
+                "pubDate": "Wed, 16 Dec 2026",
+                "summary": "",
+                "categories": [],
+                "feeds": ["deepmind_google"],
+            },
+            {
+                "title": "Accurate, robust transcription for real-world audio",
+                "link": "https://deepmind.google/blog/accurate-robust-transcription-for-real-world-audio/",
+                "pubDate": "Thu, 10 Dec 2026",
+                "summary": "",
+                "categories": [],
+                "feeds": ["deepmind_google"],
+            },
+            # Non-skill scientific / world-model noise on deepmind.google -> must be blocked
+            {
+                "title": "AlphaFold Kinome: Mapping the internal wiring of the cell",
+                "link": "https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/",
+                "pubDate": "Thu, 10 Dec 2026",
+                "summary": "AlphaFold Kinome uses 3D protein structure to map how cells send signals.",
+                "categories": [],
+                "feeds": ["deepmind_google"],
+            },
+            {
+                "title": "Easing power grid congestion",
+                "link": "https://deepmind.google/blog/canos-pst-and-canos-switch-easing-power-grid-congestion/",
+                "pubDate": "Fri, 11 Dec 2026",
+                "summary": "CANOS-PST helps grid operators relieve power grid congestion.",
+                "categories": [],
+                "feeds": ["deepmind_google"],
+            },
+        ]
+        res = mod.filter_and_map_blog_google_posts(raw_items)
+        self.assertEqual(res["fetched_unique_count"], 7)
+        self.assertEqual(res["accepted_count"], 5, [p["title"] for p in res["posts"]])
+        self.assertEqual(res["filtered_noise_count"], 2)
+        self.assertEqual(res["feed_accepted_counts"].get("deepmind_google"), 5)
+
+        by_link = {p["link"]: p for p in res["posts"]}
+        lyria = by_link["https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/"]
+        self.assertEqual(lyria["feeds"], ["deepmind_google", "google_deepmind"])
+        self.assertEqual(
+            lyria.get("alternate_links"),
+            ["https://deepmind.google/blog/lyria-4-evolving-music-generation-into-co-production/"],
+        )
+        g4_live = by_link["https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/"]
+        self.assertEqual(g4_live["feeds"], ["deepmind_google", "developers_tools"])
+        self.assertEqual(
+            g4_live.get("alternate_links"),
+            ["https://deepmind.google/blog/introducing-gemini-4-live-and-gemini-4-live-translate/"],
+        )
+        self.assertIn("system-evolution", by_link["https://deepmind.google/blog/introducing-gemini-helium/"]["matched_skills"])
+        self.assertIn(
+            "audio-meeting-minutes",
+            by_link["https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/"]["matched_skills"],
+        )
+        self.assertIn(
+            "audio-meeting-minutes",
+            by_link["https://deepmind.google/blog/accurate-robust-transcription-for-real-world-audio/"]["matched_skills"],
+        )
+
 
 class TestHarnessUpgradeVerifiers(unittest.TestCase):
     def test_01_verify_org_fix_remediation_attachment(self) -> None:

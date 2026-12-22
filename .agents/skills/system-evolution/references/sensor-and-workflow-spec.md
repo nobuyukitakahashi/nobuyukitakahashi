@@ -11,7 +11,7 @@ python 07_QA_Dept/scripts/verify_all_projects.py --json
 ```
 - **監視対象（Upstream Radar & AI Capability Radar）**:
   - `https://antigravity.google/llms.txt` ＆ `https://antigravity.google/docs/changelog.md`
-  - **`https://blog.google/` 厳選6特化RSS**（`developers-tools` / `gemini` / `google-labs` / `google-deepmind` / `workspace` / `ads-commerce`）：URL正規化重複排除 ＋ **二重ノイズフィルタ**（PR・季節トレンド・事例コラム遮断 × 当組織スキル領域シグナル一致必須）により高シグナル記事のみを `matched_skills`・`signal_score` 付きで抽出
+  - **`https://blog.google/` 厳選6特化RSS ＋ `https://deepmind.google/blog/rss.xml` 公式RSS（計7フィード）**（`developers-tools` / `gemini` / `google-labs` / `google-deepmind` / `deepmind_google` / `workspace` / `ads-commerce`）：gzip自動展開・URL＆タイトル正規化クロスドメイン重複排除 ＋ **二重ノイズフィルタ**（PR・季節トレンド・事例コラム遮断 × 当組織スキル領域シグナル一致必須）により高シグナル記事のみを `matched_skills`・`signal_score` 付きで抽出
   - `https://developers.googleblog.com/rss/`（Google Developers Blog 最新15件・新規記事差分）
   - `https://dl.google.com/workspace-cli/windows/gwscli.exe`（ETag更新）＆ `README.md`（`*mcp.googleapis.com` エンドポイント差分）
   - Gemini API `v1beta/models`（Nano Banana / Omni / Veo / TTS / Transcribe / Live / Lyria / Gemini 4）・PyPI `google-genai`・`notebook.googleapis.com` Discovery
@@ -20,7 +20,7 @@ python 07_QA_Dept/scripts/verify_all_projects.py --json
 
 ## 2. Step 2 Deep 監査ワークフロー（`deep_evolution_audit.py`）
 `run_workflow(ScriptPath=".../05_System_Evolution_Dept/workflows/deep_evolution_audit.py", Args={"sensor_summary": {...}, "rejected_proposals": [...]})` で以下を実行する：
-1. **Axis 1**: AGY公式・**`blog.google` 高シグナル記事（`matched_skills` 連動の貪欲な技術取り込み）**・Google Developers Blog・Google Workspace公式エコシステム（`gwscli` / `*mcp.googleapis.com` / 公式プラグイン）の新機能採用と Native Supersession（自前回避策の代替・削除機会）。
+1. **Axis 1**: AGY公式・**`deepmind.google` / `blog.google` 高シグナル記事（`matched_skills` 連動の貪欲な技術取り込み）**・Google Developers Blog・Google Workspace公式エコシステム（`gwscli` / `*mcp.googleapis.com` / 公式プラグイン）の新機能採用と Native Supersession（自前回避策の代替・削除機会）。
 2. **Axis 2**: Anthropic Claude Code 最新ハーネス設計（Lifecycle Hooks・Context Rot防止・不変テスト境界）。
 3. **Axis 3**: Cursor / OpenAI Codex CLI ハーネス手法（Map & Gates・決定論的バックプレッシャー・回帰Evals）。
 4. **Axis 4**: JIN 内部軌跡マイニング（エラー頻発ホットスポット・QA FAIL主因・休眠/肥大スキル分析）。
