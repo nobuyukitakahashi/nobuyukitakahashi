@@ -1,7 +1,9 @@
 param(
     [string]$WorkspaceRoot = "",
     [ValidateSet("core", "full")]
-    [string]$McpProfile = "core"
+    [string]$McpProfile = "core",
+    [ValidateSet("", "core", "design")]
+    [string]$PluginProfile = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -1589,7 +1591,11 @@ if (-not (Test-Path $DoctorGlobal)) {
 }
 if ($NodeExe -and (Test-Path $DoctorGlobal)) {
     $ErrorActionPreference = "Continue"
-    & $NodeExe $DoctorGlobal reconcile-plugins
+    if ($PluginProfile) {
+        & $NodeExe $DoctorGlobal plugin-profile $PluginProfile
+    } else {
+        & $NodeExe $DoctorGlobal reconcile-plugins
+    }
     $PostMcpHash = if (Test-Path $PreMcpCfg) { (Get-FileHash -Path $PreMcpCfg -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash } else { "" }
     $recordArgs = @($DoctorGlobal, "record", "--event", "sync", "--workspace", $WorkspaceRoot)
     if ($PreMcpHash -and $PostMcpHash -and ($PreMcpHash -ne $PostMcpHash)) {

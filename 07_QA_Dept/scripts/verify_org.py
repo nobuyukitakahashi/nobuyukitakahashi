@@ -10,6 +10,7 @@ nobuyukitakahashi 組織整合性・品質機械監査スクリプト (07_QA_Dep
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import argparse
 import json
 import os
@@ -44,6 +45,10 @@ SKILL_FM_TOTAL_WARN_BYTES = 16_000
 ACTIVE_TOTAL_SKILLS_WARN_COUNT = 60
 ACTIVE_TOTAL_SKILL_FM_WARN_BYTES = 20_000
 MAX_ALWAYS_ON_MCP_SERVERS_WARN = 2
+DESIGN_JIT_PLUGIN_NAMES = frozenset({"mobbin", "stitch", "figma"})
+DESIGN_PROFILE_MAX_SKILLS_WARN = 62
+DESIGN_PROFILE_MAX_SKILL_FM_WARN_BYTES = 22_000
+DESIGN_PROFILE_MAX_MCP_SERVERS_WARN = 5
 INDEX_SINGLE_LINE_WARN_BYTES = 850
 LINK_RE = re.compile(r"\]\(([^)]+)\)")
 DRIVE_CONFLICT_NAME_RE = re.compile(r"\s\(\d+\)(?:$|\.)")
@@ -81,6 +86,44 @@ _REMEDIATION_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"Sidecar ", re.I), "Align .agents/sidecars/*/sidecar.json prompt commands/output paths with agent_permissions.access_grants and re-run verify_org.py."),
     (re.compile(r"(?:Missing (?:core rule|department AGENTS\.md|delivery genre directory)|Skill directory missing)", re.I), "Create or restore the missing required organization file/directory and re-run verify_org.py."),
 ]
+
+
+def get_local_agy_state_file() -> Path:
+    override = os.environ.get("AGY_LOCAL_STATE_DIR", "").strip()
+    if override:
+        return Path(override).expanduser().resolve() / "fleet_local_state.json"
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        return base / "agy" / "fleet_local_state.json"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "agy" / "fleet_local_state.json"
+    return Path.home() / ".local" / "state" / "agy" / "fleet_local_state.json"
+
+
+def resolve_active_plugin_profile(state_file: Path | None = None) -> dict[str, object]:
+    sf = state_file or get_local_agy_state_file()
+    if not sf.is_file():
+        return {"profile": "core", "sticky": False, "expires_at": None}
+    try:
+        st = json.loads(sf.read_text(encoding="utf-8"))
+    except Exception:
+        return {"profile": "core", "sticky": False, "expires_at": None}
+    if not isinstance(st, dict) or str(st.get("pluginProfile") or "core").lower() != "design":
+        return {"profile": "core", "sticky": False, "expires_at": None}
+    if st.get("pluginProfileSticky") is True:
+        return {"profile": "design", "sticky": True, "expires_at": None}
+    exp_s = str(st.get("pluginProfileExpiresAt") or "").strip()
+    if not exp_s:
+        return {"profile": "core", "sticky": False, "expires_at": None}
+    try:
+        exp_dt = datetime.fromisoformat(exp_s.replace("Z", "+00:00"))
+        if exp_dt.tzinfo is None:
+            exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+        if exp_dt > datetime.now(timezone.utc):
+            return {"profile": "design", "sticky": False, "expires_at": exp_s}
+    except Exception:
+        pass
+    return {"profile": "core", "sticky": False, "expires_at": exp_s}
 
 
 def remediation_for(message: str) -> str:
@@ -701,6 +744,11 @@ def run_audit(
     enabled_plugin_skills_count = 0
     enabled_plugin_fm_bytes = 0
     enabled_plugin_mcp_servers_count = 0
+    design_jit_skills_count = 0
+    design_jit_fm_bytes = 0
+    design_jit_mcp_servers_count = 0
+    profile_state = resolve_active_plugin_profile()
+    active_plugin_profile = str(profile_state["profile"])
     if agy_bin:
         try:
             pproc = subprocess.run(
@@ -719,10 +767,16 @@ def run_audit(
                             continue
                         if pitem.get("enabled"):
                             enabled_plugins_count += 1
+                            p_name = str(pitem.get("name") or pitem.get("id") or "").strip().lower()
+                            is_design_jit = p_name in DESIGN_JIT_PLUGIN_NAMES
                             p_skills = pitem.get("skills") or []
                             enabled_plugin_skills_count += len(p_skills)
+                            if is_design_jit:
+                                design_jit_skills_count += len(p_skills)
                             p_mcps = pitem.get("mcpServers") or []
                             enabled_plugin_mcp_servers_count += len(p_mcps)
+                            if is_design_jit:
+                                design_jit_mcp_servers_count += len(p_mcps)
                             p_dir = Path(str(pitem.get("path") or ""))
                             if p_dir.exists():
                                 for psk in p_dir.glob("skills/*/SKILL.md"):
@@ -730,7 +784,10 @@ def run_audit(
                                         plines = psk.read_text(encoding="utf-8", errors="replace").splitlines()
                                         pend = next((i for i in range(1, min(len(plines), 40)) if plines[i].strip() == "---"), 0)
                                         if pend > 0:
-                                            enabled_plugin_fm_bytes += len("\n".join(plines[1:pend]).encode("utf-8"))
+                                            b_len = len("\n".join(plines[1:pend]).encode("utf-8"))
+                                            enabled_plugin_fm_bytes += b_len
+                                            if is_design_jit:
+                                                design_jit_fm_bytes += b_len
                                     except OSError:
                                         pass
                         else:
@@ -738,22 +795,31 @@ def run_audit(
         except Exception as exc:
             warnings.append(f"Plugin skill budget scan skipped: {exc}")
 
-    active_total_skills = skill_count + enabled_plugin_skills_count
-    active_total_fm_bytes = fm_total_bytes + enabled_plugin_fm_bytes
+    raw_active_total_skills = skill_count + enabled_plugin_skills_count
+    raw_active_total_fm_bytes = fm_total_bytes + enabled_plugin_fm_bytes
+    core_baseline_fm_bytes = raw_active_total_fm_bytes - (design_jit_fm_bytes if active_plugin_profile == "design" else 0)
+
+    metrics["active_plugin_profile"] = active_plugin_profile
     metrics["enabled_plugins_count"] = enabled_plugins_count
     metrics["disabled_plugins_count"] = disabled_plugins_count
     metrics["enabled_plugin_skills_count"] = enabled_plugin_skills_count
     metrics["enabled_plugin_skills_frontmatter_bytes"] = enabled_plugin_fm_bytes
-    metrics["active_total_skills_count"] = active_total_skills
-    metrics["active_total_skills_frontmatter_bytes"] = active_total_fm_bytes
+    metrics["design_jit_skills_frontmatter_bytes"] = design_jit_fm_bytes
+    metrics["raw_active_total_skills_count"] = raw_active_total_skills
+    metrics["raw_active_total_skills_frontmatter_bytes"] = raw_active_total_fm_bytes
+    metrics["active_total_skills_count"] = raw_active_total_skills - (design_jit_skills_count if active_plugin_profile == "design" else 0)
+    metrics["active_total_skills_frontmatter_bytes"] = core_baseline_fm_bytes
 
-    if active_total_skills > ACTIVE_TOTAL_SKILLS_WARN_COUNT:
+    eff_skills_cap = DESIGN_PROFILE_MAX_SKILLS_WARN if active_plugin_profile == "design" else ACTIVE_TOTAL_SKILLS_WARN_COUNT
+    eff_fm_cap = DESIGN_PROFILE_MAX_SKILL_FM_WARN_BYTES if active_plugin_profile == "design" else ACTIVE_TOTAL_SKILL_FM_WARN_BYTES
+
+    if raw_active_total_skills > eff_skills_cap:
         warnings.append(
-            f"<skills> catalog overflow risk: active skills ({active_total_skills} = {skill_count} local + {enabled_plugin_skills_count} plugin) exceeds {ACTIVE_TOTAL_SKILLS_WARN_COUNT}; disable unused heavy plugins via `agy plugin disable <name>`."
+            f"<skills> catalog overflow risk: active skills ({raw_active_total_skills} = {skill_count} local + {enabled_plugin_skills_count} plugin) exceeds {eff_skills_cap}; disable unused heavy plugins via `agy plugin disable <name>`."
         )
-    if active_total_fm_bytes > ACTIVE_TOTAL_SKILL_FM_WARN_BYTES:
+    if raw_active_total_fm_bytes > eff_fm_cap:
         warnings.append(
-            f"<skills> frontmatter budget warning: active frontmatter bytes ({active_total_fm_bytes}B) exceeds {ACTIVE_TOTAL_SKILL_FM_WARN_BYTES}B."
+            f"<skills> frontmatter budget warning: active frontmatter bytes ({raw_active_total_fm_bytes}B) exceeds {eff_fm_cap}B."
         )
 
     # 2.5 Declarative custom subagents (.agents/agents/**/*.md) validation
@@ -931,10 +997,12 @@ def run_audit(
             srv_map = mcp_data.get("mcpServers") if isinstance(mcp_data, dict) else {}
             global_srv_count = len(srv_map) if isinstance(srv_map, dict) else 0
             total_always_on_mcp = global_srv_count + enabled_plugin_mcp_servers_count
+            core_baseline_mcp = total_always_on_mcp - (design_jit_mcp_servers_count if active_plugin_profile == "design" else 0)
+            eff_mcp_cap = DESIGN_PROFILE_MAX_MCP_SERVERS_WARN if active_plugin_profile == "design" else MAX_ALWAYS_ON_MCP_SERVERS_WARN
             metrics["global_mcp_servers"] = global_srv_count
             metrics["enabled_plugin_mcp_servers"] = enabled_plugin_mcp_servers_count
             metrics["always_on_mcp_servers"] = total_always_on_mcp
-            if total_always_on_mcp > MAX_ALWAYS_ON_MCP_SERVERS_WARN:
+            if core_baseline_mcp > MAX_ALWAYS_ON_MCP_SERVERS_WARN or total_always_on_mcp > eff_mcp_cap:
                 warnings.append(
                     f"Always-on MCP bloat warning: {total_always_on_mcp} servers ({global_srv_count} global + {enabled_plugin_mcp_servers_count} plugin) exceeds JIT target ({MAX_ALWAYS_ON_MCP_SERVERS_WARN}); run /pc-env-sync (core profile)."
                 )

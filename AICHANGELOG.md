@@ -1,5 +1,17 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-22 (v59.8): `/design-system` 4大機能強化 ＆ Mobbin・Stitch Design・Figma 3プラグイン JIT 統合 — `verify_layout_geometry.py`（Web全3画面和文1文字落ち・手書きSVG挿絵遮断・極太`palt`×負字間・ロックアップ軸ズレ・WCAG AA・余白率）、`design_radar.py`（`compare` 並置比較ボード＋`export-design-md`）、12時間TTL付き `design ⇄ core` プラグインプロファイル統制（常時ルール `±0 B`・ローカルFM `±0 B`・`test_verifiers` 31/31・`eval_harness` 177/177 PASS）
+
+### 変更理由
+1. 新規導入したデザイン強化3プラグイン（Mobbin・Stitch Design・Figma）と `/design-system` をシームレスに統合するとともに、実測監査で判明した①Web/Editorialモードでの和文1文字落ち・手書きインラインSVG・極太和文文字潰れ・ロックアップ軸ズレ・WCAGコントラスト比の機械検査漏れ、②参考サイトとの実DOM数値＆スクショ並置比較（`compare`）および `DESIGN.md` 自動生成の不在、③3プラグイン常駐時の毎ターン `+16,970 B` 膨張と `SessionStart` 自動同期による `figma` 強制無効化競合を一括解決するため。
+
+### Before / After
+- **機械幾何ゲートの抜け穴解消（[`verify_layout_geometry.py`](07_QA_Dept/scripts/verify_layout_geometry.py)）**: `web` / `editorial` 全3ブレークポイント（`1440×900` / `768×1024` / `390×844`）で和文1文字落ち（`widow_1char`）・表ラベル折れ・見出し折れを検出し、大型手書きインライン `<svg>` イラスト（単体 `diagram` SVG・`<=32px` アイコン・公式ロゴ除外）の自動遮断、極太和文（`weight >= 800`）の `"palt"` × 負 `letter-spacing` 文字潰れ・ネガティブ `margin-left` 左端突き出し・ロックアップ左軸/幅ズレ（`> 2.0px`）、アルファ合成対応 WCAG 2.1 AA コントラスト比、120点サンプリング余白率（`whitespaceRatio`）＆色面積比計測を実装。
+- **参考サイト並置比較 `compare` ＆ `DESIGN.md` 一発生成（[`design_radar.py`](.agents/scripts/design_radar.py)・[`design-system/SKILL.md`](.agents/skills/design-system/SKILL.md)・[`pipeline-and-rubric.md`](.agents/skills/design-system/references/pipeline-and-rubric.md)）**: `design_radar.py compare --ref <URL_or_HTML> --target <HTML_or_URL> [--out-dir <dir>]`（実DOM数値差分表＋左右並置スクショ `side_by_side_compare.png`＋ジャンプ率/角丸率/余白率乖離判定）および `export-design-md`（Stitch/Figma互換 `DESIGN.md`＋`design_spec.json` 同時出力）を追加し、`pipeline-and-rubric.md` §5 に3プラグイン統合プロトコルを策定（`SKILL.md` `4,490 B <= 4,500 B`・FM `±0 B`）。
+- **12時間TTL付き `design ⇄ core` プラグインプロファイル統制 ＆ 回帰テスト（[`env_doctor.js`](.agents/skills/pc-env-sync/scripts/env_doctor.js)・[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)・[`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)・[`verify_org.py`](07_QA_Dept/scripts/verify_org.py)・[`fleet-and-governance.md`](.agents/skills/pc-env-sync/references/fleet-and-governance.md)・[`test_verifiers.py`](05_System_Evolution_Dept/scripts/test_verifiers.py)）**: `env_doctor.js plugin-profile design|core|status`（既定12h TTL・期限切れ時 Fail-Closed で `core` 自動復帰し毎ターン `-16,970 B` 回収）を実装。`org_quality_ratchet.json` の定常天井 `5,074 B` を維持したまま `core` / `design` 双方向で `verify_org.py --strict-ratchet` **`STATUS: PASS`（`0 errors / 0 warnings`）**・`test_verifiers.py` **`28 ➔ 31/31 PASS`**（2サイクル連続）を通過。進化ログ [`evolution_20261222_v59_8_design_system_and_3plugins_upgrade.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261222_v59_8_design_system_and_3plugins_upgrade.md) 記録。
+
+---
+
 ## 2026-12-22 (v59.7): `/system-evolution` Deep 4軸監査 P1〜P5 全件適用 — 重複 `obsidian` プラグイン無効化＆有効Frontmatter単調減少ラチェット（毎ターン `-1,995 B` 純減）、Drive作業ツリー `(1)` 無損失修復＆クロスPC `git status` 未水和回復、旧会話Artifact誤書込＆連続エラーLoopDetectionガード、`Gemini Transcribe 1`（1,000語バイアシング）＆ `Gemini Decision 2`（出力0トークンQA事前検査）統合（常時ルール `±0 B`・`eval_harness` 177/177・`test_verifiers` 28/28 PASS）
 
 ### 変更理由

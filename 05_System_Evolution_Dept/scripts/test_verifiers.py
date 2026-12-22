@@ -1707,5 +1707,278 @@ class TestEvo597AllProposalsVerifiers(unittest.TestCase):
             self.assertEqual(warns_s, [])
 
 
+class TestDesignSystemUpgrade598(unittest.TestCase):
+    def test_01_verify_layout_geometry_web_widows_inline_svg_lockup_and_contrast(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            bad_web = d / "bad_web.html"
+            bad_web.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'><style>"
+                "body{margin:0;background:#ffffff;color:#0f172a;font-family:'Yu Gothic','Meiryo',sans-serif;}"
+                ".wrap{padding:40px 48px;max-width:960px;}"
+                ".hero-lockup{display:flex;flex-direction:column;align-items:flex-start;}"
+                ".crush-h1{font-size:44px;font-weight:900;font-feature-settings:'palt' 1;letter-spacing:-0.05em;margin:8px 0 0 14px;}"
+                ".protrude{margin-left:-16px;font-size:16px;}"
+                ".widow-p{width:225px;font-size:15px;line-height:1.7;}"
+                ".low-c{color:#cbd5e1;font-size:15px;}"
+                "</style></head><body><div class='wrap'>"
+                "<div class='hero-lockup' data-lockup='left'>"
+                "<div class='brand-mark' style='width:140px;height:32px;background:#0f172a;'></div>"
+                "<h1 class='crush-h1'>地域未来を拓く革新デザイン基盤</h1>"
+                "</div>"
+                "<p class='protrude'>左端から不自然に突き出した見出しコピー</p>"
+                "<p class='widow-p'>プロ品質の組版と余白設計を全画面で保証しま<br>せん。</p>"
+                "<div class='telop-box' style='width:210px;font-size:15px;'>品質検査を全自動で実行します。</div>"
+                "<p class='low-c'>薄すぎて読めない低コントラスト本文テキストです。</p>"
+                "<svg width='240' height='160' viewBox='0 0 240 160'>"
+                "<rect x='10' y='20' width='200' height='120' fill='#fde68a'/>"
+                "<circle cx='70' cy='70' r='28' fill='#fca5a5'/>"
+                "<ellipse cx='150' cy='80' rx='30' ry='20' fill='#93c5fd'/>"
+                "<polygon points='40,130 90,60 140,130' fill='#86efac'/>"
+                "<path d='M20,140 Q120,90 220,140' stroke='#1e293b' fill='none'/>"
+                "</svg>"
+                "</div></body></html>\n",
+                encoding="utf-8",
+            )
+            # Construct exact 1-char widow dynamically using measured character width independent of <br>
+            bad_web_txt = bad_web.read_text(encoding="utf-8").replace(
+                "<p class='widow-p'>プロ品質の組版と余白設計を全画面で保証しま<br>せん。</p>",
+                "<p style='width:242px;font-size:16px;line-height:1.7;letter-spacing:0;'>地域密着のデザイン品質を全画面で徹底す。</p>",
+            )
+            bad_web.write_text(bad_web_txt, encoding="utf-8")
+
+            proc_bad = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(bad_web), "--mode", "web"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_bad = json.loads(proc_bad.stdout)
+            if any("Headless Edge/Chrome not found" in w for w in rep_bad.get("warnings", [])):
+                self.skipTest("Headless browser unavailable")
+            self.assertEqual(rep_bad["status"], "FAIL")
+            errs = rep_bad["errors"]
+            self.assertTrue(any("hand-drawn inline SVG illustration" in e for e in errs), errs)
+            self.assertTrue(any("Japanese typography crush" in e for e in errs), errs)
+            self.assertTrue(any("left-axis mismatch" in e for e in errs), errs)
+            self.assertTrue(any("negative margin-left protrusion" in e for e in errs), errs)
+            self.assertTrue(any("WCAG AA contrast violation" in e for e in errs), errs)
+            self.assertTrue(any("Web 1-char widow line" in e for e in errs), errs)
+
+            good_web = d / "good_web.html"
+            good_web.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'><style>"
+                "body{margin:0;background:#ffffff;color:#0f172a;font-family:'Yu Gothic','Meiryo',sans-serif;}"
+                "header{padding:20px 32px;display:flex;align-items:center;justify-content:space-between;}"
+                "main{padding:48px 32px;max-width:880px;}"
+                ".hero-lockup{display:flex;flex-direction:column;align-items:flex-start;}"
+                "h1{font-size:36px;font-weight:800;letter-spacing:0.02em;margin:12px 0 16px 0;line-height:1.3;}"
+                "p{font-size:16px;line-height:1.8;max-width:560px;margin:0 0 20px 0;color:#1e293b;}"
+                "</style></head><body>"
+                "<header>"
+                "<svg class='site-logo' width='140' height='36' viewBox='0 0 140 36'>"
+                "<rect x='0' y='4' width='28' height='28' fill='#0f172a'/>"
+                "<circle cx='14' cy='18' r='8' fill='#ffffff'/>"
+                "<rect x='36' y='10' width='90' height='16' fill='#0f172a'/>"
+                "<polygon points='130,10 140,18 130,26' fill='#1d4ed8'/>"
+                "<line x1='36' y1='30' x2='126' y2='30' stroke='#1d4ed8'/>"
+                "</svg>"
+                "<svg width='20' height='20' viewBox='0 0 20 20'>"
+                "<circle cx='8' cy='8' r='6' stroke='#0f172a' fill='none'/>"
+                "<line x1='13' y1='13' x2='18' y2='18' stroke='#0f172a'/>"
+                "</svg>"
+                "</header>"
+                "<main>"
+                "<div class='hero-lockup' data-lockup='sync-width'>"
+                "<div style='width:280px;height:28px;background:#0f172a;'></div>"
+                "<div style='width:280px;font-size:18px;font-weight:700;margin-top:8px;'>精密な基準軸同期コピー</div>"
+                "</div>"
+                "<h1>明快な階層構造と十分な余白設計</h1>"
+                "<p>公式ロゴ原本と極小アイコンのみを許可し、高コントラストで読みやすい本文組版を実現しています。</p>"
+                "</main></body></html>\n",
+                encoding="utf-8",
+            )
+            proc_good = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(good_web), "--mode", "web"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_good = json.loads(proc_good.stdout)
+            self.assertEqual(rep_good["status"], "PASS", rep_good["errors"])
+            dm = rep_good["measurements"][0].get("designMetrics", {})
+            self.assertGreater(dm.get("whitespaceRatio", 0), 0.3)
+
+            standalone_svg = d / "diagram_ok.svg"
+            standalone_svg.write_text(
+                "<svg xmlns='http://www.w3.org/2000/svg' width='640' height='360' viewBox='0 0 640 360'>"
+                "<rect x='30' y='30' width='220' height='120' fill='#e5e7eb' stroke='#1b365d'/>"
+                "<rect x='340' y='30' width='220' height='120' fill='#e5e7eb' stroke='#1b365d'/>"
+                "<circle cx='140' cy='250' r='45' fill='#03af7a'/>"
+                "<polygon points='420,210 490,290 350,290' fill='#d97706'/>"
+                "<line x1='250' y1='90' x2='340' y2='90' stroke='#111827' stroke-width='2'/>"
+                "<text x='60' y='95' font-size='16' fill='#111827'>現行構成</text>"
+                "<text x='370' y='95' font-size='16' fill='#111827'>改善構成</text>"
+                "</svg>\n",
+                encoding="utf-8",
+            )
+            proc_diag = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(standalone_svg), "--mode", "diagram"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_diag = json.loads(proc_diag.stdout)
+            self.assertEqual(rep_diag["status"], "PASS", rep_diag["errors"])
+
+    def test_02_design_radar_compare_and_export_design_md(self) -> None:
+        radar_py = REPO_ROOT / ".agents" / "scripts" / "design_radar.py"
+        mod = _load_module("design_radar_598", radar_py)
+        if not mod.find_headless_browser():
+            self.skipTest("Headless browser unavailable")
+
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            ref_html = d / "ref.html"
+            ref_html.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'><style>"
+                "body{margin:0;background:#F6F4EF;color:#141413;font-family:'Shippori Mincho','Yu Mincho',serif;}"
+                "header{padding:28px 64px;}.logo{width:168px;height:32px;background:#141413;}"
+                "section{padding:96px 64px;display:grid;grid-template-columns:7fr 5fr;gap:48px;}"
+                "h1{font-size:80px;line-height:1.05;letter-spacing:-0.02em;margin:0;}"
+                "p{font-size:16px;line-height:1.8;font-family:'Noto Sans JP',sans-serif;}"
+                ".panel{border-top:1px solid #141413;border-radius:0;padding:24px 0;}"
+                "</style></head><body>"
+                "<header><div class='logo'></div></header>"
+                "<section><div><h1>静寂と緊張の空間美</h1></div>"
+                "<div class='panel'><p>余白率とジャンプ率を実測して本家の品格を再現するための基準ページです。</p></div>"
+                "</section></body></html>\n",
+                encoding="utf-8",
+            )
+            tgt_good = d / "tgt_good.html"
+            tgt_good.write_text(ref_html.read_text(encoding="utf-8"), encoding="utf-8")
+
+            tgt_bad = d / "tgt_bad.html"
+            tgt_bad.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'><style>"
+                "body{margin:0;background:#ffffff;color:#222222;font-family:sans-serif;}"
+                "h1{font-size:22px;margin:16px;}"
+                "p{font-size:16px;}"
+                ".grid{display:flex;gap:12px;padding:16px;}"
+                ".card{width:260px;height:140px;border:2px solid #cbd5e1;border-radius:16px;background:#f8fafc;padding:16px;}"
+                "</style></head><body>"
+                "<h1>小さく平坦な見出し</h1>"
+                "<div class='grid'>"
+                "<div class='card'><p>丸角カード1の本文テキストです。</p></div>"
+                "<div class='card'><p>丸角カード2の本文テキストです。</p></div>"
+                "<div class='card'><p>丸角カード3の本文テキストです。</p></div>"
+                "</div></body></html>\n",
+                encoding="utf-8",
+            )
+
+            out_cmp_dir = d / "cmp_good"
+            proc_cmp_ok = subprocess.run(
+                [
+                    sys.executable,
+                    str(radar_py),
+                    "compare",
+                    "--ref",
+                    str(ref_html),
+                    "--target",
+                    str(tgt_good),
+                    "--out-dir",
+                    str(out_cmp_dir),
+                    "--json",
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_cmp_ok.returncode, 0, proc_cmp_ok.stderr)
+            cmp_ok = json.loads(proc_cmp_ok.stdout)
+            self.assertEqual(cmp_ok["verdict"], "PASS", cmp_ok)
+            self.assertTrue((out_cmp_dir / "ref_1440x900.png").is_file())
+            self.assertTrue((out_cmp_dir / "target_1440x900.png").is_file())
+
+            proc_cmp_bad = subprocess.run(
+                [
+                    sys.executable,
+                    str(radar_py),
+                    "compare",
+                    "--ref",
+                    str(ref_html),
+                    "--target",
+                    str(tgt_bad),
+                    "--json",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            cmp_bad = json.loads(proc_cmp_bad.stdout)
+            self.assertEqual(cmp_bad["verdict"], "FAIL", cmp_bad)
+            self.assertTrue(any("Jump ratio collapsed" in f for f in cmp_bad["failures"]), cmp_bad["failures"])
+            self.assertTrue(any("Anti-Box parity regression" in f for f in cmp_bad["failures"]), cmp_bad["failures"])
+
+            out_md = d / "DESIGN.md"
+            out_spec = d / "design_spec.json"
+            proc_ex = subprocess.run(
+                [
+                    sys.executable,
+                    str(radar_py),
+                    "export-design-md",
+                    "--source",
+                    str(ref_html),
+                    "--lane",
+                    "editorial",
+                    "--title",
+                    "Test Brand Showcase",
+                    "--out",
+                    str(out_md),
+                    "--spec-out",
+                    str(out_spec),
+                    "--strict",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_ex.returncode, 0, proc_ex.stderr)
+            self.assertTrue(out_md.is_file())
+            self.assertTrue(out_spec.is_file())
+            md_txt = out_md.read_text(encoding="utf-8")
+            spec_json = json.loads(out_spec.read_text(encoding="utf-8"))
+            self.assertIn("# DESIGN.md — Test Brand Showcase", md_txt)
+            self.assertIn("Japanese Lockup Rules", md_txt)
+            self.assertEqual(spec_json["tokens"]["typography"]["hero_size_px"], 80)
+            self.assertTrue(spec_json["guardrails"]["forbid_handdrawn_inline_svg"])
+
+    def test_03_plugin_profile_ttl_governance_and_fail_closed_expiry(self) -> None:
+        vo = _load_module("verify_org_598", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_org.py")
+        with tempfile.TemporaryDirectory() as td:
+            st_file = Path(td) / "fleet_local_state.json"
+            # 1) Missing file -> core
+            self.assertEqual(vo.resolve_active_plugin_profile(st_file)["profile"], "core")
+
+            # 2) Valid future TTL -> design
+            st_file.write_text(
+                json.dumps({"pluginProfile": "design", "pluginProfileExpiresAt": "2099-01-01T00:00:00Z"}),
+                encoding="utf-8",
+            )
+            self.assertEqual(vo.resolve_active_plugin_profile(st_file)["profile"], "design")
+
+            # 3) Expired TTL -> fail-closed back to core
+            st_file.write_text(
+                json.dumps({"pluginProfile": "design", "pluginProfileExpiresAt": "2020-01-01T00:00:00Z"}),
+                encoding="utf-8",
+            )
+            self.assertEqual(vo.resolve_active_plugin_profile(st_file)["profile"], "core")
+
+            # 4) Corrupt JSON -> fail-closed back to core
+            st_file.write_text("{broken json", encoding="utf-8")
+            self.assertEqual(vo.resolve_active_plugin_profile(st_file)["profile"], "core")
+
+
 if __name__ == "__main__":
     unittest.main()

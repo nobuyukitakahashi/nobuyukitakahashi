@@ -85,8 +85,15 @@ MEASURE_JS = r"""
     footerIssues: [],
     tableIssues: [],
     editorialIssues: [],
-    ctaWrapIssues: []
+    ctaWrapIssues: [],
+    inlineSvgIssues: [],
+    jpLockupIssues: [],
+    contrastIssues: [],
+    designMetrics: { whitespaceRatio: 0, paletteTop: [] }
   };
+
+  const isStandaloneSvg = Boolean(document.body && document.body.getAttribute('data-agy-standalone-svg') === '1');
+  const JP_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
 
   const pages = document.querySelectorAll('.page, section.page, [data-page]');
   pages.forEach((el, idx) => {
@@ -210,6 +217,45 @@ MEASURE_JS = r"""
             labels: [boxes[i].label, boxes[j].label],
             overlapPx: { x: Math.round(interX), y: Math.round(interY) }
           });
+        }
+      }
+    }
+
+    // Principle 6: Block hand-drawn inline SVG illustrations in HTML (allow standalone diagram SVGs, <=32px UI icons, thin lines/arrows, and official logos)
+    if (!isStandaloneSvg && svg.getAttribute('data-allow-inline-svg') !== 'true' && !svg.closest('[data-allow-inline-svg="true"]')) {
+      const sr = svg.getBoundingClientRect();
+      const csSvg = window.getComputedStyle(svg);
+      if (csSvg.display !== 'none' && csSvg.visibility !== 'hidden' && sr.width > 36 && sr.height > 36) {
+        let isLogo = false;
+        let cur = svg;
+        for (let d = 0; cur && cur !== document.body && d < 4; d++) {
+          const ident = [
+            cur.id || '',
+            typeof cur.className === 'string' ? cur.className : (cur.getAttribute && cur.getAttribute('class')) || '',
+            (cur.getAttribute && cur.getAttribute('aria-label')) || '',
+            (cur.getAttribute && cur.getAttribute('data-role')) || ''
+          ].join(' ');
+          if (/(?:logo|brand|wordmark|emblem)/i.test(ident)) {
+            isLogo = true;
+            break;
+          }
+          cur = cur.parentElement;
+        }
+        if (!isLogo && svg.closest('header, nav, footer') && sr.height <= 64 && sr.width <= 280) {
+          isLogo = true;
+        }
+        if (!isLogo) {
+          const prims = svg.querySelectorAll('path, circle, ellipse, rect, polygon, polyline, line');
+          const shapeTypes = new Set(Array.from(prims).map((p) => p.tagName.toLowerCase()));
+          if (prims.length >= 5 || (prims.length >= 3 && (shapeTypes.has('circle') || shapeTypes.has('ellipse')) && shapeTypes.size >= 2)) {
+            result.inlineSvgIssues.push({
+              svgIndex: sIdx + 1,
+              width: Math.round(sr.width),
+              height: Math.round(sr.height),
+              primitives: prims.length,
+              shapes: Array.from(shapeTypes).join(',')
+            });
+          }
         }
       }
     }
@@ -662,6 +708,257 @@ MEASURE_JS = r"""
     }
   });
 
+  // Principle 8: Heavy Japanese typography palt x negative letter-spacing crush, negative margin-left protrusion & lockup axis sync
+  function hasDirectJapaneseText(el) {
+    for (let c = el.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === Node.TEXT_NODE && JP_CHAR_RE.test(c.nodeValue || '')) return true;
+    }
+    return false;
+  }
+
+  document.querySelectorAll('h1, h2, h3, h4, p, span, div, a, strong').forEach((el) => {
+    if (el.closest('svg, code, pre')) return;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const cs = window.getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') < 0.1) return;
+    const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '';
+    const tagDesc = el.tagName.toLowerCase() + cls;
+
+    if (hasDirectJapaneseText(el)) {
+      const fwRaw = cs.fontWeight || '400';
+      const fw = fwRaw === 'bold' ? 700 : (parseInt(fwRaw, 10) || 400);
+      const ls = parseFloat(cs.letterSpacing);
+      const ffs = (cs.fontFeatureSettings || '').toLowerCase();
+      const hasPalt = /["'](?:palt|halt|pkna)["'](?:\s+(?:1|on))?(?!\s*(?:0|off))/.test(ffs);
+      if (fw >= 800 && hasPalt && !Number.isNaN(ls) && ls < -0.4) {
+        result.jpLockupIssues.push({
+          type: 'bold_jp_palt_negative_tracking',
+          tag: tagDesc,
+          weight: fw,
+          letterSpacingPx: +ls.toFixed(2),
+          sample: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28)
+        });
+      }
+    }
+
+    const ml = parseFloat(cs.marginLeft) || 0;
+    if (ml < -2 && el.parentElement && !el.closest('.full-bleed, [class*="bleed"]') && (el.textContent || '').trim()) {
+      const pRect = el.parentElement.getBoundingClientRect();
+      const pCs = window.getComputedStyle(el.parentElement);
+      const contentLeft = pRect.left + (parseFloat(pCs.paddingLeft) || 0);
+      if (r.left < contentLeft - 2 || r.left < -1) {
+        result.jpLockupIssues.push({
+          type: 'negative_margin_left_protrusion',
+          tag: tagDesc,
+          marginLeftPx: Math.round(ml),
+          protrudePx: Math.round(Math.max(contentLeft - r.left, -r.left)),
+          sample: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 28)
+        });
+      }
+    }
+  });
+
+  document.querySelectorAll('[data-lockup], .hero-lockup, .brand-lockup, .logo-lockup').forEach((lockEl, lIdx) => {
+    const lCs = window.getComputedStyle(lockEl);
+    if (lCs.display === 'none' || lCs.visibility === 'hidden') return;
+    const kids = Array.from(lockEl.children).filter((k) => {
+      const kr = k.getBoundingClientRect();
+      const kCs = window.getComputedStyle(k);
+      return kr.width > 4 && kr.height > 4 && kCs.display !== 'none' && kCs.visibility !== 'hidden';
+    });
+    if (kids.length < 2) return;
+    const r1 = kids[0].getBoundingClientRect();
+    const r2 = kids[1].getBoundingClientRect();
+    const isCentered = lCs.textAlign === 'center' || lCs.alignItems === 'center' || lCs.justifyItems === 'center';
+    const leftDiff = Math.abs(r1.left - r2.left);
+    if (!isCentered && leftDiff > 2.0) {
+      result.jpLockupIssues.push({
+        type: 'lockup_left_axis_mismatch',
+        lockupIndex: lIdx + 1,
+        diffPx: +leftDiff.toFixed(1),
+        firstLeft: +r1.left.toFixed(1),
+        secondLeft: +r2.left.toFixed(1)
+      });
+    }
+    const syncMode = (lockEl.getAttribute('data-lockup') || '').toLowerCase();
+    if (syncMode === 'sync-width' || lockEl.hasAttribute('data-lockup-sync-width')) {
+      const widthDiff = Math.abs(r1.width - r2.width);
+      if (widthDiff > 2.0) {
+        result.jpLockupIssues.push({
+          type: 'lockup_width_mismatch',
+          lockupIndex: lIdx + 1,
+          diffPx: +widthDiff.toFixed(1),
+          firstWidth: +r1.width.toFixed(1),
+          secondWidth: +r2.width.toFixed(1)
+        });
+      }
+    }
+  });
+
+  // WCAG 2.1 AA contrast & whitespace / color distribution telemetry
+  function parseRgba(str) {
+    if (!str) return null;
+    const m = str.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)/);
+    if (!m) return null;
+    return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10), m[4] !== undefined ? parseFloat(m[4]) : 1.0];
+  }
+  function rgbToHex(rgb) {
+    return '#' + [rgb[0], rgb[1], rgb[2]].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  function relLum(rgb) {
+    const lin = [rgb[0], rgb[1], rgb[2]].map((v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+  }
+  function contrastRatio(rgb1, rgb2) {
+    const l1 = relLum(rgb1);
+    const l2 = relLum(rgb2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function resolveEffectiveBg(el) {
+    const layers = [];
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      const cs = window.getComputedStyle(cur);
+      const bgImg = cs.backgroundImage || 'none';
+      if (bgImg !== 'none' && (bgImg.indexOf('url(') !== -1 || bgImg.indexOf('gradient(') !== -1)) {
+        return null; // Non-solid image/gradient backdrop; skip solid WCAG check
+      }
+      if (cur !== el) {
+        const mediaBg = Array.from(cur.children || []).some((ch) => {
+          if (ch === el || ch.contains(el)) return false;
+          const tag = ch.tagName;
+          if (tag !== 'IMG' && tag !== 'VIDEO' && tag !== 'CANVAS' && tag !== 'PICTURE') return false;
+          const ccs = window.getComputedStyle(ch);
+          return ccs.position === 'absolute' || ccs.position === 'fixed';
+        });
+        if (mediaBg) return null;
+      }
+      const c = parseRgba(cs.backgroundColor);
+      if (c && c[3] > 0.01) {
+        layers.push(c);
+        if (c[3] >= 0.99) break;
+      }
+      cur = cur.parentElement;
+    }
+    let base = [255, 255, 255];
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const fg = layers[i];
+      const a = Math.max(0, Math.min(1, fg[3]));
+      base = [
+        fg[0] * a + base[0] * (1 - a),
+        fg[1] * a + base[1] * (1 - a),
+        fg[2] * a + base[2] * (1 - a)
+      ];
+    }
+    return base;
+  }
+
+  if (!isStandaloneSvg) {
+    const contrastTargets = document.querySelectorAll('p, li, td, th, h1, h2, h3, h4, a, button, label, span');
+    for (let idx = 0; idx < contrastTargets.length && result.contrastIssues.length < 10; idx++) {
+      const el = contrastTargets[idx];
+      if (el.closest('svg, code, pre') || el.getAttribute('aria-hidden') === 'true') continue;
+      let directTxt = '';
+      for (let c = el.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === Node.TEXT_NODE) directTxt += c.nodeValue || '';
+      }
+      directTxt = directTxt.replace(/\s+/g, ' ').trim();
+      if (directTxt.length < 2) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 2 || r.height <= 2) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') continue;
+      if ((cs.webkitBackgroundClip && cs.webkitBackgroundClip === 'text') || (cs.backgroundClip && cs.backgroundClip === 'text')) continue;
+      let effOpacity = 1.0;
+      for (let anc = el; anc && anc.nodeType === 1; anc = anc.parentElement) {
+        effOpacity *= parseFloat(window.getComputedStyle(anc).opacity || '1');
+      }
+      if (effOpacity < 0.8) continue;
+      const fgRaw = parseRgba(cs.color);
+      if (!fgRaw || fgRaw[3] < 0.75) continue;
+      const bgRgb = resolveEffectiveBg(el);
+      if (!bgRgb) continue;
+      const a = fgRaw[3];
+      const fgRgb = [
+        fgRaw[0] * a + bgRgb[0] * (1 - a),
+        fgRaw[1] * a + bgRgb[1] * (1 - a),
+        fgRaw[2] * a + bgRgb[2] * (1 - a)
+      ];
+      const fs = parseFloat(cs.fontSize) || 16;
+      const fwRaw = cs.fontWeight || '400';
+      const fw = fwRaw === 'bold' ? 700 : (parseInt(fwRaw, 10) || 400);
+      const isLarge = fs >= 24 || (fs >= 18.66 && fw >= 700);
+      const req = isLarge ? 3.0 : 4.5;
+      const ratio = contrastRatio(fgRgb, bgRgb);
+      if (ratio < req - 0.05) {
+        const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/)[0] : '';
+        result.contrastIssues.push({
+          tag: el.tagName.toLowerCase() + cls,
+          ratio: +ratio.toFixed(2),
+          required: req,
+          fg: rgbToHex(fgRgb),
+          bg: rgbToHex(bgRgb),
+          fontSizePx: Math.round(fs),
+          sample: directTxt.slice(0, 28)
+        });
+      }
+    }
+
+    // Sampled first-view whitespace ratio & color area distribution
+    const vh = Math.max(320, window.innerHeight || 900);
+    let emptySamples = 0;
+    let totalSamples = 0;
+    const colorArea = new Map();
+    const cols = 12;
+    const rows = 10;
+    for (let gy = 0; gy < rows; gy++) {
+      const sy = Math.round(((gy + 0.5) / rows) * vh);
+      for (let gx = 0; gx < cols; gx++) {
+        const sx = Math.round(((gx + 0.5) / cols) * vw);
+        const hit = document.elementFromPoint(sx, sy);
+        if (!hit) continue;
+        totalSamples++;
+        const bg = resolveEffectiveBg(hit);
+        if (bg) {
+          const hex = rgbToHex(bg);
+          colorArea.set(hex, (colorArea.get(hex) || 0) + 1);
+        }
+        const tag = hit.tagName.toLowerCase();
+        const isMediaOrCtrl = tag === 'img' || tag === 'svg' || tag === 'video' || tag === 'canvas' || tag === 'button' || tag === 'input' || Boolean(hit.closest('svg, button, a.btn, a.cta'));
+        let occupiesContent = isMediaOrCtrl;
+        if (!occupiesContent) {
+          for (let c = hit.firstChild; c; c = c.nextSibling) {
+            if (c.nodeType === Node.TEXT_NODE && (c.nodeValue || '').trim()) {
+              const rg = document.createRange();
+              rg.selectNodeContents(c);
+              const rects = rg.getClientRects();
+              for (let ri = 0; ri < rects.length; ri++) {
+                const rr = rects[ri];
+                if (sx >= rr.left - 4 && sx <= rr.right + 4 && sy >= rr.top - 4 && sy <= rr.bottom + 4) {
+                  occupiesContent = true;
+                  break;
+                }
+              }
+              if (occupiesContent) break;
+            }
+          }
+        }
+        if (!occupiesContent) emptySamples++;
+      }
+    }
+    if (totalSamples > 0) {
+      result.designMetrics.whitespaceRatio = +(emptySamples / totalSamples).toFixed(3);
+      result.designMetrics.paletteTop = Array.from(colorArea.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map((e) => ({ hex: e[0], pct: Math.round((e[1] / totalSamples) * 100) }));
+    }
+  }
+
   const pre = document.createElement('script');
   pre.id = '__AGY_GEOMETRY_REPORT__';
   pre.type = 'application/json';
@@ -685,7 +982,7 @@ def run_browser_measure(browser_bin: str, input_path: Path, width: int, height: 
             wrapped = (
                 "<!doctype html><html><head><meta charset='utf-8'>"
                 f"<base href='{base_href}'><style>body{{margin:0;padding:0;background:#fff;}}</style></head>"
-                f"<body>{raw_text}<script>{MEASURE_JS}</script></body></html>"
+                f"<body data-agy-standalone-svg='1'>{raw_text}<script>{MEASURE_JS}</script></body></html>"
             )
         else:
             if "<head" in raw_text.lower():
@@ -740,10 +1037,27 @@ def run_browser_measure(browser_bin: str, input_path: Path, width: int, height: 
             "--dump-dom",
             url,
         ]
-        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
-        m = re.search(r'<script[^>]*id="__AGY_GEOMETRY_REPORT__"[^>]*>(.*?)</script>', proc.stdout, re.DOTALL)
+        proc_p = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        try:
+            out_txt, err_txt = proc_p.communicate(timeout=30)
+            rc = proc_p.returncode
+        except subprocess.TimeoutExpired:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc_p.pid)], capture_output=True, timeout=5)
+            else:
+                proc_p.kill()
+            proc_p.communicate()
+            return {"error": "Headless browser measurement timed out after 30s"}
+        m = re.search(r'<script[^>]*id="__AGY_GEOMETRY_REPORT__"[^>]*>(.*?)</script>', out_txt or "", re.DOTALL)
         if not m:
-            return {"error": f"Geometry probe not found in DOM (rc={proc.returncode})", "stderr": proc.stderr[:300]}
+            return {"error": f"Geometry probe not found in DOM (rc={rc})", "stderr": (err_txt or "")[:300]}
         report = json.loads(m.group(1))
 
         if screenshot_out is not None:
@@ -758,7 +1072,15 @@ def run_browser_measure(browser_bin: str, input_path: Path, width: int, height: 
                 f"--screenshot={str(screenshot_out.resolve())}",
                 input_path.resolve().as_uri(),
             ]
-            subprocess.run(sc_cmd, capture_output=True, text=True, timeout=30)
+            sc_p = subprocess.Popen(sc_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                sc_p.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(sc_p.pid)], capture_output=True, timeout=5)
+                else:
+                    sc_p.kill()
+                sc_p.communicate()
             report["screenshot"] = str(screenshot_out.resolve())
         return report
 
@@ -862,36 +1184,81 @@ def main() -> int:
                     errors.append(f"SVG#{si['svgIndex']} text collision: {si['labels']} ({si['overlapPx']})")
                 elif si["type"] == "out_of_bounds":
                     errors.append(f"SVG#{si['svgIndex']} out_of_bounds: '{si['label']}' box={si['box']} viewBox={si['viewBox']}")
-            if args.mode == "print":
-                for cro in rep.get("contentRightOverflows", []):
+
+            if idx == 0 and args.mode in ("print", "web", "editorial"):
+                for isi in rep.get("inlineSvgIssues", []):
                     errors.append(
-                        f"Print page {cro['pageIndex']} content-right margin bleed in <{cro['tag']}>: "
-                        f"+{cro['bleedPx']}px ('...{cro['sample']}')"
+                        f"Anti-Slop hand-drawn inline SVG illustration detected (SVG#{isi['svgIndex']}, "
+                        f"{isi['width']}x{isi['height']}px, {isi['primitives']} primitives [{isi['shapes']}]); "
+                        "use banana_image.py (gpt26-dense) or real photography instead"
                     )
+                for ci in rep.get("contrastIssues", []):
+                    c_msg = (
+                        f"WCAG AA contrast violation in <{ci['tag']}> ({ci['fontSizePx']}px): "
+                        f"ratio {ci['ratio']}:1 < {ci['required']}:1 (fg={ci['fg']} on bg={ci['bg']}, '{ci['sample']}')"
+                    )
+                    if args.mode in ("print", "web") or ci["ratio"] < 3.0 or ci["tag"].startswith("p"):
+                        errors.append(c_msg)
+                    else:
+                        warnings.append(c_msg)
+
+            if args.mode in ("print", "web", "editorial"):
+                vp_label = f" at {w}x{h}" if args.mode in ("web", "editorial") else ""
+                mode_prefix = "Print" if args.mode == "print" else ("Editorial" if args.mode == "editorial" else "Web")
+                for jli in rep.get("jpLockupIssues", []):
+                    if jli["type"] == "bold_jp_palt_negative_tracking":
+                        if idx == 0:
+                            errors.append(
+                                f"Japanese typography crush in <{jli['tag']}>: weight={jli['weight']} with palt + "
+                                f"negative letter-spacing ({jli['letterSpacingPx']}px) ('{jli['sample']}')"
+                            )
+                    elif jli["type"] == "negative_margin_left_protrusion":
+                        errors.append(
+                            f"Japanese lockup negative margin-left protrusion{vp_label} in <{jli['tag']}>: "
+                            f"margin-left={jli['marginLeftPx']}px protrudes {jli['protrudePx']}px ('{jli['sample']}')"
+                        )
+                    elif jli["type"] == "lockup_left_axis_mismatch":
+                        errors.append(
+                            f"Lockup#{jli['lockupIndex']} left-axis mismatch{vp_label}: "
+                            f"delta={jli['diffPx']}px (>2.0px; logo={jli['firstLeft']}px vs copy={jli['secondLeft']}px)"
+                        )
+                    elif jli["type"] == "lockup_width_mismatch":
+                        errors.append(
+                            f"Lockup#{jli['lockupIndex']} synced-width mismatch{vp_label}: "
+                            f"delta={jli['diffPx']}px (>2.0px; logo={jli['firstWidth']}px vs copy={jli['secondWidth']}px)"
+                        )
                 for ti in rep.get("typographyIssues", []):
                     if ti["type"] == "widow_1char":
                         errors.append(
-                            f"Print 1-char widow line in <{ti['tag']}>: lastLine='{ti['lastLine']}' (...{ti['sample']})"
+                            f"{mode_prefix} 1-char widow line{vp_label} in <{ti['tag']}>: "
+                            f"lastLine='{ti['lastLine']}' (...{ti['sample']})"
                         )
                     elif ti["type"] == "table_label_runt_wrap":
                         errors.append(
-                            f"Print table label runt wrap in <{ti['tag']}> ({ti['lineCount']} lines): "
+                            f"{mode_prefix} table label runt wrap{vp_label} in <{ti['tag']}> ({ti['lineCount']} lines): "
                             f"lastLine='{ti['lastLine']}' ('{ti['sample']}')"
                         )
                     elif ti["type"] == "slot_2char_runt_wrap":
                         errors.append(
-                            f"Print slot/legal 1-2 char runt wrap in <{ti['tag']}> ({ti['lineCount']} lines): "
+                            f"{mode_prefix} slot/legal 1-2 char runt wrap{vp_label} in <{ti['tag']}> ({ti['lineCount']} lines): "
                             f"lastLine='{ti['lastLine']}' (...{ti['sample']})"
                         )
                     elif ti["type"] in ("heading_runt_wrap", "overlay_heading_wrap"):
                         msg = (
-                            f"Print heading wrap in <{ti['tag']}> ({ti['lineCount']} lines): "
+                            f"{mode_prefix} heading wrap{vp_label} in <{ti['tag']}> ({ti['lineCount']} lines): "
                             f"lastLine='{ti['lastLine']}' ('{ti['sample']}')"
                         )
                         if ti.get("severity") == "error":
                             errors.append(msg)
                         else:
                             warnings.append(msg)
+
+            if args.mode == "print":
+                for cro in rep.get("contentRightOverflows", []):
+                    errors.append(
+                        f"Print page {cro['pageIndex']} content-right margin bleed in <{cro['tag']}>: "
+                        f"+{cro['bleedPx']}px ('...{cro['sample']}')"
+                    )
                 for fi in rep.get("footerIssues", []):
                     errors.append(
                         f"Print cross-page footer mismatch (Page {fi['pageA']} vs Page {fi['pageB']}): "

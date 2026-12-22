@@ -28,10 +28,12 @@ LLM特有の「座標チェックリスト化・足し算装飾・枠押し込�
   python "$HOME/.local/bin/design_radar.py" study-sankou "<カテゴリslug または キーワード>" --limit 3 --ingest
   # コーパス鮮度更新（SANKOU!・I/O 3000・MUUUUU.ORG 掲載実サイトから計算済み CSS DNA を抽出）または参考URL直接計測
   python "$HOME/.local/bin/design_radar.py" crawl-jp --limit-per-source 4
+  # ユーザー指定の参考サイトURLがある場合：実測 CSS DNA 抽出＋Stitch/Figma共通 DESIGN.md & design_spec.json 書き出し
   # python "$HOME/.local/bin/design_radar.py" inspect-url "<参考URL>" --ingest --strict
+  # python "$HOME/.local/bin/design_radar.py" export-design-md --source "<参考URL または クエリ>" --out DESIGN.md --spec-out design_spec.json
   python "$HOME/.local/bin/design_radar.py" brief "<案件ジャンル・狙う質感>" --lane editorial
   ```
-  実測 CSS DNA（`--font-display` / `--font-body` / 実pxジャンプ率 / 実HEXパレット / 角丸0px比率 / 非対称カラム比）・過去の高評価重み・禁止 Anti-Pattern を動的取得し、**Visual Anchor First**（参考画像または Nano Banana 3 `--svg-layers` / `--decompose-layers` 先行）で `design_spec.json` と表紙＋代表1頁（1号機）を設計し、Edge Headless PNG を目視確認して確定する。
+  実測 CSS DNA（`--font-display` / `--font-body` / 実pxジャンプ率 / 実HEXパレット / 角丸0px比率 / 非対称カラム比 / 余白率）・過去の高評価重み・禁止 Anti-Pattern を動的取得し、**Visual Anchor First**（参考画像または Nano Banana 3 `--svg-layers` / `--decompose-layers` 先行）で `design_spec.json`（および必要時 `DESIGN.md`）と表紙＋代表1頁（1号機）を設計し、Edge Headless PNG を目視確認して確定する。
 - **Web 制作・更新時（デザイン・レイアウト・UI構築／修正）**:
   ```powershell
   python "$HOME/.local/bin/design_radar.py" study-sankou "<カテゴリslug または キーワード>" --limit 3 --ingest
@@ -39,10 +41,12 @@ LLM特有の「座標チェックリスト化・足し算装飾・枠押し込�
   ```
   SANKOU!（`https://sankoudesign.com/`）掲載実サイトの計算済み CSS DNA と Google 公式最新 HTML/CSS/JS ベストプラクティスを動的取得して組み込む。
 
-## 2. Phase 2：機械幾何ゲート（`Gemini 4 Neon (High)`）
-確定した1号機トークンで全頁・全図版を高速量産し、提出前に必ずジャンル対応モード（`print` / `web` / `editorial` / `diagram`）の機械監査で **`errors: 0`**（表 `rowspan` 2D列整合・結合枠罫線貫通ゼロ・Editorial ジャンプ率 `>= 2.5x`・均等有枠カード禁止・写真比率保護）まで自律修正する：
+## 2. Phase 2：機械幾何ゲート ＆ 参考サイト並置比較（`Gemini 4 Neon (High)`）
+確定した1号機トークンで全頁・全図版を高速量産し、提出前に必ずジャンル対応モード（`print` / `web` / `editorial` / `diagram`）の機械監査で **`errors: 0`**（Print/Web/Editorial 全ブレークポイントの和文1文字落ち・見出し端数折れゼロ、大型手書きインラインSVG挿絵遮断、極太和文 `palt`×負字間潰れ・左端ネガティブマージン突き出し・ロックアップ軸ズレゼロ、WCAG AA コントラスト比、表 `rowspan` 2D列整合・結合枠罫線貫通ゼロ、Editorial ジャンプ率 `>= 2.5x`・均等有枠カード禁止・写真比率保護）まで自律修正する：
 ```powershell
-python 07_QA_Dept/scripts/verify_layout_geometry.py --input <target.html_or_svg> --mode print
+python 07_QA_Dept/scripts/verify_layout_geometry.py --input <target.html_or_svg> --mode web
+# 参考サイト（原則7）がある場合は本家と実DOM数値差分＋左右並置スクショを自動生成して目視検収
+python "$HOME/.local/bin/design_radar.py" compare --ref "<参考URL_or_HTML>" --target <target.html> --out-dir ./qa_compare
 ```
 
 ## 3. Phase 3：5軸マルチモーダル審美ルーブリック（`qa-verifier` on `Gemini 4 Carbon (High)`）
@@ -74,3 +78,22 @@ python 07_QA_Dept/scripts/verify_layout_geometry.py --input <target.html_or_svg>
   ```powershell
   python "$HOME/.local/bin/design_radar.py" feedback --project <slug> --preset <preset> --tension <1-5> --overall <1-25>
   ```
+
+---
+
+## 5. 外部デザイン3プラグイン（Mobbin・Stitch Design・Figma）× `/design-system` 統合プロトコル
+
+コンテキスト予算保護（Zero-Net-Bloat）のため、3プラグイン（計31スキル・`+16,970 B`）は **`design` プロファイル（既定12時間TTL付きJIT有効化）** で一括制御する：
+
+```powershell
+# デザイン制作セッション開始時（Mobbin + Stitch + Figma を一括ON・自動同期での勝手なOFFを抑止）
+node .agents/skills/pc-env-sync/scripts/env_doctor.js plugin-profile design
+# 非デザイン作業への復帰時（3プラグインを一括OFFにして毎ターン -16,970 B を即時回収 ※TTL期限切れ時も自動復帰）
+node .agents/skills/pc-env-sync/scripts/env_doctor.js plugin-profile core
+```
+
+| 連携ツール | `/design-system` パイプライン内の役割と必須ゲート |
+| :--- | :--- |
+| **Mobbin**<br>（`best-practices` / `search` / `redesign-screen`） | **Phase 1（実在UI構造リサーチ）**：SaaS・アプリ・決済・オンボーディング等の画面設計時に `search_screens` / `search_flows` で実在出荷UIの根拠を収集する。日本語案件では必ず **`design_radar.py study-sankou`** の和文CSS DNAと掛け合わせ、欧文UI直訳の字詰まりを防ぐ（レポート出力時は `plain-writing` 準拠）。 |
+| **Stitch Design**<br>（`design-md` / `explore-designs` / `code-to-design` / `design-critique` / `design-to-code`） | **Phase 1〜2（キャンバス複数案試作 ＆ コード化）**：`design_radar.py export-design-md --source "<URL_or_query>" --out DESIGN.md --spec-out design_spec.json` で国内実測DNAを `DESIGN.md` 化して Stitch へ適用し、複数レイアウト案・画面フロー・16:9スライドをライブ比較する。`design-to-code` でローカル実装した後は必ず **`verify_layout_geometry.py`**（手書きSVG遮断・和文1文字落ち・WCAG AA）を通過させる。 |
+| **Figma**<br>（`figma-design-to-code` / `figma-use` / `figma-generate-design` / `figma-generate-library`） | **Phase 2（カンプ双方向実装）**：Figma URL からの実装時は `figma-design-to-code`（アニメーションは `figma-implement-motion`）を必読のうえ変数・Auto Layoutを取得し、生成コードに対して §0 の8原則（極太和文 `palt`×負字間禁止・ロックアップ軸同期・SVG挿絵禁止）と `verify_layout_geometry.py` を強制適用する。ローカルコードから Figma 画面・コンポーネント資産を書き出す際は必ず `figma-use` を先に読んでから `figma-generate-design` / `figma-generate-library` を実行する。 |

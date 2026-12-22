@@ -4,6 +4,7 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 EXPLICIT_WORKSPACE=""
 MCP_PROFILE="core"
+PLUGIN_PROFILE=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --workspace)
@@ -12,6 +13,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --mcp-profile)
       MCP_PROFILE="${2:-core}"
+      shift 2
+      ;;
+    --plugin-profile)
+      PLUGIN_PROFILE="${2:-}"
       shift 2
       ;;
     *)
@@ -1056,7 +1061,11 @@ if [ ! -f "$DOCTOR_JS_GLOBAL" ]; then
   DOCTOR_JS_GLOBAL="$WORKSPACE_ROOT/.agents/skills/pc-env-sync/scripts/env_doctor.js"
 fi
 if [ -n "$NODE_BIN" ] && [ -f "$DOCTOR_JS_GLOBAL" ]; then
-  "$NODE_BIN" "$DOCTOR_JS_GLOBAL" reconcile-plugins || true
+  if [ -n "$PLUGIN_PROFILE" ]; then
+    "$NODE_BIN" "$DOCTOR_JS_GLOBAL" plugin-profile "$PLUGIN_PROFILE" || true
+  else
+    "$NODE_BIN" "$DOCTOR_JS_GLOBAL" reconcile-plugins || true
+  fi
   POST_MCP_HASH=""
   if [ -f "$PRE_MCP_CFG" ] && command -v shasum >/dev/null 2>&1; then
     POST_MCP_HASH="$(shasum -a 256 "$PRE_MCP_CFG" | awk '{print $1}')"

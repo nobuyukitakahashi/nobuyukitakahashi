@@ -91,6 +91,10 @@ CSS_DNA_PROBE_JS = r"""
   }
   const dna = {
     headingPx: 0,
+    headingWidthPx: 0,
+    logoWidthPx: 0,
+    sectionPadYPx: 0,
+    whitespaceRatio: 0,
     bodyPx: 16,
     jumpRatio: 0,
     headingFont: '',
@@ -100,7 +104,8 @@ CSS_DNA_PROBE_JS = r"""
     hasVerticalRl: false,
     sharpCornerRatio: 1.0,
     asymSplitRatio: '',
-    palette: []
+    palette: [],
+    colorDistribution: []
   };
   const colors = new Map();
   function addColor(c, weight) {
@@ -114,8 +119,15 @@ CSS_DNA_PROBE_JS = r"""
   dna.bodyFont = (bodyCs.fontFamily || '').split(',').slice(0, 2).join(', ').replace(/["']/g, '').replace(/\s+/g, ' ').trim();
 
   const bodySizes = [];
+  const sectionPads = [];
   let sharpBoxes = 0, totalBoxes = 0;
   const skipTags = new Set(['script', 'style', 'noscript', 'svg', 'path', 'meta', 'link', 'head']);
+
+  const logoCand = document.querySelector('[class*="logo" i], [id*="logo" i], header img, header svg, nav img, nav svg');
+  if (logoCand) {
+    const lr = logoCand.getBoundingClientRect();
+    if (lr.width >= 16 && lr.width <= 640) dna.logoWidthPx = Math.round(lr.width);
+  }
 
   document.body.querySelectorAll('*').forEach((el) => {
     const tag = el.tagName.toLowerCase();
@@ -128,10 +140,18 @@ CSS_DNA_PROBE_JS = r"""
     addColor(cs.backgroundColor, Math.min(24, (r.width * r.height) / 45000));
     addColor(cs.color, 2);
 
+    if ((tag === 'section' || tag === 'main') && r.width >= 600 && r.height >= 120) {
+      const pt = parseFloat(cs.paddingTop) || 0;
+      const pb = parseFloat(cs.paddingBottom) || 0;
+      const avgP = (pt + pb) * 0.5;
+      if (avgP >= 16 && avgP <= 320) sectionPads.push(avgP);
+    }
+
     const txt = (el.textContent || '').trim();
     const fs = parseFloat(cs.fontSize) || 0;
     if (txt && fs > dna.headingPx && fs <= 260 && (tag === 'h1' || tag === 'h2' || fs >= 32)) {
       dna.headingPx = Math.round(fs);
+      dna.headingWidthPx = Math.round(r.width);
       dna.headingFont = (cs.fontFamily || '').split(',').slice(0, 2).join(', ').replace(/["']/g, '').replace(/\s+/g, ' ').trim();
       const ls = parseFloat(cs.letterSpacing);
       dna.letterSpacingEm = (!Number.isNaN(ls) && fs > 0) ? +(ls / fs).toFixed(3) : 0;
@@ -171,7 +191,49 @@ CSS_DNA_PROBE_JS = r"""
   if (totalBoxes > 0) {
     dna.sharpCornerRatio = +(sharpBoxes / totalBoxes).toFixed(2);
   }
-  dna.palette = Array.from(colors.entries()).sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => e[0]);
+  if (sectionPads.length > 0) {
+    sectionPads.sort((a, b) => a - b);
+    dna.sectionPadYPx = Math.round(sectionPads[Math.floor(sectionPads.length / 2)]);
+  }
+  const vw = Math.max(320, window.innerWidth || 1440);
+  const vh = Math.max(320, window.innerHeight || 900);
+  let emptyPts = 0, totalPts = 0;
+  for (let gy = 0; gy < 10; gy++) {
+    const sy = Math.round(((gy + 0.5) / 10) * vh);
+    for (let gx = 0; gx < 12; gx++) {
+      const sx = Math.round(((gx + 0.5) / 12) * vw);
+      const hit = document.elementFromPoint(sx, sy);
+      if (!hit) continue;
+      totalPts++;
+      const hTag = hit.tagName.toLowerCase();
+      let busy = hTag === 'img' || hTag === 'svg' || hTag === 'video' || hTag === 'button' || Boolean(hit.closest('svg, button, a.btn, a.cta'));
+      if (!busy) {
+        for (let c = hit.firstChild; c; c = c.nextSibling) {
+          if (c.nodeType === Node.TEXT_NODE && (c.nodeValue || '').trim()) {
+            const rg = document.createRange();
+            rg.selectNodeContents(c);
+            const rects = rg.getClientRects();
+            for (let ri = 0; ri < rects.length; ri++) {
+              const rr = rects[ri];
+              if (sx >= rr.left - 4 && sx <= rr.right + 4 && sy >= rr.top - 4 && sy <= rr.bottom + 4) {
+                busy = true;
+                break;
+              }
+            }
+            if (busy) break;
+          }
+        }
+      }
+      if (!busy) emptyPts++;
+    }
+  }
+  if (totalPts > 0) {
+    dna.whitespaceRatio = +(emptyPts / totalPts).toFixed(3);
+  }
+  const sortedColors = Array.from(colors.entries()).sort((a, b) => b[1] - a[1]);
+  const totalWeight = sortedColors.reduce((acc, e) => acc + e[1], 0) || 1;
+  dna.palette = sortedColors.slice(0, 4).map(e => e[0]);
+  dna.colorDistribution = sortedColors.slice(0, 4).map(e => ({ hex: e[0], share: +(e[1] / totalWeight).toFixed(3) }));
   const s = document.createElement('script');
   s.id = '__DESIGN_DNA_REPORT__';
   s.type = 'application/json';
@@ -1174,6 +1236,387 @@ def render_brief_markdown(brief: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _run_headless_with_cleanup(cmd: list[str], timeout: int = 25) -> tuple[int, str, str]:
+    proc_p = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    try:
+        out_txt, err_txt = proc_p.communicate(timeout=timeout)
+        return proc_p.returncode, out_txt or "", err_txt or ""
+    except subprocess.TimeoutExpired:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc_p.pid)], capture_output=True, timeout=5)
+        else:
+            proc_p.kill()
+        proc_p.communicate()
+        raise RuntimeError(f"Headless browser timed out after {timeout}s")
+
+
+def probe_source_dna_and_screenshot(
+    source: str,
+    browser_bin: str | None = None,
+    screenshot_out: Path | None = None,
+    viewport: tuple[int, int] = (1440, 900),
+    timeout: int = 25,
+    strict: bool = False,
+) -> dict[str, Any]:
+    """Extract live computed CSS DNA (and optional screenshot) from either an HTTP(S) URL or a local HTML file."""
+    browser = browser_bin or find_headless_browser()
+    if not browser:
+        if strict:
+            raise RuntimeError("Headless Edge/Chrome binary not found.")
+        return {"source": source, "css_dna": None, "screenshot": None}
+
+    src = source.strip()
+    is_http = src.startswith(("https://", "http://"))
+    if is_http:
+        raw_html = fetch_url_text(src, timeout=14, strict=strict)
+        base_href = src
+        screenshot_uri = src
+    else:
+        local_p = Path(src[7:] if src.startswith("file:///") else src).expanduser().resolve()
+        if not local_p.is_file():
+            raise FileNotFoundError(f"Local HTML source not found: {local_p}")
+        raw_html = local_p.read_text(encoding="utf-8", errors="replace")
+        base_href = local_p.parent.resolve().as_uri().rstrip("/") + "/"
+        screenshot_uri = local_p.resolve().as_uri()
+
+    sanitized = re.sub(r"<(?:video|audio|iframe)\b[^>]*>[\s\S]*?</(?:video|audio|iframe)>", "", raw_html, flags=re.IGNORECASE)
+    sanitized = re.sub(r"<source\b[^>]*>", "", sanitized, flags=re.IGNORECASE)
+    base_tag = f"<base href='{base_href}'>"
+    if "<head" in sanitized.lower():
+        injected = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + base_tag, sanitized, count=1, flags=re.IGNORECASE)
+    else:
+        injected = f"<head><meta charset='utf-8'>{base_tag}</head>" + sanitized
+    if "</body>" in injected.lower():
+        injected = re.sub(r"</body>", lambda _: f"<script>{CSS_DNA_PROBE_JS}</script></body>", injected, count=1, flags=re.IGNORECASE)
+    else:
+        injected = injected + f"<script>{CSS_DNA_PROBE_JS}</script>"
+
+    w, h = viewport
+    dna: dict[str, Any] | None = None
+    with tempfile.TemporaryDirectory() as tmpdir:
+        probe_path = Path(tmpdir) / "dna_probe.html"
+        probe_path.write_text(injected, encoding="utf-8")
+        cmd = [
+            browser,
+            "--headless=new",
+            "--disable-gpu-sandbox",
+            "--no-first-run",
+            "--virtual-time-budget=2800",
+            f"--window-size={w},{h}",
+            "--dump-dom",
+            probe_path.resolve().as_uri(),
+        ]
+        rc, out_txt, _ = _run_headless_with_cleanup(cmd, timeout=timeout)
+        m = re.search(r'<script[^>]*id="__DESIGN_DNA_REPORT__"[^>]*>(.*?)</script>', out_txt, re.DOTALL)
+        if m:
+            dna = json.loads(m.group(1))
+        elif strict:
+            raise RuntimeError(f"CSS DNA probe missing in DOM for {source} (rc={rc})")
+
+    sc_saved: str | None = None
+    if screenshot_out is not None:
+        screenshot_out.parent.mkdir(parents=True, exist_ok=True)
+        sc_cmd = [
+            browser,
+            "--headless=new",
+            "--disable-gpu-sandbox",
+            "--no-first-run",
+            "--virtual-time-budget=3000",
+            f"--window-size={w},{h}",
+            f"--screenshot={str(screenshot_out.resolve())}",
+            screenshot_uri,
+        ]
+        _run_headless_with_cleanup(sc_cmd, timeout=timeout)
+        if screenshot_out.is_file() and screenshot_out.stat().st_size > 0:
+            sc_saved = str(screenshot_out.resolve())
+        elif strict:
+            raise RuntimeError(f"Failed to capture screenshot for {source} -> {screenshot_out}")
+
+    return {"source": source, "css_dna": dna, "screenshot": sc_saved}
+
+
+def compare_reference_and_target(
+    ref_source: str,
+    target_source: str,
+    out_dir: Path | None = None,
+    strict: bool = False,
+) -> dict[str, Any]:
+    """Principle 7: Side-by-side DOM metric & screenshot parity comparison between reference and target."""
+    ref_png = (out_dir / "ref_1440x900.png") if out_dir else None
+    tgt_png = (out_dir / "target_1440x900.png") if out_dir else None
+
+    ref_res = probe_source_dna_and_screenshot(ref_source, screenshot_out=ref_png, strict=strict)
+    tgt_res = probe_source_dna_and_screenshot(target_source, screenshot_out=tgt_png, strict=strict)
+
+    ref_dna = ref_res.get("css_dna") or {}
+    tgt_dna = tgt_res.get("css_dna") or {}
+    if strict and (not is_valid_css_dna(ref_dna) or not is_valid_css_dna(tgt_dna)):
+        raise RuntimeError("Strict compare failed: valid CSS DNA could not be extracted from both --ref and --target.")
+
+    side_by_side_png: str | None = None
+    if out_dir and ref_res.get("screenshot") and tgt_res.get("screenshot"):
+        try:
+            from PIL import Image, ImageDraw  # type: ignore[import-not-found]
+
+            im_l = Image.open(ref_res["screenshot"]).convert("RGB")
+            im_r = Image.open(tgt_res["screenshot"]).convert("RGB")
+            gap = 24
+            hdr = 44
+            board_w = im_l.width + im_r.width + gap * 3
+            board_h = max(im_l.height, im_r.height) + hdr + gap * 2
+            board = Image.new("RGB", (board_w, board_h), (18, 20, 24))
+            draw = ImageDraw.Draw(board)
+            draw.text((gap, 14), f"REFERENCE: {ref_source[:68]}", fill=(235, 238, 245))
+            draw.text((im_l.width + gap * 2, 14), f"TARGET: {target_source[:68]}", fill=(120, 220, 160))
+            board.paste(im_l, (gap, hdr + gap))
+            board.paste(im_r, (im_l.width + gap * 2, hdr + gap))
+            sbs_path = out_dir / "side_by_side_compare.png"
+            board.save(sbs_path, "PNG")
+            side_by_side_png = str(sbs_path.resolve())
+        except Exception:
+            side_by_side_png = None
+
+    metrics_cmp: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    failures: list[str] = []
+
+    def _num(d: dict[str, Any], k: str, default: float = 0.0) -> float:
+        try:
+            return float(d.get(k) if d.get(k) is not None else default)
+        except Exception:
+            return default
+
+    r_jump = _num(ref_dna, "jumpRatio")
+    t_jump = _num(tgt_dna, "jumpRatio")
+    r_sharp = _num(ref_dna, "sharpCornerRatio", 1.0)
+    t_sharp = _num(tgt_dna, "sharpCornerRatio", 1.0)
+    r_ws = _num(ref_dna, "whitespaceRatio")
+    t_ws = _num(tgt_dna, "whitespaceRatio")
+    r_hpx = _num(ref_dna, "headingPx")
+    t_hpx = _num(tgt_dna, "headingPx")
+    r_bpx = _num(ref_dna, "bodyPx", 16)
+    t_bpx = _num(tgt_dna, "bodyPx", 16)
+
+    metrics_cmp.extend([
+        {"metric": "headingPx", "ref": r_hpx, "target": t_hpx, "delta": round(t_hpx - r_hpx, 1)},
+        {"metric": "bodyPx", "ref": r_bpx, "target": t_bpx, "delta": round(t_bpx - r_bpx, 1)},
+        {"metric": "jumpRatio", "ref": r_jump, "target": t_jump, "delta": round(t_jump - r_jump, 2)},
+        {"metric": "letterSpacingEm", "ref": _num(ref_dna, "letterSpacingEm"), "target": _num(tgt_dna, "letterSpacingEm"), "delta": round(_num(tgt_dna, "letterSpacingEm") - _num(ref_dna, "letterSpacingEm"), 3)},
+        {"metric": "lineHeightRatio", "ref": _num(ref_dna, "lineHeightRatio"), "target": _num(tgt_dna, "lineHeightRatio"), "delta": round(_num(tgt_dna, "lineHeightRatio") - _num(ref_dna, "lineHeightRatio"), 2)},
+        {"metric": "sharpCornerRatio", "ref": r_sharp, "target": t_sharp, "delta": round(t_sharp - r_sharp, 2)},
+        {"metric": "whitespaceRatio", "ref": r_ws, "target": t_ws, "delta": round(t_ws - r_ws, 3)},
+        {"metric": "logoWidthPx", "ref": _num(ref_dna, "logoWidthPx"), "target": _num(tgt_dna, "logoWidthPx"), "delta": round(_num(tgt_dna, "logoWidthPx") - _num(ref_dna, "logoWidthPx"), 1)},
+        {"metric": "headingWidthPx", "ref": _num(ref_dna, "headingWidthPx"), "target": _num(tgt_dna, "headingWidthPx"), "delta": round(_num(tgt_dna, "headingWidthPx") - _num(ref_dna, "headingWidthPx"), 1)},
+        {"metric": "sectionPadYPx", "ref": _num(ref_dna, "sectionPadYPx"), "target": _num(tgt_dna, "sectionPadYPx"), "delta": round(_num(tgt_dna, "sectionPadYPx") - _num(ref_dna, "sectionPadYPx"), 1)},
+    ])
+
+    if r_jump >= 2.5 and t_jump > 0 and t_jump < max(2.2, r_jump * 0.6):
+        failures.append(f"Jump ratio collapsed vs reference ({t_jump}x vs ref {r_jump}x)")
+    elif r_jump >= 2.5 and t_jump > 0 and t_jump < r_jump * 0.78:
+        warnings.append(f"Jump ratio noticeably smaller than reference ({t_jump}x vs ref {r_jump}x)")
+
+    if r_sharp >= 0.85 and t_sharp < r_sharp - 0.35:
+        failures.append(f"Anti-Box parity regression: reference is sharp ({int(r_sharp*100)}%) but target introduced rounded boxes ({int(t_sharp*100)}%)")
+    elif abs(t_sharp - r_sharp) > 0.25:
+        warnings.append(f"Corner sharpness drift ({int(t_sharp*100)}% vs ref {int(r_sharp*100)}%)")
+
+    if r_ws > 0.25 and t_ws > 0 and t_ws < r_ws - 0.18:
+        failures.append(f"Whitespace density regression: target feels cramped ({int(t_ws*100)}% vs ref {int(r_ws*100)}%)")
+    elif r_ws > 0.25 and t_ws > 0 and t_ws < r_ws - 0.10:
+        warnings.append(f"Whitespace lower than reference ({int(t_ws*100)}% vs ref {int(r_ws*100)}%)")
+
+    verdict = "FAIL" if failures else ("WARN" if warnings else "PASS")
+    return {
+        "verdict": verdict,
+        "ref_source": ref_source,
+        "target_source": target_source,
+        "ref_screenshot": ref_res.get("screenshot"),
+        "target_screenshot": tgt_res.get("screenshot"),
+        "side_by_side_screenshot": side_by_side_png,
+        "ref_dna": ref_dna,
+        "target_dna": tgt_dna,
+        "metrics_comparison": metrics_cmp,
+        "failures": failures,
+        "warnings": warnings,
+    }
+
+
+def render_compare_markdown(rep: dict[str, Any]) -> str:
+    lines = [
+        f"# Reference vs Target Side-by-Side Parity Audit (`{rep['verdict']}`)",
+        "",
+        f"- **Reference**: `{rep['ref_source']}`",
+        f"- **Target**: `{rep['target_source']}`",
+    ]
+    if rep.get("side_by_side_screenshot"):
+        lines.append(f"- **Side-by-Side Board**: `{rep['side_by_side_screenshot']}`")
+    else:
+        if rep.get("ref_screenshot"):
+            lines.append(f"- **Ref Screenshot**: `{rep['ref_screenshot']}`")
+        if rep.get("target_screenshot"):
+            lines.append(f"- **Target Screenshot**: `{rep['target_screenshot']}`")
+    lines.extend([
+        f"- **Ref Palette**: `{', '.join((rep.get('ref_dna') or {}).get('palette') or [])}`",
+        f"- **Target Palette**: `{', '.join((rep.get('target_dna') or {}).get('palette') or [])}`",
+        "",
+        "## DOM Quantitative Comparison",
+        "",
+        "| Metric | Reference | Target | Delta |",
+        "| :--- | :---: | :---: | :---: |",
+    ])
+    for row in rep.get("metrics_comparison") or []:
+        d_val = row["delta"]
+        sign = "+" if isinstance(d_val, (int, float)) and d_val > 0 else ""
+        lines.append(f"| `{row['metric']}` | `{row['ref']}` | `{row['target']}` | `{sign}{d_val}` |")
+    if rep.get("failures"):
+        lines.extend(["", "## Parity Failures (Must Fix)"])
+        for f in rep["failures"]:
+            lines.append(f"- [FAIL] {f}")
+    if rep.get("warnings"):
+        lines.extend(["", "## Parity Warnings"])
+        for w in rep["warnings"]:
+            lines.append(f"- [WARN] {w}")
+    return "\n".join(lines) + "\n"
+
+
+def generate_design_md_and_spec(
+    source: str,
+    corpus_path: Path,
+    ledger_path: Path,
+    lane: str = "editorial",
+    title: str = "",
+    strict: bool = False,
+) -> tuple[str, dict[str, Any]]:
+    """Export Stitch / Figma compatible DESIGN.md + /design-system design_spec.json from live URL/HTML or corpus query."""
+    src = source.strip()
+    is_http = src.startswith(("https://", "http://"))
+    cand_local = Path(src[7:] if src.startswith("file:///") else src).expanduser()
+    is_local_file = (not is_http) and cand_local.is_file()
+
+    dna: dict[str, Any] = {}
+    entry: dict[str, Any] = {}
+    if is_http or is_local_file:
+        probed = probe_source_dna_and_screenshot(src, strict=strict)
+        raw_dna = probed.get("css_dna")
+        if strict and not is_valid_css_dna(raw_dna):
+            raise RuntimeError(f"Strict export-design-md failed: invalid CSS DNA from {src}")
+        dna = raw_dna if isinstance(raw_dna, dict) else {}
+        entry = build_entry_from_gallery_and_dna(
+            {
+                "source_id": "exported",
+                "source_label": "Measured Source",
+                "lane": lane,
+                "title": title.strip() or (src if is_http else cand_local.stem),
+                "site_url": src if is_http else "",
+            },
+            dna if is_valid_css_dna(dna) else None,
+        )
+    else:
+        corpus = load_or_init_corpus(corpus_path)
+        taste = compute_taste_profile(load_ledger(ledger_path))
+        brief = query_design_brief(src, corpus, taste, lane=lane, top_k=1)
+        recs = brief.get("recommendations") or []
+        if not recs:
+            raise RuntimeError(f"No design corpus entry matched query: {src}")
+        entry = recs[0]
+        dna = entry.get("css_dna") if isinstance(entry.get("css_dna"), dict) else {}
+
+    proj_title = title.strip() or str(entry.get("title") or "Design System Specification")
+    preset = str(entry.get("preset") or ("web-dashboard" if lane == "web" else "editorial-bold"))
+    palette = [str(c) for c in (dna.get("palette") or entry.get("palette") or ["#0D0E11", "#F5F3EE", "#FF4D2D"])]
+    while len(palette) < 3:
+        palette.append("#FF4D2D" if len(palette) == 2 else "#F5F3EE")
+    bg_hex, ink_hex, accent_hex = palette[0], palette[1], palette[2]
+    h_font = str(dna.get("headingFont") or ("Shippori Mincho, Noto Serif JP, serif" if preset == "jp-magazine" else "Syne, Hiragino Kaku Gothic ProN, sans-serif"))
+    b_font = str(dna.get("bodyFont") or "Inter, Noto Sans JP, Hiragino Sans, sans-serif")
+    h_px = int(dna.get("headingPx") or (72 if lane == "editorial" else 40))
+    b_px = int(dna.get("bodyPx") or 16)
+    jump_v = round(h_px / max(10, b_px), 2)
+    ls_em = float(dna.get("letterSpacingEm") if dna.get("letterSpacingEm") is not None else (-0.02 if lane == "editorial" else 0.0))
+    lh_ratio = float(dna.get("lineHeightRatio") or (1.08 if lane == "editorial" else 1.3))
+    sharp_pct = int(round(float(dna.get("sharpCornerRatio", 1.0)) * 100))
+    ws_pct = int(round(float(dna.get("whitespaceRatio") or 0.40) * 100))
+    asym = str(dna.get("asymSplitRatio") or ("7:5" if lane == "editorial" else "8:4"))
+
+    spec_obj: dict[str, Any] = {
+        "schema_version": 1,
+        "title": proj_title,
+        "source": src,
+        "lane": lane,
+        "preset": preset,
+        "tokens": {
+            "colors": {
+                "surface_base_70pct": bg_hex,
+                "ink_primary_25pct": ink_hex,
+                "accent_spot_5pct": accent_hex,
+                "measured_palette": palette,
+            },
+            "typography": {
+                "font_display": h_font,
+                "font_body": b_font,
+                "hero_size_px": h_px,
+                "body_size_px": b_px,
+                "jump_ratio": jump_v,
+                "display_letter_spacing_em": ls_em,
+                "display_line_height": lh_ratio,
+                "body_line_height": 1.75,
+            },
+            "layout": {
+                "grid_split": asym,
+                "target_whitespace_pct": max(35, min(55, ws_pct if ws_pct > 0 else 40)),
+                "sharp_corner_pct": sharp_pct,
+                "default_border_radius_px": 0 if sharp_pct >= 80 else 8,
+                "section_padding_y_px": int(dna.get("sectionPadYPx") or 88),
+            },
+        },
+        "guardrails": {
+            "max_decorations_per_view": 2,
+            "forbid_handdrawn_inline_svg": True,
+            "forbid_bold_jp_palt_with_negative_tracking": True,
+            "lockup_axis_tolerance_px": 2.0,
+            "wcag_aa_min_contrast": 4.5,
+        },
+    }
+
+    md_lines = [
+        f"# DESIGN.md — {proj_title}",
+        "",
+        "## 1. Visual Direction & Mood",
+        f"- **Lane / Preset**: `{lane}` / `{preset}`",
+        f"- **DNA Source**: `{src}`",
+        f"- **Spatial Tension**: Target `{spec_obj['tokens']['layout']['target_whitespace_pct']}%` intentional negative space with `{asym}` asymmetric focal hierarchy and `{sharp_pct}%` sharp geometry.",
+        "",
+        "## 2. Color System (70 : 25 : 5 Ratio)",
+        f"- **Base Surface (70%)**: `{bg_hex}` (`--bg-canvas`)",
+        f"- **Primary Ink / Secondary Surface (25%)**: `{ink_hex}` (`--ink-primary`)",
+        f"- **Spot Accent (5%)**: `{accent_hex}` (`--accent-edge`)",
+        f"- **Measured Palette**: `{', '.join(palette)}`",
+        "- **Rule**: Maintain WCAG 2.1 AA contrast (`>= 4.5:1` body, `>= 3.0:1` display). Never use generic purple-cyan neon gradients.",
+        "",
+        "## 3. Typography & Japanese Lockup Precision",
+        f"- **Display / Hero (`--font-display`)**: `{h_font}` — `{h_px}px` (`jump ratio {jump_v}x`), `line-height: {lh_ratio}`, `letter-spacing: {ls_em}em`",
+        f"- **Body (`--font-body`)**: `{b_font}` — `{b_px}px`, `line-height: 1.75`, strict Japanese kinsoku (`line-break: strict`)",
+        "- **Japanese Lockup Rules**:",
+        "  - Align logo and primary headline left axis within `<= 2px` across PC (`1440x900`), Tablet (`768x1024`), and Mobile (`390x844`).",
+        "  - Never combine heavy Japanese weights (`font-weight >= 800`) with `\"palt\" 1` and negative `letter-spacing`.",
+        "  - Zero 1-character Japanese paragraph widows (`widow_1char`) at any breakpoint.",
+        "",
+        "## 4. Layout, Spacing & Component Rules",
+        f"- **Primary Split**: `{asym}` asymmetric layout; avoid stacking uniform 3-column bordered rounded cards.",
+        f"- **Corner Geometry**: Default `border-radius: {spec_obj['tokens']['layout']['default_border_radius_px']}px`; separate sections with whitespace and `1px` hairlines rather than heavy shadows.",
+        f"- **Vertical Rhythm**: Section vertical padding `~{spec_obj['tokens']['layout']['section_padding_y_px']}px` (`clamp(48px, 7vw, 112px)`).",
+        "- **Imagery & Illustrations**: Preserve natural aspect ratios (`>= 60%` width or full-bleed). Hand-drawn inline `<svg>` illustrations are strictly forbidden (use real photography or high-density generated raster/alpha cutouts; inline SVG allowed only for official logos and `<= 24px` UI icons).",
+    ]
+    return "\n".join(md_lines) + "\n", spec_obj
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="design_radar.py",
@@ -1237,6 +1680,25 @@ def build_parser() -> argparse.ArgumentParser:
     p_iu.add_argument("--ingest", action="store_true", help="Save extracted DNA pattern into dynamic corpus")
     p_iu.add_argument("--strict", action="store_true", help="Fail non-zero if browser or DNA probe fails")
     p_iu.add_argument("--corpus", default=None)
+
+    p_cmp = sub.add_parser("compare", help="Compare reference URL/HTML and target HTML/URL DOM metrics + side-by-side screenshots")
+    p_cmp.add_argument("--ref", required=True, help="Reference website URL or local HTML path")
+    p_cmp.add_argument("--target", required=True, help="Target built HTML path or URL")
+    p_cmp.add_argument("--out-dir", default=None, help="Directory to save ref/target/side-by-side screenshots")
+    p_cmp.add_argument("--out", default=None, help="Optional output report path (.md or .json)")
+    p_cmp.add_argument("--json", action="store_true", help="Print JSON instead of Markdown report")
+    p_cmp.add_argument("--strict", action="store_true", help="Fail non-zero on missing DNA or parity FAIL verdict")
+
+    p_ex = sub.add_parser("export-design-md", help="Generate Stitch/Figma compatible DESIGN.md and design_spec.json from URL, HTML, or corpus query")
+    p_ex.add_argument("--source", required=True, help="Reference URL, local HTML path, or corpus search query")
+    p_ex.add_argument("--lane", choices=["editorial", "web", "print", "poster"], default="editorial")
+    p_ex.add_argument("--title", default="", help="Project title for DESIGN.md")
+    p_ex.add_argument("--out", default=None, help="Output path for DESIGN.md")
+    p_ex.add_argument("--spec-out", default=None, help="Optional output path for design_spec.json")
+    p_ex.add_argument("--corpus", default=None)
+    p_ex.add_argument("--ledger", default=None)
+    p_ex.add_argument("--json", action="store_true", help="Print JSON payload instead of DESIGN.md Markdown")
+    p_ex.add_argument("--strict", action="store_true", help="Fail non-zero if live CSS DNA extraction fails")
     return p
 
 
@@ -1368,6 +1830,44 @@ def main(argv: list[str] | None = None) -> int:
             out_obj["ingest"] = ingest_entries(corpus_path, [entry])
         print(json.dumps(out_obj, ensure_ascii=False, indent=2))
         return 0 if (valid_dna is not None or not args.strict) else 1
+
+    if args.command == "compare":
+        out_dir = Path(args.out_dir).expanduser().resolve() if args.out_dir else None
+        rep = compare_reference_and_target(args.ref, args.target, out_dir=out_dir, strict=args.strict)
+        rendered = json.dumps(rep, ensure_ascii=False, indent=2) + "\n" if args.json else render_compare_markdown(rep)
+        if args.out:
+            out_p = Path(args.out).expanduser().resolve()
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(rendered, encoding="utf-8")
+        elif out_dir:
+            (out_dir / ("compare_report.json" if args.json else "compare_report.md")).write_text(rendered, encoding="utf-8")
+        print(rendered, end="")
+        if args.strict and rep["verdict"] == "FAIL":
+            return 1
+        return 0
+
+    if args.command == "export-design-md":
+        design_md, spec_obj = generate_design_md_and_spec(
+            source=args.source,
+            corpus_path=corpus_path,
+            ledger_path=ledger_path,
+            lane=args.lane,
+            title=args.title,
+            strict=args.strict,
+        )
+        if args.out:
+            out_p = Path(args.out).expanduser().resolve()
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(design_md, encoding="utf-8")
+        if args.spec_out:
+            sp_p = Path(args.spec_out).expanduser().resolve()
+            sp_p.parent.mkdir(parents=True, exist_ok=True)
+            sp_p.write_text(json.dumps(spec_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if args.json:
+            print(json.dumps({"design_md": design_md, "design_spec": spec_obj}, ensure_ascii=False, indent=2))
+        else:
+            print(design_md, end="")
+        return 0
 
     return 2
 

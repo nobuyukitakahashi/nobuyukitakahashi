@@ -113,6 +113,9 @@ function whichBin(names) {
 }
 
 function getLocalStateDir() {
+  if (process.env.AGY_LOCAL_STATE_DIR && process.env.AGY_LOCAL_STATE_DIR.trim()) {
+    return path.resolve(process.env.AGY_LOCAL_STATE_DIR.trim());
+  }
   if (IS_WIN) {
     return path.join(process.env.LOCALAPPDATA || path.join(HOME, "AppData", "Local"), "agy");
   }
@@ -120,6 +123,27 @@ function getLocalStateDir() {
     return path.join(HOME, "Library", "Application Support", "agy");
   }
   return path.join(HOME, ".local", "state", "agy");
+}
+
+const DESIGN_JIT_PLUGINS = ["mobbin", "stitch", "figma"];
+const DEFAULT_DESIGN_PROFILE_HOURS = 12;
+
+function resolveActivePluginProfile(localState) {
+  const st = localState && typeof localState === "object" ? localState : {};
+  const rawProfile = String(st.pluginProfile || "core").toLowerCase();
+  if (rawProfile !== "design") {
+    return { profile: "core", expired: false, expiresAt: null, sticky: false };
+  }
+  if (st.pluginProfileSticky === true) {
+    return { profile: "design", expired: false, expiresAt: null, sticky: true };
+  }
+  const expStr = typeof st.pluginProfileExpiresAt === "string" ? st.pluginProfileExpiresAt : "";
+  const expMs = expStr ? Date.parse(expStr) : NaN;
+  if (Number.isFinite(expMs) && expMs > Date.now()) {
+    return { profile: "design", expired: false, expiresAt: expStr, sticky: false };
+  }
+  // Fail-closed back to core when TTL expires or timestamp is missing/corrupt
+  return { profile: "core", expired: true, expiresAt: expStr || null, sticky: false };
 }
 
 function getAppAuthBaseDir() {
@@ -377,14 +401,18 @@ function runDoctor(opts = {}) {
   // Official plugin governance check (read-only on ~/.gemini/config/config.json; never prints secrets)
   const agyConfig = readJsonSafe(path.join(globalCfgDir, "config.json")) || {};
   const installedPlugins = agyConfig.plugins && typeof agyConfig.plugins === "object" ? agyConfig.plugins : {};
+  const profileInfo = resolveActivePluginProfile(localState);
+  const activeProfile = profileInfo.profile;
   const requiredOnPlugins = [
     "global-master-rules",
   ];
-  const recommendedOffPlugins = [
+  const baseRecommendedOffPlugins = [
     "gdocs",
     "gsheets",
     "canva",
     "figma",
+    "mobbin",
+    "stitch",
     "neon-db-plugin",
     "blender-live-plugin",
     "suno-mcp-plugin",
@@ -414,12 +442,25 @@ function runDoctor(opts = {}) {
     "modern-web-guidance-plugin",
     "obsidian",
   ];
+  const recommendedOffPlugins =
+    activeProfile === "design"
+      ? baseRecommendedOffPlugins.filter((p) => !DESIGN_JIT_PLUGINS.includes(p))
+      : baseRecommendedOffPlugins;
   const missingCorePlugins = requiredOnPlugins.filter((p) => {
     const entry = installedPlugins[p];
     const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", p));
     if (!entry && !dirExists) return true;
     return entry && entry.enabled === false;
   });
+  const missingDesignPlugins =
+    activeProfile === "design"
+      ? DESIGN_JIT_PLUGINS.filter((p) => {
+          const entry = installedPlugins[p];
+          const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", p));
+          if (!entry && !dirExists) return false; // only enforce enable when installed
+          return Boolean(entry && entry.enabled === false);
+        })
+      : [];
   const supersededUninstallPlugins = ["gcalendar", "gmail"];
   const residualSuperseded = supersededUninstallPlugins.filter((p) => {
     const entry = installedPlugins[p];
@@ -432,11 +473,20 @@ function runDoctor(opts = {}) {
     if (entry) return entry.enabled !== false;
     return dirExists;
   });
-  if (missingCorePlugins.length === 0 && enabledHeavyPlugins.length === 0 && residualSuperseded.length === 0) {
-    addCheck("plugins_gov", "OK", `${requiredOnPlugins.length} core plugins active, budget-heavy plugins disabled, superseded plugins uninstalled`);
+  if (
+    missingCorePlugins.length === 0 &&
+    missingDesignPlugins.length === 0 &&
+    enabledHeavyPlugins.length === 0 &&
+    residualSuperseded.length === 0 &&
+    !profileInfo.expired
+  ) {
+    const profTag = activeProfile === "design" ? ` [profile=design${profileInfo.sticky ? ",sticky" : `,until=${profileInfo.expiresAt}`}]` : " [profile=core]";
+    addCheck("plugins_gov", "OK", `${requiredOnPlugins.length} core plugins active${profTag}, budget-heavy plugins disabled, superseded plugins uninstalled`);
   } else {
     const parts = [];
+    if (profileInfo.expired) parts.push("design_profile_ttl_expired->reverting_to_core");
     if (missingCorePlugins.length) parts.push(`missing/disabled=${missingCorePlugins.join(",")}`);
+    if (missingDesignPlugins.length) parts.push(`design_should_enable=${missingDesignPlugins.join(",")}`);
     if (enabledHeavyPlugins.length) parts.push(`should_disable=${enabledHeavyPlugins.join(",")}`);
     if (residualSuperseded.length) parts.push(`should_uninstall=${residualSuperseded.join(",")}`);
     addCheck("plugins_gov", "WARN", parts.join("; "));
@@ -839,7 +889,11 @@ function parseArgs(argv) {
     mcpChanged: false,
     fromLauncher: false,
     bgSyncTriggered: false,
+    profile: "",
+    hours: DEFAULT_DESIGN_PROFILE_HOURS,
+    sticky: false,
   };
+  const positional = [];
   for (let i = 3; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--json") opts.json = true;
@@ -850,8 +904,15 @@ function parseArgs(argv) {
     else if (a === "--mcp-changed") opts.mcpChanged = true;
     else if (a === "--from-launcher") opts.fromLauncher = true;
     else if (a === "--bg-sync-triggered") opts.bgSyncTriggered = true;
+    else if (a === "--sticky") opts.sticky = true;
     else if (a === "--workspace" && argv[i + 1]) opts.workspace = argv[++i];
     else if (a === "--event" && argv[i + 1]) opts.event = argv[++i];
+    else if (a === "--profile" && argv[i + 1]) opts.profile = argv[++i];
+    else if (a === "--hours" && argv[i + 1]) opts.hours = Math.max(1, parseFloat(argv[++i]) || DEFAULT_DESIGN_PROFILE_HOURS);
+    else if (!a.startsWith("-")) positional.push(a);
+  }
+  if (!opts.profile && positional.length > 0) {
+    opts.profile = positional[0];
   }
   return { cmd, opts };
 }
@@ -1130,11 +1191,54 @@ function healGitRepo(opts = {}) {
   return res;
 }
 
-function reconcilePlugins() {
+function setPluginProfileState(targetProfile, opts = {}) {
+  const localStateDir = getLocalStateDir();
+  const localStatePath = path.join(localStateDir, "fleet_local_state.json");
+  const prev = readJsonSafe(localStatePath) || {};
+  const nowIso = new Date().toISOString();
+  const norm = String(targetProfile || "core").toLowerCase();
+  if (norm !== "core" && norm !== "design") {
+    throw new Error(`Invalid plugin profile '${targetProfile}' (expected: core | design)`);
+  }
+  const next = { ...prev, pluginProfile: norm, pluginProfileUpdatedAt: nowIso };
+  if (norm === "design") {
+    if (opts.sticky) {
+      next.pluginProfileSticky = true;
+      next.pluginProfileExpiresAt = null;
+    } else {
+      const hrs = Math.max(0.25, Number(opts.hours) || DEFAULT_DESIGN_PROFILE_HOURS);
+      next.pluginProfileSticky = false;
+      next.pluginProfileExpiresAt = new Date(Date.now() + hrs * 3600 * 1000).toISOString();
+    }
+  } else {
+    next.pluginProfileSticky = false;
+    next.pluginProfileExpiresAt = null;
+  }
+  writeJsonAtomic(localStatePath, next);
+  return { localStatePath, state: next, resolved: resolveActivePluginProfile(next) };
+}
+
+function reconcilePlugins(opts = {}) {
+  const localStateDir = getLocalStateDir();
+  const localStatePath = path.join(localStateDir, "fleet_local_state.json");
+  let localState = readJsonSafe(localStatePath) || {};
+  let profileInfo = resolveActivePluginProfile(localState);
+
+  if (opts.profile && (opts.profile === "core" || opts.profile === "design")) {
+    const updated = setPluginProfileState(opts.profile, opts);
+    localState = updated.state;
+    profileInfo = updated.resolved;
+  } else if (profileInfo.expired) {
+    const updated = setPluginProfileState("core");
+    localState = updated.state;
+    profileInfo = updated.resolved;
+  }
+
+  const activeProfile = profileInfo.profile;
   const agy = getAgyVersion();
   if (!agy.installed) {
     console.log("  [INFO] agy CLI not found; skipped plugin governance reconciliation");
-    return { ok: false, actions: [] };
+    return { ok: false, profile: activeProfile, actions: [] };
   }
   const globalCfgDir = path.join(HOME, ".gemini", "config");
   const agyConfig = readJsonSafe(path.join(globalCfgDir, "config.json")) || {};
@@ -1145,11 +1249,13 @@ function reconcilePlugins() {
     "gcalendar",
     "gmail",
   ];
-  const disableList = [
+  const baseDisableList = [
     "gdocs",
     "gsheets",
     "canva",
     "figma",
+    "mobbin",
+    "stitch",
     "neon-db-plugin",
     "blender-live-plugin",
     "suno-mcp-plugin",
@@ -1179,6 +1285,10 @@ function reconcilePlugins() {
     "modern-web-guidance-plugin",
     "obsidian",
   ];
+  const disableList =
+    activeProfile === "design"
+      ? baseDisableList.filter((p) => !DESIGN_JIT_PLUGINS.includes(p))
+      : baseDisableList;
   const actions = [];
 
   for (const item of coreCatalog) {
@@ -1192,6 +1302,18 @@ function reconcilePlugins() {
       const r = runCmd(agy.path, ["plugin", "enable", item.name], { env: ENV, timeout: 15000 });
       actions.push(`enable ${item.name}: ${r.ok ? "OK" : "WARN"}`);
       console.log(`  [${r.ok ? "OK" : "WARN"}] agy plugin enable ${item.name}`);
+    }
+  }
+
+  if (activeProfile === "design") {
+    for (const name of DESIGN_JIT_PLUGINS) {
+      const entry = installedPlugins[name];
+      const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", name));
+      if ((entry || dirExists) && (!entry || entry.enabled === false)) {
+        const r = runCmd(agy.path, ["plugin", "enable", name], { env: ENV, timeout: 15000 });
+        actions.push(`enable ${name}: ${r.ok ? "OK" : "WARN"}`);
+        console.log(`  [${r.ok ? "OK" : "WARN"}] agy plugin enable ${name} (design profile)`);
+      }
     }
   }
 
@@ -1216,9 +1338,15 @@ function reconcilePlugins() {
   }
 
   if (actions.length === 0) {
-    console.log("  [OK] Official plugin governance already aligned (core active, heavy/legacy disabled)");
+    console.log(`  [OK] Official plugin governance already aligned (profile=${activeProfile})`);
   }
-  return { ok: true, actions };
+  return {
+    ok: true,
+    profile: activeProfile,
+    expiresAt: profileInfo.expiresAt,
+    sticky: profileInfo.sticky,
+    actions,
+  };
 }
 
 function main() {
@@ -1238,7 +1366,30 @@ function main() {
     }
     process.exit(0);
   } else if (cmd === "reconcile-plugins") {
-    const res = reconcilePlugins();
+    const res = reconcilePlugins(opts);
+    if (opts.json) {
+      process.stdout.write(JSON.stringify(res, null, 2) + "\n");
+    }
+    process.exit(0);
+  } else if (cmd === "plugin-profile") {
+    const sub = String(opts.profile || "status").toLowerCase();
+    if (sub === "status") {
+      const localStatePath = path.join(getLocalStateDir(), "fleet_local_state.json");
+      const resolved = resolveActivePluginProfile(readJsonSafe(localStatePath) || {});
+      const payload = { ok: true, ...resolved, designPlugins: DESIGN_JIT_PLUGINS, statePath: localStatePath };
+      if (opts.json) {
+        process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
+      } else {
+        console.log(`  [PROFILE] active=${resolved.profile}${resolved.sticky ? " (sticky)" : resolved.expiresAt ? ` (expires=${resolved.expiresAt})` : ""}`);
+      }
+      process.exit(0);
+    }
+    if (sub !== "core" && sub !== "design") {
+      console.error(`Unknown plugin-profile '${sub}' (expected: core | design | status)`);
+      process.exit(2);
+    }
+    setPluginProfileState(sub, opts);
+    const res = reconcilePlugins({ ...opts, profile: sub });
     if (opts.json) {
       process.stdout.write(JSON.stringify(res, null, 2) + "\n");
     }
@@ -1275,7 +1426,7 @@ function main() {
     }
     process.exit(res.ok ? 0 : 1);
   } else {
-    console.error(`Unknown subcommand: ${cmd} (expected: check | record | reconcile-plugins | hook-json | heal-git)`);
+    console.error(`Unknown subcommand: ${cmd} (expected: check | record | reconcile-plugins | plugin-profile | hook-json | heal-git)`);
     process.exit(2);
   }
 }
