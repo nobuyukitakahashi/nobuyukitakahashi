@@ -1,7 +1,7 @@
-# Google AI Media Capability Radar Report (2026-12-20 01:28)
+# Google AI Media Capability Radar Report (2026-12-23 00:21)
 
 - **Has Changes**: `False`
-- **PyPI `google-genai` Latest**: `3.12.0` (Repo Min: `3.10.0`)
+- **PyPI `google-genai` Latest**: `3.12.0` (Repo Min: `3.12.0`)
 - **Repo Nano Banana Fallback**: `gemini-nano-banana-3`
 - **Repo Video / TTS / BGM**: `gemini-omni-1.2-flash` / `gemini-3.8-flash-tts` / `lyria-4`
 
