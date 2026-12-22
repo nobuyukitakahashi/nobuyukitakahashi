@@ -654,6 +654,8 @@ class TestMemoryHandoff(unittest.TestCase):
             self.assertIn("ユーザーが次に何をすればよいか", prompt_text)
             self.assertIn("既にすべて終了しているため", prompt_text)
             self.assertIn("「再開」とだけ返信してください", prompt_text)
+            self.assertIn("### ✅ ここまで完了したこと", prompt_text)
+            self.assertIn("### 👉 このチャットで次にすること", prompt_text)
 
             # Verify org_guard.js never auto-handoffs while awaiting user reply/click even with trailing footnote
             guard_js = SCRIPT.parent.parent / "plugins" / "global-master-rules" / "scripts" / "org_guard.js"
