@@ -38,3 +38,8 @@ python 07_QA_Dept/scripts/verify_all_projects.py --json
 ### 2. 機械監査（`verify_org.py` / `eval_harness.py`）・コンテキスト予算結果
 ### 3. 改善アクション / 減算候補（Tier分類・変更ファイル・トークン増減）
 ```
+
+## 5. WikiSkill 不変失敗記憶 ＆ Revertible 昇格ゲート（Optimization Amnesia 防止）
+1. **失敗根拠・却下理由の不変追記**: オーナー却下案または実測で効果が出ずロールバックした施策は、記憶喪失による再提案ループ（Optimization Amnesia）を防ぐため、必ず `05_System_Evolution_Dept/state/rejected_proposals.json` へ `id`・`rejected_at`・具体的な失敗/却下根拠（`reason`）・定量的な再検討解禁条件（`revisit_when`）を不変追記する。
+2. **Gated / Revertible 昇格条件**: すべてのハーネス・スクリプト・スキル改訂は `eval_harness.py`・`test_verifiers.py`・`verify_org.py --strict-ratchet`（`active_total_skills_frontmatter_bytes` 単調減少ラチェット含む）の完全グリーン通過を昇格の絶対条件とし、1項目でも回帰した場合は即座に Revert または修正再検証を行う。
+3. **ワーカー省クォータ基準**: `deep_evolution_audit.py` の4並列リサーチワーカーは軽量・高速Tier（`model="flash"` / AGY `Gemini Helium` 系）を第一選択とし、最終メタ評価（`Meta-Harness Synthesizer`）のみ上位統合モデル（`model="inherit"`）を使用する。

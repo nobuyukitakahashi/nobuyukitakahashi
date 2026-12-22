@@ -156,8 +156,8 @@ MAX_REFERENCE_VIDEOS_SHORT = 3
 MAX_REFERENCE_VIDEOS_LONG = 1
 VALID_RESOLUTIONS = {"360p", "720p", "1080p", "4k"}
 VALID_ASPECT_RATIOS = {"16:9", "9:16"}
-MIN_GENAI_VERSION = (3, 10, 0)
-MIN_GENAI_VERSION_STR = "3.10.0"
+MIN_GENAI_VERSION = (3, 12, 0)
+MIN_GENAI_VERSION_STR = "3.12.0"
 
 
 def _parse_version_tuple(ver_str: str | None) -> tuple[int, ...]:
@@ -188,7 +188,7 @@ def find_managed_venv_python() -> Path | None:
 
 def _maybe_reexec_in_managed_venv(argv: list[str] | None) -> int | None:
     """
-    If invoked with a bare system Python lacking `google-genai >= 3.10.0` or `ffmpeg`,
+    If invoked with a bare system Python lacking `google-genai >= 3.12.0` or `ffmpeg`,
     transparently delegates execution to `~/.gemini/venvs/gemini-video` when available.
     """
     if argv is not None or os.environ.get("GEMINI_VIDEO_NO_REEXEC") == "1":

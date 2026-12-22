@@ -404,45 +404,64 @@ function handleWriteOrEditFile(toolName, args, payload) {
     return { decision: "allow" };
   }
 
-  // 0. Artifact directory boundary validation
+  // 0. Artifact directory boundary & stale-conversation brain UUID validation
   const rawArtDir = typeof payload.artifactDirectoryPath === "string" ? payload.artifactDirectoryPath.trim() : "";
-  if (rawArtDir) {
-    const normArtDir = normalizePath(rawArtDir).replace(/\/+$/, "");
-    if (normArtDir) {
-      const lowerTarget = targetPath.toLowerCase();
-      const lowerArt = normArtDir.toLowerCase();
-      const isInsideArtDir = lowerTarget === lowerArt || lowerTarget.startsWith(lowerArt + "/");
-      const isScratchOrSys =
-        lowerTarget.startsWith(lowerArt + "/scratch/") || lowerTarget.startsWith(lowerArt + "/.system_generated/");
-      const hasArtifactMeta =
-        args.ArtifactMetadata !== undefined &&
-        args.ArtifactMetadata !== null &&
-        String(args.ArtifactMetadata).trim() !== "";
-      if (hasArtifactMeta && !isInsideArtDir) {
-        return {
-          decision: "deny",
-          reason:
-            "Artifact境界ガード: `ArtifactMetadata` はアーティファクトディレクトリ (`" +
-            normArtDir +
-            "`) 配下のファイル作成・更新時のみ指定可能です。通常のワークスペースファイルへの書き込みでは `ArtifactMetadata` を省略してください。",
-        };
-      }
-      if (
-        toolName === "write_file" &&
-        isInsideArtDir &&
-        !isScratchOrSys &&
-        /\.md$/i.test(targetPath) &&
-        !hasArtifactMeta &&
-        args.Append !== true
-      ) {
-        return {
-          decision: "deny",
-          reason:
-            "Artifactメタデータ必須ガード: アーティファクトディレクトリ直下に `.md` を作成する際は `ArtifactMetadata` を指定してください。一時メモや中間データの場合は `" +
-            normArtDir +
-            "/scratch/` 配下へ書き出してください。",
-        };
-      }
+  const normArtDir = rawArtDir ? normalizePath(rawArtDir).replace(/\/+$/, "") : "";
+  const activeConvId = String(
+    payload.conversationId || (normArtDir ? path.posix.basename(normArtDir) : "")
+  ).trim();
+  const brainMatch = targetPath.match(/\/\.gemini\/antigravity(?:-[a-z0-9]+)?\/brain\/([^/]+)(?:\/|$)/i);
+  if (brainMatch && activeConvId) {
+    const targetBrainConvId = brainMatch[1];
+    if (targetBrainConvId.toLowerCase() !== activeConvId.toLowerCase()) {
+      const hintDir = normArtDir || `.../.gemini/antigravity/brain/${activeConvId}`;
+      return {
+        decision: "deny",
+        reason:
+          "旧会話Artifact誤書込ガード: 別会話のアーティファクト領域 (`brain/" +
+          targetBrainConvId +
+          "/`) への書き込みを遮断しました（handoff 後の古いパス参照エラー防止）。現在の会話の正規パス `" +
+          hintDir +
+          "/`（一時ファイルは `" +
+          hintDir +
+          "/scratch/`）へ書き込んでください。",
+      };
+    }
+  }
+  if (normArtDir) {
+    const lowerTarget = targetPath.toLowerCase();
+    const lowerArt = normArtDir.toLowerCase();
+    const isInsideArtDir = lowerTarget === lowerArt || lowerTarget.startsWith(lowerArt + "/");
+    const isScratchOrSys =
+      lowerTarget.startsWith(lowerArt + "/scratch/") || lowerTarget.startsWith(lowerArt + "/.system_generated/");
+    const hasArtifactMeta =
+      args.ArtifactMetadata !== undefined &&
+      args.ArtifactMetadata !== null &&
+      String(args.ArtifactMetadata).trim() !== "";
+    if (hasArtifactMeta && !isInsideArtDir) {
+      return {
+        decision: "deny",
+        reason:
+          "Artifact境界ガード: `ArtifactMetadata` はアーティファクトディレクトリ (`" +
+          normArtDir +
+          "`) 配下のファイル作成・更新時のみ指定可能です。通常のワークスペースファイルへの書き込みでは `ArtifactMetadata` を省略してください。",
+      };
+    }
+    if (
+      toolName === "write_file" &&
+      isInsideArtDir &&
+      !isScratchOrSys &&
+      /\.md$/i.test(targetPath) &&
+      !hasArtifactMeta &&
+      args.Append !== true
+    ) {
+      return {
+        decision: "deny",
+        reason:
+          "Artifactメタデータ必須ガード: アーティファクトディレクトリ直下に `.md` を作成する際は `ArtifactMetadata` を指定してください。一時メモや中間データの場合は `" +
+          normArtDir +
+          "/scratch/` 配下へ書き出してください。",
+      };
     }
   }
 

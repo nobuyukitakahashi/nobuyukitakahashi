@@ -77,6 +77,46 @@ def run_git(cwd: Path, args: list[str], retries: int = 1, timeout_sec: int = 15)
     return last_rc, last_out, last_err
 
 
+def refresh_git_index_on_hydration_timeout(cwd: Path, timeout_sec: int = 60) -> bool:
+    """
+    When cross-PC commits on Google Drive Streaming leave many tracked files with mismatched stat metadata
+    in .git/index, `--no-optional-locks` forces `git status` to re-download and re-hash every file on every run.
+    If `.git/index.lock` is absent, perform one lock-permitted `git update-index -q --refresh` hydration pass
+    so `.git/index` stat cache is persisted cleanly.
+    """
+    lock_file = cwd / ".git" / "index.lock"
+    if lock_file.exists():
+        return False
+    cmd = ["git", "-c", "core.fsmonitor=false", "-C", str(cwd), "update-index", "-q", "--refresh"]
+    creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+    proc: subprocess.Popen[str] | None = None
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=creationflags,
+        )
+        proc.communicate(timeout=timeout_sec)
+        # Exit code 0 (all clean) or 1 (some files genuinely modified) both refresh clean stat entries in .git/index
+        return proc.returncode in (0, 1) and not lock_file.exists()
+    except subprocess.TimeoutExpired:
+        if proc is not None:
+            _kill_process_tree(proc)
+            try:
+                proc.communicate(timeout=2)
+            except Exception:
+                pass
+        return False
+    except Exception:
+        if proc is not None:
+            _kill_process_tree(proc)
+        return False
+
+
 def _audit_single_project(item: tuple[str, str, Path]) -> tuple[dict, list[str], list[str]]:
     grp, name, path = item
     label = f"{grp}/{name}"
@@ -88,6 +128,9 @@ def _audit_single_project(item: tuple[str, str, Path]) -> tuple[dict, list[str],
     # Git health
     if has_git:
         rc, st, err = run_git(path, ["status", "--porcelain"])
+        if rc != 0 and "timed out" in err.lower():
+            if refresh_git_index_on_hydration_timeout(path, timeout_sec=60):
+                rc, st, err = run_git(path, ["status", "--porcelain"], retries=0, timeout_sec=20)
         if rc != 0:
             msg = f"{label}: git status error ({err[:80]})"
             proj_critical.append(msg)

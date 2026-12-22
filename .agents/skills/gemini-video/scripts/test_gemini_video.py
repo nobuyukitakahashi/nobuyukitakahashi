@@ -1069,14 +1069,14 @@ class TestNanoBanana3AndFlowUpdates(unittest.TestCase):
 
     def test_genai_version_check_helper_and_reexec_delegation(self):
         self.assertFalse(gv._is_genai_version_current("3.3.0"))
-        self.assertFalse(gv._is_genai_version_current("3.8.0"))
-        self.assertFalse(gv._is_genai_version_current("3.9.0"))
-        self.assertTrue(gv._is_genai_version_current("3.10"))
-        self.assertTrue(gv._is_genai_version_current("3.10.0"))
-        self.assertTrue(gv._is_genai_version_current("3.11.0"))
+        self.assertFalse(gv._is_genai_version_current("3.10.0"))
+        self.assertFalse(gv._is_genai_version_current("3.11.0"))
+        self.assertTrue(gv._is_genai_version_current("3.12"))
+        self.assertTrue(gv._is_genai_version_current("3.12.0"))
+        self.assertTrue(gv._is_genai_version_current("3.13.0"))
         self.assertTrue(gv._is_genai_version_current("4.0.1"))
 
-        # Verify <3.10.0 triggers managed venv delegation when venv python exists
+        # Verify <3.12.0 triggers managed venv delegation when venv python exists
         fake_venv = Path(tempfile.gettempdir()) / "fake_gv_venv_python.exe"
         fake_proc = mock.Mock(returncode=0)
         with mock.patch.dict(os.environ, {}, clear=False):

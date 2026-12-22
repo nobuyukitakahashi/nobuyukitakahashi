@@ -183,6 +183,12 @@ class TestAICapabilityRadar(unittest.TestCase):
             self.assertEqual(len(applied_real), 1)
             self.assertIn('"gemini-nano-banana-3.2"', banana_f.read_text(encoding="utf-8"))
 
+            real_root = acr.find_repo_root()
+            self.assertIsNotNone(real_root)
+            real_state = acr.inspect_repo_state(real_root)
+            self.assertEqual(real_state["transcribe_default_model"], "gemini-transcribe-1")
+            self.assertEqual(real_state["min_genai_version"], "3.12.0")
+
 
 if __name__ == "__main__":
     unittest.main()

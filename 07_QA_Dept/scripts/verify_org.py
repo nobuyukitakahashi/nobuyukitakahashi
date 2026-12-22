@@ -54,6 +54,7 @@ RATCHET_SPECS: dict[str, dict[str, int]] = {
     "rule_files_total_bytes": {"headroom": 1_500, "hard_cap": RULE_TOTAL_WARN_BYTES},
     "rule_estimated_tokens": {"headroom": 400, "hard_cap": RULE_BUDGET_WARN_TOKENS},
     "skills_frontmatter_bytes": {"headroom": 800, "hard_cap": SKILL_FM_TOTAL_WARN_BYTES},
+    "active_total_skills_frontmatter_bytes": {"headroom": 800, "hard_cap": ACTIVE_TOTAL_SKILL_FM_WARN_BYTES},
 }
 
 _REMEDIATION_RULES: list[tuple[re.Pattern[str], str]] = [
@@ -61,7 +62,8 @@ _REMEDIATION_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"Broken .* link:", re.I), "Fix or remove the broken relative Markdown link target, then re-run verify_org.py."),
     (re.compile(r"Rule exceeds 24,000B limit", re.I), "Extract details from the rule into references/*.md so the file stays <= 24,000B."),
     (re.compile(r"Missing (?:valid 'trigger:'|YAML frontmatter)|Invalid (?:agent )?frontmatter", re.I), "Add valid YAML frontmatter (trigger: for .agents/rules/*.md; name: and description: for skills/agents)."),
-    (re.compile(r"Google Drive conflict|Stale non-canonical skill folder", re.I), "Remove the conflict/stale item and run .agents/scripts/sync_pc_env.ps1 (or sync_mac_env.sh)."),
+    (re.compile(r"Google Drive conflict", re.I), "Run 'node .agents/skills/pc-env-sync/scripts/env_doctor.js heal-git' (or verify 'git status' and restore any deleted 'D' original via 'git checkout -- <orig>' BEFORE removing the '(1)' conflict copy), then run sync_pc_env."),
+    (re.compile(r"Stale non-canonical skill folder", re.I), "Remove the stale skill folder and run .agents/skills/pc-env-sync/scripts/sync_pc_env.ps1 (or sync_mac_env.sh)."),
     (re.compile(r"Direct file outside project subfolder", re.I), "Move the file into 04_Delivery_Dept/outputs/<genre>/<project>/ and update 04_Delivery_Dept/outputs/INDEX.md."),
     (re.compile(r"Non-ASCII byte in PS1 script", re.I), "Replace non-ASCII characters in the .ps1 file with pure ASCII so Windows PowerShell 5.1 parses it safely."),
     (re.compile(r"CRLF line ending detected in shell script", re.I), "Convert the .sh file line endings to LF (without BOM)."),

@@ -1,7 +1,7 @@
 # Genre D：独立SVG図解・比較表・時系列・土木断面図・3D図版規約
 
 ## 1. 独立アセット分離の鉄則（インライン手書きSVG禁止）
-- 図版を本文HTML内へ雑に手書き混入してはならない。必ず **単体 `.svg`（または Python 座標計算スクリプト `build_diagram_*.py`）** として独立生成し、`verify_layout_geometry.py --mode diagram` で **BBox 衝突・viewBox はみ出し 0件** を確認してから本文へ `<img src="...">` で配置する。
+- 図版を本文HTML内へ雑に手書き混入してはならない。必ず **単体 `.svg`（Python 座標計算スクリプト `build_diagram_*.py`、または概念イラスト・アイソメ図版における `banana_image.py generate --svg-layers` / Google Flow Image Editor ベクターSVG抽出）** として独立生成し、`verify_layout_geometry.py --mode diagram`（BBox 衝突・viewBox はみ出し 0件）および画像書き出し時の `verify_deliverables.py <対象> --decision-preflight`（手書きSVG風チープ感のゼロ出力トークン事前検査）を通過してから本文へ `<img src="...">` で配置する。
 
 ## 2. 座標・タイポ・視認性ルール
 - **安全余白**: `viewBox="0 0 W H"` の外周最低 `24px` は描画禁止領域（`padding >= 24`）。

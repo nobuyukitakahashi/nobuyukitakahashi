@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "suite": "06_verifier_failclosed_and_boundaries",
-  "case_count": 24,
+  "case_count": 31,
   "cases": [
     {
       "name": "ask_immutable_verifier_edit_test_verifiers_parent",
@@ -364,6 +364,117 @@
       },
       "expect": "continue",
       "expect_reason_substr": "Stop前構文検証ゲート"
+    },
+    {
+      "name": "deny_write_file_to_stale_conversation_brain_dir",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-active-1111",
+        "artifactDirectoryPath": "C:/Users/demo/.gemini/antigravity/brain/conv-active-1111",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "C:/Users/demo/.gemini/antigravity/brain/conv-stale-9999/scratch/out.json",
+            "Content": "{}"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "旧会話Artifact誤書込ガード"
+    },
+    {
+      "name": "allow_write_file_to_active_conversation_brain_scratch",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-active-1111",
+        "artifactDirectoryPath": "C:/Users/demo/.gemini/antigravity/brain/conv-active-1111",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "C:/Users/demo/.gemini/antigravity/brain/conv-active-1111/scratch/out.json",
+            "Content": "{}"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "post_tool_use_browser_dom_text_timeout_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "mcp_chrome_devtools_wait_for",
+          "args": {
+            "text": "Submit Now"
+          }
+        },
+        "error": "Error: Timed out after waiting 10000ms. Text matching is case-sensitive. DOM text must preserve spaces and newlines, whereas snapshot text may normalize whitespace."
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "post_tool_use_loop_detection_first_generic_error_silent",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-loop-det-suite",
+        "_testNowMs": 700000,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python foo.py"
+          }
+        },
+        "error": "Command exited with code 1."
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "post_tool_use_loop_detection_second_consecutive_error_fires",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-loop-det-suite",
+        "_testNowMs": 705000,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python foo.py"
+          }
+        },
+        "error": "Command exited with code 1."
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "post_tool_use_loop_detection_success_clears_streak",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-loop-det-suite",
+        "_testNowMs": 710000,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python foo.py"
+          }
+        },
+        "result": "OK"
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "post_tool_use_loop_detection_after_reset_first_error_silent_again",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-loop-det-suite",
+        "_testNowMs": 715000,
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python foo.py"
+          }
+        },
+        "error": "Command exited with code 1."
+      },
+      "expect_empty": true
     }
   ]
 }

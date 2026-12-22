@@ -1164,6 +1164,7 @@ class TestHarnessUpgradeVerifiers(unittest.TestCase):
                 "rule_files_total_bytes": 20_000,
                 "rule_estimated_tokens": 5_500,
                 "skills_frontmatter_bytes": 4_400,
+                "active_total_skills_frontmatter_bytes": 4_400,
             }
             ok, payload, _ = mod.update_ratchet_baseline(base_metrics, r_path, allow_raise=False)
             self.assertTrue(ok)
@@ -1221,6 +1222,7 @@ class TestHarnessUpgradeVerifiers(unittest.TestCase):
                             "rule_files_total_bytes": 20_000,
                             "rule_estimated_tokens": 5_500,
                             "skills_frontmatter_bytes": 4_400,
+                            "active_total_skills_frontmatter_bytes": 4_400,
                         }
                     },
                     "must be a non-negative number",
@@ -1233,6 +1235,7 @@ class TestHarnessUpgradeVerifiers(unittest.TestCase):
                             "rule_files_total_bytes": 20_000,
                             "rule_estimated_tokens": 5_500,
                             "skills_frontmatter_bytes": 4_400,
+                            "active_total_skills_frontmatter_bytes": 4_400,
                             "warnigs_typo": 0,
                         }
                     },
@@ -1467,6 +1470,241 @@ class TestEvo595RadarApplyVerifiers(unittest.TestCase):
             self.assertEqual(r_seq, r_par)
             self.assertEqual(r_par["status"], "PASS")
             self.assertEqual(r_par["audited_count"], 4)
+
+
+class TestEvo597AllProposalsVerifiers(unittest.TestCase):
+    def test_01_p1_obsidian_plugin_disabled_and_active_fm_ratchet(self) -> None:
+        env_doc_txt = (REPO_ROOT / ".agents" / "skills" / "pc-env-sync" / "scripts" / "env_doctor.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertGreaterEqual(env_doc_txt.count('"obsidian"'), 2)
+
+        mod = _load_module("verify_org_597", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_org.py")
+        self.assertIn("active_total_skills_frontmatter_bytes", mod.RATCHET_SPECS)
+        fix_msg = mod.attach_remediation("Google Drive conflict copy detected in repo: .agents/scripts/demo (1).py")
+        self.assertIn("heal-git", fix_msg)
+
+        with tempfile.TemporaryDirectory() as td:
+            r_path = Path(td) / "ratchet.json"
+            clean = {
+                "warnings_count": 0,
+                "direct_delivery_violations": 0,
+                "rule_files_total_bytes": 20_665,
+                "rule_estimated_tokens": 5_592,
+                "skills_frontmatter_bytes": 4_274,
+                "active_total_skills_frontmatter_bytes": 4_274,
+            }
+            ok, payload, _ = mod.update_ratchet_baseline(clean, r_path, allow_raise=False)
+            self.assertTrue(ok)
+            self.assertEqual(payload["ceilings"]["active_total_skills_frontmatter_bytes"], 5_074)
+            bloated = dict(clean, active_total_skills_frontmatter_bytes=6_269)
+            errs, _ = mod.evaluate_ratchet(bloated, r_path, strict_ratchet=True)
+            self.assertTrue(any("active_total_skills_frontmatter_bytes=6269" in e for e in errs), errs)
+
+    def test_02_p2_heal_git_worktree_drive_conflict_and_hydration_refresh(self) -> None:
+        env_doc = REPO_ROOT / ".agents" / "skills" / "pc-env-sync" / "scripts" / "env_doctor.js"
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td) / "repo"
+            (repo / ".agents" / "skills" / "pc-env-sync").mkdir(parents=True)
+            (repo / ".agents" / "skills" / "pc-env-sync" / "SKILL.md").write_text("# sync\n", encoding="utf-8")
+            (repo / ".agents" / "scripts" / "__pycache__").mkdir(parents=True)
+            same_f = repo / ".agents" / "scripts" / "same_script.py"
+            diff_f = repo / ".agents" / "scripts" / "modified_script.py"
+            same_f.write_text("print('exact head')\n", encoding="utf-8")
+            diff_f.write_text("print('v1 head')\n", encoding="utf-8")
+
+            subprocess.run(["git", "-C", str(repo), "init"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@example.com"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+            subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
+
+            # Simulate Google Drive rename conflicts:
+            # 1) same_script.py -> same_script (1).py (identical to HEAD -> must auto-restore & delete (1))
+            same_conflict = repo / ".agents" / "scripts" / "same_script (1).py"
+            same_f.rename(same_conflict)
+            # 2) modified_script.py -> modified_script (1).py with local edits -> must NOT delete (1)!
+            diff_conflict = repo / ".agents" / "scripts" / "modified_script (1).py"
+            diff_f.unlink()
+            diff_conflict.write_text("print('uncommitted local edit')\n", encoding="utf-8")
+            # 3) __pycache__ conflict .pyc -> must delete
+            bad_pyc = repo / ".agents" / "scripts" / "__pycache__" / "same_script (1).cpython-312.pyc"
+            bad_pyc.write_bytes(b"\x00\x01")
+
+            proc = subprocess.run(
+                ["node", str(env_doc), "heal-git", "--workspace", str(repo), "--json"],
+                check=True,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            res = json.loads(proc.stdout)
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["restoredWorktreeFiles"], 1)
+            self.assertTrue(same_f.is_file())
+            self.assertFalse(same_conflict.exists())
+            self.assertFalse(bad_pyc.exists())
+            # Hash-mismatch conflict MUST be preserved safely with a warning
+            self.assertTrue(diff_conflict.is_file())
+            self.assertTrue(any("Worktree conflict hash differs" in w for w in res["warnings"]), res["warnings"])
+
+            # Verify verify_all_projects.py hydration timeout recovery path
+            vap = _load_module("verify_all_597", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_all_projects.py")
+            calls: list[tuple[list[str], int]] = []
+
+            def fake_run_git(cwd: Path, args: list[str], retries: int = 1, timeout_sec: int = 15):
+                calls.append((args, timeout_sec))
+                if args == ["status", "--porcelain"] and len(calls) == 1:
+                    return -1, "", "git timed out after 15s"
+                return 0, "", ""
+
+            orig_run_git = vap.run_git
+            orig_refresh = vap.refresh_git_index_on_hydration_timeout
+            try:
+                vap.run_git = fake_run_git
+                vap.refresh_git_index_on_hydration_timeout = lambda cwd, timeout_sec=60: True
+                rec, crit, warn = vap._audit_single_project(("antigravity", "demo", repo))
+                self.assertEqual(crit, [])
+                self.assertEqual(warn, [])
+                self.assertEqual(rec["issues"], [])
+                self.assertGreaterEqual(len(calls), 3)
+            finally:
+                vap.run_git = orig_run_git
+                vap.refresh_git_index_on_hydration_timeout = orig_refresh
+
+    def test_03_p4_prepare_audio_glossary_clamp_and_transcribe_retry(self) -> None:
+        pa = _load_module(
+            "prepare_audio_597",
+            REPO_ROOT / ".agents" / "skills" / "audio-meeting-minutes" / "scripts" / "prepare_audio.py",
+        )
+        with tempfile.TemporaryDirectory() as td:
+            t = Path(td)
+            gl = t / "glossary.txt"
+            lines = ["# comment", "飯田市, 南信州", "飯田市"] + [f"専門用語_{i}" for i in range(1005)]
+            gl.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            terms, truncated = pa.load_glossary_terms(gl)
+            self.assertTrue(truncated)
+            self.assertEqual(len(terms), 1000)
+            self.assertEqual(terms[0], "飯田市")
+            self.assertEqual(terms[1], "南信州")
+
+            payload = pa.build_transcribe_request_payload(b"mp3bytes", glossary_terms=terms[:3], diarization=True)
+            acfg = payload["generationConfig"]["audioTranscriptionConfig"]
+            self.assertEqual(acfg["mode"], "VERBATIM")
+            self.assertTrue(acfg["wordTimestamp"])
+            self.assertTrue(acfg["diarization"])
+            self.assertEqual(acfg["customVocabulary"], ["飯田市", "南信州", "専門用語_0"])
+
+            # Simulate attempt 1 returning empty candidates (GenerateContent empty summary) and attempt 2 succeeding
+            chunk_mp3 = t / "chunk_001.mp3"
+            chunk_mp3.write_bytes(b"FAKE_MP3")
+            responses = [
+                json.dumps({"candidates": []}),
+                json.dumps(
+                    {
+                        "candidates": [
+                            {
+                                "content": {
+                                    "parts": [
+                                        {
+                                            "audioTranscription": {
+                                                "text": "飯田市の会議を開始します。",
+                                                "speakerLabel": "speaker_1",
+                                                "languageCode": "ja-JP",
+                                                "startOffset": "2.5s",
+                                                "endOffset": "5.0s",
+                                                "words": [
+                                                    {"word": "飯田市", "startOffset": "2.5s", "endOffset": "3.1s"}
+                                                ],
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                ),
+            ]
+            call_idx = {"n": 0}
+
+            class _FakeResp:
+                def __init__(self, body_s: str) -> None:
+                    self._b = body_s.encode("utf-8")
+
+                def read(self) -> bytes:
+                    return self._b
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *exc):
+                    return False
+
+            def fake_opener(req, timeout=30):
+                idx = call_idx["n"]
+                call_idx["n"] += 1
+                return _FakeResp(responses[idx])
+
+            tr_out = pa.transcribe_chunk_with_retry(
+                chunk_mp3,
+                api_key="fake-key",
+                glossary_terms=["飯田市"],
+                chunk_actual_start_sec=60.0,
+                chunk_duration_sec=300.0,
+                base_backoff_sec=0.01,
+                opener=fake_opener,
+            )
+            self.assertEqual(tr_out["attempts"], 2)
+            self.assertIn("飯田市", tr_out["transcript_text"])
+            self.assertEqual(tr_out["words"][0]["meeting_timestamp"], "01:02")
+
+    def test_04_p5_verify_deliverables_decision2_zero_output_token_preflight(self) -> None:
+        vd = _load_module("verify_deliv_597", REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_deliverables.py")
+        gd = _load_module("gemini_decision_597", REPO_ROOT / ".agents" / "scripts" / "gemini_decision.py")
+        import base64
+
+        with tempfile.TemporaryDirectory() as td:
+            img = Path(td) / "mock_slide.png"
+            img.write_bytes(base64.b64decode(gd.make_solid_png_base64(16, 16, (200, 40, 40))))
+
+            def fake_bad_caller(*, api_key, model, input_data, questions, timeout_sec=30.0, endpoint=""):
+                for qk, qspec in questions.items():
+                    self.assertEqual(qspec.get("type"), "noul", qk)
+                    self.assertIn("instructions", qspec, qk)
+                    self.assertNotIn("question", qspec, qk)
+                return (
+                    {
+                        "answers": {
+                            "cheap_handdrawn_svg_look": {"noul": 0.91},
+                            "cramped_edge_push_layout": {"noul": 0.12},
+                            "excessive_visual_clutter": {"noul": 0.08},
+                        },
+                        "usage": {"total_output_tokens": 0},
+                    },
+                    185.0,
+                )
+
+            rep_w, errs_w, warns_w = vd.run_decision_preflight(
+                [str(img)],
+                threshold=0.70,
+                strict_errors=False,
+                decision_caller=fake_bad_caller,
+                api_key_override="fake",
+            )
+            self.assertEqual(rep_w["evaluated_count"], 1)
+            self.assertEqual(errs_w, [])
+            self.assertEqual(len(warns_w), 1)
+            self.assertIn("cheap_handdrawn_svg_look=0.91", warns_w[0])
+
+            _, errs_s, warns_s = vd.run_decision_preflight(
+                [str(img)],
+                threshold=0.70,
+                strict_errors=True,
+                decision_caller=fake_bad_caller,
+                api_key_override="fake",
+            )
+            self.assertEqual(len(errs_s), 1)
+            self.assertEqual(warns_s, [])
 
 
 if __name__ == "__main__":

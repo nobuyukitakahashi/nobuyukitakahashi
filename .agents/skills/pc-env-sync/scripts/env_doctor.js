@@ -412,6 +412,7 @@ function runDoctor(opts = {}) {
     "google-home-developer",
     "google_maps_platform",
     "modern-web-guidance-plugin",
+    "obsidian",
   ];
   const missingCorePlugins = requiredOnPlugins.filter((p) => {
     const entry = installedPlugins[p];
@@ -864,6 +865,7 @@ function healGitRepo(opts = {}) {
     workspaceRoot,
     restoredObjects: 0,
     removedDuplicateObjects: 0,
+    restoredWorktreeFiles: 0,
     removedConflictFiles: 0,
     removedConflictDirs: 0,
     repairedHead: false,
@@ -995,7 +997,7 @@ function healGitRepo(opts = {}) {
   }
   res.head = headVerify.stdout.slice(0, 7);
 
-  const st = runCmd(gitBin, ["-C", workspaceRoot, "status", "--porcelain"], { env: ENV, timeout: 8000 });
+  const st = runCmd(gitBin, ["-c", "core.quotepath=false", "-C", workspaceRoot, "status", "--porcelain"], { env: ENV, timeout: 8000 });
   if (!st.ok) {
     if (!dryRun) {
       const idxPath = path.join(gitDir, "index");
@@ -1009,6 +1011,112 @@ function healGitRepo(opts = {}) {
       }
     } else {
       res.warnings.push("Git index appears corrupt (would rebuild via git reset)");
+    }
+  }
+
+  // 4. Heal working-tree Google Drive rename conflicts: D <orig> + ?? <stem> (<n>)<ext>, plus __pycache__/* (<n>)*.pyc
+  function cleanPycacheConflicts(dir, depth) {
+    if (depth > 8 || !fs.existsSync(dir)) return;
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (_) {
+      return;
+    }
+    for (const ent of entries) {
+      if (ent.name === ".git" || ent.name === "node_modules" || ent.name === ".venv" || ent.name === "venv") continue;
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        if (ent.name === "__pycache__") {
+          try {
+            for (const pf of fs.readdirSync(full, { withFileTypes: true })) {
+              if (pf.isFile() && /\s\(\d+\).*\.pyc$/i.test(pf.name)) {
+                if (!dryRun) fs.unlinkSync(path.join(full, pf.name));
+                res.removedConflictFiles++;
+              }
+            }
+          } catch (_) {}
+        } else {
+          cleanPycacheConflicts(full, depth + 1);
+        }
+      }
+    }
+  }
+  cleanPycacheConflicts(workspaceRoot, 0);
+
+  const stZ = spawnSync(
+    gitBin,
+    ["-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-C", workspaceRoot, "status", "--porcelain", "-z"],
+    { encoding: "utf8", timeout: 10000, windowsHide: true, env: ENV }
+  );
+  if (stZ.status === 0 && !stZ.error && stZ.stdout) {
+    const tokens = stZ.stdout.split("\0").filter(Boolean);
+    const deletedRelPaths = [];
+    for (let ti = 0; ti < tokens.length; ti++) {
+      const tok = tokens[ti];
+      if (tok.length < 4) continue;
+      const xy = tok.slice(0, 2);
+      const relP = tok.slice(3);
+      if (xy[0] === "R" || xy[0] === "C") {
+        ti++; // skip origin path in -z porcelain format
+        continue;
+      }
+      if (xy === " D" || xy === "D ") {
+        deletedRelPaths.push(relP);
+      }
+    }
+    for (const relOrig of deletedRelPaths) {
+      const origAbs = path.join(workspaceRoot, ...relOrig.split("/"));
+      if (fs.existsSync(origAbs)) continue;
+      const parentDir = path.dirname(origAbs);
+      if (!fs.existsSync(parentDir)) continue;
+      const ext = path.extname(origAbs);
+      const stem = path.basename(origAbs, ext);
+      let siblings = [];
+      try {
+        siblings = fs.readdirSync(parentDir, { withFileTypes: true }).filter((d) => {
+          if (!d.isFile()) return false;
+          if (!d.name.startsWith(stem + " (") || !d.name.endsWith(")" + ext)) return false;
+          const mid = d.name.slice((stem + " (").length, d.name.length - (")" + ext).length);
+          return /^\d+$/.test(mid);
+        });
+      } catch (_) {
+        continue;
+      }
+      if (siblings.length === 0) continue;
+      const headRev = runCmd(gitBin, ["-C", workspaceRoot, "rev-parse", `HEAD:${relOrig}`], { env: ENV, timeout: 3000 });
+      if (!headRev.ok || !/^[0-9a-f]{40}$/i.test(headRev.stdout)) continue;
+      const expectedBlob = headRev.stdout.toLowerCase();
+
+      const matchingConflictFiles = [];
+      let hasMismatch = false;
+      for (const sib of siblings) {
+        const sibAbs = path.join(parentDir, sib.name);
+        const hObj = runCmd(gitBin, ["-C", workspaceRoot, "hash-object", "--", sibAbs], { env: ENV, timeout: 3000 });
+        if (hObj.ok && hObj.stdout.toLowerCase() === expectedBlob) {
+          matchingConflictFiles.push(sibAbs);
+        } else {
+          hasMismatch = true;
+          res.warnings.push(`Worktree conflict hash differs from HEAD (${relOrig} vs ${sib.name}); preserved untouched`);
+        }
+      }
+      if (matchingConflictFiles.length > 0 && !hasMismatch) {
+        if (!dryRun) {
+          const co = runCmd(gitBin, ["-C", workspaceRoot, "checkout", "--", relOrig], { env: ENV, timeout: 5000 });
+          if (co.ok && fs.existsSync(origAbs) && sha256File(origAbs) === sha256File(matchingConflictFiles[0])) {
+            res.restoredWorktreeFiles++;
+            for (const cAbs of matchingConflictFiles) {
+              fs.unlinkSync(cAbs);
+              res.removedConflictFiles++;
+            }
+          } else {
+            res.warnings.push(`Failed to verify restored worktree file ${relOrig}; kept conflict copy`);
+          }
+        } else {
+          res.restoredWorktreeFiles++;
+          res.removedConflictFiles += matchingConflictFiles.length;
+        }
+      }
     }
   }
 
@@ -1069,6 +1177,7 @@ function reconcilePlugins() {
     "google-home-developer",
     "google_maps_platform",
     "modern-web-guidance-plugin",
+    "obsidian",
   ];
   const actions = [];
 
@@ -1147,6 +1256,7 @@ function main() {
       const healedTotal =
         res.restoredObjects +
         res.removedDuplicateObjects +
+        res.restoredWorktreeFiles +
         res.removedConflictDirs +
         res.removedConflictFiles +
         res.repairedRefs +
@@ -1154,7 +1264,7 @@ function main() {
         (res.rebuiltIndex ? 1 : 0);
       if (healedTotal > 0) {
         console.log(
-          `  [HEALED] Git Drive artifacts cleaned (restoredObj=${res.restoredObjects}, dupObj=${res.removedDuplicateObjects}, conflictDirs=${res.removedConflictDirs}, rebuiltIndex=${res.rebuiltIndex}, HEAD=${res.head || "?"})`
+          `  [HEALED] Git Drive artifacts cleaned (restoredObj=${res.restoredObjects}, dupObj=${res.removedDuplicateObjects}, restoredWorktree=${res.restoredWorktreeFiles}, conflictFiles=${res.removedConflictFiles}, conflictDirs=${res.removedConflictDirs}, rebuiltIndex=${res.rebuiltIndex}, HEAD=${res.head || "?"})`
         );
       } else if (res.ok) {
         console.log(`  [OK] Git repository objects & refs clean (HEAD=${res.head || "?"})`);

@@ -71,8 +71,12 @@
    # 着手時必須：実測 CSS DNA トークン付き動的ブリーフを取得
    python "$HOME/.local/bin/design_radar.py" brief "<案件ジャンル・狙う質感>" --lane editorial --top 3
    ```
-2. **ビジュアルアンカー先行**: 取得した最新リファレンス構造（またはユーザー提示の参考スクショ）を基に、まず **Nano Banana 3（`--svg-layers` または `--decompose-layers 4`）** で大胆な構図・タイポ・重なりの「1号機ビジュアル」を生成する。
-3. **組版・実装**: 1号機ビジュアルの比率・ジャンプ率・重なりを基準に HTML/CSS/SVG/Adobe へ落とし込む。
+2. **ビジュアルアンカー先行 ＆ 多層分解（Nano Banana 3 × Google Flow Image Editor）**:
+   - 取得した最新リファレンス構造を基に、まず **Nano Banana 3** で大胆な構図・重なりの「1号機ビジュアル」を生成する。
+   - `fullscreen-showcase` 等の多層視差レイアウトでは `banana_image.py generate "<prompt>" -o hero.png --decompose-layers 4 --no-embedded-text`（3〜6枚のキャンバス位置揃え RGBA PNG レイヤー一括分解）または `--svg-layers` を活用し、Google Flow Web 新 Image Editor（最大5枚バッチ編集・Style Packs・ベクターSVG抽出）と併用して背景・背面タイポ・透過前景被写体を精密分離する。
+3. **組版・実装 ＆ 出力0トークン視覚プレフライト（`Gemini Decision 2`）**:
+   - 1号機ビジュアルの比率・ジャンプ率・重なりを基準に HTML/CSS/SVG/Adobe へ落とし込む。
+   - 独立 `qa-verifier` 起動前に `python 07_QA_Dept/scripts/verify_deliverables.py <対象パス> --decision-preflight`（`gemini-decision-2`：出力トークン `0`・約 `300ms`）を実行し、3大即FAIL元凶（手書きSVG風チープ図版・`<40%` 端押し込み配置・1画面装飾過多）や複数テンプレート候補の適合度を事前スクリーニングして初回QA通過率を高める。
 4. **5軸審美QA ＆ Taste Ledger 還流**: `qa-verifier` の第5軸（`Tension & Anti-Template`）で4点以上を確認し、完了後に `design_radar.py feedback` で評価を還流する。
 
 ---

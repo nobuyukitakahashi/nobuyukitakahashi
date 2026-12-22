@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-22T04:41:13.157290+00:00",
-  "local_agy_version": "1.6.1",
+  "updated_at": "2026-12-22T12:01:37.938604+00:00",
+  "local_agy_version": "1.6.2",
   "local_gwscli": {
     "installed": true,
     "version": "1.0.24.1047115588",
@@ -35,19 +35,17 @@
   "installed_plugins": [
     "adobe-express-plugin",
     "blender-live-plugin",
-    "canva",
     "data-agent-kit-plugin",
     "dreamina-plugin",
-    "figma",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
     "google-antigravity-sdk",
     "gsheets",
-    "gslides",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
+    "obsidian",
     "suno-mcp-plugin"
   ],
   "changelog_latest": {
@@ -80,6 +78,7 @@
     "document_deliverables",
     "generative_ui",
     "mcp-app-development",
+    "memory",
     "migrate-agent-settings",
     "migrate-workflows",
     "permissioned-github",

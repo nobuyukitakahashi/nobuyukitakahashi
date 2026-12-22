@@ -420,9 +420,57 @@ async function checkMcpTool(toolName, args, payload) {
   return { decision: "allow" };
 }
 
+function updateLoopDetectionState(payload, postToolName, errStr) {
+  const rawConvId = String((payload && payload.conversationId) || "").trim();
+  if (!rawConvId) return 0;
+  const stateDir = getGuardStateDir();
+  const loopFile = path.join(stateDir, `loop_${sanitizeId(rawConvId)}.json`);
+  if (!errStr) {
+    try {
+      if (fs.existsSync(loopFile)) fs.unlinkSync(loopFile);
+    } catch (_) {}
+    return 0;
+  }
+  const nowMs =
+    typeof payload._testNowMs === "number" && Number.isFinite(payload._testNowMs)
+      ? payload._testNowMs
+      : Date.now();
+  const normErr = errStr
+    .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, "<uuid>")
+    .replace(/\d+/g, "#")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 140);
+  const sig = `${postToolName || "unknown"}::${normErr}`;
+  let count = 1;
+  try {
+    if (fs.existsSync(loopFile)) {
+      const prev = JSON.parse(fs.readFileSync(loopFile, "utf8"));
+      if (prev && prev.sig === sig && typeof prev.ts === "number" && nowMs - prev.ts >= 0 && nowMs - prev.ts <= 300000) {
+        count = Number(prev.count || 1) + 1;
+      }
+    }
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(loopFile, JSON.stringify({ sig, count, ts: nowMs }) + "\n", "utf8");
+  } catch (_) {}
+  return count;
+}
+
+function withLoopPrefix(guideText, loopCount) {
+  if (loopCount >= 2) {
+    return (
+      `[Hook空転遮断ガード（同一エラー ${loopCount}回連続）] 同じ失敗が繰り返されています。直前と同一の引数・手法での再試行を即時禁止します。\n` +
+      guideText
+    );
+  }
+  return guideText;
+}
+
 function handlePostToolUse(payload) {
   const errStr = String(payload.error || "");
+  const postToolName = String((payload.toolCall && payload.toolCall.name) || "");
   if (!errStr) {
+    updateLoopDetectionState(payload, postToolName, "");
     const rawRes = payload.result !== undefined
       ? payload.result
       : (payload.toolResponse !== undefined ? payload.toolResponse : payload.output);
@@ -442,6 +490,7 @@ function handlePostToolUse(payload) {
     }
     return {};
   }
+  const loopCount = updateLoopDetectionState(payload, postToolName, errStr);
   if (/DevToolsActivePort|Could not connect to Chrome|macOS blocked reading DevToolsActivePort|chrome_devtools\/|server\s+"chrome_devtools"\s+timed\s+out/i.test(errStr)) {
     if (payload && payload.conversationId) {
       try {
@@ -495,13 +544,24 @@ function handlePostToolUse(payload) {
         "）。常設エージェント（`self`, `research`, `browser`［親00_COO専任］, `research-dept`, `creative-dept`, `qa-verifier`, `delivery-dept`）を使用するか、カスタム役職は先に `define_subagent` で定義してから `invoke_subagent` を呼び出してください（画像生成は `banana_image.py` を使用）。",
     };
   }
-  const postToolName = String((payload.toolCall && payload.toolCall.name) || "");
   if (/Element\s+uid\s+"[^"]*"\s+not\s+found|uid\s+"[^"]*"\s+not\s+found\s+on\s+page|stale\s+element\s+reference/i.test(errStr)) {
     return {
-      overwriteResult:
+      overwriteResult: withLoopPrefix(
         "[Hook回復ガイド] ブラウザ要素の UID が画面遷移・DOM再描画により失効しました（" +
-        errStr.slice(0, 160) +
-        "）。古い UID の再クリック/入力を中止し、`take_snapshot` 等で最新スナップショットを再取得して新しい UID を確認してから操作してください。",
+          errStr.slice(0, 160) +
+          "）。古い UID の再クリック/入力を中止し、`take_snapshot` 等で最新スナップショットを再取得して新しい UID を確認してから操作してください。",
+        loopCount
+      ),
+    };
+  }
+  if (/Timed\s+out\s+after\s+waiting\s+\d+ms[\s\S]{0,160}(?:Text\s+matching\s+is\s+case-sensitive|DOM\s+text\s+must\s+preserve\s+spaces\s+and\s+newlines)/i.test(errStr)) {
+    return {
+      overwriteResult: withLoopPrefix(
+        "[Hook回復ガイド] ブラウザ DOM テキスト一致待機タイムアウトを検知しました（" +
+          errStr.slice(0, 160) +
+          "）。大文字小文字・改行・連続空白を含む全文一致での再待機を中止し、`take_snapshot` で最新の要素 UID / `aria-label` を確認するか、短い一意の部分キーワードで判定してください。",
+        loopCount
+      ),
     };
   }
   if (
@@ -559,10 +619,20 @@ function handlePostToolUse(payload) {
     )
   ) {
     return {
-      overwriteResult:
+      overwriteResult: withLoopPrefix(
         "[Hook回復ガイド] 未有効または存在しない MCP ツール呼び出しエラーを検知しました（" +
+          errStr.slice(0, 160) +
+          "）。推測でのツール名リトライを中止し、`<mcp_servers>` 一覧と `<appDataDir>/mcp/<serverName>/` 配下のスキーマ JSON を `read_file` で確認するか、対応する CLI ブリッジ（`.agents/mcp/<name>-mcp/cli.js` 等）を使用してください。",
+        loopCount
+      ),
+    };
+  }
+  if (loopCount >= 2) {
+    return {
+      overwriteResult:
+        `[Hook空転遮断ガード（同一エラー ${loopCount}回連続）] ツール \`${postToolName || "unknown"}\` で同一パターンの失敗が連続しています（` +
         errStr.slice(0, 160) +
-        "）。推測でのツール名リトライを中止し、`<mcp_servers>` 一覧と `<appDataDir>/mcp/<serverName>/` 配下のスキーマ JSON を `read_file` で確認するか、対応する CLI ブリッジ（`.agents/mcp/<name>-mcp/cli.js` 等）を使用してください。",
+        "）。同一引数・同一コマンドでの再試行を即時中止し、①実在パスの `Get-ChildItem` 確認、②対象行の `read_file` 再取得、③ワンライナーではなく UTF-8 スクリプト（`.py`）実行への切り替えを行ってください。",
     };
   }
   return {};

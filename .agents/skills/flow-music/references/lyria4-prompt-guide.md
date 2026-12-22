@@ -22,6 +22,10 @@ Lyria 4 は音声レンダリング前に **ソングプラン（BPM・キー・
   - `"Preserve the vocal performance and main melody, but re-arrange the backing instruments into nocturnal 1980s Tokyo city pop with Rhodes electric piano and slap bass."`
 - **日本語歌詞のピンポイント書き換え**:
   - `"Keep the exact melody, vocal timbre, and instrumental arrangement. Replace only the second line of Chorus 1 with: 「ひかりの なかへ いま かけだそう」."`
+- **長尺（最大5分）の事前セクション・アウトライン明示**:
+  - `"Duration: 4:30. Song Outline: [0:00-0:35 Intro: sparse felt piano & vinyl texture, 92 BPM, D minor] -> [0:35-1:30 Section A: warm upright bass & brushed snare enter] -> [1:30-2:45 Section B: subtle strings swell, keep 1kHz-4kHz open] -> [2:45-3:50 Climax: full chamber ensemble] -> [3:50-4:30 Outro: clean harmonic resolution & tail]."`
+- **メロディ・アレンジ維持の多言語歌詞翻訳（英語・多言語ローカライズ試作用）**:
+  - `"Keep the exact vocal melody, phrasing, tempo, and full instrumental arrangement unchanged. Translate and sing the lyrics naturally in English matching the original syllable rhythm."`（※日本語本番ボーカル曲は引き続き **`/suno-music` 最優先** を厳守）
 - **インスト参照音源からの編曲（API / Flow Music `Audio`）**:
   - 必ず **インストのみの WAV/MP3（3秒〜5分）** を渡す（ボーカル入り参照は API 非対応）。
 

@@ -55,6 +55,133 @@ LABELED_METRIC_RE = re.compile(
     r"(\d+(?:\.\d+)?\s*(?:cm|mm|m|社|名|人|件|%))"
 )
 
+DECISION_PREFLIGHT_QUESTIONS: dict[str, dict] = {
+    "cheap_handdrawn_svg_look": {
+        "type": "noul",
+        "instructions": (
+            "Does this visual look like a flat, amateur hand-coded SVG diagram or primitive clipart "
+            "(simple colored boxes/circles/arrows with low drawing density) rather than a high-density "
+            "professional illustration, real photograph, or refined editorial typographic layout?"
+        ),
+    },
+    "cramped_edge_push_layout": {
+        "type": "noul",
+        "instructions": (
+            "Is the primary subject or main typography awkwardly cramped or pushed into <40% of one edge/corner "
+            "with accidental unbalanced dead space, clipped text, or broken alignment?"
+        ),
+    },
+    "excessive_visual_clutter": {
+        "type": "noul",
+        "instructions": (
+            "Is this single visual/page overloaded with excessive competing decorations, too many rainbow accent colors, "
+            "or cluttered equal-sized cards that destroy focal hierarchy?"
+        ),
+    },
+}
+
+
+def _load_gemini_decision_module():
+    import importlib.util
+
+    repo_root = Path(__file__).resolve().parents[2]
+    gd_path = repo_root / ".agents" / "scripts" / "gemini_decision.py"
+    if not gd_path.is_file():
+        raise FileNotFoundError(f"gemini_decision.py not found at {gd_path}")
+    spec = importlib.util.spec_from_file_location("gemini_decision", gd_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Failed to load module spec for {gd_path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def run_decision_preflight(
+    image_paths: list[str],
+    *,
+    threshold: float = 0.70,
+    max_images: int = 6,
+    strict_errors: bool = False,
+    decision_caller=None,
+    api_key_override: str | None = None,
+) -> tuple[dict, list[str], list[str]]:
+    """
+    Screens deliverable images/screenshots via `gemini-decision-2` (`v1beta/decisions`, 0 output tokens)
+    before invoking `qa-verifier` so obvious visual FAIL anti-patterns are caught in ~300ms.
+    """
+    p_errors: list[str] = []
+    p_warnings: list[str] = []
+    selected = image_paths[: max(0, int(max_images))]
+    if not selected:
+        return {
+            "enabled": True,
+            "evaluated_count": 0,
+            "threshold": threshold,
+            "results": [],
+        }, p_errors, p_warnings
+
+    gd = _load_gemini_decision_module()
+    api_key = api_key_override if api_key_override is not None else gd.get_api_key()
+    call_fn = decision_caller or gd.call_decisions_api
+
+    eval_rows: list[dict] = []
+    for img_p in selected:
+        inp = gd.build_multimodal_input(
+            text="Evaluate this visual deliverable strictly against professional editorial/web/graphic design QA standards.",
+            files=[img_p],
+            resolution="medium",
+        )
+        res, elapsed_ms = call_fn(
+            api_key=api_key,
+            model=gd.DEFAULT_MODEL,
+            input_data=inp,
+            questions=DECISION_PREFLIGHT_QUESTIONS,
+        )
+        usage = res.get("usage") or {}
+        out_tok = int(usage.get("total_output_tokens", usage.get("totalOutputTokens", 0)))
+        if out_tok != 0:
+            raise RuntimeError(f"Expected 0 output tokens from {gd.DEFAULT_MODEL}, got {out_tok}")
+        answers = res.get("answers") or {}
+        probs: dict[str, float] = {}
+        flagged_keys: list[str] = []
+        for qk in DECISION_PREFLIGHT_QUESTIONS:
+            ans = answers.get(qk) or {}
+            raw_p = ans.get("noul", ans.get("probability", 0.0))
+            prob = round(float(raw_p or 0.0), 4)
+            probs[qk] = prob
+            if prob >= threshold:
+                flagged_keys.append(f"{qk}={prob:.2f}")
+
+        img_name = Path(img_p).name
+        eval_rows.append(
+            {
+                "file": img_name,
+                "path": img_p,
+                "elapsed_ms": round(float(elapsed_ms), 1),
+                "output_tokens": out_tok,
+                "probabilities": probs,
+                "flagged": flagged_keys,
+            }
+        )
+        if flagged_keys:
+            msg = (
+                f"Gemini Decision 2 visual preflight flagged {img_name} "
+                f"({', '.join(flagged_keys)} >= {threshold:.2f}) -> fix visual anti-pattern before qa-verifier."
+            )
+            if strict_errors:
+                p_errors.append(msg)
+            else:
+                p_warnings.append(msg)
+
+    return {
+        "enabled": True,
+        "model": gd.DEFAULT_MODEL,
+        "evaluated_count": len(eval_rows),
+        "skipped_count": max(0, len(image_paths) - len(selected)),
+        "threshold": threshold,
+        "results": eval_rows,
+    }, p_errors, p_warnings
+
 
 def human_size(n: int) -> str:
     if n >= 1024 * 1024:
@@ -307,6 +434,10 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", help="Print full JSON to stdout")
     parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
     parser.add_argument("--source-doc", default="", help="Optional reference/original text document to flag unverified numeric/claim additions")
+    parser.add_argument("--decision-preflight", action="store_true", help="Run zero-output-token Gemini Decision 2 visual preflight screening on deliverable images")
+    parser.add_argument("--decision-strict", action="store_true", help="Promote Gemini Decision 2 visual preflight flags from warnings to errors")
+    parser.add_argument("--decision-threshold", type=float, default=0.70, help="Probability threshold (0..1) for flagging visual anti-patterns (default: 0.70)")
+    parser.add_argument("--decision-max-images", type=int, default=6, help="Max images to screen via Gemini Decision 2 per run (default: 6)")
     args = parser.parse_args()
 
     files, missing = collect_files(args.targets)
@@ -402,6 +533,20 @@ def main() -> int:
     errors.extend(c_errs)
     warnings.extend(c_warns)
 
+    decision_preflight = None
+    if args.decision_preflight:
+        try:
+            decision_preflight, d_errs, d_warns = run_decision_preflight(
+                image_paths,
+                threshold=args.decision_threshold,
+                max_images=args.decision_max_images,
+                strict_errors=args.decision_strict,
+            )
+            errors.extend(d_errs)
+            warnings.extend(d_warns)
+        except Exception as exc:
+            errors.append(f"Gemini Decision 2 preflight execution error: {exc}")
+
     report = {
         "status": "PASS" if not errors else "FAIL",
         "summary": {
@@ -413,6 +558,7 @@ def main() -> int:
         },
         "qa_batch_plan": qa_batch_plan,
         "source_doc_diff": source_doc_diff,
+        "decision_preflight": decision_preflight,
         "errors": errors,
         "warnings": warnings,
         "files": inventory,

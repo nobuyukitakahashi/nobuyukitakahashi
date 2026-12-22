@@ -27,9 +27,10 @@ python "<skill_dir>/scripts/prepare_audio.py" "<audio_path>" --out-dir "work/<me
 - **無音境界チャンク分割**：
   - `large_room` 時は話者ドリフト防止のため **8分単位（480秒）**、通常は **10分単位（600秒）** ＋ **先頭15秒オーバーラップ**。
   - 各チャンクの絶対開始時刻を記録した `manifest.json` を出力する。チャンク境界のオーバーラップ区間（15秒）は重複を除去し、話者IDの一貫性を検証して接続する。
-- **Gemini Transcribe 1 高精度API補助（2026-12 実測・任意併用）**：
-  - Gemini API の `gemini-transcribe-1`（最大8時間連続バッチ文字起こし・単語レベルタイムスタンプ・15分未満チャンクでの最大8話者分離・93言語対応・非ストリーミング WER `2.2%`）および `gemini-transcribe-live-1`（88言語リアルタイム騒音耐性）は、最大 **1,000語のカスタム専門用語・固有名詞バイアシング** に対応する。
-  - 固有名詞辞書がある場合、`gemini-transcribe-1` にカスタム語彙を付与して単語タイムスタンプ・固有名詞綴りの高精度アンカーを取得してよいが、**話者プロファイル表の確定と Lv.1〜4 ラベリングは必ず `Gemini 4 Carbon / Neon` の実音声聴取を正本**とし、API出力のみで未確認話者を実名断定してはならない。
+- **Gemini Transcribe 1 高精度API補助（2026-12 実測・`prepare_audio.py --transcribe` 任意併用）**：
+  - `python "<skill_dir>/scripts/prepare_audio.py" "<audio_path>" --out-dir "work/<meeting_slug>" --transcribe [--glossary "<terms.txt|json>"]` で、分割済み各チャンク（8分/10分＝15分未満の最大8話者分離制約に適合）に対し `gemini-transcribe-1`（`mode: "VERBATIM"`, `wordTimestamp: true`, `diarization: true`, 最大 **1,000語** `customVocabulary` バイアシング・空応答指数バックオフリトライ内蔵）を実行し、`chunks/chunk_XXX_anchor.json` を出力して `manifest.json` へ紐づける。
+  - **実音声正本原則（厳守）**：`chunk_XXX_anchor.json` は Phase 1 でのタイムスタンプ位置決めおよび難読固有名詞・専門用語の綴り確認用の**補助アンカー専用**とする。**話者プロファイル表の確定と Lv.1〜4 ラベリングは必ず `Gemini 4 Carbon / Neon` の実音声聴取を正本**とし、API仮話者ラベルのみで未確認話者を実名断定してはならない。
+  - **`Gemini 4 Live Translate` 併用会議での原音正本規約**：Google Meet や通訳ストリーム等で `Gemini 4 Live Translate`（またはリアルタイム翻訳合成音声）が使用されている会議では、翻訳合成後の音声トラックを議事録の正本入力にしてはならない。必ず**発言者の原音トラック（Original Raw Audio）**を保存・入力し、翻訳音声しか存在しない場合は基本情報欄に `[注意: 翻訳合成音声トラックからの記録（原音未取得）]` と明記して原文ニュアンス断定を避ける。
 
 ---
 

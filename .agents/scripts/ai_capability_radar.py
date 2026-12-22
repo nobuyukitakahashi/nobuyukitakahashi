@@ -164,6 +164,7 @@ def inspect_repo_state(repo_root: Path) -> dict[str, Any]:
         "banana_fallback_primary": None,
         "video_default_model": None,
         "tts_default_model": None,
+        "transcribe_default_model": None,
         "bgm_default_model": None,
         "decision_default_model": None,
         "min_genai_version": None,
@@ -203,6 +204,13 @@ def inspect_repo_state(repo_root: Path) -> dict[str, Any]:
         m = re.search(r'DEFAULT_MODEL\s*=\s*"([^"]+)"', txt)
         if m:
             state["decision_default_model"] = m.group(1)
+
+    pa_py = repo_root / ".agents" / "skills" / "audio-meeting-minutes" / "scripts" / "prepare_audio.py"
+    if pa_py.is_file():
+        txt = pa_py.read_text(encoding="utf-8")
+        m = re.search(r'DEFAULT_TRANSCRIBE_MODEL\s*=\s*"([^"]+)"', txt)
+        if m:
+            state["transcribe_default_model"] = m.group(1)
 
     nb_cli = repo_root / ".agents" / "mcp" / "gemini-notebook-mcp" / "cli.js"
     nb_py = repo_root / ".agents" / "scripts" / "nb.py"

@@ -13,13 +13,23 @@ prepare_audio.py - 議事録作成用 音響診断・クリーン音声生成・
 from __future__ import annotations
 
 import argparse
+import base64
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
+
+DEFAULT_TRANSCRIBE_MODEL = "gemini-transcribe-1"
+MAX_CUSTOM_VOCABULARY_TERMS = 1000
+GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
+INLINE_AUDIO_MAX_BYTES = 18 * 1024 * 1024
 
 
 FILTER_PROFILES: dict[str, str] = {
@@ -335,6 +345,251 @@ def sanitize_slug(name: str) -> str:
     return slug or "meeting_audio"
 
 
+def load_glossary_terms(glossary_path: Path, max_terms: int = MAX_CUSTOM_VOCABULARY_TERMS) -> tuple[list[str], bool]:
+    """
+    UTF-8 の用語辞書ファイル（テキスト/Markdown/CSV/JSON）から固有名詞・専門用語を重複排除して抽出する。
+    `gemini-transcribe-1` の `customVocabulary` 上限（最大 1,000 語）に合わせて安全にクランプする。
+    """
+    raw = glossary_path.read_text(encoding="utf-8").strip()
+    if not raw:
+        return [], False
+
+    candidates: list[str] = []
+    if glossary_path.suffix.lower() == ".json" or raw.startswith(("[", "{")):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list):
+                candidates = [str(x) for x in parsed if x is not None]
+            elif isinstance(parsed, dict):
+                if isinstance(parsed.get("terms"), list):
+                    candidates = [str(x) for x in parsed["terms"] if x is not None]
+                else:
+                    for k, v in parsed.items():
+                        candidates.append(str(k))
+                        if isinstance(v, str) and v.strip():
+                            candidates.append(v)
+        except json.JSONDecodeError:
+            candidates = []
+
+    if not candidates:
+        for line in raw.splitlines():
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            s = re.sub(r"^[-*+]\s+", "", s)
+            for part in re.split(r"[,、\t|]+", s):
+                cleaned = part.strip()
+                if cleaned:
+                    candidates.append(cleaned)
+
+    seen: set[str] = set()
+    unique_terms: list[str] = []
+    for term in candidates:
+        t = re.sub(r"\s+", " ", term).strip()
+        if not t or len(t) > 120:
+            continue
+        key = t.casefold()
+        if key not in seen:
+            seen.add(key)
+            unique_terms.append(t)
+
+    truncated = len(unique_terms) > max_terms
+    return unique_terms[:max_terms], truncated
+
+
+def _parse_offset_seconds(val: Any) -> float | None:
+    if val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return round(float(val), 3)
+    s = str(val).strip()
+    if not s:
+        return None
+    if s.endswith("s"):
+        try:
+            return round(float(s[:-1]), 3)
+        except ValueError:
+            return None
+    try:
+        return round(float(s), 3)
+    except ValueError:
+        return None
+
+
+def build_transcribe_request_payload(
+    audio_bytes: bytes,
+    mime_type: str = "audio/mpeg",
+    glossary_terms: list[str] | None = None,
+    diarization: bool = True,
+) -> dict[str, Any]:
+    """`v1beta/models/gemini-transcribe-1:generateContent` の公式 REST ペイロードを構築する。"""
+    audio_cfg: dict[str, Any] = {
+        "mode": "VERBATIM",
+        "wordTimestamp": True,
+        "diarization": bool(diarization),
+    }
+    if glossary_terms:
+        audio_cfg["customVocabulary"] = list(glossary_terms[:MAX_CUSTOM_VOCABULARY_TERMS])
+
+    return {
+        "contents": [
+            {
+                "role": "user",
+                "parts": [
+                    {
+                        "inlineData": {
+                            "mimeType": mime_type,
+                            "data": base64.b64encode(audio_bytes).decode("ascii"),
+                        }
+                    },
+                    {
+                        "text": "Transcribe this meeting audio verbatim with speaker separation and word timestamps."
+                    },
+                ],
+            }
+        ],
+        "generationConfig": {
+            "audioTranscriptionConfig": audio_cfg,
+        },
+    }
+
+
+def extract_transcription_result(
+    api_resp: dict[str, Any],
+    chunk_actual_start_sec: float = 0.0,
+) -> dict[str, Any]:
+    """
+    `generateContent` レスポンスから `audioTranscription`（単語タイムスタンプ・仮話者ラベル）または `text` を抽出する。
+    空レスポンス（`GenerateContent empty summary` 相当）の場合は ValueError を送出してリトライ対象にする。
+    """
+    candidates = api_resp.get("candidates") or []
+    if not candidates:
+        raise ValueError("Empty candidates in generateContent response")
+
+    text_blocks: list[str] = []
+    segments: list[dict[str, Any]] = []
+    words_out: list[dict[str, Any]] = []
+
+    for cand in candidates:
+        parts = ((cand or {}).get("content") or {}).get("parts") or []
+        for part in parts:
+            if not isinstance(part, dict):
+                continue
+            tr = part.get("audioTranscription")
+            if isinstance(tr, dict):
+                seg_text = str(tr.get("text") or "").strip()
+                if seg_text:
+                    text_blocks.append(seg_text)
+                seg_start = _parse_offset_seconds(tr.get("startOffset"))
+                seg_end = _parse_offset_seconds(tr.get("endOffset"))
+                abs_start = round(chunk_actual_start_sec + seg_start, 2) if seg_start is not None else round(chunk_actual_start_sec, 2)
+                segments.append(
+                    {
+                        "speaker_hint": tr.get("speakerLabel") or "unknown",
+                        "language_code": tr.get("languageCode") or "",
+                        "chunk_start_sec": seg_start,
+                        "chunk_end_sec": seg_end,
+                        "meeting_timestamp": format_timestamp(abs_start),
+                        "text": seg_text,
+                    }
+                )
+                for w in tr.get("words") or []:
+                    if not isinstance(w, dict):
+                        continue
+                    w_start = _parse_offset_seconds(w.get("startOffset"))
+                    w_end = _parse_offset_seconds(w.get("endOffset"))
+                    w_abs = round(chunk_actual_start_sec + (w_start or 0.0), 2)
+                    words_out.append(
+                        {
+                            "word": str(w.get("word") or ""),
+                            "chunk_start_sec": w_start,
+                            "chunk_end_sec": w_end,
+                            "meeting_sec": w_abs,
+                            "meeting_timestamp": format_timestamp(w_abs),
+                        }
+                    )
+            elif isinstance(part.get("text"), str) and part["text"].strip():
+                text_blocks.append(part["text"].strip())
+
+    combined_text = "\n".join(t for t in text_blocks if t).strip()
+    if not combined_text and not words_out:
+        raise ValueError("Empty transcription content in generateContent response")
+
+    return {
+        "transcript_text": combined_text,
+        "segments": segments,
+        "words_count": len(words_out),
+        "words": words_out,
+    }
+
+
+def transcribe_chunk_with_retry(
+    chunk_path: Path,
+    *,
+    api_key: str,
+    model: str = DEFAULT_TRANSCRIBE_MODEL,
+    glossary_terms: list[str] | None = None,
+    chunk_actual_start_sec: float = 0.0,
+    chunk_duration_sec: float = 0.0,
+    max_retries: int = 3,
+    base_backoff_sec: float = 1.5,
+    timeout_sec: float = 180.0,
+    opener: Any = None,
+) -> dict[str, Any]:
+    """
+    指数バックオフ（HTTP 429/5xx および空レスポンス対策）付きで `gemini-transcribe-1` を呼び出す。
+    15分（900秒）未満のチャンクでは自動的に `diarization=True` を有効化する。
+    """
+    audio_bytes = chunk_path.read_bytes()
+    if len(audio_bytes) > INLINE_AUDIO_MAX_BYTES:
+        raise RuntimeError(
+            f"チャンクサイズがインライン上限 ({INLINE_AUDIO_MAX_BYTES} B) を超えています: {chunk_path.name} ({len(audio_bytes)} B)。"
+            " --chunk-seconds または --bitrate を下げてください。"
+        )
+    diarization = chunk_duration_sec <= 0 or chunk_duration_sec < 900.0
+    payload = build_transcribe_request_payload(
+        audio_bytes,
+        mime_type="audio/mpeg",
+        glossary_terms=glossary_terms,
+        diarization=diarization,
+    )
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    url = f"{GEMINI_API_BASE}/models/{model}:generateContent"
+    urlopen_fn = opener or urllib.request.urlopen
+
+    last_err: Exception | None = None
+    for attempt in range(max_retries):
+        req = urllib.request.Request(
+            url,
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": "application/json; charset=utf-8",
+                "x-goog-api-key": api_key,
+            },
+        )
+        try:
+            with urlopen_fn(req, timeout=timeout_sec) as resp:
+                raw = resp.read().decode("utf-8")
+            api_resp = json.loads(raw)
+            parsed = extract_transcription_result(api_resp, chunk_actual_start_sec=chunk_actual_start_sec)
+            parsed["attempts"] = attempt + 1
+            parsed["diarization_requested"] = diarization
+            return parsed
+        except urllib.error.HTTPError as exc:
+            err_body = exc.read().decode("utf-8", errors="replace")[:400]
+            last_err = RuntimeError(f"HTTP {exc.code} from {model}: {err_body}")
+            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt + 1 >= max_retries:
+                break
+        except (urllib.error.URLError, TimeoutError, ValueError, json.JSONDecodeError) as exc:
+            last_err = exc
+            if attempt + 1 >= max_retries:
+                break
+        time.sleep(base_backoff_sec * (2 ** attempt))
+
+    raise RuntimeError(f"{model} transcription failed after {max_retries} attempt(s): {last_err}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="会議音声の診断・聴取用クリーン化・無音境界自動分割ツール"
@@ -368,6 +623,26 @@ def main() -> None:
         default="64k",
         help="出力MP3ビットレート（デフォルト: 64k、16kHzモノラル音声に最適）",
     )
+    parser.add_argument(
+        "--transcribe",
+        action="store_true",
+        help=f"{DEFAULT_TRANSCRIBE_MODEL} でチャンク別の単語タイムスタンプ・仮話者アンカーJSONを補助生成する（話者確定の正本は実音声聴取）",
+    )
+    parser.add_argument(
+        "--transcribe-model",
+        default=DEFAULT_TRANSCRIBE_MODEL,
+        help=f"文字起こしアンカー生成モデルID（デフォルト: {DEFAULT_TRANSCRIBE_MODEL}）",
+    )
+    parser.add_argument(
+        "--glossary",
+        default="",
+        help=f"カスタム専門用語・固有名詞バイアシング辞書ファイル（UTF-8 txt/md/csv/json、最大 {MAX_CUSTOM_VOCABULARY_TERMS} 語）",
+    )
+    parser.add_argument(
+        "--transcribe-dry-run",
+        action="store_true",
+        help="API通信を行わず、辞書抽出（<=1,000語）とリクエスト構造検証のみのドライランアンカーを出力する",
+    )
     args = parser.parse_args()
 
     input_path = Path(args.audio_path).resolve()
@@ -379,6 +654,30 @@ def main() -> None:
         sys.exit(1)
     if args.overlap_seconds < 0:
         print("[ERROR] --overlap-seconds は0以上を指定してください。", file=sys.stderr)
+        sys.exit(1)
+
+    glossary_terms: list[str] = []
+    glossary_truncated = False
+    glossary_source = ""
+    if args.glossary:
+        g_path = Path(args.glossary).resolve()
+        if not g_path.is_file():
+            print(f"[ERROR] --glossary ファイルが見つかりません: {g_path}", file=sys.stderr)
+            sys.exit(1)
+        glossary_source = str(g_path)
+        glossary_terms, glossary_truncated = load_glossary_terms(g_path)
+        if glossary_truncated:
+            print(
+                f"[WARN] --glossary の語数が上限を超えたため先頭 {MAX_CUSTOM_VOCABULARY_TERMS} 語にクランプしました。",
+                file=sys.stderr,
+            )
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if args.transcribe and not args.transcribe_dry_run and not api_key:
+        print(
+            "[ERROR] --transcribe には環境変数 GEMINI_API_KEY が必要です（オフライン検証は --transcribe-dry-run を使用）。",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     ffmpeg_bin, ffprobe_bin = check_binaries()
@@ -458,6 +757,70 @@ def main() -> None:
             }
         ]
 
+    transcription_summary: dict[str, Any] | None = None
+    if args.transcribe or args.transcribe_dry_run:
+        anchors_dir = out_dir / "chunks"
+        anchors_dir.mkdir(parents=True, exist_ok=True)
+        mode_lbl = "DRY-RUN" if args.transcribe_dry_run else args.transcribe_model
+        print(
+            f"[3.5/4] {mode_lbl} 補助アンカーを生成中 (chunks={len(chunks_meta)}, glossary_terms={len(glossary_terms)})..."
+        )
+        anchor_files: list[str] = []
+        for ch in chunks_meta:
+            c_idx = int(ch["index"])
+            c_path = Path(ch["file"])
+            anchor_path = anchors_dir / f"chunk_{c_idx:03d}_anchor.json"
+            if args.transcribe_dry_run:
+                sample_payload = build_transcribe_request_payload(
+                    b"DRY_RUN",
+                    mime_type="audio/mpeg",
+                    glossary_terms=glossary_terms,
+                    diarization=float(ch["duration_sec"]) < 900.0,
+                )
+                anchor_obj: dict[str, Any] = {
+                    "dry_run": True,
+                    "authority_notice": "補助アンカー専用。話者プロファイル確定およびLv.1〜4ラベリングは必ず実音声聴取を正本とすること。",
+                    "chunk_index": c_idx,
+                    "model": args.transcribe_model,
+                    "actual_start_sec": ch["actual_start_sec"],
+                    "logical_start_sec": ch["logical_start_sec"],
+                    "glossary_terms_count": len(glossary_terms),
+                    "generation_config": sample_payload["generationConfig"],
+                }
+            else:
+                tr_res = transcribe_chunk_with_retry(
+                    c_path,
+                    api_key=api_key,
+                    model=args.transcribe_model,
+                    glossary_terms=glossary_terms,
+                    chunk_actual_start_sec=float(ch["actual_start_sec"]),
+                    chunk_duration_sec=float(ch["duration_sec"]),
+                )
+                anchor_obj = {
+                    "dry_run": False,
+                    "authority_notice": "補助アンカー専用。話者プロファイル確定およびLv.1〜4ラベリングは必ず実音声聴取を正本とすること。",
+                    "chunk_index": c_idx,
+                    "model": args.transcribe_model,
+                    "actual_start_sec": ch["actual_start_sec"],
+                    "logical_start_sec": ch["logical_start_sec"],
+                    "glossary_terms_count": len(glossary_terms),
+                    **tr_res,
+                }
+            anchor_path.write_text(json.dumps(anchor_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            ch["anchor_file"] = str(anchor_path.resolve())
+            anchor_files.append(str(anchor_path.resolve()))
+
+        transcription_summary = {
+            "enabled": True,
+            "dry_run": bool(args.transcribe_dry_run),
+            "model": args.transcribe_model,
+            "glossary_source": glossary_source,
+            "glossary_terms_count": len(glossary_terms),
+            "glossary_truncated": glossary_truncated,
+            "anchor_files": anchor_files,
+            "authority_notice": "補助アンカー専用。話者プロファイル確定およびLv.1〜4ラベリングは必ず実音声聴取を正本とすること。",
+        }
+
     manifest = {
         "source_file": str(input_path),
         "source_filename": input_path.name,
@@ -475,6 +838,8 @@ def main() -> None:
         "chunk_count": len(chunks_meta),
         "chunks": chunks_meta,
     }
+    if transcription_summary is not None:
+        manifest["transcription_anchor"] = transcription_summary
 
     manifest_path = out_dir / "manifest.json"
     manifest_path.write_text(
