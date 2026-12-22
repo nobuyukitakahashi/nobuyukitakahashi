@@ -1,0 +1,56 @@
+{
+  "project": "castvision-corporate-redesign-2026",
+  "target_url": "https://castvision.net/",
+  "genre": "web",
+  "lane": "editorial",
+  "primary_goal": "いい-NET光 10G × cvnプラスモバイル セット加入獲得・地域対面サポート訴求",
+  "tokens": {
+    "colors": {
+      "bg_base": "#FFFFFF",
+      "bg_mist": "#F5F8F7",
+      "bg_dark": "#10241F",
+      "ink_primary": "#10241F",
+      "ink_muted": "#4F635D",
+      "brand_emerald": "#00A273",
+      "cta_emerald": "#007A56",
+      "cta_emerald_hover": "#006144",
+      "alert_red": "#C83228",
+      "hairline": "#DCE5E2"
+    },
+    "color_ratio": "70:25:5",
+    "fonts": {
+      "display_en": "Plus Jakarta Sans",
+      "body_jp": "Noto Sans JP"
+    },
+    "scale": {
+      "hero_px_range": [40, 64],
+      "h2_px_range": [28, 40],
+      "body_px": 16,
+      "target_jump_ratio_min": 2.5
+    },
+    "geometry": {
+      "pc_header_height_px": 76,
+      "sp_header_height_px": 60,
+      "container_max_width_px": 1200,
+      "card_radius_px": 8,
+      "pill_radius_px": 9999
+    }
+  },
+  "candidates": [
+    {
+      "id": "A",
+      "file": "candidate_a_clean_bento.html",
+      "concept": "Clean Bento Mosaic & Live Bundle Simulator (Webflow Nashville/Axiom inspired)"
+    },
+    {
+      "id": "B",
+      "file": "candidate_b_showcase_stage.html",
+      "concept": "100svh 4-Layer Parallax Showcase Stage (Slider Revolution / cvn AC-v2 inspired)"
+    },
+    {
+      "id": "C",
+      "file": "candidate_c_swiss_concierge.html",
+      "concept": "Swiss 1px Exposed Grid & Left Sticky Concierge 2-Pane (Obys / Studio.Drop inspired)"
+    }
+  ]
+}

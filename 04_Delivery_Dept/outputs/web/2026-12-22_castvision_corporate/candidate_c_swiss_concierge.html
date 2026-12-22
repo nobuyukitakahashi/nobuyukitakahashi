@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>株式会社cvn（シーブイエヌ）｜Swiss Grid &amp; Sticky Concierge — いい-NET光 10G × cvnプラスモバイル</title>
+  <meta name="description" content="株式会社cvn（長野県・飯田下伊那エリア）公式サイト。常時伴走する料金コンシェルジュパネルと明快なインデックス構造で、いい-NET光 10G、cvnプラスモバイル、光キャストTVをご案内します。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cvn-bg-base: #FFFFFF;
+      --cvn-bg-mist: #F5F8F7;
+      --cvn-bg-dark: #10241F;
+      --cvn-bg-dark-elev: #17332C;
+      --cvn-ink-primary: #10241F;
+      --cvn-ink-muted: #4E625C;
+      --cvn-ink-on-dark: #F5F8F7;
+      --cvn-ink-muted-dark: #B9CCC5;
+      --cvn-brand-emerald: #00A273;
+      --cvn-emerald-bright: #2EE5AE;
+      --cvn-cta-emerald: #006B4B;
+      --cvn-cta-emerald-hover: #00543B;
+      --cvn-alert-red: #B8281E;
+      --cvn-hairline: #D8E2DF;
+      --cvn-hairline-dark: #25433B;
+
+      --font-en: "Plus Jakarta Sans", sans-serif;
+      --font-jp: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
+      --radius-pill: 0px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: var(--font-jp);
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--cvn-ink-primary);
+      background-color: var(--cvn-bg-base);
+      overflow-x: hidden;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .nw {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    /* Architectural 2-Pane Swiss Hairline Shell (PC 34% Sticky : 66% Stream) */
+    .swiss-shell {
+      display: grid;
+      grid-template-columns: minmax(320px, 34%) minmax(0, 66%);
+      min-height: 100svh;
+    }
+
+    /* Left 34% Sticky Concierge Pane */
+    .concierge-pane {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      background-color: var(--cvn-bg-mist);
+      border-right: 1px solid var(--cvn-hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 28px 30px;
+      overflow-y: auto;
+    }
+
+    .pane-brand-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .pane-logo {
+      width: 146px;
+      height: 34px;
+      object-fit: contain;
+    }
+
+    .pane-area-tag {
+      font-family: var(--font-en);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--cvn-cta-emerald);
+      white-space: nowrap;
+    }
+
+    .concierge-status-box {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .pane-kicker {
+      display: block;
+      font-family: var(--font-en);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--cvn-cta-emerald);
+      margin-bottom: 10px;
+    }
+
+    .status-switch {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--cvn-hairline);
+      background-color: #FFFFFF;
+      margin-bottom: 12px;
+    }
+
+    .status-btn {
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted);
+      border-right: 1px solid var(--cvn-hairline);
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .status-btn:last-child {
+      border-right: none;
+    }
+
+    .status-btn.is-active {
+      background-color: var(--cvn-ink-primary);
+      color: #FFFFFF;
+    }
+
+    .status-guide-text {
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--cvn-ink-primary);
+      margin-bottom: 10px;
+    }
+
+    .status-guide-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-cta-emerald);
+      display: inline-block;
+    }
+
+    /* Sticky Quick Bundle Estimator */
+    .concierge-calc {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .calc-row-group {
+      margin-bottom: 10px;
+    }
+
+    .calc-row-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted);
+      margin-bottom: 5px;
+    }
+
+    .calc-grid-btns {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--cvn-hairline);
+      background-color: #FFFFFF;
+    }
+
+    .calc-grid-btns--2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .calc-btn {
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+      border-right: 1px solid var(--cvn-hairline);
+      white-space: nowrap;
+    }
+
+    .calc-btn:last-child {
+      border-right: none;
+    }
+
+    .calc-btn.is-active {
+      background-color: var(--cvn-cta-emerald);
+      color: #FFFFFF;
+    }
+
+    .calc-output {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background-color: #FFFFFF;
+      border: 1px solid var(--cvn-hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .calc-out-num {
+      font-family: var(--font-en);
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--cvn-ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-out-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-cta-emerald);
+      white-space: nowrap;
+    }
+
+    .calc-micro-note {
+      font-size: 11px;
+      color: var(--cvn-ink-muted);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    /* Sticky Concierge Bottom Contact & CTA */
+    .pane-contact-foot {
+      padding-top: 18px;
+    }
+
+    .pane-tel-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .pane-tel-num {
+      font-family: var(--font-en);
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--cvn-ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pane-tel-hours {
+      font-size: 11px;
+      color: var(--cvn-ink-muted);
+    }
+
+    .pane-shop-line {
+      font-size: 12px;
+      color: var(--cvn-ink-muted);
+      margin-bottom: 14px;
+    }
+
+    .pane-cta-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background-color 0.2s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--cvn-cta-emerald);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--cvn-cta-emerald-hover);
+    }
+
+    .btn-outline {
+      background-color: #FFFFFF;
+      color: var(--cvn-ink-primary);
+      border: 1px solid var(--cvn-ink-primary);
+    }
+
+    .btn-emerald-on-dark {
+      background-color: var(--cvn-brand-emerald);
+      color: var(--cvn-ink-primary);
+    }
+
+    /* Right 66% Exposed 1px Swiss Editorial Stream */
+    .editorial-stream {
+      background-color: var(--cvn-bg-base);
+      min-width: 0;
+    }
+
+    .stream-index-nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 56px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--cvn-hairline);
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .stream-index-nav a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-right: 1px solid var(--cvn-hairline);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+      white-space: nowrap;
+    }
+
+    .stream-index-nav a:last-child {
+      border-right: none;
+    }
+
+    .stream-index-nav a:hover {
+      background-color: var(--cvn-bg-mist);
+      color: var(--cvn-cta-emerald);
+    }
+
+    .idx-num {
+      font-family: var(--font-en);
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--cvn-cta-emerald);
+    }
+
+    /* Chapter 01: FIBER 10G Hero + Full-Bleed Architectural Frame */
+    .stream-chapter {
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .ch-pad {
+      padding: clamp(44px, 5.5vw, 76px) clamp(24px, 4.5vw, 56px);
+    }
+
+    .ch-meta-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--cvn-hairline);
+      margin-bottom: 32px;
+    }
+
+    .ch-num-xl {
+      font-family: var(--font-en);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--cvn-cta-emerald);
+    }
+
+    .ch-area-note {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted);
+    }
+
+    .swiss-hero-headline {
+      font-size: clamp(40px, 4.8vw, 66px);
+      font-weight: 700;
+      line-height: 1.14;
+      color: var(--cvn-ink-primary);
+      margin-bottom: 24px;
+    }
+
+    .swiss-hero-split {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 32px;
+      align-items: end;
+    }
+
+    .swiss-lead {
+      font-size: 16px;
+      line-height: 1.85;
+      color: var(--cvn-ink-muted);
+    }
+
+    .swiss-hero-spec {
+      border-left: 2px solid var(--cvn-brand-emerald);
+      padding-left: 20px;
+    }
+
+    .spec-giant {
+      font-family: var(--font-en);
+      font-size: clamp(40px, 4.6vw, 60px);
+      font-weight: 800;
+      line-height: 0.98;
+      color: var(--cvn-ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .full-bleed-media {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-top: 1px solid var(--cvn-hairline);
+      border-bottom: 1px solid var(--cvn-hairline);
+      overflow: hidden;
+    }
+
+    .full-bleed-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .hairline-metrics-3 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+    }
+
+    .metric-cell {
+      padding: 26px 28px;
+      border-right: 1px solid var(--cvn-hairline);
+    }
+
+    .metric-cell:last-child {
+      border-right: none;
+    }
+
+    .metric-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .metric-val {
+      font-family: var(--font-en);
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--cvn-ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-val small {
+      font-family: var(--font-jp);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted);
+      margin-left: 3px;
+    }
+
+    /* Chapter 02: CVN +MOBILE & Face-to-Face Concierge (Dark Forest Section) */
+    .stream-chapter--dark {
+      background-color: var(--cvn-bg-dark);
+      color: var(--cvn-ink-on-dark);
+      border-bottom-color: var(--cvn-hairline-dark);
+    }
+
+    .stream-chapter--dark .ch-meta-row {
+      border-bottom-color: var(--cvn-hairline-dark);
+    }
+
+    .stream-chapter--dark .ch-num-xl {
+      color: var(--cvn-emerald-bright);
+    }
+
+    .stream-chapter--dark .ch-area-note {
+      color: var(--cvn-ink-muted-dark);
+    }
+
+    .mobile-asym-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+      gap: 36px;
+      align-items: center;
+      margin-bottom: 36px;
+    }
+
+    .swiss-h2 {
+      font-size: clamp(26px, 2.7vw, 38px);
+      font-weight: 700;
+      line-height: 1.24;
+      margin-bottom: 16px;
+    }
+
+    .plan-hairline-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 22px;
+      border-top: 1px solid var(--cvn-hairline-dark);
+    }
+
+    .plan-hairline-table th,
+    .plan-hairline-table td {
+      padding: 13px 8px;
+      border-bottom: 1px solid var(--cvn-hairline-dark);
+      text-align: left;
+      font-size: 13.5px;
+    }
+
+    .plan-hairline-table th:nth-child(1),
+    .plan-hairline-table th:nth-child(2),
+    .plan-hairline-table td:nth-child(1),
+    .plan-hairline-table td:nth-child(2) {
+      white-space: nowrap;
+    }
+
+    .plan-hairline-table th {
+      color: var(--cvn-ink-muted-dark);
+      font-weight: 500;
+      font-size: 12px;
+    }
+
+    .plan-price-em {
+      font-family: var(--font-en);
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--cvn-emerald-bright);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shop-banner-strip {
+      display: grid;
+      grid-template-columns: minmax(0, 48fr) minmax(0, 52fr);
+      border-top: 1px solid var(--cvn-hairline-dark);
+    }
+
+    .shop-photo-cell {
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+    }
+
+    .shop-photo-cell img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .shop-copy-cell {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background-color: var(--cvn-bg-dark-elev);
+    }
+
+    /* Chapter 03: CAMPAIGN OFFERS (Sharp 0px Swiss Hairline Matrix) */
+    .offers-matrix {
+      display: grid;
+      grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+      border-top: 1px solid var(--cvn-hairline);
+    }
+
+    .offer-cell {
+      padding: 34px 32px;
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .offer-cell:nth-child(odd) {
+      border-right: 1px solid var(--cvn-hairline);
+    }
+
+    .offer-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-cta-emerald);
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .offer-num-swiss {
+      font-family: var(--font-en);
+      font-size: clamp(34px, 3.6vw, 48px);
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--cvn-ink-primary);
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .offer-num-swiss small {
+      font-family: var(--font-jp);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted);
+      margin-left: 4px;
+    }
+
+    /* Chapter 04: 11CH LOCAL MEDIA & CAST TV */
+    .media-split {
+      display: grid;
+      grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+      gap: 36px;
+      align-items: start;
+    }
+
+    .schedule-rows {
+      list-style: none;
+      border-top: 1px solid var(--cvn-hairline);
+    }
+
+    .schedule-rows li {
+      padding: 15px 0;
+      border-bottom: 1px solid var(--cvn-hairline);
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .sch-ch {
+      font-family: var(--font-en);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--cvn-cta-emerald);
+    }
+
+    /* Chapter 05: NEWS & FOOTER */
+    .swiss-news-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .swiss-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .s-pill {
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--cvn-hairline);
+      background-color: var(--cvn-bg-mist);
+      color: var(--cvn-ink-muted);
+      white-space: nowrap;
+    }
+
+    .s-pill.is-active {
+      background-color: var(--cvn-ink-primary);
+      border-color: var(--cvn-ink-primary);
+      color: #FFFFFF;
+    }
+
+    .s-news-list {
+      list-style: none;
+      border-top: 1px solid var(--cvn-hairline);
+    }
+
+    .s-news-item {
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .s-news-item[hidden] {
+      display: none;
+    }
+
+    .s-news-link {
+      display: grid;
+      grid-template-columns: 100px 106px minmax(0, 1fr);
+      gap: 14px;
+      align-items: baseline;
+      padding: 18px 4px;
+    }
+
+    .s-news-link:hover {
+      background-color: var(--cvn-bg-mist);
+    }
+
+    .swiss-footer {
+      background-color: var(--cvn-bg-mist);
+      padding: 44px clamp(24px, 4.5vw, 56px);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      font-size: 13px;
+    }
+
+    .sf-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-cta-emerald);
+      margin-bottom: 12px;
+    }
+
+    .sf-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .sf-list a {
+      color: var(--cvn-ink-muted);
+    }
+
+    .sf-list a:hover {
+      color: var(--cvn-ink-primary);
+    }
+
+    @media (max-width: 1024px) {
+      .swiss-shell {
+        grid-template-columns: 1fr;
+      }
+      .concierge-pane {
+        position: relative;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--cvn-hairline);
+        padding: 20px 24px;
+      }
+      .swiss-hero-split,
+      .mobile-asym-grid,
+      .shop-banner-strip,
+      .offers-matrix,
+      .media-split {
+        grid-template-columns: 1fr;
+      }
+      .offer-cell:nth-child(odd) {
+        border-right: none;
+      }
+      .hairline-metrics-3 {
+        grid-template-columns: 1fr;
+      }
+      .metric-cell {
+        border-right: none;
+        border-bottom: 1px solid var(--cvn-hairline);
+      }
+    }
+
+    @media (max-width: 640px) {
+      body, .swiss-lead, .editorial-stream p, .editorial-stream li {
+        font-size: 14.5px;
+      }
+      .concierge-pane {
+        padding: 16px 18px;
+      }
+      .pane-logo {
+        width: 122px;
+        height: 28px;
+      }
+      .swiss-hero-headline {
+        font-size: 37px;
+        letter-spacing: -0.025em;
+      }
+      .swiss-h2 {
+        font-size: 24px;
+      }
+      .ch-num-xl {
+        font-size: 11.5px;
+        letter-spacing: 0.1em;
+      }
+      .schedule-rows li {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+      .stream-index-nav {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .stream-index-nav a {
+        font-size: 11px;
+        gap: 3px;
+        padding: 0 2px;
+      }
+      .ch-pad {
+        padding: 36px 18px;
+      }
+      .s-news-link {
+        grid-template-columns: 94px auto;
+        gap: 6px 10px;
+      }
+      .s-news-ttl {
+        grid-column: 1 / -1;
+        font-size: 13.5px !important;
+      }
+      .swiss-footer {
+        grid-template-columns: 1fr;
+        padding: 32px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="swiss-shell">
+    <!-- Left 34% Sticky Concierge Panel -->
+    <aside class="concierge-pane" aria-label="常時伴走料金・サポートコンシェルジュ">
+      <div>
+        <div class="pane-brand-top">
+          <a href="https://castvision.net/" aria-label="株式会社cvn トップページ">
+            <img src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" class="pane-logo" width="146" height="34">
+          </a>
+          <span class="pane-area-tag">IIDA SHIMO-INA</span>
+        </div>
+
+        <!-- 3-Status Customer Concierge Switcher -->
+        <div class="concierge-status-box">
+          <span class="pane-kicker">CONCIERGE DESK</span>
+          <div class="status-switch" role="tablist" aria-label="お客様ステータス切替">
+            <button type="button" class="status-btn is-active" data-st="consider">ご検討・乗換</button>
+            <button type="button" class="status-btn" data-st="new">新規お申し込み</button>
+            <button type="button" class="status-btn" data-st="user">ご契約者様</button>
+          </div>
+          <p class="status-guide-text" id="stGuideText">他社回線・スマホからの乗り換え違約金還元や、光10G提供エリア・初期工事費減額を<span class="nw">ご案内します。</span></p>
+          <a href="https://castvision.net/campaign/" class="status-guide-link" id="stGuideLink">乗り換え特典・CV割を見る →</a>
+        </div>
+
+        <!-- Sticky Quick Bundle Estimator -->
+        <div class="concierge-calc">
+          <span class="pane-kicker">QUICK BUNDLE ESTIMATE</span>
+
+          <div class="calc-row-group">
+            <span class="calc-row-label">固定回線＋テレビ構成</span>
+            <div class="calc-grid-btns calc-grid-btns--2">
+              <button type="button" class="calc-btn is-active" data-cb="10g">光10G＋TVセット</button>
+              <button type="button" class="calc-btn" data-cb="1g">光1G＋TVセット</button>
+            </div>
+          </div>
+
+          <div class="calc-row-group">
+            <span class="calc-row-label">cvnプラスモバイル音声SIM（ドコモ回線）</span>
+            <div class="calc-grid-btns">
+              <button type="button" class="calc-btn is-active" data-cg="3">3GB</button>
+              <button type="button" class="calc-btn" data-cg="10">10GB</button>
+              <button type="button" class="calc-btn" data-cg="30">30GB</button>
+            </div>
+          </div>
+
+          <div class="calc-output">
+            <div>
+              <span style="display:block;font-size:11px;color:var(--cvn-ink-muted);">合計月額目安（税込）</span>
+              <span class="calc-out-num" id="cTotalVal">¥8,580</span>
+            </div>
+            <span class="calc-out-sub" id="cUnitVal">スマホ ¥550/月</span>
+          </div>
+          <p class="calc-micro-note" id="cMicroNote">※光10G 1年目5,940円（2年目以降7,150円）＋TVシンプル2,090円＋<span class="nw">3GB 550円。</span></p>
+        </div>
+      </div>
+
+      <!-- Sticky Bottom Phone & CTA -->
+      <div class="pane-contact-foot">
+        <div class="pane-tel-row">
+          <a href="tel:0800-800-2794" class="pane-tel-num">0800-800-2794</a>
+          <span class="pane-tel-hours">受付時間 9:00〜17:00</span>
+        </div>
+        <p class="pane-shop-line">対面窓口：飯田市本町「安心スマートセンター」<span class="nw">（市営駐車場2時間無料）</span></p>
+        <div class="pane-cta-stack">
+          <a href="https://castvision.net/application/" class="btn-pill btn-primary">Webお申し込み</a>
+          <a href="https://castvision.net/contact/" class="btn-pill btn-outline">対面・電話相談</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right 66% Exposed 1px Swiss Hairline Stream -->
+    <main class="editorial-stream">
+      <nav class="stream-index-nav" aria-label="ページ内セクション移動">
+        <a href="#ch01"><span class="idx-num">01</span>光10G</a>
+        <a href="#ch02"><span class="idx-num">02</span>+モバイル</a>
+        <a href="#ch03"><span class="idx-num">03</span>特典一覧</a>
+        <a href="#ch04"><span class="idx-num">04</span>11ch・TV</a>
+        <a href="#ch05"><span class="idx-num">05</span>お知らせ</a>
+      </nav>
+
+      <!-- 01 / FIBER 10G -->
+      <section class="stream-chapter" id="ch01">
+        <div class="ch-pad">
+          <div class="ch-meta-row">
+            <span class="ch-num-xl">01 / OPTICAL FIBER 10G</span>
+            <span class="ch-area-note">株式会社cvn 創立40周年 基幹インフラ</span>
+          </div>
+
+          <h1 class="swiss-hero-headline">南信州の暮らしを、<br>10Gの光とスマホで<br>ひとつに。</h1>
+
+          <div class="swiss-hero-split">
+            <p class="swiss-lead">飯田下伊那エリアのご家庭へ、最大概ね10Gbpsの「いい-NET光 10G」とドコモ回線「cvnプラスモバイル」を一体提供。オンライン専用ブランドにはない地元スタッフの対面サポートで、高速通信と家計削減を<span class="nw">両立します。</span></p>
+            <div class="swiss-hero-spec">
+              <span class="metric-label">MAXIMUM THROUGHPUT</span>
+              <div class="spec-giant">10Gbps</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="full-bleed-media">
+          <img src="assets/visual_hero_iida_fiber.png" alt="南信州・飯田下伊那の風景と光ファイバー通信イメージ" width="1344" height="756">
+        </div>
+
+        <div class="hairline-metrics-3">
+          <div class="metric-cell">
+            <span class="metric-label">いい-NET光 10G（1年目プロバイダ込）</span>
+            <div class="metric-val">¥5,940<small>〜/月（税込）</small></div>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">2年目以降 通常月額（プロバイダ込）</span>
+            <div class="metric-val">¥7,150<small>〜/月（税込）</small></div>
+          </div>
+          <div class="metric-cell" style="display:flex;align-items:center;">
+            <a href="https://castvision.net/service/iinethikari/" style="font-size:14px;font-weight:700;color:var(--cvn-cta-emerald);">いい-NET光 料金・工事詳細 →</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 / CVN +MOBILE & SMART CENTER -->
+      <section class="stream-chapter stream-chapter--dark" id="ch02">
+        <div class="ch-pad">
+          <div class="ch-meta-row">
+            <span class="ch-num-xl">02 / CVN PLUS MOBILE</span>
+            <span class="ch-area-note">ドコモ回線・余ったギガ繰り越し・2台まで適用</span>
+          </div>
+
+          <div class="mobile-asym-grid">
+            <div>
+              <h2 class="swiss-h2">光とテレビにプラスで、<br>スマホがずっと550円。</h2>
+              <p style="font-size:15px;color:var(--cvn-ink-muted-dark);line-height:1.8;">光キャストTV・いい-NET光・プロバイダの3サービスをご利用のご家庭なら、お使いのスマホ本体はそのままSIMカードを差し替えるだけで特別料金に。5分・10分・完全かけ放題オプションも<span class="nw">選べます。</span></p>
+
+              <table class="plan-hairline-table" aria-label="cvnプラスモバイル音声付きSIM月額料金表">
+                <thead>
+                  <tr>
+                    <th>音声SIM容量</th>
+                    <th>セット月額</th>
+                    <th>ご利用目安</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>3GB</strong></td>
+                    <td><span class="plan-price-em">¥550</span>/月</td>
+                    <td>LINE・通話・Web閲覧中心</td>
+                  </tr>
+                  <tr>
+                    <td><strong>10GB</strong></td>
+                    <td><span class="plan-price-em">¥1,650</span>/月</td>
+                    <td>外出先での地図・SNS利用</td>
+                  </tr>
+                  <tr>
+                    <td><strong>30GB</strong></td>
+                    <td><span class="plan-price-em">¥2,750</span>/月</td>
+                    <td>高画質動画もたっぷり視聴</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;">
+              <img src="assets/visual_cutout_plus_mobile.png" alt="cvnプラスモバイル スマートフォンとSIMカード" width="1152" height="864" style="width:100%;height:100%;object-fit:contain;" loading="lazy">
+            </div>
+          </div>
+        </div>
+
+        <div class="shop-banner-strip">
+          <div class="shop-photo-cell">
+            <img src="assets/visual_concierge_shop.png" alt="安心スマートセンターでの対面サポート" width="1344" height="756" loading="lazy">
+          </div>
+          <div class="shop-copy-cell">
+            <span class="ch-num-xl" style="margin-bottom:8px;">LOCAL FACE-TO-FACE SUPPORT</span>
+            <h3 style="font-size:21px;font-weight:700;margin-bottom:10px;color:#FFFFFF;line-height:1.35;">安心スマートセンター<br><span style="font-size:15.5px;font-weight:700;">（飯田市本町・対面サポート窓口）</span></h3>
+            <p style="font-size:14px;color:var(--cvn-ink-muted-dark);margin-bottom:18px;">初期設定やMNP番号取得が不安な方も、店舗窓口でcvnスタッフが対面でサポート。営業時間 9:30〜18:00（火曜・祝日・年末年始休 / <span class="nw">市営駐車場2時間無料）。</span></p>
+            <div>
+              <a href="https://castvision.net/service/mobile/" class="btn-pill btn-emerald-on-dark">モバイル詳細・お渡し流れ</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 / CAMPAIGN OFFERS -->
+      <section class="stream-chapter" id="ch03">
+        <div class="ch-pad" style="padding-bottom:32px;">
+          <div class="ch-meta-row">
+            <span class="ch-num-xl">03 / CAMPAIGN &amp; OFFERS</span>
+            <span class="ch-area-note">新規加入・他社乗換・自治体別優遇</span>
+          </div>
+          <h2 class="swiss-h2">乗り換え負担を抑える、<br>4つの公式還元特典。</h2>
+        </div>
+
+        <div class="offers-matrix">
+          <article class="offer-cell">
+            <span class="offer-kicker">CV割（他社乗換＋光＋TV同時加入）</span>
+            <div class="offer-num-swiss">¥1,595<small>× 24ヶ月間減額</small></div>
+            <p style="font-size:14px;color:var(--cvn-ink-muted);">2年間にわたり毎月の利用料を減額。高森町専用CV割・天龍村／高森町限定の取次手数料減額も<span class="nw">実施中です。</span></p>
+          </article>
+          <article class="offer-cell">
+            <span class="offer-kicker">いい-NET光 新規・乗換特典</span>
+            <div class="offer-num-swiss">¥22,000<small>基本工事費 最大減額</small></div>
+            <p style="font-size:14px;color:var(--cvn-ink-muted);">光ファイバー新規引き込み時の代表的な初期工事費用を最大22,000円（税込）<span class="nw">減額します。</span></p>
+          </article>
+          <article class="offer-cell">
+            <span class="offer-kicker">光キャストTV 新規加入特典</span>
+            <div class="offer-num-swiss">¥24,200<small>TV宅内基本工事 最大減額</small></div>
+            <p style="font-size:14px;color:var(--cvn-ink-muted);">アンテナ不要で地デジ・BS・4Kを楽しめる光テレビ導入の宅内基本工事費を<span class="nw">軽減します。</span></p>
+          </article>
+          <article class="offer-cell">
+            <span class="offer-kicker">他社乗換えキャンペーン</span>
+            <div class="offer-num-swiss">¥10,000<small>契約解除料 最大還元</small></div>
+            <p style="font-size:14px;color:var(--cvn-ink-muted);">現在ご契約中の他社回線解約に伴う違約金・解除料相当額を最大10,000円<span class="nw">還元します。</span></p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 04 / 11CH LOCAL MEDIA & OTHER SERVICES -->
+      <section class="stream-chapter" id="ch04">
+        <div class="ch-pad">
+          <div class="ch-meta-row">
+            <span class="ch-num-xl">04 / 11CH LOCAL MEDIA &amp; SERVICES</span>
+            <span class="ch-area-note">光キャストTV ／ cvnひかり電話 ／ ライブカメラ</span>
+          </div>
+
+          <h2 class="swiss-h2" style="margin-bottom:24px;">地デジ11ch自主放送と、<br>地域を守る生活インフラ。</h2>
+
+          <div class="media-split">
+            <div>
+              <p style="font-size:15px;color:var(--cvn-ink-muted);margin-bottom:20px;">地域ニュースから伝統行事・スポーツ生中継、市議会中継（12ch 結チャンネル）、河川・道路ライブカメラ、全国一律7.7円/3分の「cvnひかり電話」まで<span class="nw">一貫提供します。</span></p>
+              <div style="aspect-ratio:16/9;overflow:hidden;border:1px solid var(--cvn-hairline);margin-bottom:18px;">
+                <img src="assets/visual_11ch_media_concert.png" alt="地デジ11ch 地域中継・コンサート収録風景" width="1344" height="756" style="width:100%;height:100%;object-fit:cover;" loading="lazy">
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                <a href="https://program.castvision.net/" class="btn-pill btn-primary">11ch 番組表を開く</a>
+                <a href="https://castvision.net/service/phone/" class="btn-pill btn-outline">cvnひかり電話詳細</a>
+              </div>
+            </div>
+
+            <div>
+              <span class="pane-kicker">ON-AIR HIGHLIGHTS (11ch / 12ch)</span>
+              <ul class="schedule-rows">
+                <li>
+                  <span class="sch-ch">11ch NEWS</span>
+                  <div>
+                    <strong style="display:block;font-size:15px;">飯田・下伊那のニュース “cvn news”</strong>
+                    <span style="font-size:12px;color:var(--cvn-ink-muted);">月〜金 初回 18:00〜（毎時リピート）</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="sch-ch">11ch PICKUP</span>
+                  <div>
+                    <strong style="display:block;font-size:15px;">第19回 <span class="nw">南信州獅子舞フェスティバル</span></strong>
+                    <span style="font-size:12px;color:var(--cvn-ink-muted);">第1部〜第3部 地域伝統文化特番</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="sch-ch">11ch DAILY</span>
+                  <div>
+                    <strong style="display:block;font-size:15px;">みんなのあそビバ！ ／ あいりんのおしえてアゲる</strong>
+                    <span style="font-size:12px;color:var(--cvn-ink-muted);">地域の子どもたち・暮らし密着レギュラー</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="sch-ch">12ch LIVE</span>
+                  <div>
+                    <strong style="display:block;font-size:15px;">結チャンネル・飯田市議会中継 ／ ライブカメラ</strong>
+                    <span style="font-size:12px;color:var(--cvn-ink-muted);">行政生中継・飯田下伊那 防災定点カメラ</span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 / NEWS & CORPORATE DIRECTORY -->
+      <section class="stream-chapter" id="ch05">
+        <div class="ch-pad">
+          <div class="ch-meta-row">
+            <span class="ch-num-xl">05 / NEWS &amp; ANNOUNCEMENTS</span>
+            <a href="https://castvision.net/news/" style="font-size:13px;font-weight:700;color:var(--cvn-cta-emerald);white-space:nowrap;">過去のお知らせ一覧 →</a>
+          </div>
+
+          <div class="swiss-news-bar">
+            <h2 class="swiss-h2" style="margin-bottom:0;">お知らせ</h2>
+            <div class="swiss-pills" role="tablist">
+              <button type="button" class="s-pill is-active" data-sf="all">すべて</button>
+              <button type="button" class="s-pill" data-sf="important">重要・お知らせ</button>
+              <button type="button" class="s-pill" data-sf="program">番組情報</button>
+              <button type="button" class="s-pill" data-sf="press">プレスリリース</button>
+            </div>
+          </div>
+
+          <ul class="s-news-list">
+            <li class="s-news-item" data-scat="important">
+              <a href="https://castvision.net/news/" class="s-news-link">
+                <time style="font-family:var(--font-en);font-size:13px;color:var(--cvn-ink-muted);" datetime="2026-12-22">2026.12.22</time>
+                <span style="font-size:12px;font-weight:700;color:var(--cvn-cta-emerald);">お知らせ</span>
+                <span class="s-news-ttl" style="font-size:15px;font-weight:700;">【ご契約者様限定】J-SPORTS プレミアムグッズ <span class="nw">プレゼント企画のお知らせ</span></span>
+              </a>
+            </li>
+            <li class="s-news-item" data-scat="important">
+              <a href="https://castvision.net/news/" class="s-news-link">
+                <time style="font-family:var(--font-en);font-size:13px;color:var(--cvn-ink-muted);" datetime="2026-12-18">2026.12.18</time>
+                <span style="font-size:12px;font-weight:700;color:var(--cvn-alert-red);">重要</span>
+                <span class="s-news-ttl" style="font-size:15px;font-weight:700;">【重要】年末年始における「料金表示Webサービス」<span class="nw">一時停止のご案内</span></span>
+              </a>
+            </li>
+            <li class="s-news-item" data-scat="program">
+              <a href="https://castvision.net/category/information/" class="s-news-link">
+                <time style="font-family:var(--font-en);font-size:13px;color:var(--cvn-ink-muted);" datetime="2026-12-01">2026.12.01</time>
+                <span style="font-size:12px;font-weight:700;color:var(--cvn-ink-muted);">番組情報</span>
+                <span class="s-news-ttl" style="font-size:15px;font-weight:700;">「BS釣りビジョン（BS 251ch）」2027年3月31日放送終了・<span class="nw">事業譲渡のお知らせ</span></span>
+              </a>
+            </li>
+            <li class="s-news-item" data-scat="program">
+              <a href="https://castvision.net/category/information/" class="s-news-link">
+                <time style="font-family:var(--font-en);font-size:13px;color:var(--cvn-ink-muted);" datetime="2026-11-20">2026.11.20</time>
+                <span style="font-size:12px;font-weight:700;color:var(--cvn-ink-muted);">番組情報</span>
+                <span class="s-news-ttl" style="font-size:15px;font-weight:700;">「時代劇専門チャンネル」「日本映画専門チャンネル」チャンネル番号変更<span class="nw">（入れ替え）のお知らせ</span></span>
+              </a>
+            </li>
+            <li class="s-news-item" data-scat="press">
+              <a href="https://castvision.net/news/" class="s-news-link">
+                <time style="font-family:var(--font-en);font-size:13px;color:var(--cvn-ink-muted);" datetime="2026-11-09">2026.11.09</time>
+                <span style="font-size:12px;font-weight:700;color:var(--cvn-ink-muted);">プレスリリース</span>
+                <span class="s-news-ttl" style="font-size:15px;font-weight:700;">【プレスリリース】NHKジュニア<span class="nw">野球教室 開催</span></span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <footer class="swiss-footer">
+          <div>
+            <h3 class="sf-title">株式会社cvn</h3>
+            <p style="color:var(--cvn-ink-muted);line-height:1.75;">
+              株式会社シーブイエヌ<br>
+              本社：〒395-0823 長野県飯田市松尾明7590番地1<br>
+              キャストビジョンセンター：飯田市中央通り2-6 <span class="nw">NTT飯田ビル1F</span><br>
+              フリーコール 0800-800-2794（受付時間 9:00〜17:00）<br>
+              Copyright &copy; cvn All rights reserved.
+            </p>
+          </div>
+          <div>
+            <h3 class="sf-title">サービス・お手続き</h3>
+            <ul class="sf-list">
+              <li><a href="https://castvision.net/service/iinethikari/">いい-NET光 10G / 1G</a></li>
+              <li><a href="https://castvision.net/service/mobile/">cvnプラスモバイル・<span class="nw">愛Dスマホ</span></a></li>
+              <li><a href="https://castvision.net/service/cast-tv/">光キャストTV・<span class="nw">視聴コース</span></a></li>
+              <li><a href="https://castvision.net/support/show-prices/">料金表示Webサービス</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="sf-title">放送・企業案内</h3>
+            <ul class="sf-list">
+              <li><a href="https://program.castvision.net/">地デジ11ch 番組表</a></li>
+              <li><a href="https://castvision.net/livecamera/">飯田下伊那 ライブカメラ</a></li>
+              <li><a href="https://castvision.net/company/">企業情報・採用情報</a></li>
+              <li><a href="https://castvision.net/terms/">契約約款・プライバシーポリシー</a></li>
+            </ul>
+          </div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Sticky Concierge 3-Status Switcher
+      const stMap = {
+        consider: {
+          txt: '他社回線・スマホからの乗り換え違約金還元や、光10G提供エリア・初期工事費減額をご案内します。',
+          label: '乗り換え特典・CV割を見る →',
+          href: 'https://castvision.net/campaign/'
+        },
+        new: {
+          txt: 'Webフォーム・フリーコール（0800-800-2794）・飯田市本町「安心スマートセンター」窓口でお手続きいただけます。',
+          label: '新規お申し込みページへ →',
+          href: 'https://castvision.net/application/'
+        },
+        user: {
+          txt: '10Gコースへの変更、cvnプラスモバイル追加、毎月の明細確認（料金表示Web）はこちらから。',
+          label: '料金表示Web・ご契約変更 →',
+          href: 'https://castvision.net/support/show-prices/'
+        }
+      };
+      const stText = document.getElementById('stGuideText');
+      const stLink = document.getElementById('stGuideLink');
+      document.querySelectorAll('.status-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const k = btn.dataset.st;
+          document.querySelectorAll('.status-btn').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          if (stMap[k]) {
+            stText.textContent = stMap[k].txt;
+            stLink.textContent = stMap[k].label;
+            stLink.href = stMap[k].href;
+          }
+        });
+      });
+
+      // Sticky Quick Bundle Estimator
+      const calc = { b: '10g', g: '3' };
+      const gPrices = { '3': 550, '10': 1650, '30': 2750 };
+      const cTotal = document.getElementById('cTotalVal');
+      const cUnit = document.getElementById('cUnitVal');
+      const cNote = document.getElementById('cMicroNote');
+
+      function updateCalc() {
+        const base = calc.b === '10g' ? (5940 + 2090) : (4730 + 660 + 2090);
+        const u = gPrices[calc.g];
+        cTotal.textContent = '¥' + (base + u).toLocaleString('ja-JP');
+        cUnit.textContent = 'スマホ ¥' + u.toLocaleString('ja-JP') + '/月';
+        cNote.innerHTML = calc.b === '10g'
+          ? '※光10G 1年目5,940円（2年目以降7,150円）＋TVシンプル2,090円＋<span class="nw">' + calc.g + 'GB ' + u.toLocaleString('ja-JP') + '円。</span>'
+          : '※光1G 4,730円＋プロバイダ660円＋TVシンプル2,090円＋<span class="nw">' + calc.g + 'GB ' + u.toLocaleString('ja-JP') + '円。</span>';
+      }
+
+      document.querySelectorAll('.calc-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (btn.dataset.cb) calc.b = btn.dataset.cb;
+          if (btn.dataset.cg) calc.g = btn.dataset.cg;
+          btn.parentElement.querySelectorAll('.calc-btn').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          updateCalc();
+        });
+      });
+
+      // Swiss News Pill Filter
+      const pills = document.querySelectorAll('.s-pill');
+      const items = document.querySelectorAll('.s-news-item');
+      pills.forEach(function (p) {
+        p.addEventListener('click', function () {
+          const f = p.dataset.sf;
+          pills.forEach(function (x) { x.classList.toggle('is-active', x === p); });
+          items.forEach(function (it) {
+            it.hidden = !(f === 'all' || it.dataset.scat === f);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

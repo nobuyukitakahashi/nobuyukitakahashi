@@ -129,4 +129,5 @@
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-22 | `2026-12-22_castvision_corporate/`<br>株式会社cvn 公式サイト（`castvision.net`）トップページ刷新・別骨格プロトタイプ3案 | [`full.md`](web/2026-12-22_castvision_corporate/output_20261222_castvision_corporate_full.md) / [`比較index.html`](web/2026-12-22_castvision_corporate/index.html) / [`候補A`](web/2026-12-22_castvision_corporate/candidate_a_clean_bento.html) / [`候補B`](web/2026-12-22_castvision_corporate/candidate_b_showcase_stage.html) / [`候補C`](web/2026-12-22_castvision_corporate/candidate_c_swiss_concierge.html) | HTML5×4 / PNG×6 / SVG×3 / JPG×3 / MD | 「いい-NET光10G×cvnプラスモバイル」獲得主役の別骨格3案（A: Bento＋3秒試算、B: 100svh 4層Showcase、C: Swiss 1px×0px 2ペイン伴走）。幾何検証0 errors・独立QA全案23/25点 PASS。 |
 | 2026-12-15 | `20261215_iidajob_c0400_myhousesya/`<br>イイダカイシャナビ 株式会社マイハウス社（`c0400`）新規追加・正式原稿反映・全300社同期 | [`README.md`](web/20261215_iidajob_c0400_myhousesya/README.md) / [`c0400.jpg`](web/20261215_iidajob_c0400_myhousesya/c0400.jpg) | `.jpg` (`480×480`) / `.md` | 2施設統合ベクターロゴ・WP新規会員＆正式原稿4項目反映・301追加・企業検索＆AIチャットボット全300社再同期（07_QA PASS）。 |

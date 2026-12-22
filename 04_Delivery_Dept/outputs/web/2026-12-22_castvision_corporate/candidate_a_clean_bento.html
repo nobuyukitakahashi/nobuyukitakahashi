@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>株式会社cvn（シーブイエヌ）｜いい-NET光 10G × cvnプラスモバイル — 長野県・飯田下伊那の総合情報通信</title>
+  <meta name="description" content="長野県・飯田下伊那エリアを光でつなぐ株式会社cvn公式サイト。最大概ね10Gbpsの「いい-NET光 10G」とドコモ回線「cvnプラスモバイル」のセット割、地デジ11ch放送、地域の安心スマートセンター対面サポートをご案内します。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cvn-bg-base: #FFFFFF;
+      --cvn-bg-mist: #F5F8F7;
+      --cvn-bg-dark: #10241F;
+      --cvn-bg-dark-elev: #163029;
+      --cvn-ink-primary: #10241F;
+      --cvn-ink-muted: #4F635D;
+      --cvn-ink-on-dark: #F5F8F7;
+      --cvn-ink-muted-dark: #B8C9C3;
+      --cvn-brand-emerald: #00A273;
+      --cvn-emerald-bright: #2EE5AE;
+      --cvn-cta-emerald: #006B4B;
+      --cvn-cta-emerald-hover: #00543B;
+      --cvn-alert-red: #B8281E;
+      --cvn-hairline: #DCE5E2;
+      --cvn-hairline-dark: #25423A;
+
+      --font-en: "Plus Jakarta Sans", sans-serif;
+      --font-jp: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
+
+      --pc-header-h: 76px;
+      --sp-header-h: 60px;
+      --container-w: 1200px;
+      --radius-card: 8px;
+      --radius-pill: 9999px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: var(--font-jp);
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--cvn-ink-primary);
+      background-color: var(--cvn-bg-base);
+      overflow-x: hidden;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .num {
+      font-family: var(--font-en);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nw {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-w);
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    /* Header: 76px 1-tier frosted glass */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--pc-header-h);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .header-inner {
+      max-width: var(--container-w);
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 148px;
+      height: 34px;
+      object-fit: contain;
+    }
+
+    .global-nav {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .global-nav a {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+      white-space: nowrap;
+      transition: color 0.2s ease;
+    }
+
+    .global-nav a:hover {
+      color: var(--cvn-cta-emerald);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+
+    .header-tel {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.2;
+    }
+
+    .header-tel-num {
+      font-family: var(--font-en);
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--cvn-ink-primary);
+      letter-spacing: 0.01em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .header-tel-hours {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--cvn-ink-muted);
+    }
+
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--cvn-cta-emerald);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--cvn-cta-emerald-hover);
+    }
+
+    .btn-outline {
+      background-color: #FFFFFF;
+      color: var(--cvn-ink-primary);
+      border: 1px solid var(--cvn-ink-primary);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--cvn-bg-mist);
+    }
+
+    .btn-emerald-dark {
+      background-color: var(--cvn-brand-emerald);
+      color: var(--cvn-ink-primary);
+    }
+
+    .btn-emerald-dark:hover {
+      background-color: var(--cvn-emerald-bright);
+    }
+
+    .sp-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--cvn-hairline);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+      background: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    /* Mobile Drawer Nav */
+    .sp-nav-drawer {
+      display: none;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--cvn-hairline);
+      padding: 16px 20px 22px;
+    }
+
+    .sp-nav-drawer.is-open {
+      display: block;
+    }
+
+    .sp-nav-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .sp-nav-list a {
+      display: block;
+      padding: 8px 0;
+      font-size: 15px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    /* Hero: 58 : 42 Asymmetric Split */
+    .hero-section {
+      background-color: var(--cvn-bg-base);
+      padding: 52px 0 0;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+      gap: 44px;
+      align-items: start;
+      padding-bottom: 52px;
+    }
+
+    .hero-copy-col {
+      padding-top: 12px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-en);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cvn-cta-emerald);
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      font-size: clamp(40px, 4.5vw, 62px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+      color: var(--cvn-ink-primary);
+      margin-bottom: 24px;
+    }
+
+    .hero-lead {
+      font-size: 16px;
+      line-height: 1.85;
+      color: var(--cvn-ink-muted);
+      max-width: 560px;
+      margin-bottom: 28px;
+    }
+
+    .hero-trust-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      padding: 16px 0;
+      border-top: 1px solid var(--cvn-hairline);
+      border-bottom: 1px solid var(--cvn-hairline);
+      margin-bottom: 30px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+    }
+
+    .trust-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .trust-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--cvn-brand-emerald);
+      flex-shrink: 0;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .hero-cta-row .btn-pill {
+      padding: 15px 28px;
+      font-size: 15px;
+    }
+
+    /* Right 42%: Visual + Interactive 3-Second Bundle Simulator */
+    .hero-visual-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .hero-photo-frame {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-card) var(--radius-card) 0 0;
+      overflow: hidden;
+      border: 1px solid var(--cvn-hairline);
+      border-bottom: none;
+      background: var(--cvn-bg-mist);
+    }
+
+    .hero-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sim-card {
+      background-color: var(--cvn-bg-dark);
+      color: var(--cvn-ink-on-dark);
+      border-radius: 0 0 var(--radius-card) var(--radius-card);
+      padding: 24px 24px 22px;
+    }
+
+    .sim-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--cvn-hairline-dark);
+      margin-bottom: 16px;
+    }
+
+    .sim-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .sim-tag {
+      font-family: var(--font-en);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--cvn-emerald-bright);
+      white-space: nowrap;
+    }
+
+    .sim-group {
+      margin-bottom: 14px;
+    }
+
+    .sim-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--cvn-ink-muted-dark);
+      margin-bottom: 7px;
+    }
+
+    .sim-seg {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .sim-seg-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sim-opt {
+      padding: 8px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--cvn-hairline-dark);
+      background-color: var(--cvn-bg-dark-elev);
+      color: var(--cvn-ink-on-dark);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sim-opt.is-active {
+      background-color: var(--cvn-brand-emerald);
+      border-color: var(--cvn-brand-emerald);
+      color: var(--cvn-ink-primary);
+    }
+
+    .sim-result {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--cvn-hairline-dark);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sim-price-caption {
+      font-size: 12px;
+      color: var(--cvn-ink-muted-dark);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .sim-price-main {
+      font-family: var(--font-en);
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sim-price-unit {
+      font-family: var(--font-jp);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted-dark);
+      margin-left: 3px;
+    }
+
+    .sim-saving-pill {
+      display: inline-block;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--cvn-bg-dark-elev);
+      border: 1px solid var(--cvn-brand-emerald);
+      color: var(--cvn-emerald-bright);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .sim-note {
+      margin-top: 10px;
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--cvn-ink-muted-dark);
+    }
+
+    /* 1px Hairline Pickup Strip (replaces 8 cluttered banner carousel) */
+    .pickup-strip {
+      border-top: 1px solid var(--cvn-hairline);
+      border-bottom: 1px solid var(--cvn-hairline);
+      background-color: var(--cvn-bg-mist);
+    }
+
+    .pickup-grid {
+      display: grid;
+      grid-template-columns: 140px minmax(0, 1fr);
+      align-items: center;
+      min-height: 54px;
+      gap: 20px;
+    }
+
+    .pickup-kicker {
+      font-family: var(--font-en);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--cvn-cta-emerald);
+      white-space: nowrap;
+    }
+
+    .pickup-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 28px;
+      padding: 12px 0;
+      list-style: none;
+    }
+
+    .pickup-items a {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pickup-items a:hover {
+      color: var(--cvn-cta-emerald);
+    }
+
+    .pickup-badge {
+      font-family: var(--font-en);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cvn-cta-emerald);
+    }
+
+    /* Customer Segment Bar (replaces duplicate baby-pink 3-box areas) */
+    .segment-section {
+      padding: 40px 0 0;
+      background-color: var(--cvn-bg-base);
+    }
+
+    .segment-bar {
+      background-color: var(--cvn-bg-mist);
+      border: 1px solid var(--cvn-hairline);
+      border-radius: var(--radius-card);
+      padding: 18px 24px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .segment-tabs {
+      display: inline-flex;
+      background: #FFFFFF;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--cvn-hairline);
+      gap: 4px;
+    }
+
+    .seg-tab {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted);
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-tab.is-active {
+      background-color: var(--cvn-ink-primary);
+      color: #FFFFFF;
+    }
+
+    .segment-desc {
+      font-size: 14px;
+      color: var(--cvn-ink-primary);
+      font-weight: 500;
+    }
+
+    .segment-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-cta-emerald);
+      white-space: nowrap;
+    }
+
+    /* Section Header Lockup */
+    .section-block {
+      padding: clamp(68px, 7.5vw, 112px) 0;
+    }
+
+    .section-block--mist {
+      background-color: var(--cvn-bg-mist);
+      border-top: 1px solid var(--cvn-hairline);
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: end;
+      gap: 24px;
+      margin-bottom: 44px;
+    }
+
+    .section-lockup {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .section-title {
+      font-size: clamp(28px, 3vw, 40px);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--cvn-ink-primary);
+    }
+
+    .section-sub {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--cvn-ink-muted);
+    }
+
+    /* Service Bento Mosaic Grid (1px Hairline Seamless Mosaic) */
+    .bento-mosaic {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 1px;
+      background-color: var(--cvn-hairline);
+      border: 1px solid var(--cvn-hairline);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .bento-cell {
+      background-color: #FFFFFF;
+      padding: 36px 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .bento-cell--fiber {
+      grid-column: span 7;
+    }
+
+    .bento-cell--mobile {
+      grid-column: span 5;
+      background-color: var(--cvn-bg-dark);
+      color: var(--cvn-ink-on-dark);
+    }
+
+    .bento-cell--concierge {
+      grid-column: span 6;
+    }
+
+    .bento-cell--tv {
+      grid-column: span 3;
+    }
+
+    .bento-cell--phone {
+      grid-column: span 3;
+    }
+
+    .cell-kicker {
+      font-family: var(--font-en);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--cvn-cta-emerald);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .bento-cell--mobile .cell-kicker {
+      color: var(--cvn-emerald-bright);
+    }
+
+    .cell-title {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 12px;
+    }
+
+    .cell-desc {
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--cvn-ink-muted);
+      margin-bottom: 22px;
+    }
+
+    .bento-cell--mobile .cell-desc {
+      color: var(--cvn-ink-muted-dark);
+    }
+
+    .bento-top-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .bento-big-spec {
+      font-family: var(--font-en);
+      font-size: clamp(38px, 4vw, 54px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--cvn-ink-primary);
+      margin-bottom: 8px;
+    }
+
+    .bento-cell--mobile .bento-big-spec {
+      color: #FFFFFF;
+    }
+
+    .bento-price-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--cvn-hairline);
+    }
+
+    .bento-cell--mobile .bento-price-row {
+      border-top-color: var(--cvn-hairline-dark);
+    }
+
+    .price-num {
+      font-family: var(--font-en);
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--cvn-cta-emerald);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bento-cell--mobile .price-num {
+      color: var(--cvn-emerald-bright);
+    }
+
+    .cutout-media {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cutout-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .concierge-photo {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .concierge-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .spec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+      margin-bottom: 18px;
+    }
+
+    .spec-pills li {
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      background-color: var(--cvn-bg-mist);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+      white-space: nowrap;
+    }
+
+    .bento-cell--mobile .spec-pills li {
+      background-color: var(--cvn-bg-dark-elev);
+      color: var(--cvn-ink-on-dark);
+      border: 1px solid var(--cvn-hairline-dark);
+    }
+
+    .text-arrow-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cvn-cta-emerald);
+      white-space: nowrap;
+    }
+
+    .bento-cell--mobile .text-arrow-link {
+      color: var(--cvn-emerald-bright);
+    }
+
+    /* Campaign Offers: Asymmetric 5 : 7 Typographic Index (Zero flyer images) */
+    .campaign-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 36px;
+      align-items: stretch;
+    }
+
+    .campaign-featured {
+      background-color: #FFFFFF;
+      border: 1px solid var(--cvn-hairline);
+      border-radius: var(--radius-card);
+      padding: 36px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .offer-pill {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      background-color: var(--cvn-ink-primary);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      white-space: nowrap;
+    }
+
+    .offer-amount-xl {
+      font-family: var(--font-en);
+      font-size: clamp(40px, 4.2vw, 56px);
+      font-weight: 800;
+      line-height: 1.05;
+      color: var(--cvn-cta-emerald);
+      font-variant-numeric: tabular-nums;
+      margin: 12px 0;
+    }
+
+    .offer-amount-xl small {
+      font-family: var(--font-jp);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+      margin-left: 4px;
+    }
+
+    .campaign-list {
+      background-color: #FFFFFF;
+      border-top: 1px solid var(--cvn-hairline);
+      border-bottom: 1px solid var(--cvn-hairline);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .campaign-row {
+      padding: 24px 12px;
+      border-bottom: 1px solid var(--cvn-hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 20px;
+      align-items: center;
+    }
+
+    .campaign-row:last-child {
+      border-bottom: none;
+    }
+
+    .campaign-row-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-cta-emerald);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .campaign-row-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--cvn-ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .campaign-row-note {
+      font-size: 13px;
+      color: var(--cvn-ink-muted);
+    }
+
+    .campaign-row-num {
+      text-align: right;
+      font-family: var(--font-en);
+      font-size: clamp(28px, 2.8vw, 38px);
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--cvn-ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-row-num span {
+      font-family: var(--font-jp);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-ink-muted);
+      margin-left: 4px;
+    }
+
+    /* 11ch Native On-Air Dark Theater (replaces broken external iframe) */
+    .theater-section {
+      background-color: var(--cvn-bg-dark);
+      color: var(--cvn-ink-on-dark);
+      padding: clamp(68px, 7.5vw, 108px) 0;
+    }
+
+    .theater-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+      gap: 44px;
+      align-items: center;
+    }
+
+    .theater-stage-photo {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      border: 1px solid var(--cvn-hairline-dark);
+      margin-bottom: 20px;
+    }
+
+    .theater-stage-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .theater-kicker {
+      font-family: var(--font-en);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--cvn-emerald-bright);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .onair-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--cvn-brand-emerald);
+    }
+
+    .theater-title {
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      line-height: 1.28;
+      color: #FFFFFF;
+      margin-bottom: 16px;
+    }
+
+    .theater-desc {
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--cvn-ink-muted-dark);
+      margin-bottom: 26px;
+    }
+
+    .program-list {
+      list-style: none;
+      border-top: 1px solid var(--cvn-hairline-dark);
+      margin-bottom: 28px;
+    }
+
+    .program-list li {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--cvn-hairline-dark);
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 14px;
+      align-items: baseline;
+    }
+
+    .prog-slot {
+      font-family: var(--font-en);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cvn-emerald-bright);
+      white-space: nowrap;
+    }
+
+    .prog-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .prog-time {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--cvn-ink-muted-dark);
+      margin-top: 2px;
+    }
+
+    .theater-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-dark-outline {
+      border: 1px solid var(--cvn-ink-muted-dark);
+      color: #FFFFFF;
+      background: transparent;
+    }
+
+    .btn-dark-outline:hover {
+      border-color: #FFFFFF;
+      background: var(--cvn-bg-dark-elev);
+    }
+
+    /* Pill Filter News & Support CTA */
+    .news-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 30fr) minmax(0, 70fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    .news-filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 22px;
+    }
+
+    .filter-pill {
+      padding: 7px 15px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 700;
+      background-color: var(--cvn-bg-mist);
+      color: var(--cvn-ink-muted);
+      border: 1px solid var(--cvn-hairline);
+      white-space: nowrap;
+    }
+
+    .filter-pill.is-active {
+      background-color: var(--cvn-ink-primary);
+      border-color: var(--cvn-ink-primary);
+      color: #FFFFFF;
+    }
+
+    .news-list {
+      list-style: none;
+      border-top: 1px solid var(--cvn-hairline);
+    }
+
+    .news-item {
+      border-bottom: 1px solid var(--cvn-hairline);
+    }
+
+    .news-item[hidden] {
+      display: none;
+    }
+
+    .news-link {
+      display: grid;
+      grid-template-columns: 102px 110px minmax(0, 1fr);
+      gap: 16px;
+      align-items: baseline;
+      padding: 20px 4px;
+      transition: background-color 0.15s ease;
+    }
+
+    .news-link:hover {
+      background-color: var(--cvn-bg-mist);
+    }
+
+    .news-date {
+      font-family: var(--font-en);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--cvn-ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .news-cat {
+      display: inline-block;
+      text-align: center;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 700;
+      background-color: var(--cvn-bg-mist);
+      color: var(--cvn-ink-primary);
+      white-space: nowrap;
+    }
+
+    .news-cat--alert {
+      background-color: #FCEAE8;
+      color: var(--cvn-alert-red);
+    }
+
+    .news-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.55;
+      color: var(--cvn-ink-primary);
+    }
+
+    /* Footer */
+    .site-footer {
+      background-color: var(--cvn-bg-dark);
+      color: var(--cvn-ink-on-dark);
+      padding: 64px 0 36px;
+      border-top: 1px solid var(--cvn-hairline-dark);
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: minmax(0, 4.5fr) minmax(0, 7.5fr);
+      gap: 48px;
+      padding-bottom: 44px;
+      border-bottom: 1px solid var(--cvn-hairline-dark);
+    }
+
+    .footer-logo {
+      width: 164px;
+      height: 38px;
+      object-fit: contain;
+      margin-bottom: 16px;
+    }
+
+    .footer-addr {
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--cvn-ink-muted-dark);
+      margin-bottom: 18px;
+    }
+
+    .footer-tel-box {
+      padding: 16px 20px;
+      border-radius: var(--radius-card);
+      background-color: var(--cvn-bg-dark-elev);
+      border: 1px solid var(--cvn-hairline-dark);
+      display: inline-block;
+    }
+
+    .footer-tel-num {
+      font-family: var(--font-en);
+      font-size: 24px;
+      font-weight: 800;
+      color: #FFFFFF;
+      display: block;
+      line-height: 1.15;
+    }
+
+    .footer-tel-sub {
+      font-size: 12px;
+      color: var(--cvn-ink-muted-dark);
+    }
+
+    .footer-nav-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+    }
+
+    .footer-col-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cvn-emerald-bright);
+      margin-bottom: 14px;
+    }
+
+    .footer-links {
+      list-style: none;
+      display: grid;
+      gap: 9px;
+    }
+
+    .footer-links a {
+      font-size: 13px;
+      color: var(--cvn-ink-muted-dark);
+    }
+
+    .footer-links a:hover {
+      color: #FFFFFF;
+    }
+
+    .footer-bottom {
+      padding-top: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--cvn-ink-muted-dark);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .global-nav, .header-tel {
+        display: none;
+      }
+      .sp-menu-btn {
+        display: inline-flex;
+      }
+      .hero-grid,
+      .section-head,
+      .campaign-layout,
+      .theater-grid,
+      .news-layout,
+      .footer-top {
+        grid-template-columns: 1fr;
+      }
+      .segment-bar {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .bento-cell--fiber,
+      .bento-cell--mobile,
+      .bento-cell--concierge,
+      .bento-cell--tv,
+      .bento-cell--phone {
+        grid-column: span 12;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body, .hero-lead, .cell-desc, .section-sub, .theater-desc {
+        font-size: 14.5px;
+      }
+      .site-header {
+        height: var(--sp-header-h);
+      }
+      .container, .header-inner {
+        padding: 0 16px;
+      }
+      .hero-title {
+        font-size: 37px;
+        letter-spacing: -0.025em;
+      }
+      .section-title {
+        font-size: 25px;
+      }
+      .theater-title {
+        font-size: 24px;
+      }
+      .brand-logo {
+        width: 124px;
+        height: 28px;
+      }
+      .header-actions {
+        gap: 8px;
+      }
+      .header-actions .btn-pill {
+        padding: 8px 14px;
+        font-size: 12px;
+      }
+      .hero-section {
+        padding-top: 28px;
+      }
+      .hero-cta-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .hero-cta-row .btn-pill {
+        width: 100%;
+      }
+      .segment-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        border-radius: var(--radius-card);
+      }
+      .seg-tab {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .pickup-grid {
+        grid-template-columns: 1fr;
+        gap: 4px;
+        padding: 10px 0;
+      }
+      .bento-cell {
+        padding: 26px 20px;
+      }
+      .bento-top-split {
+        grid-template-columns: 1fr;
+      }
+      .campaign-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .campaign-row-num {
+        text-align: left;
+      }
+      .news-link {
+        grid-template-columns: 96px auto;
+        gap: 8px 12px;
+      }
+      .news-title {
+        grid-column: 1 / -1;
+        font-size: 13.5px;
+      }
+      .footer-nav-cols {
+        grid-template-columns: 1fr 1fr;
+      }
+      .sim-result {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="https://castvision.net/" class="brand-link" aria-label="株式会社cvn トップページ">
+        <img src="assets/cvn-logo-horizontal.svg" alt="cvn cast vision network" class="brand-logo" width="148" height="34">
+      </a>
+
+      <nav class="global-nav" aria-label="メインナビゲーション">
+        <a href="#services">サービスのご案内</a>
+        <a href="#campaigns">キャンペーン・特典</a>
+        <a href="#simulator">料金試算・お申し込み</a>
+        <a href="#theater">11ch番組ガイド</a>
+        <a href="#news">サポート・お知らせ</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="header-tel">
+          <a href="tel:0800-800-2794" class="header-tel-num">0800-800-2794</a>
+          <span class="header-tel-hours">受付時間 9:00〜17:00</span>
+        </div>
+        <a href="https://castvision.net/application/" class="btn-pill btn-primary">お申し込み</a>
+        <button type="button" class="sp-menu-btn" id="spMenuBtn" aria-expanded="false" aria-controls="spNavDrawer">メニュー</button>
+      </div>
+    </div>
+    <div class="sp-nav-drawer" id="spNavDrawer">
+      <ul class="sp-nav-list">
+        <li><a href="#services">サービスのご案内</a></li>
+        <li><a href="#campaigns">キャンペーン・特典</a></li>
+        <li><a href="#simulator">セット割3秒試算・お申し込み</a></li>
+        <li><a href="#theater">地デジ11ch 番組ガイド</a></li>
+        <li><a href="#news">お知らせ・ご契約者サポート</a></li>
+      </ul>
+      <a href="tel:0800-800-2794" class="btn-pill btn-outline" style="width:100%;">電話相談 0800-800-2794</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero: 58 : 42 Asymmetric Split + Interactive 3s Bundle Simulator -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy-col">
+            <span class="eyebrow">FIBER 10G &amp; PLUS MOBILE — IIDA SHIMO-INA</span>
+            <h1 class="hero-title">南信州の暮らしを、<br>10Gの光とスマホで<br>ひとつに。</h1>
+            <p class="hero-lead">最大概ね10Gbpsの超高速回線「いい-NET光 10G」と、ドコモ回線の「cvnプラスモバイル」。ネット・テレビ・スマホをまとめて通信費を抑え、地域の店舗と電話で初期設定まで<span class="nw">対面サポートします。</span></p>
+
+            <div class="hero-trust-meta">
+              <span class="trust-item"><span class="trust-dot"></span>光10G 1年目 月額5,940円〜</span>
+              <span class="trust-item"><span class="trust-dot"></span>セットスマホ 3GB 月額550円</span>
+              <span class="trust-item"><span class="trust-dot"></span>飯田市本町 対面窓口完備</span>
+            </div>
+
+            <div class="hero-cta-row">
+              <a href="https://castvision.net/application/" class="btn-pill btn-primary">Webでお申し込み</a>
+              <a href="https://castvision.net/contact/" class="btn-pill btn-outline">対面・電話相談を予約</a>
+            </div>
+          </div>
+
+          <div class="hero-visual-col" id="simulator">
+            <div class="hero-photo-frame">
+              <img src="assets/visual_hero_iida_fiber.png" alt="南信州・飯田下伊那の住まいをつなぐいい-NET光10Gイメージ" width="1344" height="756">
+            </div>
+
+            <div class="sim-card" aria-label="光10Gとcvnプラスモバイルのセット割3秒シミュレーター">
+              <div class="sim-header">
+                <h2 class="sim-title">セット割 3秒シミュレーター</h2>
+                <span class="sim-tag">LIVE</span>
+              </div>
+
+              <div class="sim-group">
+                <span class="sim-label">1. ご自宅のネット＋テレビ構成</span>
+                <div class="sim-seg" role="group" aria-label="ネット構成選択">
+                  <button type="button" class="sim-opt is-active" data-bundle="10g_tv">光10G＋TV</button>
+                  <button type="button" class="sim-opt" data-bundle="1g_tv">光1G＋TV</button>
+                  <button type="button" class="sim-opt" data-bundle="mobile_only">スマホ単体</button>
+                </div>
+              </div>
+
+              <div class="sim-group">
+                <span class="sim-label">2. cvnプラスモバイル音声SIM（ドコモ回線）</span>
+                <div class="sim-seg" role="group" aria-label="スマホデータ容量選択">
+                  <button type="button" class="sim-opt is-active" data-gb="3">3GB</button>
+                  <button type="button" class="sim-opt" data-gb="10">10GB</button>
+                  <button type="button" class="sim-opt" data-gb="30">30GB</button>
+                </div>
+              </div>
+
+              <div class="sim-group">
+                <span class="sim-label">3. ご家族のスマホ回線数（最大2台までセット割適用）</span>
+                <div class="sim-seg sim-seg-2" role="group" aria-label="スマホ台数選択">
+                  <button type="button" class="sim-opt is-active" data-lines="1">スマホ 1台</button>
+                  <button type="button" class="sim-opt" data-lines="2">家族 2台</button>
+                </div>
+              </div>
+
+              <div class="sim-result">
+                <div>
+                  <span class="sim-price-caption" id="simBreakdownLabel">1年目 合計月額目安（税込・プロバイダ込）</span>
+                  <div class="sim-price-main"><span id="simTotalAmount">¥8,580</span><span class="sim-price-unit">/月</span></div>
+                </div>
+                <span class="sim-saving-pill" id="simMobileUnitBadge">スマホ1台 ¥550/月</span>
+              </div>
+              <p class="sim-note" id="simFootnote">※内訳：いい-NET光10G 1年目5,940円（2年目以降7,150円）＋光キャストTVシンプル2,090円＋<span class="nw">プラスモバイル3GB 550円。</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1px Hairline Pickup Strip -->
+      <div class="pickup-strip">
+        <div class="container">
+          <div class="pickup-grid">
+            <span class="pickup-kicker">HOT PICKUP</span>
+            <ul class="pickup-items">
+              <li><a href="https://castvision.net/news/30562/"><span class="pickup-badge">10G</span>いい-NET光10Gプラン受付開始</a></li>
+              <li><a href="https://castvision.net/news/29442/"><span class="pickup-badge">+MOBILE</span>40周年新サービス「cvnプラスモバイル」登場</a></li>
+              <li><a href="https://castvision.net/campaign/"><span class="pickup-badge">CAMPAIGN</span>CV割・他社乗換還元キャンペーン</a></li>
+              <li><a href="https://castvision.net/livecamera/"><span class="pickup-badge">LIVE</span>飯田下伊那 河川・道路ライブカメラ</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Single-row Customer Status Action Bar -->
+    <section class="segment-section" aria-label="お客様ステータス別ガイド">
+      <div class="container">
+        <div class="segment-bar">
+          <div class="segment-tabs" role="tablist">
+            <button type="button" class="seg-tab is-active" role="tab" aria-selected="true" data-seg="consider">ご検討・乗り換え</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-seg="apply">新規お申し込み</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-seg="member">ご契約者サポート</button>
+          </div>
+          <p class="segment-desc" id="segDescText">他社光・スマホからの乗り換え費用還元や、飯田下伊那の提供エリア・工事費減額特典を<span class="nw">ご案内します。</span></p>
+          <a href="https://castvision.net/campaign/" class="segment-link" id="segActionLink">特典・エリアを確認 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Service Bento Mosaic Grid -->
+    <section class="section-block" id="services">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-lockup" data-lockup>
+            <span class="eyebrow">OUR SERVICES</span>
+            <h2 class="section-title">通信も放送も、<br>地域の窓口ひとつで。</h2>
+          </div>
+          <p class="section-sub">光インターネット・モバイル・ケーブルテレビ・固定電話を自社インフラと地元スタッフで一貫提供。セット利用で毎月の家計負担を<span class="nw">スマートに圧縮します。</span></p>
+        </div>
+
+        <div class="bento-mosaic">
+          <!-- 7col: Fiber 10G -->
+          <article class="bento-cell bento-cell--fiber">
+            <div>
+              <span class="cell-kicker">01 / OPTICAL FIBER INTERNET</span>
+              <h3 class="cell-title">いい-NET光 10G / 1G</h3>
+              <p class="cell-desc">家族同時の高画質動画視聴、オンラインゲーム、大容量テレワークも余裕の最大概ね10Gbps光回線。プロバイダ込みの<span class="nw">明快な料金体系です。</span></p>
+
+              <div class="bento-top-split">
+                <div>
+                  <div class="bento-big-spec">MAX 10Gbps</div>
+                  <ul class="spec-pills">
+                    <li>プロバイダ料込</li>
+                    <li>IPv6高速接続</li>
+                    <li>戸建・集合対応</li>
+                  </ul>
+                </div>
+                <div class="cutout-media">
+                  <img src="assets/visual_cutout_fiber_device.png" alt="いい-NET光 10G 光回線終端装置と光ファイバー" width="1152" height="864" loading="lazy">
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-price-row">
+              <span>1年目月額（税込）</span>
+              <span class="price-num">¥5,940〜</span>
+              <span style="font-size:12px;color:var(--cvn-ink-muted);">※2年目以降 7,150円〜</span>
+              <a href="https://castvision.net/service/iinethikari/" class="text-arrow-link" style="margin-left:auto;">料金・工事詳細 →</a>
+            </div>
+          </article>
+
+          <!-- 5col: cvn Plus Mobile (Dark Forest Inverted Premium Cell) -->
+          <article class="bento-cell bento-cell--mobile">
+            <div>
+              <span class="cell-kicker">02 / CVN PLUS MOBILE</span>
+              <h3 class="cell-title">cvnプラスモバイル</h3>
+              <p class="cell-desc">創立40周年記念モバイル。安心のドコモ回線・余ったギガは翌月繰り越し。光キャストTV＋いい-NET光＋プロバイダの3サービスセットでスマホ代が<span class="nw">驚きの安さに。</span></p>
+
+              <div class="cutout-media" style="max-height:190px;margin-bottom:14px;">
+                <img src="assets/visual_cutout_plus_mobile.png" alt="cvnプラスモバイル スマートフォンと音声付きSIM" width="1152" height="864" loading="lazy">
+              </div>
+
+              <ul class="spec-pills">
+                <li>3GB 月額550円</li>
+                <li>10GB 月額1,650円</li>
+                <li>30GB 月額2,750円</li>
+              </ul>
+            </div>
+
+            <div class="bento-price-row">
+              <span>音声SIM 3GBセット時</span>
+              <span class="price-num">¥550<small style="font-size:13px;font-weight:700;">/月</small></span>
+              <a href="https://castvision.net/service/mobile/" class="text-arrow-link" style="margin-left:auto;">プラン詳細 →</a>
+            </div>
+          </article>
+
+          <!-- 6col: Local Concierge & Smart Center -->
+          <article class="bento-cell bento-cell--concierge">
+            <div>
+              <span class="cell-kicker">03 / FACE-TO-FACE SUPPORT</span>
+              <h3 class="cell-title">安心スマートセンター ＆ なんでもサポート</h3>
+              <div class="concierge-photo">
+                <img src="assets/visual_concierge_shop.png" alt="飯田市本町・安心スマートセンターでの対面スマホサポート風景" width="1344" height="756" loading="lazy">
+              </div>
+              <p class="cell-desc">今のスマホそのままのSIM差し替え・電話番号引き継ぎ（MNP）・初期設定まで地域スタッフが対面で丁寧にサポート。飯田市本町（トップヒルズ本町1F・市営駐車場2時間無料 / 9:30〜18:00 <span class="nw">火曜・祝日休）。</span></p>
+            </div>
+            <div class="bento-price-row">
+              <a href="https://castvision.net/support/" class="text-arrow-link">サポート窓口・リモート支援を見る →</a>
+              <a href="https://castvision.net/livecamera/" class="text-arrow-link" style="margin-left:auto;">地域ライブカメラ →</a>
+            </div>
+          </article>
+
+          <!-- 3col: Cast TV -->
+          <article class="bento-cell bento-cell--tv">
+            <div>
+              <span class="cell-kicker">04 / CABLE &amp; 4K TV</span>
+              <h3 class="cell-title">光キャストTV</h3>
+              <p class="cell-desc">アンテナ不要で地デジ・BS・BS4K/8K・専門チャンネルを安定受信。ネットと別信号で高画質映像も<span class="nw">高速通信も快適です。</span></p>
+              <ul class="spec-pills">
+                <li>地デジ11ch地域放送</li>
+                <li>台風・積雪に強い</li>
+              </ul>
+            </div>
+            <div class="bento-price-row">
+              <span style="font-size:12px;color:var(--cvn-ink-muted);">シンプル月額</span>
+              <span class="price-num" style="font-size:24px;">¥2,090〜</span>
+              <a href="https://castvision.net/service/cast-tv/" class="text-arrow-link">視聴コース →</a>
+            </div>
+          </article>
+
+          <!-- 3col: Hikari Phone -->
+          <article class="bento-cell bento-cell--phone">
+            <div>
+              <span class="cell-kicker">05 / FIXED PHONE</span>
+              <h3 class="cell-title">cvnひかり電話</h3>
+              <p class="cell-desc">電話番号も電話機もそのまま移行可能。全国の加入・ひかり電話へ一律7.7円/3分、迷惑電話対策にも<span class="nw">対応します。</span></p>
+              <ul class="spec-pills">
+                <li>全国 7.7円/3分</li>
+                <li>緊急通報110/119対応</li>
+              </ul>
+            </div>
+            <div class="bento-price-row">
+              <a href="https://castvision.net/service/phone/" class="text-arrow-link">ひかり電話・オプション →</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Campaign Offers: Typographic Index -->
+    <section class="section-block section-block--mist" id="campaigns">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-lockup" data-lockup>
+            <span class="eyebrow">CAMPAIGN &amp; OFFERS</span>
+            <h2 class="section-title">初期費用も乗り換えも、<br>明確な還元特典。</h2>
+          </div>
+          <p class="section-sub">新規ご契約や他社からの乗り換え負担を抑える公式特典を実施中です。高森町・天龍村限定の優遇割引も<span class="nw">ご利用いただけます。</span></p>
+        </div>
+
+        <div class="campaign-layout">
+          <article class="campaign-featured">
+            <div>
+              <span class="offer-pill">他社乗換 × 光＋TV同時加入</span>
+              <h3 class="cell-title">CV割（2年間継続割引）</h3>
+              <div class="offer-amount-xl">¥1,595<small>（税込）× 24ヶ月間減額</small></div>
+              <p class="cell-desc" style="margin-top:14px;">2年間にわたり毎月の固定通信費を継続割引。高森町向けの専用CV割や、天龍村・高森町限定の電話取次手数料減額も<span class="nw">ご利用いただけます。</span></p>
+            </div>
+            <a href="https://castvision.net/campaign/" class="btn-pill btn-primary" style="align-self:flex-start;">キャンペーン適用条件を見る</a>
+          </article>
+
+          <div class="campaign-list">
+            <a href="https://castvision.net/campaign/" class="campaign-row">
+              <div>
+                <span class="campaign-row-tag">新規契約・乗り換え特典</span>
+                <h3 class="campaign-row-title">いい-NET光 回線基本工事費 減額特典</h3>
+                <p class="campaign-row-note">光ファイバー新規引込・導入時の<span class="nw">基本工事費を軽減</span></p>
+              </div>
+              <div class="campaign-row-num"><span>最大</span> ¥22,000<span>減額</span></div>
+            </a>
+
+            <a href="https://castvision.net/campaign/" class="campaign-row">
+              <div>
+                <span class="campaign-row-tag">光キャストTV 新規加入特典</span>
+                <h3 class="campaign-row-title">テレビ宅内基本工事費 減額特典</h3>
+                <p class="campaign-row-note">アンテナ不要の光テレビ導入・宅内接続の<span class="nw">基本工事費を軽減</span></p>
+              </div>
+              <div class="campaign-row-num"><span>最大</span> ¥24,200<span>減額</span></div>
+            </a>
+
+            <a href="https://castvision.net/campaign/" class="campaign-row">
+              <div>
+                <span class="campaign-row-tag">他社乗換えサポート</span>
+                <h3 class="campaign-row-title">他社契約解除料相当額の還元特典</h3>
+                <p class="campaign-row-note">ご契約中の通信事業者解約時に発生する<span class="nw">違約金相当額を還元</span></p>
+              </div>
+              <div class="campaign-row-num"><span>最大</span> ¥10,000<span>還元</span></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11ch Native On-Air Dark Theater -->
+    <section class="theater-section" id="theater">
+      <div class="container">
+        <div class="theater-grid">
+          <div>
+            <div class="theater-stage-photo">
+              <img src="assets/visual_11ch_media_concert.png" alt="cvn 地デジ11ch 地域イベント生中継・コンサート放送イメージ" width="1344" height="756" loading="lazy">
+            </div>
+            <p style="font-size:13px;color:var(--cvn-ink-muted-dark);">地域のお祭り、高校野球、駅伝生中継から毎日の行政・防災情報まで、飯田下伊那の「今」を4K/HD制作で<span class="nw">お届けしています。</span></p>
+          </div>
+
+          <div>
+            <span class="theater-kicker"><span class="onair-dot"></span>COMMUNITY CHANNEL 11ch &amp; 12ch</span>
+            <h2 class="theater-title">飯田下伊那の熱量を映す、<br>地デジ11ch 地域メディア。</h2>
+            <p class="theater-desc">平日夕方の地域ニュースから週末の生中継特番まで自社制作で放送。Web番組表から当日の放送スケジュールと月間PDF番組表を<span class="nw">すぐにご確認いただけます。</span></p>
+
+            <ul class="program-list">
+              <li>
+                <span class="prog-slot">11ch NEWS</span>
+                <div>
+                  <span class="prog-name">飯田・下伊那のニュース <span class="nw">“cvn news”</span></span>
+                  <span class="prog-time">月〜金 初回18:00〜<span class="nw">（毎時リピート）</span></span>
+                </div>
+              </li>
+              <li>
+                <span class="prog-slot">11ch SPECIAL</span>
+                <div>
+                  <span class="prog-name">第19回 <span class="nw">南信州獅子舞フェスティバル</span></span>
+                  <span class="prog-time">地域伝統芸能特別番組 <span class="nw">第1部〜第3部 順次放送</span></span>
+                </div>
+              </li>
+              <li>
+                <span class="prog-slot">11ch REGULAR</span>
+                <div>
+                  <span class="prog-name">あいりんのおしえてアゲる ／ <span class="nw">みんなのあそビバ！</span></span>
+                  <span class="prog-time">地域の話題・子育て・<span class="nw">スポーツ密着レギュラー</span></span>
+                </div>
+              </li>
+              <li>
+                <span class="prog-slot">12ch LIVE</span>
+                <div>
+                  <span class="prog-name">結チャンネル・飯田市議会中継 / <span class="nw">ライブカメラ</span></span>
+                  <span class="prog-time">市議会本会議場からの生中継・<span class="nw">地域防災情報</span></span>
+                </div>
+              </li>
+            </ul>
+
+            <div class="theater-actions">
+              <a href="https://program.castvision.net/" class="btn-pill btn-emerald-dark">11ch 番組表を見る</a>
+              <a href="https://castvision.net/othertv/#guide" class="btn-pill btn-dark-outline">BS/CS チャンネル案内</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- News with Pill Filter -->
+    <section class="section-block" id="news">
+      <div class="container">
+        <div class="news-layout">
+          <div>
+            <div class="section-lockup" data-lockup>
+              <span class="eyebrow">NEWS &amp; INFORMATION</span>
+              <h2 class="section-title">お知らせ</h2>
+            </div>
+            <p class="section-sub" style="margin-top:12px;">重要なお知らせ、キャンペーン、チャンネル編成、地域イベント情報を<span class="nw">カテゴリ別にご確認いただけます。</span></p>
+
+            <div class="news-filter-pills" role="tablist" aria-label="お知らせカテゴリ絞り込み">
+              <button type="button" class="filter-pill is-active" data-filter="all">すべて</button>
+              <button type="button" class="filter-pill" data-filter="important">重要・お知らせ</button>
+              <button type="button" class="filter-pill" data-filter="program">番組情報</button>
+              <button type="button" class="filter-pill" data-filter="press">プレスリリース</button>
+            </div>
+
+            <div style="margin-top:24px;">
+              <a href="https://castvision.net/news/" class="text-arrow-link">お知らせ一覧・障害復旧履歴を見る →</a>
+            </div>
+          </div>
+
+          <ul class="news-list" id="newsList">
+            <li class="news-item" data-cat="important">
+              <a href="https://castvision.net/news/" class="news-link">
+                <time class="news-date" datetime="2026-12-22">2026.12.22</time>
+                <span class="news-cat">お知らせ</span>
+                <span class="news-title">【ご契約者様限定】J-SPORTS プレミアムグッズ <span class="nw">プレゼント企画のお知らせ</span></span>
+              </a>
+            </li>
+            <li class="news-item" data-cat="important">
+              <a href="https://castvision.net/news/" class="news-link">
+                <time class="news-date" datetime="2026-12-18">2026.12.18</time>
+                <span class="news-cat news-cat--alert">重要</span>
+                <span class="news-title">【重要】年末年始における「料金表示Webサービス」<span class="nw">一時停止のご案内</span></span>
+              </a>
+            </li>
+            <li class="news-item" data-cat="program">
+              <a href="https://castvision.net/category/information/" class="news-link">
+                <time class="news-date" datetime="2026-12-01">2026.12.01</time>
+                <span class="news-cat">番組情報</span>
+                <span class="news-title">「BS釣りビジョン（BS 251ch）」2027年3月31日放送終了・<span class="nw">事業譲渡のお知らせ</span></span>
+              </a>
+            </li>
+            <li class="news-item" data-cat="program">
+              <a href="https://castvision.net/category/information/" class="news-link">
+                <time class="news-date" datetime="2026-11-20">2026.11.20</time>
+                <span class="news-cat">番組情報</span>
+                <span class="news-title">「時代劇専門チャンネル」「日本映画専門チャンネル」チャンネル番号変更<span class="nw">（入れ替え）のお知らせ</span></span>
+              </a>
+            </li>
+            <li class="news-item" data-cat="press">
+              <a href="https://castvision.net/news/" class="news-link">
+                <time class="news-date" datetime="2026-11-09">2026.11.09</time>
+                <span class="news-cat">プレスリリース</span>
+                <span class="news-title">【プレスリリース】NHKジュニア<span class="nw">野球教室 開催</span></span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <img src="assets/cvn-logo-horizontal-white.svg" alt="株式会社cvn" class="footer-logo" width="164" height="38" loading="lazy">
+          <p class="footer-addr">
+            株式会社cvn（株式会社シーブイエヌ / cast vision network）<br>
+            本社：〒395-0823 長野県飯田市松尾明7590番地1<br>
+            キャストビジョンセンター：〒395-0041 長野県飯田市中央通り2-6 <span class="nw">NTT飯田ビル1F</span><br>
+            安心スマートセンター：飯田市本町 トップヒルズ本町1F（9:30〜18:00 / <span class="nw">火曜・祝日休）</span>
+          </p>
+          <div class="footer-tel-box">
+            <a href="tel:0800-800-2794" class="footer-tel-num">0800-800-2794</a>
+            <span class="footer-tel-sub">フリーコール 受付時間 9:00〜17:00</span>
+          </div>
+        </div>
+
+        <div class="footer-nav-cols">
+          <div>
+            <h3 class="footer-col-title">サービス一覧</h3>
+            <ul class="footer-links">
+              <li><a href="https://castvision.net/service/iinethikari/">いい-NET光 10G / 1G</a></li>
+              <li><a href="https://castvision.net/service/mobile/">cvnプラスモバイル・<span class="nw">愛Dスマホ</span></a></li>
+              <li><a href="https://castvision.net/service/cast-tv/">光キャストTV<span class="nw">（11ch・BS/CS）</span></a></li>
+              <li><a href="https://castvision.net/service/phone/">cvnひかり電話・<span class="nw">トビラフォン</span></a></li>
+              <li><a href="https://castvision.net/livecamera/">地域ライブカメラ</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="footer-col-title">お申し込み・サポート</h3>
+            <ul class="footer-links">
+              <li><a href="https://castvision.net/application/">新規お申し込み・各種変更</a></li>
+              <li><a href="https://castvision.net/campaign/">キャンペーン・特典一覧</a></li>
+              <li><a href="https://castvision.net/support/show-prices/">料金表示Webサービス</a></li>
+              <li><a href="https://castvision.net/faq/">よくあるご質問（FAQ）</a></li>
+              <li><a href="https://castvision.net/contact/">お問い合わせ</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="footer-col-title">番組・企業情報</h3>
+            <ul class="footer-links">
+              <li><a href="https://program.castvision.net/">地デジ11ch 番組表</a></li>
+              <li><a href="https://castvision.net/company/">企業情報・代理店一覧</a></li>
+              <li><a href="https://castvision.net/council/">放送番組審議委員会</a></li>
+              <li><a href="https://castvision.net/terms/">契約約款・利用規約</a></li>
+              <li><a href="https://castvision.net/privacy/">プライバシーポリシー</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Copyright &copy; cvn All rights reserved.</span>
+        <span>長野県・飯田下伊那を光でつなぐ総合メディアカンパニー</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Mobile Drawer Toggle
+      const spBtn = document.getElementById('spMenuBtn');
+      const spDrawer = document.getElementById('spNavDrawer');
+      if (spBtn && spDrawer) {
+        spBtn.addEventListener('click', function () {
+          const open = spDrawer.classList.toggle('is-open');
+          spBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          spBtn.textContent = open ? '閉じる' : 'メニュー';
+        });
+      }
+
+      // Live 3-Second Bundle Simulator (100% Official Castvision Pricing)
+      const state = { bundle: '10g_tv', gb: '3', lines: 1 };
+      const bundlePrices = {
+        '10g_tv': { base: 5940 + 2090, isSet: true, label: 'いい-NET光10G 1年目5,940円（2年目以降7,150円）＋光キャストTVシンプル2,090円' },
+        '1g_tv': { base: 4730 + 660 + 2090, isSet: true, label: 'いい-NET光Gファミリー4,730円＋プロバイダ660円＋光キャストTVシンプル2,090円' },
+        'mobile_only': { base: 0, isSet: false, label: 'モバイル単体契約（愛Dスマホ音声基本プラン基準・セット割なし）' }
+      };
+      const mobileSetPrices = { '3': 550, '10': 1650, '30': 2750 };
+      const mobileSoloPrices = { '3': 1639, '10': 2398, '30': 3828 };
+
+      const totalEl = document.getElementById('simTotalAmount');
+      const badgeEl = document.getElementById('simMobileUnitBadge');
+      const noteEl = document.getElementById('simFootnote');
+      const breakdownEl = document.getElementById('simBreakdownLabel');
+
+      function updateSim() {
+        const b = bundlePrices[state.bundle];
+        const unitPrice = b.isSet ? mobileSetPrices[state.gb] : mobileSoloPrices[state.gb];
+        const total = b.base + unitPrice * state.lines;
+        totalEl.textContent = '¥' + total.toLocaleString('ja-JP');
+        if (b.isSet) {
+          const diff = (mobileSoloPrices[state.gb] - mobileSetPrices[state.gb]) * state.lines;
+          breakdownEl.textContent = state.bundle === '10g_tv'
+            ? '1年目 合計月額目安（税込・プロバイダ込）'
+            : '合計月額目安（税込・プロバイダ込）';
+          badgeEl.textContent = 'スマホ1台 ¥' + unitPrice.toLocaleString('ja-JP') + '（月¥' + diff.toLocaleString('ja-JP') + '得）';
+          noteEl.innerHTML = '※内訳：' + b.label + '＋<span class="nw">cvnプラスモバイル' + state.gb + 'GB（¥' + unitPrice.toLocaleString('ja-JP') + '×' + state.lines + '台）。</span>';
+        } else {
+          breakdownEl.textContent = 'スマホ単体 月額目安（税込）';
+          badgeEl.textContent = '光＋TVセットなら1台 ¥' + mobileSetPrices[state.gb].toLocaleString('ja-JP') + '/月';
+          noteEl.innerHTML = '※' + b.label + '（' + state.gb + 'GB ¥' + unitPrice.toLocaleString('ja-JP') + '×' + state.lines + '台）。光＋TVとまとめると<span class="nw">さらにおトクです。</span>';
+        }
+      }
+
+      document.querySelectorAll('.sim-opt').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (btn.dataset.bundle) state.bundle = btn.dataset.bundle;
+          if (btn.dataset.gb) state.gb = btn.dataset.gb;
+          if (btn.dataset.lines) state.lines = parseInt(btn.dataset.lines, 10);
+          const parent = btn.parentElement;
+          parent.querySelectorAll('.sim-opt').forEach(function (sib) {
+            sib.classList.toggle('is-active', sib === btn);
+          });
+          updateSim();
+        });
+      });
+
+      // Customer Segment Bar Switcher
+      const segData = {
+        consider: {
+          desc: '他社光・スマホからの乗り換え費用還元や、飯田下伊那の提供エリア・工事費減額特典をご案内します。',
+          text: '特典・エリアを確認 →',
+          href: 'https://castvision.net/campaign/'
+        },
+        apply: {
+          desc: 'Webフォームまたはフリーコール（0800-800-2794）、飯田市本町「安心スマートセンター」窓口でお申し込みいただけます。',
+          text: '新規お申し込み手続きへ →',
+          href: 'https://castvision.net/application/'
+        },
+        member: {
+          desc: 'ご契約コースの変更・プラスモバイル追加・料金表示Webログイン・リモートサポートはこちらからご利用いただけます。',
+          text: 'ご契約者メニュー・料金表示Web →',
+          href: 'https://castvision.net/support/show-prices/'
+        }
+      };
+      const segDescEl = document.getElementById('segDescText');
+      const segLinkEl = document.getElementById('segActionLink');
+      document.querySelectorAll('.seg-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const key = tab.dataset.seg;
+          document.querySelectorAll('.seg-tab').forEach(function (t) {
+            const active = t === tab;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          if (segData[key]) {
+            segDescEl.textContent = segData[key].desc;
+            segLinkEl.textContent = segData[key].text;
+            segLinkEl.href = segData[key].href;
+          }
+        });
+      });
+
+      // News Category Pill Filter
+      const pills = document.querySelectorAll('.filter-pill');
+      const newsItems = document.querySelectorAll('.news-item');
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          const f = pill.dataset.filter;
+          pills.forEach(function (p) { p.classList.toggle('is-active', p === pill); });
+          newsItems.forEach(function (item) {
+            item.hidden = !(f === 'all' || item.dataset.cat === f);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
