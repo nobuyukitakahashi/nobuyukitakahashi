@@ -1,0 +1,264 @@
+{
+  "clay": {
+    "variant": "clay",
+    "narration_stem": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v1\\audio\\narration_clay_36s.wav",
+    "master_mix_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v1\\audio\\master_mix_clay_36s.wav",
+    "metrics": {
+      "integrated_lufs_36s": -16.5,
+      "lra_lu": 3.3,
+      "true_peak_dbfs": -3.4,
+      "head_0_2_98_peak_dbfs": -180.0,
+      "tail_33_02_36_peak_dbfs": -180.0,
+      "main_30s_measured_before_gain_lufs": -13.4,
+      "applied_gain_db": -3.1
+    },
+    "placements": [
+      {
+        "cut": 1,
+        "window": [
+          3.0,
+          8.0
+        ],
+        "lines": [
+          {
+            "line_id": "c1_clay_kid_v2",
+            "start_s": 3.237,
+            "end_s": 4.861,
+            "dur_s": 1.623,
+            "tempo_applied": 1.233
+          },
+          {
+            "line_id": "c1_clay_mom_v2",
+            "start_s": 4.981,
+            "end_s": 7.728,
+            "dur_s": 2.747,
+            "tempo_applied": 1.233
+          }
+        ]
+      },
+      {
+        "cut": 2,
+        "window": [
+          8.0,
+          13.0
+        ],
+        "lines": [
+          {
+            "line_id": "c2_mom_v2",
+            "start_s": 8.239,
+            "end_s": 10.88,
+            "dur_s": 2.642,
+            "tempo_applied": 1.178
+          },
+          {
+            "line_id": "c2_kid_v2",
+            "start_s": 10.98,
+            "end_s": 12.723,
+            "dur_s": 1.743,
+            "tempo_applied": 1.178
+          }
+        ]
+      },
+      {
+        "cut": 3,
+        "window": [
+          13.0,
+          19.0
+        ],
+        "lines": [
+          {
+            "line_id": "c3_mom",
+            "start_s": 13.222,
+            "end_s": 15.912,
+            "dur_s": 2.69,
+            "tempo_applied": 1.0
+          },
+          {
+            "line_id": "c3_kid",
+            "start_s": 16.052,
+            "end_s": 18.773,
+            "dur_s": 2.72,
+            "tempo_applied": 1.0
+          }
+        ]
+      },
+      {
+        "cut": 4,
+        "window": [
+          19.0,
+          24.0
+        ],
+        "lines": [
+          {
+            "line_id": "c4_mom_v2",
+            "start_s": 19.24,
+            "end_s": 22.669,
+            "dur_s": 3.429,
+            "tempo_applied": 1.038
+          },
+          {
+            "line_id": "c4_kid",
+            "start_s": 22.769,
+            "end_s": 23.72,
+            "dur_s": 0.952,
+            "tempo_applied": 1.038
+          }
+        ]
+      },
+      {
+        "cut": 5,
+        "window": [
+          24.0,
+          27.55
+        ],
+        "lines": [
+          {
+            "line_id": "c5_mom_v2",
+            "start_s": 24.117,
+            "end_s": 25.939,
+            "dur_s": 1.822,
+            "tempo_applied": 1.411
+          },
+          {
+            "line_id": "c5_kid_v2",
+            "start_s": 26.019,
+            "end_s": 27.419,
+            "dur_s": 1.401,
+            "tempo_applied": 1.411
+          }
+        ]
+      }
+    ]
+  },
+  "wc": {
+    "variant": "wc",
+    "narration_stem": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v1\\audio\\narration_wc_36s.wav",
+    "master_mix_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v1\\audio\\master_mix_wc_36s.wav",
+    "metrics": {
+      "integrated_lufs_36s": -16.5,
+      "lra_lu": 3.5,
+      "true_peak_dbfs": -3.3,
+      "head_0_2_98_peak_dbfs": -180.0,
+      "tail_33_02_36_peak_dbfs": -180.0,
+      "main_30s_measured_before_gain_lufs": -13.5,
+      "applied_gain_db": -3.0
+    },
+    "placements": [
+      {
+        "cut": 1,
+        "window": [
+          3.0,
+          8.0
+        ],
+        "lines": [
+          {
+            "line_id": "c1_wc_kid_v2",
+            "start_s": 3.238,
+            "end_s": 4.468,
+            "dur_s": 1.229,
+            "tempo_applied": 1.029
+          },
+          {
+            "line_id": "c1_wc_mom_v2",
+            "start_s": 4.588,
+            "end_s": 7.725,
+            "dur_s": 3.137,
+            "tempo_applied": 1.029
+          }
+        ]
+      },
+      {
+        "cut": 2,
+        "window": [
+          8.0,
+          13.0
+        ],
+        "lines": [
+          {
+            "line_id": "c2_mom_v2",
+            "start_s": 8.239,
+            "end_s": 10.88,
+            "dur_s": 2.642,
+            "tempo_applied": 1.178
+          },
+          {
+            "line_id": "c2_kid_v2",
+            "start_s": 10.98,
+            "end_s": 12.723,
+            "dur_s": 1.743,
+            "tempo_applied": 1.178
+          }
+        ]
+      },
+      {
+        "cut": 3,
+        "window": [
+          13.0,
+          19.0
+        ],
+        "lines": [
+          {
+            "line_id": "c3_mom",
+            "start_s": 13.222,
+            "end_s": 15.912,
+            "dur_s": 2.69,
+            "tempo_applied": 1.0
+          },
+          {
+            "line_id": "c3_kid",
+            "start_s": 16.052,
+            "end_s": 18.773,
+            "dur_s": 2.72,
+            "tempo_applied": 1.0
+          }
+        ]
+      },
+      {
+        "cut": 4,
+        "window": [
+          19.0,
+          24.0
+        ],
+        "lines": [
+          {
+            "line_id": "c4_mom_v2",
+            "start_s": 19.24,
+            "end_s": 22.669,
+            "dur_s": 3.429,
+            "tempo_applied": 1.038
+          },
+          {
+            "line_id": "c4_kid",
+            "start_s": 22.769,
+            "end_s": 23.72,
+            "dur_s": 0.952,
+            "tempo_applied": 1.038
+          }
+        ]
+      },
+      {
+        "cut": 5,
+        "window": [
+          24.0,
+          27.55
+        ],
+        "lines": [
+          {
+            "line_id": "c5_mom_v2",
+            "start_s": 24.117,
+            "end_s": 25.939,
+            "dur_s": 1.822,
+            "tempo_applied": 1.411
+          },
+          {
+            "line_id": "c5_kid_v2",
+            "start_s": 26.019,
+            "end_s": 27.419,
+            "dur_s": 1.401,
+            "tempo_applied": 1.411
+          }
+        ]
+      }
+    ]
+  }
+}

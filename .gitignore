@@ -42,8 +42,14 @@
 **/temp_*
 **/_tmp*/
 02_Creative_Dept/**/drafts/**/inspect/
+02_Creative_Dept/**/drafts/**/_inspect*/
 02_Creative_Dept/**/drafts/**/inspect*.jsx
 02_Creative_Dept/**/drafts/**/probe_*.jsx
+02_Creative_Dept/davinci/drafts/20261223_iiden_home_cm36_v1/**/*.png
+02_Creative_Dept/davinci/drafts/20261223_iiden_home_cm36_v1/assets/logo/*.ai
+02_Creative_Dept/davinci/drafts/20261223_iiden_home_cm36_v2/**/*.png
+02_Creative_Dept/davinci/drafts/20261223_iiden_home_cm36_v2/storyboard_a4*/*.pdf
+02_Creative_Dept/davinci/drafts/20261223_iiden_home_cm36_v2/storyboard_a4*/*.html
 02_Creative_Dept/illustrator/drafts/2026-12-06_oshiete_linear_no_real_logo/
 02_Creative_Dept/illustrator/drafts/2027-01-01_cvn_yoshizawa_ad/*_preview.png
 02_Creative_Dept/illustrator/drafts/2026-12-19_minamishinshu_hanazono_ad/assets/IMG_9350*.jpg

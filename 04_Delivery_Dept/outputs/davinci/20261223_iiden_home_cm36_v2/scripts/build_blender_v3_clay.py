@@ -10,7 +10,7 @@
         Scene 03 (Raw Cut 02, 5s/150f): A06 (シンプル3/ワンプライス料金設定！) Right drop + A03 Bottom-Right
         Scene 04 (Raw Cut 04, 5s/150f): A03 Top-Left + A01 Upper-Center drop + A02 Wide-Center drop (exact storyboard balance)
         Scene 05 (Raw Cut 05, 4s/120f): New A03-style 3D text ('検針票を/おてもとに/ご相談下さい') Right drop + A03 Bottom-Right
-        Scene 06 (Raw Cut 06, 5s/150f): A03 Top-Left + A01 Top-Right drop + A02 2-line Mid-Right drop + A10 Matte Clay Main Logo Bottom-Right
+        Scene 06 (Raw Cut 06, 5s/150f): A03 Top-Left + A10 Official Logo & A11 TEL Number Main Hero Lockup Center-Right (A01/A02 removed)
 """
 from __future__ import annotations
 
@@ -651,6 +651,7 @@ def build_matte_clay_official_logo(
     z_base: float = 0.48,
     start_frame: int = 12,
     tilt_deg: tuple[float, float, float] = (4.0, -6.0, 0.0),
+    ext_scale: float = 1.0,
 ):
     """Matte Non-Reflective Paper-Clay 3DCG Official Logo (A10) with growing clay wire & icons."""
     sc = bpy.context.scene
@@ -838,8 +839,8 @@ def build_matte_clay_official_logo(
         is_corp = base_id in corp_ids
         is_den = base_id in den_ids
 
-        ext_u = 0.14 if is_corp else (0.34 if is_den else 0.28)
-        bev_u = 0.012 if is_corp else 0.024
+        ext_u = (0.14 if is_corp else (0.34 if is_den else 0.28)) * ext_scale
+        bev_u = (0.012 if is_corp else 0.024) * ext_scale
 
         # STRICT MATTE NON-REFLECTIVE CLAY on ALL logo pieces!
         f_mat = get_matte_clay_mat(f"lg_clay_f_{hx.lstrip('#')}", hx, rough=0.94, bump_str=0.09)
@@ -1017,117 +1018,112 @@ def build_scene_s03() -> bpy.types.Scene:
 def build_scene_s04() -> bpy.types.Scene:
     """Scene 04 (Raw Cut 04: Residential Town Aerial, 5s / 150f)
       - Top-Left:     A03 'シンプルプラン'
-      - Top-MidRight: A01 'おうちの電気代' (drops from above!)
-      - Mid-Wide:     A02 '地域の電力会社で賢くお得に' (drops from above, exact storyboard size ratio!)"""
+      - Top-Center:   A01 'おうちの電気代' (Mom's warm honey-apron color, slim legible clay, centered)
+      - Mid-Center:   A02 '地域の電力会社で賢くお得に' (tighter line spacing, centered balance)"""
     sc = init_scene(150)
-    add_corner_a03(sc, cx=3.20, cy=9.70, width_u=4.6, f_start=2, tag="s04_a03")
+    add_corner_a03(sc, cx=2.95, cy=9.95, width_u=4.0, f_start=2, tag="s04_a03")
+
+    # Warm honey-mustard apron tone sampled from Mom's paper-clay apron, calibrated for crisp legibility on pastel blue sky
+    apron_hex = "#c98b32"
 
     a01_objs, _ = import_svg_as_matte_clay(
         SVG_DIR / "ouchi_no_denkidai.svg",
-        target_cx=11.75,
-        target_cy=9.68,
-        target_width_u=6.9,
+        target_cx=9.60,
+        target_cy=9.18,
+        target_width_u=6.5,
         z_base=0.52,
-        extrude_u=0.38,
-        bevel_u=0.022,
-        override_hex="#2c201b",
-        side_darken=0.55,
+        extrude_u=0.12,
+        bevel_u=0.006,
+        override_hex=apron_hex,
+        side_darken=0.78,
+        bump_str=0.05,
         tag="s04_a01",
     )
     p_a01, _ = group_into_parent(sc, a01_objs, "S04_A01_Block", z_base=0.52)
-    animate_clay_drop(p_a01, f_start=8, drop_h=6.2, drop_frames=12, final_rot_deg=(5.0, -5.0, 0.0), squash_amt=0.18)
+    animate_clay_drop(p_a01, f_start=8, drop_h=5.8, drop_frames=12, final_rot_deg=(1.2, 0.0, 0.0), squash_amt=0.14)
 
     a02_objs, _ = import_svg_as_matte_clay(
         SVG_DIR / "chiiki_de_kashikoku.svg",
-        target_cx=10.30,
+        target_cx=9.60,
         target_cy=8.12,
-        target_width_u=14.6,
+        target_width_u=13.8,
         z_base=0.55,
-        extrude_u=0.40,
-        bevel_u=0.020,
-        override_hex="#2c201b",
-        side_darken=0.55,
+        extrude_u=0.12,
+        bevel_u=0.006,
+        override_hex=apron_hex,
+        side_darken=0.78,
+        bump_str=0.05,
         tag="s04_a02",
     )
     p_a02, _ = group_into_parent(sc, a02_objs, "S04_A02_Block", z_base=0.55)
-    animate_clay_drop(p_a02, f_start=18, drop_h=6.4, drop_frames=12, final_rot_deg=(5.0, -5.0, 0.0), squash_amt=0.18)
+    animate_clay_drop(p_a02, f_start=18, drop_h=6.0, drop_frames=12, final_rot_deg=(1.2, 0.0, 0.0), squash_amt=0.14)
     return sc
 
 
 def build_scene_s05() -> bpy.types.Scene:
     """Scene 05 (Raw Cut 05: Phone + Meter Slip + Mom & Daughter, 4s / 120f)
-      - Right:     NEW A03-style 3D Matte Clay Text '検針票を / おてもとに / ご相談下さい' (drops from above!)
+      - Right:     Illustrator-crafted SVG Logo '検針票を / おてもとに / ご相談下さい' matching A03-A06 design DNA
       - Bot-Right: A03 'シンプルプラン'"""
     sc = init_scene(120)
     add_corner_a03(sc, cx=15.35, cy=1.15, width_u=5.5, f_start=2, tag="s05_a03")
 
-    l1, _ = create_matte_clay_jp_text("検針票を", target_cx=14.30, target_cy=8.35, font_size=1.26, hex_col="#37b0b0", tag="s05_l1")
-    l2, _ = create_matte_clay_jp_text("おてもとに", target_cx=14.30, target_cy=6.60, font_size=1.16, hex_col="#37b0b0", tag="s05_l2")
-    l3, _ = create_matte_clay_jp_text("ご相談下さい", target_cx=14.30, target_cy=4.85, font_size=1.20, hex_col="#37b0b0", tag="s05_l3")
-
-    p_cta, _ = group_into_parent(sc, [l1, l2, l3], "S05_NewLogo_Block", z_base=0.55)
-    animate_clay_drop(p_cta, f_start=8, drop_h=7.2, drop_frames=12, final_rot_deg=(6.0, -8.0, 0.0))
+    cta_objs, _ = import_svg_as_matte_clay(
+        SVG_DIR / "s05_kenshinhyo_logo.svg",
+        target_cx=14.35,
+        target_cy=6.35,
+        target_width_u=6.95,
+        z_base=0.55,
+        extrude_u=0.46,
+        bevel_u=0.032,
+        override_hex="#37b0b0",
+        side_darken=0.68,
+        bump_str=0.10,
+        tag="s05_cta_logo",
+    )
+    p_cta, _ = group_into_parent(sc, cta_objs, "S05_NewLogo_Block", z_base=0.55)
+    animate_clay_drop(p_cta, f_start=8, drop_h=7.2, drop_frames=12, final_rot_deg=(5.0, -7.0, 0.0))
     return sc
 
 
 def build_scene_s06() -> bpy.types.Scene:
     """Scene 06 (Raw Cut 06: Smiling Mom & Daughter on left, 5s / 150f)
-      - Top-Left:  A03 'シンプルプラン'
-      - Top-Right: A01 'おうちの電気代' (drops from above!)
-      - Mid-Right: A02 '地域の電力会社で' / '賢くお得に' (2-line staggered layout, drops from above!)
-      - Bot-Right: A10 Main Official Logo ('飯田まちづくり電力株式会社', MATTE NON-REFLECTIVE CLAY!)"""
+      - Top-Left:     A03 'シンプルプラン'
+      - Center-Right: A10 Official Company Logo + A11 Official TEL Number ('Tel:0265-53-0130') Main Hero Lockup (MATTE NON-REFLECTIVE CLAY)
+      - Removed:      A01 ('おうちの電気代') & A02 ('地域の電力会社で賢くお得に')"""
     sc = init_scene(150)
     add_corner_a03(sc, cx=3.70, cy=9.60, width_u=5.5, f_start=2, tag="s06_a03")
 
-    a01_objs, _ = import_svg_as_matte_clay(
-        SVG_DIR / "ouchi_no_denkidai.svg",
-        target_cx=13.35,
-        target_cy=9.18,
-        target_width_u=7.2,
+    build_matte_clay_official_logo(
+        target_cx=13.00,
+        target_cy=6.18,
+        logo_width_u=10.15,
+        z_base=0.52,
+        start_frame=8,
+        tilt_deg=(3.5, -5.0, 0.0),
+        ext_scale=1.18,
+    )
+
+    tel_objs, _ = import_svg_as_matte_clay(
+        SVG_DIR / "tel_number.svg",
+        target_cx=13.00,
+        target_cy=4.02,
+        target_width_u=10.05,
         z_base=0.52,
         extrude_u=0.36,
-        bevel_u=0.022,
-        override_hex="#2c201b",
-        side_darken=0.55,
-        tag="s06_a01",
+        bevel_u=0.026,
+        side_darken=0.68,
+        bump_str=0.10,
+        tag="s06_a11_tel",
     )
-    p_a01, _ = group_into_parent(sc, a01_objs, "S06_A01_Block", z_base=0.52)
-    animate_clay_drop(p_a01, f_start=6, drop_h=5.8, drop_frames=11, final_rot_deg=(5.0, -6.0, 0.0), squash_amt=0.16)
-
-    a02_l1, _ = import_svg_as_matte_clay(
-        SVG_SPLIT_DIR / "chiiki_line1_denryokugaisha.svg",
-        target_cx=12.45,
-        target_cy=7.42,
-        target_width_u=7.8,
-        z_base=0.52,
-        extrude_u=0.34,
-        bevel_u=0.018,
-        override_hex="#2c201b",
-        side_darken=0.55,
-        tag="s06_a02_l1",
-    )
-    a02_l2, _ = import_svg_as_matte_clay(
-        SVG_SPLIT_DIR / "chiiki_line2_kashikoku.svg",
-        target_cx=14.65,
-        target_cy=5.98,
-        target_width_u=5.5,
-        z_base=0.52,
-        extrude_u=0.34,
-        bevel_u=0.018,
-        override_hex="#2c201b",
-        side_darken=0.55,
-        tag="s06_a02_l2",
-    )
-    p_a02, _ = group_into_parent(sc, a02_l1 + a02_l2, "S06_A02_2LineBlock", z_base=0.52)
-    animate_clay_drop(p_a02, f_start=16, drop_h=6.2, drop_frames=12, final_rot_deg=(5.0, -6.0, 0.0), squash_amt=0.16)
-
-    build_matte_clay_official_logo(
-        target_cx=13.25,
-        target_cy=2.95,
-        logo_width_u=9.8,
-        z_base=0.50,
-        start_frame=10,
-        tilt_deg=(4.0, -6.0, 0.0),
+    p_tel, _ = group_into_parent(sc, tel_objs, "S06_A11_TelBlock", z_base=0.52)
+    animate_smooth_block_enter(
+        p_tel,
+        f_start=34,
+        dur_frames=16,
+        dx_in=0.0,
+        dy_in=-0.55,
+        dz_in=-1.0,
+        final_rot_deg=(3.5, -5.0, 0.0),
     )
     return sc
 

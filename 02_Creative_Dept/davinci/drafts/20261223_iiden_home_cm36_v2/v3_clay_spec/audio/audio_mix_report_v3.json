@@ -1,0 +1,95 @@
+{
+  "variant": "clay_v3",
+  "narration_stem": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v2\\v3_clay_spec\\audio\\narration_clay_36s_v3.wav",
+  "master_mix_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v2\\v3_clay_spec\\audio\\master_mix_clay_36s_v3.wav",
+  "metrics": {
+    "integrated_lufs_36s": -16.5,
+    "true_peak_dbfs": -1.1
+  },
+  "placements": [
+    {
+      "cut": 1,
+      "window": [
+        3.0,
+        8.0
+      ],
+      "lines": [
+        {
+          "speaker": "Daughter",
+          "text": "わぁ、ゼロ！",
+          "start_s": 3.52,
+          "end_s": 5.18,
+          "dur_s": 1.66,
+          "tempo_applied": 1.0
+        },
+        {
+          "speaker": "Mom",
+          "text": "基本料金、ゼロ円。",
+          "start_s": 5.4,
+          "end_s": 7.255,
+          "dur_s": 1.855,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 2,
+      "window": [
+        8.0,
+        14.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "使った分だけ、お支払い。",
+          "start_s": 8.52,
+          "end_s": 10.305,
+          "dur_s": 1.785,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 3,
+      "window": [
+        14.0,
+        19.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "ワンプライス料金設定！",
+          "start_s": 14.52,
+          "end_s": 16.225,
+          "dur_s": 1.705,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 4,
+      "window": [
+        19.0,
+        24.0
+      ],
+      "lines": []
+    },
+    {
+      "cut": 5,
+      "window": [
+        24.0,
+        27.58
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "検針票をお手元に、ご相談ください。",
+          "start_s": 24.361,
+          "end_s": 27.016,
+          "dur_s": 2.655,
+          "tempo_applied": 1.0
+        }
+      ]
+    }
+  ]
+}

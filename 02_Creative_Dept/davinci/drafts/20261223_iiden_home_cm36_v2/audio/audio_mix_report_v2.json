@@ -1,0 +1,176 @@
+{
+  "clay": {
+    "variant": "clay",
+    "narration_stem": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v2\\audio\\narration_clay_36s_v2.wav",
+    "master_mix_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v2\\audio\\master_mix_clay_36s_v2.wav",
+    "metrics": {
+      "integrated_lufs_36s": -16.5,
+      "true_peak_dbfs": -1.2
+    },
+    "placements": [
+      {
+        "cut": 1,
+        "window": [
+          3.0,
+          8.0
+        ],
+        "lines": [
+          {
+            "speaker": "Daughter",
+            "text": "わぁ、ゼロ！",
+            "start_s": 3.4,
+            "end_s": 4.71,
+            "dur_s": 1.31,
+            "tempo_applied": 1.0
+          }
+        ]
+      },
+      {
+        "cut": 2,
+        "window": [
+          8.0,
+          13.0
+        ],
+        "lines": [
+          {
+            "speaker": "Mom",
+            "text": "基本料金、ゼロ円。",
+            "start_s": 8.4,
+            "end_s": 10.265,
+            "dur_s": 1.865,
+            "tempo_applied": 1.0
+          }
+        ]
+      },
+      {
+        "cut": 3,
+        "window": [
+          13.0,
+          19.0
+        ],
+        "lines": [
+          {
+            "speaker": "Mom",
+            "text": "使った分だけ、ワンプライス。",
+            "start_s": 13.4,
+            "end_s": 15.505,
+            "dur_s": 2.105,
+            "tempo_applied": 1.0
+          }
+        ]
+      },
+      {
+        "cut": 4,
+        "window": [
+          19.0,
+          24.0
+        ],
+        "lines": []
+      },
+      {
+        "cut": 5,
+        "window": [
+          24.0,
+          27.55
+        ],
+        "lines": [
+          {
+            "speaker": "Mom",
+            "text": "まずはお問い合わせください。",
+            "start_s": 24.36,
+            "end_s": 26.135,
+            "dur_s": 1.775,
+            "tempo_applied": 1.0
+          }
+        ]
+      }
+    ]
+  },
+  "wc": {
+    "variant": "wc",
+    "narration_stem": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v2\\audio\\narration_wc_36s_v2.wav",
+    "master_mix_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v2\\audio\\master_mix_wc_36s_v2.wav",
+    "metrics": {
+      "integrated_lufs_36s": -16.6,
+      "true_peak_dbfs": -1.4
+    },
+    "placements": [
+      {
+        "cut": 1,
+        "window": [
+          3.0,
+          8.0
+        ],
+        "lines": [
+          {
+            "speaker": "Mom",
+            "text": "おうちの電気、シンプルに。",
+            "start_s": 3.4,
+            "end_s": 5.49,
+            "dur_s": 2.09,
+            "tempo_applied": 1.0
+          }
+        ]
+      },
+      {
+        "cut": 2,
+        "window": [
+          8.0,
+          13.0
+        ],
+        "lines": [
+          {
+            "speaker": "Mom",
+            "text": "基本料金、ゼロ円。",
+            "start_s": 8.4,
+            "end_s": 10.065,
+            "dur_s": 1.665,
+            "tempo_applied": 1.0
+          }
+        ]
+      },
+      {
+        "cut": 3,
+        "window": [
+          13.0,
+          19.0
+        ],
+        "lines": [
+          {
+            "speaker": "Mom",
+            "text": "使った分だけ、ワンプライス。",
+            "start_s": 13.4,
+            "end_s": 15.745,
+            "dur_s": 2.345,
+            "tempo_applied": 1.0
+          }
+        ]
+      },
+      {
+        "cut": 4,
+        "window": [
+          19.0,
+          24.0
+        ],
+        "lines": []
+      },
+      {
+        "cut": 5,
+        "window": [
+          24.0,
+          27.55
+        ],
+        "lines": [
+          {
+            "speaker": "Mom",
+            "text": "まずはお問い合わせください。",
+            "start_s": 24.36,
+            "end_s": 25.985,
+            "dur_s": 1.625,
+            "tempo_applied": 1.0
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "variant": "clay_v4",
+  "voice": "Kore (single female narrator)",
+  "narration_stem": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v2\\v4_clay_narration\\audio\\narration_clay_36s_v4.wav",
+  "master_mix_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_home_cm36_v2\\v4_clay_narration\\audio\\master_mix_clay_36s_v4.wav",
+  "metrics": {
+    "integrated_lufs_36s": -16.6,
+    "true_peak_dbfs": -2.2
+  },
+  "placements": [
+    {
+      "cut": 1,
+      "window": [
+        3.0,
+        8.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "飯田まちづくり電力のシンプルプランは、基本料金ゼロ円！",
+          "start_s": 3.059,
+          "end_s": 7.949,
+          "dur_s": 4.89,
+          "window_remaining_s": 0.051,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 2,
+      "window": [
+        8.0,
+        14.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "金額は、使った分だけお支払い！",
+          "start_s": 8.53,
+          "end_s": 11.385,
+          "dur_s": 2.855,
+          "window_remaining_s": 2.615,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 3,
+      "window": [
+        14.0,
+        19.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "わかりやすい、ワンプライス、料金設定！",
+          "start_s": 14.53,
+          "end_s": 17.555,
+          "dur_s": 3.025,
+          "window_remaining_s": 1.445,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 4,
+      "window": [
+        19.0,
+        24.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "地域の電力会社で、電気代をみなおしてみませんか？",
+          "start_s": 19.518,
+          "end_s": 23.273,
+          "dur_s": 3.755,
+          "window_remaining_s": 0.727,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 5,
+      "window": [
+        24.0,
+        27.58
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "まずは、お気軽にごそうだんください！",
+          "start_s": 24.351,
+          "end_s": 27.076,
+          "dur_s": 2.725,
+          "window_remaining_s": 0.504,
+          "tempo_applied": 1.0
+        }
+      ]
+    }
+  ]
+}
