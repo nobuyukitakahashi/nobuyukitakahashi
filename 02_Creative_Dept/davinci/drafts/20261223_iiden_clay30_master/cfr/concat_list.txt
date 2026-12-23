@@ -1,0 +1,6 @@
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_clay30_master\cfr\cut1_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_clay30_master\cfr\cut2_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_clay30_master\cfr\cut3_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_clay30_master\cfr\cut4_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_clay30_master\cfr\cut5_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_clay30_master\cfr\cut6_cfr_30fps.mp4'

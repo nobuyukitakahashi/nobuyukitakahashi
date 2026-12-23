@@ -1,0 +1,57 @@
+{
+  "project_id": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+  "start_node": "node_hjt8346a8t",
+  "end_node": "node_pk59wb7hvf",
+  "nodeId": "node_qh3fc02xq1",
+  "title": "plan2_cut03_clay_6s_v2",
+  "duration": 6,
+  "status": "success",
+  "prompt": "[0.0-6.0s] First frame is {{node:node_hjt8346a8t}}. Last frame is {{node:node_pk59wb7hvf}}. [0.0-0.8s] On the left, the three thick matte clay rectangular blocks (red, yellow, and green) lean to the right in a tight stack, holding their tilted pose cleanly while the mother and little girl stand calmly behind the teal ribbon with their ARMS RELAXED DOWN at their sides, smiling warmly. [0.8-2.2s] Without ever straightening upright first, all three blocks topple smoothly to the LEFT together as one grouped domino wave with natural tactile weight: the green block lowers flat onto the floor first, the yellow block leans closely behind it at a low angle and follows flat, and the red block follows closely behind yellow—never separating into isolated vertical blocks—until all three lie neatly flat side-by-side on the floor by 2.2s (red on far left, yellow middle, green right). CRITICAL: throughout 0.0s to 4.0s, BOTH the mother and little girl keep their arms calmly DOWN at their sides, watching patiently with gentle smiles—do NOT raise their arms yet. [2.2-4.0s] Right as the three blocks settle flat, the small round cream clay light spheres along the front of the teal ribbon light up bright warm yellow sequentially from left to right. Around 3.0s, the round matte clay coins standing along the teal ribbon joyfully SPIN in place around their vertical axis (showing angled sides and edges mid-spin) and then settle neatly back facing forward by 4.0s. Simultaneously from 3.0s to 4.0s, tiny golden paper-clay stars and delicate sparkling dust pop UPWARD into the air above the teal ribbon and behind the spinning coins, twinkling brightly in mid-air before gently drifting downward to settle cleanly along the ribbon edge and beside the glowing light spheres. [4.0-5.0s] ONLY NOW, after the blocks are flat, the coins finish spinning, and the stars settle, both the mother and little girl happily turn forward and throw BOTH arms wide open high into the air in a joyful celebrating cheer with bright open-mouthed smiles. [5.0-6.0s] The three flat clay blocks, glowing yellow light spheres, settled coins, landed golden stars, and cheering mother and daughter hold smoothly in the exact pose and composition of the last frame. Charming handcrafted stop-motion paper-clay diorama animation, strictly locked-off static tripod camera, zero camera pan, zero zoom, zero tilt, preserving exact studio background colors, floor plane, lighting, matte paper-clay textures with subtle hand-molded fingerprints, and exact figure designs and positions. Subtle authentic stop-motion feel (smooth fluid motion with crisp clay tactility), zero morphing of faces or clothes, no embedded extra text, no numbers, no letters, no logo, no watermark, clean frame.",
+  "last_quote": {
+    "schemaVersion": "2",
+    "ok": true,
+    "data": {
+      "consumptionSubject": {
+        "kind": "personal",
+        "userId": "7699120359144326196"
+      },
+      "items": [
+        {
+          "nodeId": "node_qh3fc02xq1",
+          "maxCredits": 240
+        }
+      ],
+      "totalMaxCredits": 240,
+      "draftVersion": 53,
+      "confirmable": true,
+      "confirmationRequired": true
+    },
+    "meta": {
+      "invocationId": "a78076ee-897d-496e-9363-497469be96a8",
+      "requestId": "20261223090715777657CAF506F46CE599"
+    }
+  },
+  "last_run": {
+    "consumptionSubject": {
+      "kind": "personal",
+      "userId": "7699120359144326196"
+    },
+    "items": [
+      {
+        "generationState": "succeeded",
+        "nodeId": "node_qh3fc02xq1",
+        "submitId": "fd94cfaa-7bc5-42e5-98fc-057c037acb79",
+        "state": "accepted",
+        "resources": [
+          {
+            "sourceProjectId": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+            "resourceId": "f0acde8e-f4f9-4dfa-86cc-b518172a4232",
+            "state": "succeeded"
+          }
+        ]
+      }
+    ]
+  },
+  "resourceId": "f0acde8e-f4f9-4dfa-86cc-b518172a4232",
+  "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_clay30_master\\clips\\dreamina_clay_cut3_v2_raw.mp4"
+}

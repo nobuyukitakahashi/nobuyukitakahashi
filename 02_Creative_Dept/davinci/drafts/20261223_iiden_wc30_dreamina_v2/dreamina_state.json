@@ -1,0 +1,200 @@
+{
+  "project_id": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+  "uploads": {
+    "cut2_start_1920x1080.png": {
+      "nodeId": "node_m3p4zbwkzr",
+      "resourceId": "116b78cd-60d0-4804-8663-db94589033b7"
+    },
+    "cut2_end_1920x1080.png": {
+      "nodeId": "node_1znxx9xeg7",
+      "resourceId": "e3c17ffc-729a-48b3-8e42-59cba4276e12"
+    },
+    "cut3_start_1920x1080.png": {
+      "nodeId": "node_e6m3xnr3jm",
+      "resourceId": "49df27c6-aa18-491c-8410-2cb214434ab7"
+    },
+    "cut3_end_1920x1080.png": {
+      "nodeId": "node_ebjt5krang",
+      "resourceId": "fd72264a-7acc-451c-8f73-9326879c46f6"
+    },
+    "cut4_start_1920x1080.png": {
+      "nodeId": "node_esa842e9dj",
+      "resourceId": "7bb9a595-6167-490d-83ca-039b2aea1870"
+    },
+    "cut4_end_1920x1080.png": {
+      "nodeId": "node_ssqwhx51aw",
+      "resourceId": "b212cd61-0b38-4313-aadc-b96cde84acb1"
+    },
+    "cut5_start_1920x1080.png": {
+      "nodeId": "node_1hcvdp65cp",
+      "resourceId": "3545bf85-5451-492f-9036-c410ba1ebd7e"
+    },
+    "cut5_end_1920x1080.png": {
+      "nodeId": "node_39bhcnx0qp",
+      "resourceId": "97731632-84f1-4585-9217-9e7278d65ef8"
+    },
+    "cut6_start_1920x1080.png": {
+      "nodeId": "node_baf3d1gywc",
+      "resourceId": "a5124fa1-77a0-4cae-b134-cd30a9fb3545"
+    },
+    "cut6_end_1920x1080.png": {
+      "nodeId": "node_ev46b80xtw",
+      "resourceId": "4735129c-dfeb-456a-9f4d-e3334d880607"
+    }
+  },
+  "nodes": {
+    "2": {
+      "nodeId": "node_00mxp8p040",
+      "duration": 5,
+      "title": "plan1_cut02_watercolor_5s_v2",
+      "status": "success",
+      "resourceId": "5ab63817-ab84-42c7-a2a6-c848fa60e8f4",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\clips\\dreamina_cut2_v2_raw.mp4"
+    },
+    "3": {
+      "nodeId": "node_fsanwmcgpf",
+      "duration": 6,
+      "title": "plan1_cut03_watercolor_6s_v2",
+      "status": "success",
+      "resourceId": "5ec7c53f-16cb-4978-8de1-02a6efb66dd4",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\clips\\dreamina_cut3_v2_raw.mp4"
+    },
+    "4": {
+      "nodeId": "node_2av8ndyfyt",
+      "duration": 5,
+      "title": "plan1_cut04_watercolor_5s_v2",
+      "status": "success",
+      "resourceId": "026a1669-3cb9-4db4-99e0-1ca89d89195c",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\clips\\dreamina_cut4_v2_raw.mp4"
+    },
+    "5": {
+      "nodeId": "node_j5prfseyrm",
+      "duration": 4,
+      "title": "plan1_cut05_watercolor_4s_v2",
+      "status": "success",
+      "resourceId": "7ecc23f9-e90f-4b86-b05f-908613486c86",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\clips\\dreamina_cut5_v2_raw.mp4"
+    },
+    "6": {
+      "nodeId": "node_tryg4tw06f",
+      "duration": 5,
+      "title": "plan1_cut06_watercolor_5s_v2",
+      "status": "success",
+      "resourceId": "beab0e5e-6743-4a67-bb3d-805577ee0ca1",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\clips\\dreamina_cut6_v2_raw.mp4"
+    }
+  },
+  "last_quote": {
+    "schemaVersion": "2",
+    "ok": true,
+    "data": {
+      "consumptionSubject": {
+        "kind": "personal",
+        "userId": "7699120359144326196"
+      },
+      "items": [
+        {
+          "nodeId": "node_00mxp8p040",
+          "maxCredits": 200
+        },
+        {
+          "nodeId": "node_fsanwmcgpf",
+          "maxCredits": 240
+        },
+        {
+          "nodeId": "node_2av8ndyfyt",
+          "maxCredits": 200
+        },
+        {
+          "nodeId": "node_j5prfseyrm",
+          "maxCredits": 160
+        },
+        {
+          "nodeId": "node_tryg4tw06f",
+          "maxCredits": 200
+        }
+      ],
+      "totalMaxCredits": 1000,
+      "draftVersion": 23,
+      "confirmable": true,
+      "confirmationRequired": true
+    },
+    "meta": {
+      "invocationId": "d413c483-14da-4a0e-a5a6-aa3e3d58ef6f",
+      "requestId": "202612230754270BB517A3EEE513570128"
+    }
+  },
+  "last_batch_run": {
+    "consumptionSubject": {
+      "kind": "personal",
+      "userId": "7699120359144326196"
+    },
+    "items": [
+      {
+        "generationState": "succeeded",
+        "nodeId": "node_00mxp8p040",
+        "submitId": "cd8fbc53-b1da-4551-93e9-cf971a64e156",
+        "state": "accepted",
+        "resources": [
+          {
+            "sourceProjectId": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+            "resourceId": "5ab63817-ab84-42c7-a2a6-c848fa60e8f4",
+            "state": "succeeded"
+          }
+        ]
+      },
+      {
+        "generationState": "succeeded",
+        "nodeId": "node_fsanwmcgpf",
+        "submitId": "22b15dae-a835-4b43-9a6d-0da720bbf0eb",
+        "state": "accepted",
+        "resources": [
+          {
+            "sourceProjectId": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+            "resourceId": "5ec7c53f-16cb-4978-8de1-02a6efb66dd4",
+            "state": "succeeded"
+          }
+        ]
+      },
+      {
+        "generationState": "succeeded",
+        "nodeId": "node_2av8ndyfyt",
+        "submitId": "d7cf0fe9-3ad5-4dd8-b26d-ae91f242e640",
+        "state": "accepted",
+        "resources": [
+          {
+            "sourceProjectId": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+            "resourceId": "026a1669-3cb9-4db4-99e0-1ca89d89195c",
+            "state": "succeeded"
+          }
+        ]
+      },
+      {
+        "generationState": "succeeded",
+        "nodeId": "node_j5prfseyrm",
+        "submitId": "e66f4176-8e61-4e4f-a754-eb43cf500da0",
+        "state": "accepted",
+        "resources": [
+          {
+            "sourceProjectId": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+            "resourceId": "7ecc23f9-e90f-4b86-b05f-908613486c86",
+            "state": "succeeded"
+          }
+        ]
+      },
+      {
+        "generationState": "succeeded",
+        "nodeId": "node_tryg4tw06f",
+        "submitId": "938ed79c-16f0-441b-b680-0c503a72834d",
+        "state": "accepted",
+        "resources": [
+          {
+            "sourceProjectId": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+            "resourceId": "beab0e5e-6743-4a67-bb3d-805577ee0ca1",
+            "state": "succeeded"
+          }
+        ]
+      }
+    ]
+  }
+}

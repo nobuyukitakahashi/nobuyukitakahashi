@@ -1,0 +1,6 @@
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_wc30_dreamina_v2\cfr\cut1_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_wc30_dreamina_v2\cfr\cut2_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_wc30_dreamina_v2\cfr\cut3_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_wc30_dreamina_v2\cfr\cut4_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_wc30_dreamina_v2\cfr\cut5_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261223_iiden_wc30_dreamina_v2\cfr\cut6_cfr_30fps.mp4'

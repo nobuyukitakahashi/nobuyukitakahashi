@@ -1,0 +1,54 @@
+{
+  "id": "watercolor",
+  "label": "WaterColor (v2) 36s Master",
+  "output_mp4": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\20261223_iiden_wc30_dreamina_v2_master_36s.mp4",
+  "audit_board": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\audit_board_wc30_36s.png",
+  "duration": "36.000000",
+  "size_bytes": 17736994,
+  "bit_rate": 3941554,
+  "streams": [
+    {
+      "codec_type": "video",
+      "codec_name": "h264",
+      "profile": "High",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "color_space": "bt709",
+      "color_primaries": "bt709",
+      "color_transfer": "bt709",
+      "r_frame_rate": "30/1",
+      "avg_frame_rate": "30/1",
+      "nb_frames": "1080",
+      "sample_rate": null,
+      "channels": null
+    },
+    {
+      "codec_type": "audio",
+      "codec_name": "aac",
+      "profile": "LC",
+      "width": null,
+      "height": null,
+      "pix_fmt": null,
+      "color_space": null,
+      "color_primaries": null,
+      "color_transfer": null,
+      "r_frame_rate": "0/0",
+      "avg_frame_rate": "0/0",
+      "nb_frames": "1689",
+      "sample_rate": "48000",
+      "channels": 2
+    }
+  ],
+  "ebur128": {
+    "integrated_lufs": -17.8,
+    "lra_lu": 4.8,
+    "true_peak_dbfs": -2.5
+  },
+  "audio_segments": {
+    "decoded_audio_duration_sec": 36.0107,
+    "head_0_to_2_98s_peak_dbfs": -180.0,
+    "tail_33_02_to_36s_peak_dbfs": -180.0,
+    "main_3_to_33s_rms_dbfs": -20.22
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "project_id": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+  "uploads": {
+    "cut1_clay_start_1920x1080.png": {
+      "nodeId": "node_znef3k9ezr",
+      "resourceId": "45cfefbb-4963-4989-a986-e574877dcc2e"
+    },
+    "cut1_clay_end_1920x1080.png": {
+      "nodeId": "node_v70n3q8f1m",
+      "resourceId": "2a906353-91ab-4f31-ade7-2258658797e5"
+    }
+  },
+  "node": {
+    "nodeId": "node_801srpnht6",
+    "duration": 5,
+    "title": "plan2_cut01_clay_5s_proto_v1",
+    "status": "success",
+    "resourceId": "a37424e5-9673-446e-a6c5-49b8ebf8d400",
+    "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_clay30_cut1_proto\\clips\\dreamina_clay_cut1_v1_raw.mp4"
+  },
+  "last_quote": {
+    "schemaVersion": "2",
+    "ok": true,
+    "data": {
+      "consumptionSubject": {
+        "kind": "personal",
+        "userId": "7699120359144326196"
+      },
+      "items": [
+        {
+          "nodeId": "node_801srpnht6",
+          "maxCredits": 200
+        }
+      ],
+      "totalMaxCredits": 200,
+      "draftVersion": 31,
+      "confirmable": true,
+      "confirmationRequired": true
+    },
+    "meta": {
+      "invocationId": "6fef03f9-4ea6-4da3-aa2a-bb0dda43864d",
+      "requestId": "202612230823186FA801E9EF63235AE8B4"
+    }
+  },
+  "last_run": {
+    "consumptionSubject": {
+      "kind": "personal",
+      "userId": "7699120359144326196"
+    },
+    "items": [
+      {
+        "generationState": "succeeded",
+        "nodeId": "node_801srpnht6",
+        "submitId": "271211c0-927b-4bf3-b6e9-c41b9c55008e",
+        "state": "accepted",
+        "resources": [
+          {
+            "sourceProjectId": "36ae0e26-7b95-4481-9a9e-d1aa1437a0bc",
+            "resourceId": "a37424e5-9673-446e-a6c5-49b8ebf8d400",
+            "state": "succeeded"
+          }
+        ]
+      }
+    ]
+  }
+}
