@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """
-CVN 3-Second Broadcast CM 3D Logo Reveal — Blender 5.3 Procedural Node Builder (v3.2 Optical Silk Master)
-=========================================================================================================
-High-precision procedural VFX architecture:
-  - ~4,200 ultra-fine C1-smooth Catmull-Rom 3D optical silk fibers (0.60mm..1.85mm tapered radius,
-    zero polyline kinks, zero flat caps) organized into 18 coherent 360-degree S-curve helical silk
-    ribbon streams + 1,200 wide-field gossamer filaments + 1,800 crystalline micro-sparkles.
-  - Physically layered Tint-Absorbing Transparent + HDR Additive Laser Emission shader: crisp jewel-emerald
-    strand definition against the bright studio backdrop while overlapping ribbon cores & leading laser
-    heads accumulate into incandescent white-emerald radiance with dual-stage Compositor Bloom & Streaks.
-  - Smooth Crystalline Materialization: each letter of 'cvn cast vision network' crystallizes directly out
-    of the converging silk light streams with an emerald-white energy flash that cools into exact #00AC7C
-    solid beveled 3D geometry on a pure #FFFFFF corporate white studio stage.
+CVN 4-Second Broadcast CM 3D Logo Reveal — Blender 5.3 Procedural Node Builder (v4.0 Wide-Frame Overshoot Master)
+=================================================================================================================
+High-precision procedural VFX architecture (120 frames @ 29.97fps = 4.004s):
+  - ~4,800 ultra-fine C1-smooth Catmull-Rom 3D optical silk fibers (0.55mm..1.75mm tapered radius,
+    80 smooth segments/fiber, zero polyline kinks, zero flat caps) bursting explosively beyond all 4 borders
+    of the 16:9 camera frustum before whipping rapidly inward to converge onto 'cvn cast vision network'.
+  - Two-stage whip kinematics (explosive outward burst -> wide off-frame helical apex -> accelerating inward
+    snap convergence) synchronized with a high-transient 48kHz/24bit crystal-snap broadcast sound logo.
+  - Smooth Crystalline Materialization: each glyph crystallizes directly out of the converging off-frame light
+    streams (F21..F37) with an aqua-emerald flash that cools into exact #00AC7C solid beveled 3D geometry,
+    followed by a crisp diagonal light sweep (F32..F66) and clean corporate hold through F120 (4.004s).
 """
 from __future__ import annotations
 
@@ -341,7 +340,7 @@ def build_gn_sub_expo_easing() -> bpy.types.NodeTree:
     n_dur = math_node(ng, "MAXIMUM", 1, 1, out_sock(gin, "Duration"), 1.0, frame=f_time)
     n_t = math_node(ng, "DIVIDE", 2, 0, out_sock(n_sub), out_sock(n_dur), clamp=True, label="Norm_t", frame=f_time)
 
-    k_exp = -9.5
+    k_exp = -10.5
     tail = 2.0 ** k_exp
     n_neg = math_node(ng, "MULTIPLY", 3, 0, out_sock(n_t), k_exp, frame=f_expo)
     n_pow = math_node(ng, "POWER", 4, 0, 2.0, out_sock(n_neg), frame=f_expo)
@@ -432,15 +431,17 @@ def build_gn_sub_silk_spline_field() -> bpy.types.NodeTree:
     u_diff = vmath_node(ng, "SCALE", 2.5, 0.6, out_sock(diff, sock_type="VECTOR"), scale=u, frame=f_lerp)
     base_p = vmath_node(ng, "ADD", 3.5, 0.6, out_sock(gin, "OriginPos"), out_sock(u_diff, sock_type="VECTOR"), label="BaseLerpPos", frame=f_lerp)
 
-    # 1st harmonic: sin(pi * u) * (1.30 - 0.55 * u) -> wide graceful outward release, exact 0 at u=0 & u=1
-    u_pi = math_node(ng, "MULTIPLY", 1.5, 2.2, u, math.pi, frame=f_lerp)
-    sin_1 = math_node(ng, "SINE", 2.5, 2.2, out_sock(u_pi), frame=f_lerp)
-    u_k = math_node(ng, "MULTIPLY", 2.5, 3.2, u, -0.55, frame=f_lerp)
-    bias = math_node(ng, "ADD", 3.4, 3.2, 1.30, out_sock(u_k), frame=f_lerp)
-    env_1 = math_node(ng, "MULTIPLY", 4.3, 2.4, out_sock(sin_1), out_sock(bias), label="PetalEnv", frame=f_lerp)
+    # 1st harmonic: sin(pi * u^0.78) * (1.52 - 0.52 * u) -> explosive wide outward overshoot past camera frustum, exact 0 at u=0 & u=1
+    u_sh1 = math_node(ng, "POWER", 1.1, 2.2, u, 0.78, clamp=True, label="FrontLoadedApexU", frame=f_lerp)
+    u_pi = math_node(ng, "MULTIPLY", 1.8, 2.2, out_sock(u_sh1), math.pi, frame=f_lerp)
+    sin_1 = math_node(ng, "SINE", 2.6, 2.2, out_sock(u_pi), frame=f_lerp)
+    u_k = math_node(ng, "MULTIPLY", 2.6, 3.2, u, -0.52, frame=f_lerp)
+    bias = math_node(ng, "ADD", 3.4, 3.2, 1.52, out_sock(u_k), frame=f_lerp)
+    env_1 = math_node(ng, "MULTIPLY", 4.3, 2.4, out_sock(sin_1), out_sock(bias), label="WideOvershootEnv", frame=f_lerp)
 
-    # 2nd harmonic: sin(2 * pi * u) -> graceful S-curve helical whip inflection, exact 0 at u=0 & u=1!
-    u_2pi = math_node(ng, "MULTIPLY", 2.5, 4.3, out_sock(u_pi), 2.0, frame=f_lerp)
+    # 2nd harmonic: sin(2 * pi * u^0.86) -> wide boomerang S-curve helical whip inflection, exact 0 at u=0 & u=1!
+    u_sh2 = math_node(ng, "POWER", 1.8, 4.3, u, 0.86, clamp=True, frame=f_lerp)
+    u_2pi = math_node(ng, "MULTIPLY", 2.6, 4.3, out_sock(u_sh2), 2.0 * math.pi, frame=f_lerp)
     sin_2 = math_node(ng, "SINE", 3.5, 4.3, out_sock(u_2pi), label="SCurveWhipEnv", frame=f_lerp)
 
     arch_off = vmath_node(ng, "SCALE", 5.5, 1.4, out_sock(gin, "ArchVec"), scale=out_sock(env_1), frame=f_flow)
@@ -511,16 +512,21 @@ def build_gn_sub_optical_fiber_profile() -> bpy.types.NodeTree:
     gin = add_node(ng, "NodeGroupInput", 0, 0, frame=f_trm)
     gout = add_node(ng, "NodeGroupOutput", 12.6, 0)
 
-    dt_h = math_node(ng, "SUBTRACT", 1.2, 0.8, out_sock(gin, "Frame"), out_sock(gin, "StartFrame"), frame=f_trm)
-    t_h = math_node(ng, "DIVIDE", 2.1, 0.8, out_sock(dt_h), out_sock(gin, "HeadDuration"), clamp=True, frame=f_trm)
-    inv_h = math_node(ng, "SUBTRACT", 3.0, 0.8, 1.0, out_sock(t_h), clamp=True, frame=f_trm)
-    pw_h = math_node(ng, "POWER", 3.8, 0.8, out_sock(inv_h), 1.95, clamp=True, frame=f_trm)
-    end_u = math_node(ng, "SUBTRACT", 4.6, 0.8, 1.0, out_sock(pw_h), clamp=True, label="TrimEnd", frame=f_trm)
+    # Two-stage whip kinematics for TrimEnd: explosive outward burst + high-velocity terminal snap into logo (zero sluggish deceleration!)
+    dt_h = math_node(ng, "SUBTRACT", 1.0, 0.8, out_sock(gin, "Frame"), out_sock(gin, "StartFrame"), frame=f_trm)
+    t_h = math_node(ng, "DIVIDE", 1.8, 0.8, out_sock(dt_h), out_sock(gin, "HeadDuration"), clamp=True, frame=f_trm)
+    inv_h = math_node(ng, "SUBTRACT", 2.6, 0.4, 1.0, out_sock(t_h), clamp=True, frame=f_trm)
+    pw_h = math_node(ng, "POWER", 3.3, 0.4, out_sock(inv_h), 2.45, clamp=True, frame=f_trm)
+    burst_h = math_node(ng, "SUBTRACT", 4.0, 0.4, 1.0, out_sock(pw_h), clamp=True, frame=f_trm)
+    w_burst = math_node(ng, "MULTIPLY", 4.6, 0.4, out_sock(burst_h), 0.64, frame=f_trm)
+    snap_h = math_node(ng, "POWER", 3.3, 1.3, out_sock(t_h), 2.85, clamp=True, label="WhipSnapAccel", frame=f_trm)
+    w_snap = math_node(ng, "MULTIPLY", 4.6, 1.3, out_sock(snap_h), 0.36, frame=f_trm)
+    end_u = math_node(ng, "ADD", 5.1, 0.8, out_sock(w_burst), out_sock(w_snap), clamp=True, label="TrimEnd", frame=f_trm)
 
-    st_tail = math_node(ng, "ADD", 1.2, 2.2, out_sock(gin, "StartFrame"), out_sock(gin, "TailLag"), frame=f_trm)
-    dt_t = math_node(ng, "SUBTRACT", 2.1, 2.2, out_sock(gin, "Frame"), out_sock(st_tail), frame=f_trm)
-    t_t = math_node(ng, "DIVIDE", 3.0, 2.2, out_sock(dt_t), out_sock(gin, "TailDuration"), clamp=True, frame=f_trm)
-    start_u = math_node(ng, "POWER", 4.0, 2.2, out_sock(t_t), 1.50, clamp=True, label="TrimStart", frame=f_trm)
+    st_tail = math_node(ng, "ADD", 1.2, 2.4, out_sock(gin, "StartFrame"), out_sock(gin, "TailLag"), frame=f_trm)
+    dt_t = math_node(ng, "SUBTRACT", 2.1, 2.4, out_sock(gin, "Frame"), out_sock(st_tail), frame=f_trm)
+    t_t = math_node(ng, "DIVIDE", 3.0, 2.4, out_sock(dt_t), out_sock(gin, "TailDuration"), clamp=True, frame=f_trm)
+    start_u = math_node(ng, "POWER", 4.0, 2.4, out_sock(t_t), 2.35, clamp=True, label="TrimStart", frame=f_trm)
 
     trim = add_node(ng, "GeometryNodeTrimCurve", 5.5, 0.4, frame=f_trm)
     ng.links.new(out_sock(gin, "Curves"), in_sock(trim, "Curve"))
@@ -606,18 +612,18 @@ def build_gn_logo_weaving_fibers(
     obj_info = add_node(ng, "GeometryNodeObjectInfo", 0, 0, label="LogoSurfaceSource", frame=f_seed)
     in_sock(obj_info, "Object").default_value = seamless_obj
 
-    dist = add_node(ng, "GeometryNodeDistributePointsOnFaces", 1.1, 0, label="Distribute3000Anchors", frame=f_seed)
+    dist = add_node(ng, "GeometryNodeDistributePointsOnFaces", 1.1, 0, label="Distribute3200Anchors", frame=f_seed)
     ng.links.new(out_sock(obj_info, "Geometry"), in_sock(dist, "Mesh"))
-    in_sock(dist, "Density").default_value = 840.0
+    in_sock(dist, "Density").default_value = 900.0
     in_sock(dist, "Seed").default_value = 2026
 
-    # 16 control vertices -> promoted to 64 C1-smooth Catmull-Rom segments inside sub_silk!
+    # 20 control vertices -> promoted to 80 C1-smooth Catmull-Rom segments inside sub_silk for huge off-frame arcs!
     u_line = add_node(ng, "GeometryNodeCurvePrimitiveLine", 0, 1.8, frame=f_seed)
     in_sock(u_line, "Start").default_value = (0.0, 0.0, 0.0)
     in_sock(u_line, "End").default_value = (0.0, 0.0, 1.0)
-    resamp = add_node(ng, "GeometryNodeResampleCurve", 1.1, 1.8, label="16ControlCage", frame=f_seed)
+    resamp = add_node(ng, "GeometryNodeResampleCurve", 1.1, 1.8, label="20ControlCage", frame=f_seed)
     ng.links.new(out_sock(u_line, "Curve"), in_sock(resamp, "Curve"))
-    in_sock(resamp, "Count").default_value = 16
+    in_sock(resamp, "Count").default_value = 20
 
     iop = add_node(ng, "GeometryNodeInstanceOnPoints", 2.2, 0.4, frame=f_seed)
     ng.links.new(out_sock(dist, "Points"), in_sock(iop, "Points"))
@@ -644,10 +650,10 @@ def build_gn_logo_weaving_fibers(
     in_sock(st_sd, "Name").default_value = ATTR_FIBER_SEED
     ng.links.new(out_sock(rnd_sd, "Value", "VALUE"), in_sock(st_sd, "Value", "VALUE"))
 
-    # Non-crossing Laminar Helical Silk Flow: outward spiral direction aligns with each glyph's spatial azimuth!
+    # Non-crossing Laminar Helical Silk Flow: outward 48-deg spiral aligns with each glyph's spatial azimuth (zero crossing web!)
     sep_p = add_node(ng, "ShaderNodeSeparateXYZ", 3.3, 3.6, frame=f_seed)
     ng.links.new(out_sock(pos_inst, "Position"), in_sock(sep_p, "Vector"))
-    z_boost = math_node(ng, "MULTIPLY", 4.1, 4.0, out_sock(sep_p, "Z"), 2.75, frame=f_seed)
+    z_boost = math_node(ng, "MULTIPLY", 4.1, 4.0, out_sock(sep_p, "Z"), 3.10, frame=f_seed)
     comb_az = add_node(ng, "ShaderNodeCombineXYZ", 4.9, 3.6, frame=f_seed)
     ng.links.new(out_sock(sep_p, "X"), in_sock(comb_az, "X"))
     ng.links.new(out_sock(z_boost), in_sock(comb_az, "Z"))
@@ -657,27 +663,41 @@ def build_gn_logo_weaving_fibers(
     nx = out_sock(sep_az, "X")
     nz = out_sock(sep_az, "Z")
 
-    # 30-degree coherent helical rotation: rx = nx*0.866 - nz*0.50, rz = nx*0.50 + nz*0.866
-    nx_c = math_node(ng, "MULTIPLY", 7.0, 3.0, nx, 0.866, frame=f_seed)
-    nz_s = math_node(ng, "MULTIPLY", 7.0, 3.6, nz, 0.500, frame=f_seed)
+    # 48-degree coherent helical rotation (cos48=0.6691, sin48=0.7431) for immediate supple spiral curvature from frame 1!
+    nx_c = math_node(ng, "MULTIPLY", 7.0, 3.0, nx, 0.6691, frame=f_seed)
+    nz_s = math_node(ng, "MULTIPLY", 7.0, 3.6, nz, 0.7431, frame=f_seed)
     rot_x = math_node(ng, "SUBTRACT", 7.7, 3.2, out_sock(nx_c), out_sock(nz_s), frame=f_seed)
 
-    nx_s = math_node(ng, "MULTIPLY", 7.0, 4.2, nx, 0.500, frame=f_seed)
-    nz_c = math_node(ng, "MULTIPLY", 7.0, 4.8, nz, 0.866, frame=f_seed)
+    nx_s = math_node(ng, "MULTIPLY", 7.0, 4.2, nx, 0.7431, frame=f_seed)
+    nz_c = math_node(ng, "MULTIPLY", 7.0, 4.8, nz, 0.6691, frame=f_seed)
     rot_z = math_node(ng, "ADD", 7.7, 4.5, out_sock(nx_s), out_sock(nz_c), frame=f_seed)
 
-    ar_x = math_node(ng, "MULTIPLY", 8.4, 3.2, out_sock(rot_x), 1.38, frame=f_seed)
-    ar_z = math_node(ng, "MULTIPLY", 8.4, 4.2, out_sock(rot_z), 0.86, frame=f_seed)
+    # Continuous multi-tier radial layering (0.48..1.42): fills inner/mid vortex AND overshoots all 4 camera borders (zero hollow hole!)
+    rnd_tier_raw = add_node(ng, "FunctionNodeRandomValue", 7.3, 2.3, label="MultiTierSeed", frame=f_seed)
+    rnd_tier_raw.data_type = "FLOAT"
+    in_sock(rnd_tier_raw, "Min", "VALUE").default_value = 0.0
+    in_sock(rnd_tier_raw, "Max", "VALUE").default_value = 1.0
+    in_sock(rnd_tier_raw, "Seed", "INT").default_value = 707
+    tier_pw = math_node(ng, "POWER", 7.8, 2.3, out_sock(rnd_tier_raw, "Value", "VALUE"), 1.25, frame=f_seed)
+    rnd_asc = add_node(ng, "ShaderNodeMapRange", 8.2, 2.3, label="ContinuousRadialTiers", frame=f_seed)
+    ng.links.new(out_sock(tier_pw), in_sock(rnd_asc, "Value"))
+    in_sock(rnd_asc, "To Min").default_value = 0.48
+    in_sock(rnd_asc, "To Max").default_value = 1.42
+
+    ar_x_raw = math_node(ng, "MULTIPLY", 8.5, 3.0, out_sock(rot_x), 4.15, frame=f_seed)
+    ar_x = math_node(ng, "MULTIPLY", 8.9, 3.0, out_sock(ar_x_raw), out_sock(rnd_asc, "Result"), frame=f_seed)
+    ar_z_raw = math_node(ng, "MULTIPLY", 8.5, 4.2, out_sock(rot_z), 2.65, frame=f_seed)
+    ar_z = math_node(ng, "MULTIPLY", 8.9, 4.2, out_sock(ar_z_raw), out_sock(rnd_asc, "Result"), frame=f_seed)
     rnd_ay = add_node(ng, "FunctionNodeRandomValue", 7.7, 5.4, frame=f_seed)
     rnd_ay.data_type = "FLOAT"
-    in_sock(rnd_ay, "Min", "VALUE").default_value = -1.90
-    in_sock(rnd_ay, "Max", "VALUE").default_value = -0.90
+    in_sock(rnd_ay, "Min", "VALUE").default_value = -3.40
+    in_sock(rnd_ay, "Max", "VALUE").default_value = -1.10
     in_sock(rnd_ay, "Seed", "INT").default_value = 606
 
     rnd_sp = add_node(ng, "FunctionNodeRandomValue", 8.4, 5.4, label="FineSilkSpread", frame=f_seed)
     rnd_sp.data_type = "FLOAT_VECTOR"
-    in_sock(rnd_sp, "Min", "VECTOR").default_value = (-0.18, -0.15, -0.14)
-    in_sock(rnd_sp, "Max", "VECTOR").default_value = (0.18, 0.15, 0.14)
+    in_sock(rnd_sp, "Min", "VECTOR").default_value = (-0.34, -0.22, -0.28)
+    in_sock(rnd_sp, "Max", "VECTOR").default_value = (0.34, 0.22, 0.28)
     in_sock(rnd_sp, "Seed", "INT").default_value = 505
 
     comb_arch_raw = add_node(ng, "ShaderNodeCombineXYZ", 9.1, 3.6, frame=f_seed)
@@ -693,12 +713,14 @@ def build_gn_logo_weaving_fibers(
     in_sock(st_ar, "Name").default_value = ATTR_FIBER_ARCH
     ng.links.new(out_sock(comb_arch, sock_type="VECTOR"), in_sock(st_ar, "Value", "VECTOR"))
 
-    # Orthogonal S-curve whip tangent vector (-nz*0.66, 0.28, nx*0.46) for supple non-crossing silk curl
-    wh_x = math_node(ng, "MULTIPLY", 8.4, 6.2, nz, -0.66, frame=f_seed)
-    wh_z = math_node(ng, "MULTIPLY", 8.4, 6.9, nx, 0.46, frame=f_seed)
-    comb_whip = add_node(ng, "ShaderNodeCombineXYZ", 9.2, 6.4, frame=f_seed)
+    # Strong orthogonal S-curve whip tangent vector (-nz*2.85, 0.45, nx*1.95) for pronounced graceful silk curvature!
+    wh_x_raw = math_node(ng, "MULTIPLY", 8.4, 6.2, nz, -2.85, frame=f_seed)
+    wh_x = math_node(ng, "MULTIPLY", 8.8, 6.2, out_sock(wh_x_raw), out_sock(rnd_asc, "Result"), frame=f_seed)
+    wh_z_raw = math_node(ng, "MULTIPLY", 8.4, 6.9, nx, 1.95, frame=f_seed)
+    wh_z = math_node(ng, "MULTIPLY", 8.8, 6.9, out_sock(wh_z_raw), out_sock(rnd_asc, "Result"), frame=f_seed)
+    comb_whip = add_node(ng, "ShaderNodeCombineXYZ", 9.3, 6.4, frame=f_seed)
     ng.links.new(out_sock(wh_x), in_sock(comb_whip, "X"))
-    in_sock(comb_whip, "Y").default_value = 0.28
+    in_sock(comb_whip, "Y").default_value = 0.45
     ng.links.new(out_sock(wh_z), in_sock(comb_whip, "Z"))
 
     st_sw = add_node(ng, "GeometryNodeStoreNamedAttribute", 6.4, 0.4, label="StoreRibbonWhip", frame=f_seed)
@@ -731,12 +753,12 @@ def build_gn_logo_weaving_fibers(
     in_sock(rd_sw, "Name").default_value = ATTR_FIBER_SWIRL
     sw_vec = out_sock(rd_sw, "Attribute", "VECTOR")
 
-    # Tight centered radiant star-core origin (0.0, 0.95, 0.0) with slight ring radius 0.06m
-    orig_ring = vmath_node(ng, "SCALE", 9.6, 1.6, ar_vec, scale=0.025, frame=f_field)
-    orig_fin = vmath_node(ng, "ADD", 10.3, 1.6, out_sock(orig_ring, sock_type="VECTOR"), (0.0, 0.95, 0.0), frame=f_field)
+    # Tight centered radiant star-core origin (0.0, 1.35, 0.0) with slight ring radius
+    orig_ring = vmath_node(ng, "SCALE", 9.6, 1.6, ar_vec, scale=0.008, frame=f_field)
+    orig_fin = vmath_node(ng, "ADD", 10.3, 1.6, out_sock(orig_ring, sock_type="VECTOR"), (0.0, 1.35, 0.0), frame=f_field)
 
     stime = add_node(ng, "GeometryNodeInputSceneTime", 9.6, 0.0, frame=f_field)
-    t_drift = math_node(ng, "MULTIPLY", 10.3, -0.6, out_sock(stime, "Frame"), -0.022, frame=f_field)
+    t_drift = math_node(ng, "MULTIPLY", 10.3, -0.6, out_sock(stime, "Frame"), -0.028, frame=f_field)
 
     silk_grp = add_node(ng, "GeometryNodeGroup", 11.2, 0.6, label="SilkSplineField", frame=f_field)
     silk_grp.node_tree = sub_silk
@@ -745,8 +767,8 @@ def build_gn_logo_weaving_fibers(
     ng.links.new(tp_vec, in_sock(silk_grp, "TargetPos"))
     ng.links.new(ar_vec, in_sock(silk_grp, "ArchVec"))
     ng.links.new(sw_vec, in_sock(silk_grp, "WhipVec"))
-    in_sock(silk_grp, "NoiseScale").default_value = 0.38
-    in_sock(silk_grp, "NoiseAmp").default_value = 0.56
+    in_sock(silk_grp, "NoiseScale").default_value = 0.26
+    in_sock(silk_grp, "NoiseAmp").default_value = 0.85
     ng.links.new(out_sock(t_drift), in_sock(silk_grp, "TimeDrift"))
 
     sep_t = add_node(ng, "ShaderNodeSeparateXYZ", 10.4, 2.8, frame=f_mesh)
@@ -757,9 +779,9 @@ def build_gn_logo_weaving_fibers(
     in_sock(map_st, "From Min").default_value = -2.15
     in_sock(map_st, "From Max").default_value = 2.15
     in_sock(map_st, "To Min").default_value = 0.0
-    in_sock(map_st, "To Max").default_value = 6.8
+    in_sock(map_st, "To Max").default_value = 5.0
 
-    jit_st = math_node(ng, "MULTIPLY", 11.2, 4.4, sd_val, 2.6, frame=f_mesh)
+    jit_st = math_node(ng, "MULTIPLY", 11.2, 4.4, sd_val, 1.5, frame=f_mesh)
     start_f = math_node(ng, "ADD", 12.0, 2.8, out_sock(map_st, "Result"), out_sock(jit_st), frame=f_mesh)
 
     map_rad = add_node(ng, "ShaderNodeMapRange", 12.0, 4.2, label="MicroFiberRadius", frame=f_mesh)
@@ -767,19 +789,19 @@ def build_gn_logo_weaving_fibers(
     ng.links.new(sd_val, in_sock(map_rad, "Value"))
     in_sock(map_rad, "From Min").default_value = 0.0
     in_sock(map_rad, "From Max").default_value = 1.0
-    in_sock(map_rad, "To Min").default_value = 0.00070
-    in_sock(map_rad, "To Max").default_value = 0.00180
+    in_sock(map_rad, "To Min").default_value = 0.00072
+    in_sock(map_rad, "To Max").default_value = 0.00182
 
     prof_grp = add_node(ng, "GeometryNodeGroup", 12.8, 0.6, label="OpticalFiberProfile", frame=f_mesh)
     prof_grp.node_tree = sub_prof
     ng.links.new(out_sock(silk_grp, "Curves"), in_sock(prof_grp, "Curves"))
     ng.links.new(out_sock(stime, "Frame"), in_sock(prof_grp, "Frame"))
     ng.links.new(out_sock(start_f), in_sock(prof_grp, "StartFrame"))
-    in_sock(prof_grp, "HeadDuration").default_value = 14.5
-    in_sock(prof_grp, "TailLag").default_value = 1.6
-    in_sock(prof_grp, "TailDuration").default_value = 13.8
+    in_sock(prof_grp, "HeadDuration").default_value = 19.5
+    in_sock(prof_grp, "TailLag").default_value = 4.2
+    in_sock(prof_grp, "TailDuration").default_value = 16.8
     ng.links.new(out_sock(map_rad, "Result"), in_sock(prof_grp, "BaseRadius"))
-    in_sock(prof_grp, "CutoffFrame").default_value = 32.0
+    in_sock(prof_grp, "CutoffFrame").default_value = 34.0
 
     smat = add_node(ng, "GeometryNodeSetMaterial", 13.8, 0.4, frame=f_mesh)
     ng.links.new(out_sock(prof_grp, "Mesh"), in_sock(smat, "Geometry"))
@@ -789,146 +811,209 @@ def build_gn_logo_weaving_fibers(
 
 
 def build_gn_radial_gossamer_burst(
+    seamless_obj: bpy.types.Object,
     sub_silk: bpy.types.NodeTree,
     sub_prof: bpy.types.NodeTree,
     mat_fibers: bpy.types.Material,
 ) -> bpy.types.NodeTree:
     """
-    Main Geometry NodeTree #2 (1,200 Wide-Field Radial Gossamer Silk Filaments):
-    Releases 24 graceful spiral silk streams outward past the camera lens across the full 16:9 stage.
+    Main Geometry NodeTree #2 (~1,600 Ultra-Wide Frustum-Breaking Boomerang Silk Filaments):
+    Sweeps across 24 uniform 360-degree streams far beyond all 4 edges of the camera frustum (X up to +-8.6m,
+    Z up to +-5.6m, foreground Y down to -4.6m) and whips back inward from off-screen to converge onto the CVN logo!
     """
     ng = bpy.data.node_groups.new("GN_CVN_Radial_Gossamer_Burst", "GeometryNodeTree")
     ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
 
-    f_seed = add_frame(ng, "1. 1,200 Symmetrical Spiral Outburst Filaments")
-    f_kin = add_frame(ng, "2. Wide-Field C1 Catmull-Rom S-Curve Release")
+    f_seed = add_frame(ng, "1. ~1,600 Full-360 Frustum-Overshoot Anchors")
+    f_kin = add_frame(ng, "2. Off-Screen Boomerang Sweep & Inward Logo Convergence")
 
-    gout = add_node(ng, "NodeGroupOutput", 13.8, 0)
+    gout = add_node(ng, "NodeGroupOutput", 14.4, 0)
 
-    seed_line = add_node(ng, "GeometryNodeCurvePrimitiveLine", 0, 0, frame=f_seed)
-    c2p = add_node(ng, "GeometryNodeCurveToPoints", 1.0, 0, label="1200FilamentSeeds", frame=f_seed)
-    ng.links.new(out_sock(seed_line, "Curve"), in_sock(c2p, "Curve"))
-    in_sock(c2p, "Count").default_value = 1200
+    obj_info = add_node(ng, "GeometryNodeObjectInfo", 0, 0, label="LogoConvergenceTarget", frame=f_seed)
+    in_sock(obj_info, "Object").default_value = seamless_obj
+
+    dist = add_node(ng, "GeometryNodeDistributePointsOnFaces", 1.0, 0, label="1600OvershootAnchors", frame=f_seed)
+    ng.links.new(out_sock(obj_info, "Geometry"), in_sock(dist, "Mesh"))
+    in_sock(dist, "Density").default_value = 450.0
+    in_sock(dist, "Seed").default_value = 4099
 
     u_line = add_node(ng, "GeometryNodeCurvePrimitiveLine", 0, 1.6, frame=f_seed)
     in_sock(u_line, "Start").default_value = (0.0, 0.0, 0.0)
     in_sock(u_line, "End").default_value = (0.0, 0.0, 1.0)
     resamp = add_node(ng, "GeometryNodeResampleCurve", 1.0, 1.6, frame=f_seed)
     ng.links.new(out_sock(u_line, "Curve"), in_sock(resamp, "Curve"))
-    in_sock(resamp, "Count").default_value = 14
+    in_sock(resamp, "Count").default_value = 20
 
     iop = add_node(ng, "GeometryNodeInstanceOnPoints", 2.1, 0.4, frame=f_seed)
-    ng.links.new(out_sock(c2p, "Points"), in_sock(iop, "Points"))
+    ng.links.new(out_sock(dist, "Points"), in_sock(iop, "Points"))
     ng.links.new(out_sock(resamp, "Curve"), in_sock(iop, "Instance"))
 
-    idx = add_node(ng, "GeometryNodeInputIndex", 2.1, 2.2, frame=f_seed)
-    mod24 = math_node(ng, "MODULO", 2.9, 2.2, out_sock(idx, "Index"), 24.0, frame=f_seed)
-    ang_b = math_node(ng, "MULTIPLY", 3.6, 2.2, out_sock(mod24), (2.0 * math.pi) / 24.0, frame=f_seed)
-    rnd_f = add_node(ng, "FunctionNodeRandomValue", 2.9, 3.3, frame=f_seed)
-    rnd_f.data_type = "FLOAT"
-    in_sock(rnd_f, "Min", "VALUE").default_value = -0.10
-    in_sock(rnd_f, "Max", "VALUE").default_value = 0.10
-    in_sock(rnd_f, "Seed", "INT").default_value = 412
-    ang = math_node(ng, "ADD", 4.3, 2.4, out_sock(ang_b), out_sock(rnd_f, "Value", "VALUE"), frame=f_seed)
-
-    ca = math_node(ng, "COSINE", 5.0, 2.0, out_sock(ang), frame=f_seed)
-    sa = math_node(ng, "SINE", 5.0, 2.8, out_sock(ang), frame=f_seed)
-
-    rnd_r = add_node(ng, "FunctionNodeRandomValue", 4.3, 3.8, frame=f_seed)
-    rnd_r.data_type = "FLOAT"
-    in_sock(rnd_r, "Min", "VALUE").default_value = 1.45
-    in_sock(rnd_r, "Max", "VALUE").default_value = 2.65
-    in_sock(rnd_r, "Seed", "INT").default_value = 515
-
-    tx = math_node(ng, "MULTIPLY", 5.8, 2.0, out_sock(ca), out_sock(rnd_r, "Value", "VALUE"), frame=f_seed)
-    tx_w = math_node(ng, "MULTIPLY", 6.4, 2.0, out_sock(tx), 1.12, frame=f_seed)
-    tz_raw = math_node(ng, "MULTIPLY", 5.8, 2.9, out_sock(sa), out_sock(rnd_r, "Value", "VALUE"), frame=f_seed)
-    tz = math_node(ng, "MULTIPLY", 6.4, 2.9, out_sock(tz_raw), 0.56, frame=f_seed)
-
-    rnd_y = add_node(ng, "FunctionNodeRandomValue", 5.8, 4.0, frame=f_seed)
-    rnd_y.data_type = "FLOAT"
-    in_sock(rnd_y, "Min", "VALUE").default_value = -2.35
-    in_sock(rnd_y, "Max", "VALUE").default_value = 0.35
-    in_sock(rnd_y, "Seed", "INT").default_value = 818
-
-    comb_tp = add_node(ng, "ShaderNodeCombineXYZ", 7.1, 2.6, frame=f_seed)
-    ng.links.new(out_sock(tx_w), in_sock(comb_tp, "X"))
-    ng.links.new(out_sock(rnd_y, "Value", "VALUE"), in_sock(comb_tp, "Y"))
-    ng.links.new(out_sock(tz), in_sock(comb_tp, "Z"))
-
-    st_tp = add_node(ng, "GeometryNodeStoreNamedAttribute", 7.6, 0.4, frame=f_seed)
+    pos_inst = add_node(ng, "GeometryNodeInputPosition", 2.1, 1.5, frame=f_seed)
+    st_tp = add_node(ng, "GeometryNodeStoreNamedAttribute", 3.1, 0.4, label="StoreLogoTargetPos", frame=f_seed)
     st_tp.data_type = "FLOAT_VECTOR"
     st_tp.domain = "INSTANCE"
     ng.links.new(out_sock(iop, "Instances"), in_sock(st_tp, "Geometry"))
     in_sock(st_tp, "Name").default_value = ATTR_TARGET_POS
-    ng.links.new(out_sock(comb_tp), in_sock(st_tp, "Value", "VECTOR"))
+    ng.links.new(out_sock(pos_inst, "Position"), in_sock(st_tp, "Value", "VECTOR"))
 
-    rnd_sd = add_node(ng, "FunctionNodeRandomValue", 7.6, 2.2, frame=f_seed)
+    # Azimuth-coherent 58-degree wide overshoot spiral (Z boosted 4.2x for rich top/bottom frustum breakout, ZERO cross-glyph web!)
+    sep_gp = add_node(ng, "ShaderNodeSeparateXYZ", 2.1, 2.6, frame=f_seed)
+    ng.links.new(out_sock(pos_inst, "Position"), in_sock(sep_gp, "Vector"))
+    gz_boost = math_node(ng, "MULTIPLY", 2.9, 3.0, out_sock(sep_gp, "Z"), 4.20, frame=f_seed)
+    comb_gaz = add_node(ng, "ShaderNodeCombineXYZ", 3.6, 2.6, frame=f_seed)
+    ng.links.new(out_sock(sep_gp, "X"), in_sock(comb_gaz, "X"))
+    ng.links.new(out_sock(gz_boost), in_sock(comb_gaz, "Z"))
+    gaz_norm = vmath_node(ng, "NORMALIZE", 4.3, 2.6, out_sock(comb_gaz), label="WideAzimuthUnit", frame=f_seed)
+    sep_gaz = add_node(ng, "ShaderNodeSeparateXYZ", 5.0, 2.6, frame=f_seed)
+    ng.links.new(out_sock(gaz_norm, sock_type="VECTOR"), in_sock(sep_gaz, "Vector"))
+    gnx = out_sock(sep_gaz, "X")
+    gnz = out_sock(sep_gaz, "Z")
+
+    # 58-degree spiral rotation (cos58=0.5299, sin58=0.8480) -> sweeps deep beyond top/bottom/left/right camera borders!
+    gnx_c = math_node(ng, "MULTIPLY", 5.6, 2.0, gnx, 0.5299, frame=f_seed)
+    gnz_s = math_node(ng, "MULTIPLY", 5.6, 2.6, gnz, 0.8480, frame=f_seed)
+    ca = math_node(ng, "SUBTRACT", 6.2, 2.2, out_sock(gnx_c), out_sock(gnz_s), frame=f_seed)
+
+    gnx_s = math_node(ng, "MULTIPLY", 5.6, 3.2, gnx, 0.8480, frame=f_seed)
+    gnz_c = math_node(ng, "MULTIPLY", 5.6, 3.8, gnz, 0.5299, frame=f_seed)
+    sa = math_node(ng, "ADD", 6.2, 3.5, out_sock(gnx_s), out_sock(gnz_c), frame=f_seed)
+
+    rnd_r = add_node(ng, "FunctionNodeRandomValue", 5.6, 4.5, label="ExtremeOvershootRadius", frame=f_seed)
+    rnd_r.data_type = "FLOAT"
+    in_sock(rnd_r, "Min", "VALUE").default_value = 3.80
+    in_sock(rnd_r, "Max", "VALUE").default_value = 6.85
+    in_sock(rnd_r, "Seed", "INT").default_value = 515
+
+    ax_x = math_node(ng, "MULTIPLY", 6.8, 2.2, out_sock(ca), out_sock(rnd_r, "Value", "VALUE"), frame=f_seed)
+    ax_xw = math_node(ng, "MULTIPLY", 7.3, 2.2, out_sock(ax_x), 1.15, frame=f_seed)
+    ax_z_raw = math_node(ng, "MULTIPLY", 6.8, 3.3, out_sock(sa), out_sock(rnd_r, "Value", "VALUE"), frame=f_seed)
+    ax_z = math_node(ng, "MULTIPLY", 7.3, 3.3, out_sock(ax_z_raw), 0.76, frame=f_seed)
+
+    rnd_y = add_node(ng, "FunctionNodeRandomValue", 6.5, 4.5, frame=f_seed)
+    rnd_y.data_type = "FLOAT"
+    in_sock(rnd_y, "Min", "VALUE").default_value = -4.40
+    in_sock(rnd_y, "Max", "VALUE").default_value = -1.65
+    in_sock(rnd_y, "Seed", "INT").default_value = 818
+
+    rnd_gsp = add_node(ng, "FunctionNodeRandomValue", 7.2, 4.5, frame=f_seed)
+    rnd_gsp.data_type = "FLOAT_VECTOR"
+    in_sock(rnd_gsp, "Min", "VECTOR").default_value = (-0.55, -0.30, -0.45)
+    in_sock(rnd_gsp, "Max", "VECTOR").default_value = (0.55, 0.30, 0.45)
+    in_sock(rnd_gsp, "Seed", "INT").default_value = 829
+
+    comb_ar_raw = add_node(ng, "ShaderNodeCombineXYZ", 7.8, 2.8, frame=f_seed)
+    ng.links.new(out_sock(ax_xw), in_sock(comb_ar_raw, "X"))
+    ng.links.new(out_sock(rnd_y, "Value", "VALUE"), in_sock(comb_ar_raw, "Y"))
+    ng.links.new(out_sock(ax_z), in_sock(comb_ar_raw, "Z"))
+    comb_ar = vmath_node(ng, "ADD", 8.3, 2.8, out_sock(comb_ar_raw), out_sock(rnd_gsp, "Value", "VECTOR"), frame=f_seed)
+
+    st_ar = add_node(ng, "GeometryNodeStoreNamedAttribute", 4.4, 0.4, label="StoreWideOvershootArch", frame=f_seed)
+    st_ar.data_type = "FLOAT_VECTOR"
+    st_ar.domain = "INSTANCE"
+    ng.links.new(out_sock(st_tp, "Geometry"), in_sock(st_ar, "Geometry"))
+    in_sock(st_ar, "Name").default_value = ATTR_FIBER_ARCH
+    ng.links.new(out_sock(comb_ar, sock_type="VECTOR"), in_sock(st_ar, "Value", "VECTOR"))
+
+    wh_x = math_node(ng, "MULTIPLY", 6.8, 5.4, out_sock(sa), -3.20, frame=f_seed)
+    wh_z = math_node(ng, "MULTIPLY", 6.8, 6.1, out_sock(ca), 2.15, frame=f_seed)
+    comb_wh = add_node(ng, "ShaderNodeCombineXYZ", 7.6, 5.7, frame=f_seed)
+    ng.links.new(out_sock(wh_x), in_sock(comb_wh, "X"))
+    in_sock(comb_wh, "Y").default_value = 0.65
+    ng.links.new(out_sock(wh_z), in_sock(comb_wh, "Z"))
+
+    st_sw = add_node(ng, "GeometryNodeStoreNamedAttribute", 5.8, 0.4, label="StoreWideWhipVec", frame=f_seed)
+    st_sw.data_type = "FLOAT_VECTOR"
+    st_sw.domain = "INSTANCE"
+    ng.links.new(out_sock(st_ar, "Geometry"), in_sock(st_sw, "Geometry"))
+    in_sock(st_sw, "Name").default_value = ATTR_FIBER_SWIRL
+    ng.links.new(out_sock(comb_wh), in_sock(st_sw, "Value", "VECTOR"))
+
+    rnd_sd = add_node(ng, "FunctionNodeRandomValue", 7.6, 1.6, frame=f_seed)
     rnd_sd.data_type = "FLOAT"
     in_sock(rnd_sd, "Min", "VALUE").default_value = 0.0
     in_sock(rnd_sd, "Max", "VALUE").default_value = 1.0
     in_sock(rnd_sd, "Seed", "INT").default_value = 991
 
-    st_sd = add_node(ng, "GeometryNodeStoreNamedAttribute", 8.3, 0.4, frame=f_seed)
+    st_sd = add_node(ng, "GeometryNodeStoreNamedAttribute", 7.4, 0.4, frame=f_seed)
     st_sd.data_type = "FLOAT"
     st_sd.domain = "INSTANCE"
-    ng.links.new(out_sock(st_tp, "Geometry"), in_sock(st_sd, "Geometry"))
+    ng.links.new(out_sock(st_sw, "Geometry"), in_sock(st_sd, "Geometry"))
     in_sock(st_sd, "Name").default_value = ATTR_FIBER_SEED
     ng.links.new(out_sock(rnd_sd, "Value", "VALUE"), in_sock(st_sd, "Value", "VALUE"))
 
-    real = add_node(ng, "GeometryNodeRealizeInstances", 9.0, 0.4, frame=f_seed)
+    real = add_node(ng, "GeometryNodeRealizeInstances", 8.6, 0.4, frame=f_seed)
     ng.links.new(out_sock(st_sd, "Geometry"), in_sock(real, "Geometry"))
 
-    rd_tp = add_node(ng, "GeometryNodeInputNamedAttribute", 9.0, 2.0, frame=f_kin)
+    rd_tp = add_node(ng, "GeometryNodeInputNamedAttribute", 8.8, 1.8, frame=f_kin)
     rd_tp.data_type = "FLOAT_VECTOR"
     in_sock(rd_tp, "Name").default_value = ATTR_TARGET_POS
     tp_vec = out_sock(rd_tp, "Attribute", "VECTOR")
 
-    rd_sd = add_node(ng, "GeometryNodeInputNamedAttribute", 9.0, 3.2, frame=f_kin)
+    rd_ar = add_node(ng, "GeometryNodeInputNamedAttribute", 8.8, 2.9, frame=f_kin)
+    rd_ar.data_type = "FLOAT_VECTOR"
+    in_sock(rd_ar, "Name").default_value = ATTR_FIBER_ARCH
+    ar_vec = out_sock(rd_ar, "Attribute", "VECTOR")
+
+    rd_sw = add_node(ng, "GeometryNodeInputNamedAttribute", 8.8, 4.0, frame=f_kin)
+    rd_sw.data_type = "FLOAT_VECTOR"
+    in_sock(rd_sw, "Name").default_value = ATTR_FIBER_SWIRL
+    sw_vec = out_sock(rd_sw, "Attribute", "VECTOR")
+
+    rd_sd = add_node(ng, "GeometryNodeInputNamedAttribute", 8.8, 5.1, frame=f_kin)
     rd_sd.data_type = "FLOAT"
     in_sock(rd_sd, "Name").default_value = ATTR_FIBER_SEED
     sd_val = out_sock(rd_sd, "Attribute", "VALUE")
 
-    arch_v = vmath_node(ng, "CROSS_PRODUCT", 9.8, 1.8, tp_vec, (0.0, 0.42, 0.12), frame=f_kin)
-    whip_v = vmath_node(ng, "CROSS_PRODUCT", 9.8, 2.8, tp_vec, (0.10, -0.26, 0.0), frame=f_kin)
-    orig_v = vmath_node(ng, "ADD", 9.8, 0.8, (0.0, 0.95, 0.0), (0.0, 0.0, 0.0), frame=f_kin)
+    orig_v = vmath_node(ng, "ADD", 9.8, 0.8, (0.0, 1.35, 0.0), (0.0, 0.0, 0.0), frame=f_kin)
 
     stime = add_node(ng, "GeometryNodeInputSceneTime", 9.8, -0.6, frame=f_kin)
-    t_dr = math_node(ng, "MULTIPLY", 10.4, -0.6, out_sock(stime, "Frame"), -0.025, frame=f_kin)
+    t_dr = math_node(ng, "MULTIPLY", 10.4, -0.6, out_sock(stime, "Frame"), -0.030, frame=f_kin)
 
     silk_grp = add_node(ng, "GeometryNodeGroup", 10.8, 0.4, label="GossamerSilkField", frame=f_kin)
     silk_grp.node_tree = sub_silk
     ng.links.new(out_sock(real, "Geometry"), in_sock(silk_grp, "Curves"))
     ng.links.new(out_sock(orig_v, sock_type="VECTOR"), in_sock(silk_grp, "OriginPos"))
     ng.links.new(tp_vec, in_sock(silk_grp, "TargetPos"))
-    ng.links.new(out_sock(arch_v, sock_type="VECTOR"), in_sock(silk_grp, "ArchVec"))
-    ng.links.new(out_sock(whip_v, sock_type="VECTOR"), in_sock(silk_grp, "WhipVec"))
-    in_sock(silk_grp, "NoiseScale").default_value = 0.36
-    in_sock(silk_grp, "NoiseAmp").default_value = 0.48
+    ng.links.new(ar_vec, in_sock(silk_grp, "ArchVec"))
+    ng.links.new(sw_vec, in_sock(silk_grp, "WhipVec"))
+    in_sock(silk_grp, "NoiseScale").default_value = 0.24
+    in_sock(silk_grp, "NoiseAmp").default_value = 0.92
     ng.links.new(out_sock(t_dr), in_sock(silk_grp, "TimeDrift"))
 
-    st_f = math_node(ng, "MULTIPLY", 10.8, 2.6, sd_val, 6.5, frame=f_kin)
-    map_r = add_node(ng, "ShaderNodeMapRange", 10.8, 3.6, frame=f_kin)
+    sep_gt = add_node(ng, "ShaderNodeSeparateXYZ", 10.0, 2.6, frame=f_kin)
+    ng.links.new(tp_vec, in_sock(sep_gt, "Vector"))
+    map_gst = add_node(ng, "ShaderNodeMapRange", 10.6, 2.6, label="SyncedLeftToRightWave", frame=f_kin)
+    map_gst.clamp = True
+    ng.links.new(out_sock(sep_gt, "X"), in_sock(map_gst, "Value"))
+    in_sock(map_gst, "From Min").default_value = -2.15
+    in_sock(map_gst, "From Max").default_value = 2.15
+    in_sock(map_gst, "To Min").default_value = 0.0
+    in_sock(map_gst, "To Max").default_value = 5.0
+
+    jit_gst = math_node(ng, "MULTIPLY", 10.6, 4.0, sd_val, 1.6, frame=f_kin)
+    st_f = math_node(ng, "ADD", 11.2, 2.6, out_sock(map_gst, "Result"), out_sock(jit_gst), frame=f_kin)
+
+    map_r = add_node(ng, "ShaderNodeMapRange", 11.2, 3.8, frame=f_kin)
     map_r.clamp = True
     ng.links.new(sd_val, in_sock(map_r, "Value"))
     in_sock(map_r, "From Min").default_value = 0.0
     in_sock(map_r, "From Max").default_value = 1.0
-    in_sock(map_r, "To Min").default_value = 0.00055
-    in_sock(map_r, "To Max").default_value = 0.00145
+    in_sock(map_r, "To Min").default_value = 0.00060
+    in_sock(map_r, "To Max").default_value = 0.00160
 
-    prof_grp = add_node(ng, "GeometryNodeGroup", 11.6, 0.4, label="GossamerProfile", frame=f_kin)
+    prof_grp = add_node(ng, "GeometryNodeGroup", 12.0, 0.4, label="GossamerProfile", frame=f_kin)
     prof_grp.node_tree = sub_prof
     ng.links.new(out_sock(silk_grp, "Curves"), in_sock(prof_grp, "Curves"))
     ng.links.new(out_sock(stime, "Frame"), in_sock(prof_grp, "Frame"))
     ng.links.new(out_sock(st_f), in_sock(prof_grp, "StartFrame"))
-    in_sock(prof_grp, "HeadDuration").default_value = 15.5
-    in_sock(prof_grp, "TailLag").default_value = 1.5
-    in_sock(prof_grp, "TailDuration").default_value = 13.5
+    in_sock(prof_grp, "HeadDuration").default_value = 20.0
+    in_sock(prof_grp, "TailLag").default_value = 4.2
+    in_sock(prof_grp, "TailDuration").default_value = 17.2
     ng.links.new(out_sock(map_r, "Result"), in_sock(prof_grp, "BaseRadius"))
-    in_sock(prof_grp, "CutoffFrame").default_value = 32.0
+    in_sock(prof_grp, "CutoffFrame").default_value = 34.0
 
-    smat = add_node(ng, "GeometryNodeSetMaterial", 12.6, 0.4, frame=f_kin)
+    smat = add_node(ng, "GeometryNodeSetMaterial", 13.2, 0.4, frame=f_kin)
     ng.links.new(out_sock(prof_grp, "Mesh"), in_sock(smat, "Geometry"))
     in_sock(smat, "Material").default_value = mat_fibers
     ng.links.new(out_sock(smat, "Geometry"), in_sock(gout, "Geometry"))
@@ -947,30 +1032,30 @@ def build_gn_crystalline_sparkles(mat_sparkles: bpy.types.Material) -> bpy.types
     line = add_node(ng, "GeometryNodeCurvePrimitiveLine", 0, 0, frame=f_sp)
     pts = add_node(ng, "GeometryNodeCurveToPoints", 1.0, 0, frame=f_sp)
     ng.links.new(out_sock(line, "Curve"), in_sock(pts, "Curve"))
-    in_sock(pts, "Count").default_value = 750
+    in_sock(pts, "Count").default_value = 900
 
     stime = add_node(ng, "GeometryNodeInputSceneTime", 1.0, 1.5, frame=f_sp)
     rnd_st = add_node(ng, "FunctionNodeRandomValue", 1.0, 2.6, frame=f_sp)
     rnd_st.data_type = "FLOAT"
     in_sock(rnd_st, "Min", "VALUE").default_value = 0.0
-    in_sock(rnd_st, "Max", "VALUE").default_value = 7.0
+    in_sock(rnd_st, "Max", "VALUE").default_value = 5.5
     in_sock(rnd_st, "Seed", "INT").default_value = 1204
 
     age = math_node(ng, "SUBTRACT", 2.1, 1.8, out_sock(stime, "Frame"), out_sock(rnd_st, "Value", "VALUE"), frame=f_sp)
-    life = math_node(ng, "DIVIDE", 3.0, 1.8, out_sock(age), 23.0, clamp=True, label="ParticleLife", frame=f_sp)
-    inv_l = math_node(ng, "SUBTRACT", 3.9, 1.8, 1.0, out_sock(life), clamp=True, frame=f_sp)
-    pw_l = math_node(ng, "POWER", 4.7, 1.8, out_sock(inv_l), 2.1, clamp=True, frame=f_sp)
-    exp_r = math_node(ng, "SUBTRACT", 5.5, 1.8, 1.0, out_sock(pw_l), clamp=True, label="BurstExpand", frame=f_sp)
+    life = math_node(ng, "DIVIDE", 3.0, 1.8, out_sock(age), 26.5, clamp=True, label="ParticleLife", frame=f_sp)
+    l_sh = math_node(ng, "POWER", 3.9, 1.8, out_sock(life), 0.76, clamp=True, frame=f_sp)
+    l_arch_pi = math_node(ng, "MULTIPLY", 4.7, 1.8, out_sock(l_sh), math.pi, frame=f_sp)
+    exp_r = math_node(ng, "SINE", 5.5, 1.8, out_sock(l_arch_pi), clamp=True, label="ExpandThenConverge", frame=f_sp)
 
-    # Strictly behind the 3D Hero Logo plane (Y in +0.26..+1.35) so particles NEVER sit on top of #00AC7C glyphs!
+    # Wide frustum-spanning sparkle field behind 3D Hero Logo plane (Y >= +0.28m) expanding out and converging back inward!
     rnd_dir = add_node(ng, "FunctionNodeRandomValue", 3.0, 3.2, frame=f_sp)
     rnd_dir.data_type = "FLOAT_VECTOR"
-    in_sock(rnd_dir, "Min", "VECTOR").default_value = (-2.35, 0.26, -1.12)
-    in_sock(rnd_dir, "Max", "VECTOR").default_value = (2.35, 1.35, 1.12)
+    in_sock(rnd_dir, "Min", "VECTOR").default_value = (-5.60, 0.28, -3.30)
+    in_sock(rnd_dir, "Max", "VECTOR").default_value = (5.60, 1.65, 3.30)
     in_sock(rnd_dir, "Seed", "INT").default_value = 2048
 
     base_v = vmath_node(ng, "SCALE", 6.3, 2.6, out_sock(rnd_dir, "Value", "VECTOR"), scale=out_sock(exp_r), frame=f_sp)
-    p_fin = vmath_node(ng, "ADD", 8.0, 2.2, out_sock(base_v, sock_type="VECTOR"), (0.0, 0.24, 0.0), frame=f_sp)
+    p_fin = vmath_node(ng, "ADD", 8.0, 2.2, out_sock(base_v, sock_type="VECTOR"), (0.0, 0.26, 0.0), frame=f_sp)
 
     set_p = add_node(ng, "GeometryNodeSetPosition", 5.5, 0.2, frame=f_sp)
     ng.links.new(out_sock(pts, "Points"), in_sock(set_p, "Geometry"))
@@ -1033,7 +1118,7 @@ def build_gn_crystalline_sparkles(mat_sparkles: bpy.types.Material) -> bpy.types
     is_done.data_type = "FLOAT"
     is_done.operation = "GREATER_EQUAL"
     ng.links.new(out_sock(stime, "Frame"), in_sock(is_done, "A", "VALUE"))
-    in_sock(is_done, "B", "VALUE").default_value = 31.0
+    in_sock(is_done, "B", "VALUE").default_value = 34.0
 
     sw = add_node(ng, "GeometryNodeSwitch", 11.2, -0.2, frame=f_sp)
     sw.input_type = "GEOMETRY"
@@ -1080,15 +1165,15 @@ def build_gn_crystalline_materialization(
     ng.links.new(out_sock(sep_c, "X"), in_sock(map_x, "Value"))
     in_sock(map_x, "From Min").default_value = -2.15
     in_sock(map_x, "From Max").default_value = 2.15
-    in_sock(map_x, "To Min").default_value = 14.0
-    in_sock(map_x, "To Max").default_value = 21.5
+    in_sock(map_x, "To Min").default_value = 19.8
+    in_sock(map_x, "To Max").default_value = 24.8
 
     stime = add_node(ng, "GeometryNodeInputSceneTime", 5, 1.0, frame=f_kin)
     ease_grp = add_node(ng, "GeometryNodeGroup", 6.5, 1.6, label="CrystalMaterializeEase", frame=f_kin)
     ease_grp.node_tree = sub_ease
     ng.links.new(out_sock(stime, "Frame"), in_sock(ease_grp, "Frame"))
     ng.links.new(out_sock(map_x, "Result"), in_sock(ease_grp, "StartFrame"))
-    in_sock(ease_grp, "Duration").default_value = 9.5
+    in_sock(ease_grp, "Duration").default_value = 8.5
 
     tr_vec = vmath_node(ng, "SCALE", 7.8, 2.8, (0.0, 0.32, 0.015), scale=out_sock(ease_grp, "Remaining"), frame=f_kin)
 
@@ -1225,7 +1310,7 @@ def _populate_emerald_logo_shader(
     rim_gain = math_node(nt, "MULTIPLY", 5.5, 2.3, out_sock(rim_shp), 0.72, clamp=True, frame=f_geo)
 
     val_sw = add_node(nt, "ShaderNodeValue", 1.5, 3.2, label="AnimSweepCenter", frame=f_geo)
-    for fr, v in [(1, -3.5), (25, -3.2), (52, 3.3), (90, 3.6)]:
+    for fr, v in [(1, -3.5), (29, -3.2), (62, 3.35), (120, 3.6)]:
         val_sw.outputs[0].default_value = v
         val_sw.outputs[0].keyframe_insert(data_path="default_value", frame=fr)
 
@@ -1326,33 +1411,33 @@ def build_materials(
     lw = add_node(ft, "ShaderNodeLayerWeight", 0, 4.0, frame=f_fb)
     in_sock(lw, "Blend").default_value = 0.42
 
-    # Rich jewel-emerald strand hierarchy: Deep Jade (#006A4B) -> Brand Emerald (#00AC7C) -> Vivid Aqua (#00F0AA)
+    # Rich jewel-emerald strand hierarchy: Deep Rich Jade (#005A3E) -> Brand Emerald (#00AC7C) -> Vivid Cyber Emerald (#00E29D)
     mx_body = add_node(ft, "ShaderNodeMix", 1.5, 0.2, label="DeepJadeToVividEmerald", frame=f_fb)
     mx_body.data_type = "RGBA"
     ft.links.new(out_sock(at_sd, "Fac"), in_sock(mx_body, "Factor"))
-    in_sock(mx_body, "A", "RGBA").default_value = rgba_lin((0 / 255, 108 / 255, 76 / 255))
-    in_sock(mx_body, "B", "RGBA").default_value = rgba_lin((0 / 255, 236 / 255, 170 / 255))
+    in_sock(mx_body, "A", "RGBA").default_value = rgba_lin((0 / 255, 92 / 255, 63 / 255))
+    in_sock(mx_body, "B", "RGBA").default_value = rgba_lin((0 / 255, 226 / 255, 158 / 255))
 
     core_f = math_node(ft, "POWER", 1.5, 3.8, out_sock(lw, "Facing"), 2.4, clamp=True, frame=f_fb)
-    core_g = math_node(ft, "MULTIPLY", 2.3, 3.8, out_sock(core_f), 0.35, frame=f_fb)
+    core_g = math_node(ft, "MULTIPLY", 2.3, 3.8, out_sock(core_f), 0.28, frame=f_fb)
     laser_m = math_node(ft, "MAXIMUM", 2.5, 1.4, out_sock(at_hg, "Fac"), out_sock(core_g), clamp=True, frame=f_fb)
 
     mx_laser = add_node(ft, "ShaderNodeMix", 3.4, 0.6, label="BodyToLaserWhiteHead", frame=f_fb)
     mx_laser.data_type = "RGBA"
     ft.links.new(out_sock(laser_m), in_sock(mx_laser, "Factor"))
     ft.links.new(out_sock(mx_body, "Result", "RGBA"), in_sock(mx_laser, "A", "RGBA"))
-    in_sock(mx_laser, "B", "RGBA").default_value = rgba_lin((210 / 255, 255 / 255, 240 / 255))
+    in_sock(mx_laser, "B", "RGBA").default_value = rgba_lin((190 / 255, 255 / 255, 232 / 255))
 
-    hg_pwr = math_node(ft, "MULTIPLY", 3.4, 2.0, out_sock(at_hg, "Fac"), 2.35, frame=f_fb)
-    em_pwr = math_node(ft, "ADD", 4.3, 2.0, 1.18, out_sock(hg_pwr), frame=f_fb)
+    hg_pwr = math_node(ft, "MULTIPLY", 3.4, 2.0, out_sock(at_hg, "Fac"), 2.25, frame=f_fb)
+    em_pwr = math_node(ft, "ADD", 4.3, 2.0, 1.16, out_sock(hg_pwr), frame=f_fb)
 
     em_f = add_node(ft, "ShaderNodeEmission", 5.2, 0.8, frame=f_fb)
     ft.links.new(out_sock(mx_laser, "Result", "RGBA"), in_sock(em_f, "Color"))
     ft.links.new(out_sock(em_pwr), in_sock(em_f, "Strength"))
 
     tr_f = add_node(ft, "ShaderNodeBsdfTransparent", 5.2, 2.4, frame=f_fb)
-    al_boost = math_node(ft, "MULTIPLY", 3.4, 3.1, out_sock(at_hg, "Fac"), 0.22, frame=f_fb)
-    al_w = math_node(ft, "ADD", 4.2, 3.1, 0.78, out_sock(al_boost), frame=f_fb)
+    al_boost = math_node(ft, "MULTIPLY", 3.4, 3.1, out_sock(at_hg, "Fac"), 0.16, frame=f_fb)
+    al_w = math_node(ft, "ADD", 4.2, 3.1, 0.84, out_sock(al_boost), frame=f_fb)
     al_fin = math_node(ft, "MULTIPLY", 5.0, 3.3, out_sock(at_fa, "Fac"), out_sock(al_w), clamp=True, frame=f_fb)
 
     mx_sh = add_node(ft, "ShaderNodeMixShader", 6.5, 1.4, label="AlphaContinuousMix", frame=f_fb)
@@ -1409,7 +1494,7 @@ def build_materials(
     soft = math_node(sh, "POWER", 5, 0, out_sock(fall), 2.4, clamp=True, frame=f_cs)
 
     val_sh = add_node(sh, "ShaderNodeValue", 4, 1.4, label="ShadowMaterializeAnim", frame=f_cs)
-    for fr, v in [(1, 0.0), (15, 0.02), (32, 0.24), (90, 0.24)]:
+    for fr, v in [(1, 0.0), (19, 0.02), (34, 0.24), (120, 0.24)]:
         val_sh.outputs[0].default_value = v
         val_sh.outputs[0].keyframe_insert(data_path="default_value", frame=fr)
 
@@ -1440,15 +1525,15 @@ def build_materials(
     vig = math_node(bt, "POWER", 4, 0, out_sock(len_b, "Value"), 1.55, clamp=True, frame=f_bg)
 
     val_open = add_node(bt, "ShaderNodeValue", 3, 1.8, label="StudioIrisOpenAnim", frame=f_bg)
-    for fr, v in [(1, 0.0), (14, 0.12), (33, 1.0), (90, 1.0)]:
+    for fr, v in [(1, 0.0), (16, 0.10), (35, 1.0), (120, 1.0)]:
         val_open.outputs[0].default_value = v
         val_open.outputs[0].keyframe_insert(data_path="default_value", frame=fr)
 
     mix_burst = add_node(bt, "ShaderNodeMix", 5.2, -0.6, label="SilverWhiteBurstStage", frame=f_bg)
     mix_burst.data_type = "RGBA"
     bt.links.new(out_sock(vig), in_sock(mix_burst, "Factor"))
-    in_sock(mix_burst, "A", "RGBA").default_value = rgba_lin((224 / 255, 236 / 255, 243 / 255))
-    in_sock(mix_burst, "B", "RGBA").default_value = rgba_lin((176 / 255, 194 / 255, 212 / 255))
+    in_sock(mix_burst, "A", "RGBA").default_value = rgba_lin((218 / 255, 232 / 255, 240 / 255))
+    in_sock(mix_burst, "B", "RGBA").default_value = rgba_lin((160 / 255, 182 / 255, 202 / 255))
 
     mix_clean = add_node(bt, "ShaderNodeMix", 5.2, 1.0, label="PureWhiteFinalStage", frame=f_bg)
     mix_clean.data_type = "RGBA"
@@ -1581,7 +1666,7 @@ def setup_camera_and_stage(
     bpy.ops.mesh.primitive_plane_add(size=1.0, location=(0.0, 3.4, 0.0), rotation=(math.radians(90.0), 0.0, 0.0))
     bg_plane = bpy.context.active_object
     bg_plane.name = "Studio_White_Backdrop"
-    bg_plane.scale = (44.0, 24.0, 1.0)
+    bg_plane.scale = (52.0, 30.0, 1.0)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bg_plane.data.materials.append(mat_bg)
 
@@ -1594,11 +1679,11 @@ def setup_camera_and_stage(
     scene.camera = cam_obj
 
     cam_keyframes = [
-        (1, (-0.12, -8.85, -0.06), (math.radians(90.45), math.radians(-0.9), math.radians(-0.6)), 37.5),
-        (14, (-0.05, -9.75, -0.045), (math.radians(90.15), math.radians(-0.3), math.radians(-0.2)), 40.2),
-        (26, (-0.01, -10.24, -0.036), (math.radians(90.03), math.radians(-0.05), math.radians(-0.03)), 41.7),
-        (34, (0.0, -10.36, -0.035), (math.radians(90.0), 0.0, 0.0), 42.0),
-        (90, (0.0, -10.48, -0.035), (math.radians(90.0), 0.0, 0.0), 42.0),
+        (1, (-0.10, -8.75, -0.05), (math.radians(90.35), math.radians(-0.75), math.radians(-0.5)), 36.5),
+        (14, (-0.04, -9.45, -0.042), (math.radians(90.12), math.radians(-0.25), math.radians(-0.18)), 39.2),
+        (26, (-0.008, -10.24, -0.036), (math.radians(90.02), math.radians(-0.04), math.radians(-0.02)), 41.7),
+        (35, (0.0, -10.38, -0.035), (math.radians(90.0), 0.0, 0.0), 42.0),
+        (120, (0.0, -10.48, -0.035), (math.radians(90.0), 0.0, 0.0), 42.0),
     ]
     for fr, loc, rot, lens_v in cam_keyframes:
         cam_obj.location = loc
@@ -1619,7 +1704,7 @@ def configure_broadcast_render(scene: bpy.types.Scene) -> None:
     scene.render.fps = 30
     scene.render.fps_base = 1.001
     scene.frame_start = 1
-    scene.frame_end = 90
+    scene.frame_end = 120
 
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
@@ -1655,7 +1740,7 @@ def build_full_scene() -> tuple[bpy.types.Scene, bpy.types.Object, bpy.types.Obj
 
     gn_materialize = build_gn_crystalline_materialization(sub_ease, sub_refl)
     gn_weaving = build_gn_logo_weaving_fibers(seamless_obj, sub_silk, sub_prof, mat_fibers)
-    gn_gossamer = build_gn_radial_gossamer_burst(sub_silk, sub_prof, mat_fibers)
+    gn_gossamer = build_gn_radial_gossamer_burst(seamless_obj, sub_silk, sub_prof, mat_fibers)
     gn_sparkles = build_gn_crystalline_sparkles(mat_sparkles)
 
     mod_mat = hero_obj.modifiers.new(name="GN_3D_Crystalline_Materialize", type="NODES")
@@ -1681,13 +1766,13 @@ def build_full_scene() -> tuple[bpy.types.Scene, bpy.types.Object, bpy.types.Obj
     build_compositor(scene)
     configure_broadcast_render(scene)
 
-    scene.frame_set(65)
+    scene.frame_set(85)
     bpy.context.view_layer.update()
     return scene, cam_obj, bg_plane
 
 
 def run_test_frames(scene: bpy.types.Scene, bg_plane: bpy.types.Object) -> None:
-    test_dir = PROJECT_DIR / "audit_stills" / "test_v32"
+    test_dir = PROJECT_DIR / "audit_stills" / "test_v40"
     test_dir.mkdir(parents=True, exist_ok=True)
     scene.render.image_settings.media_type = "IMAGE"
     scene.render.image_settings.file_format = "PNG"
@@ -1695,7 +1780,7 @@ def run_test_frames(scene: bpy.types.Scene, bg_plane: bpy.types.Object) -> None:
     bg_plane.hide_render = False
     scene.render.image_settings.color_mode = "RGB"
 
-    for fr in (6, 11, 17, 23, 35, 75):
+    for fr in (6, 10, 14, 18, 22, 26, 35, 85):
         scene.frame_set(fr)
         scene.render.filepath = str(test_dir / f"test_f{fr:04d}.png")
         bpy.ops.render.render(write_still=True)
@@ -1703,8 +1788,8 @@ def run_test_frames(scene: bpy.types.Scene, bg_plane: bpy.types.Object) -> None:
 
 
 def run_exports_and_renders(scene: bpy.types.Scene, cam_obj: bpy.types.Object, bg_plane: bpy.types.Object) -> None:
-    out_blend = PROJECT_DIR / "cvn_cm_3s_logo_reveal.blend"
-    out_glb = PROJECT_DIR / "cvn_cm_3s_logo_3d.glb"
+    out_blend = PROJECT_DIR / "cvn_cm_4s_logo_reveal.blend"
+    out_glb = PROJECT_DIR / "cvn_cm_4s_logo_3d.glb"
     audit_dir = PROJECT_DIR / "audit_stills"
     frames_white_dir = PROJECT_DIR / "frames_white"
     frames_alpha_dir = PROJECT_DIR / "frames_alpha"
@@ -1714,7 +1799,7 @@ def run_exports_and_renders(scene: bpy.types.Scene, cam_obj: bpy.types.Object, b
     bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))
     print("Saved .blend:", out_blend)
 
-    scene.frame_set(65)
+    scene.frame_set(85)
     seamless_src = bpy.data.objects.get("CVN_Logo_Seamless_Target")
     glb_temp = None
     mat_gltf = None
@@ -1764,28 +1849,28 @@ def run_exports_and_renders(scene: bpy.types.Scene, cam_obj: bpy.types.Object, b
     scene.render.image_settings.media_type = "IMAGE"
     scene.render.image_settings.file_format = "PNG"
 
-    # 1. Render White Studio 90 frames (1920x1080 RGB)
+    # 1. Render White Studio 120 frames (1920x1080 RGB)
     scene.render.film_transparent = False
     bg_plane.hide_render = False
     scene.render.image_settings.color_mode = "RGB"
     scene.render.filepath = str(frames_white_dir / "frame_")
     bpy.ops.render.render(animation=True)
-    print("Rendered 90 white-studio frames.")
+    print("Rendered 120 white-studio frames.")
 
-    # 2. Render Transparent Alpha Overlay 90 frames (1920x1080 RGBA)
+    # 2. Render Transparent Alpha Overlay 120 frames (1920x1080 RGBA)
     scene.render.film_transparent = True
     bg_plane.hide_render = True
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.filepath = str(frames_alpha_dir / "frame_")
     bpy.ops.render.render(animation=True)
-    print("Rendered 90 alpha-transparent frames.")
+    print("Rendered 120 alpha-transparent frames.")
 
-    # 3. Render Multi-Angle 3D QA Audit Views (Front, 3/4 Angle, Side, Back) at Frame 65
+    # 3. Render Multi-Angle 3D QA Audit Views (Front, 3/4 Angle, Side, Back) at Frame 85
     bg_plane.hide_render = False
     scene.render.film_transparent = False
     scene.render.image_settings.color_mode = "RGB"
     scene.render.use_motion_blur = False
-    scene.frame_set(65)
+    scene.frame_set(85)
 
     audit_cam_data = bpy.data.cameras.new("Cam_QA_Audit")
     audit_cam_data.lens = 42.0
@@ -1815,7 +1900,7 @@ def run_exports_and_renders(scene: bpy.types.Scene, cam_obj: bpy.types.Object, b
     scene.render.image_settings.file_format = "FFMPEG"
     scene.render.ffmpeg.format = "MPEG4"
     scene.render.ffmpeg.codec = "H264"
-    scene.render.filepath = str(PROJECT_DIR / "cvn_cm_3s_logo_reveal_preview.mp4")
+    scene.render.filepath = str(PROJECT_DIR / "cvn_cm_4s_logo_reveal_preview.mp4")
     bpy.data.objects.remove(audit_cam, do_unlink=True)
     bpy.data.cameras.remove(audit_cam_data, do_unlink=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(out_blend))

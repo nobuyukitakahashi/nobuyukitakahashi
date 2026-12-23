@@ -25,7 +25,7 @@
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-23 | `20261223_cvn_cm_3s_logo_reveal/`<br>cvn 3秒CM用 3Dロゴ出現CG | [`full.md`](blender/20261223_cvn_cm_3s_logo_reveal/output_20261223_cvn_cm_3s_logo_reveal_full.md) / [`白背景MP4`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_3s_white_2997fps.mp4) / [`透過MOV`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_3s_alpha_overlay.mov) | `.mp4` / `.mov` / `.blend` / `.glb` / MD | Blender 5.3ノード17ツリー(357ノード)・約4,200本シルク光線放出＆結晶化3Dリビール29.97fps＋64層シマーSE（QA PASS）。 |
+| 2026-12-24 | `20261223_cvn_cm_3s_logo_reveal/`<br>cvn 4秒CM用 3Dロゴ出現CG (v4.1) | [`full.md`](blender/20261223_cvn_cm_3s_logo_reveal/output_20261223_cvn_cm_3s_logo_reveal_full.md) / [`白背景4sMP4`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_4s_white_2997fps.mp4) / [`透過4sMOV`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_4s_alpha_overlay.mov) | `.mp4` / `.mov` / `.blend` / `.glb` / MD | Blender 5.3ノード17ツリー(385ノード)・約4,800本全画角突破拡散＆高速ホイップ収束4.004s(120F/29.97fps)＋高トランジェントSE（QA PASS）。 |
 | 2026-11 | 2026年11月完了案件（4件） | [`INDEX_archive_2026_11.md`](INDEX_archive_2026_11.md) | — | ケーブル兄弟3Dアニメ・24Kロゴ・単体/ペア3Dモデル・いい-Net光3Dロゴ。 |
 
 ---
