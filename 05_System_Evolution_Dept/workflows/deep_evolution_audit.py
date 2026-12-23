@@ -1,123 +1,155 @@
-# Dynamic Workflow for JIN Self-Evolution v2.0 (run_workflow)
+# Dynamic Workflow for JIN Self-Evolution v2.1 (run_workflow)
 # Invoked via run_workflow(ScriptPath=".../05_System_Evolution_Dept/workflows/deep_evolution_audit.py", Args={...})
+# Token-saving delta-first architecture: consumes compact `delta_digest` (<2KB) instead of full 90KB state dumps,
+# and optionally skips redundant web fan-out when `skip_if_no_delta=True` and zero external/internal delta exists.
 
 import json
 
-sensor_summary = json.dumps(args.get("sensor_summary", {}), ensure_ascii=False)
-rejected_summary = json.dumps(args.get("rejected_proposals", []), ensure_ascii=False)
-
-phase("1. Parallel Upstream & Competitor Harness Research")
-
-research_tasks = [
-    {
-        "role": "AGY, Google AI & Workspace Official Ecosystem Analyst",
-        "prompt": (
-            "Analyze the latest Google Antigravity, Google AI / DeepMind / Gemini / Labs / Marketing products (filtered high-signal blog.google + deepmind.google feeds), "
-            "and Google Workspace official AI/CLI/MCP ecosystem updates based on this sensor diff:\n"
-            f"{sensor_summary}\n\n"
-            "Search antigravity.google docs, developers.googleblog.com, deepmind.google/blog/, and the high-signal `blog_google_added` / `blog_google_latest` URLs "
-            "(each pre-mapped with `matched_skills`). Greedily extract concrete technical learnings while ignoring PR fluff:\n"
-            "1) New official Antigravity features/commands/hooks/SDK/Orchestrator/Swarm capabilities, AI plan/quota benefits, and Marketplace plugins.\n"
-            "2) New Gemini API / Models / Labs / Marketing capabilities (e.g., Interactions API `system_input` cache-preserving updates, "
-            "Gemini Transcribe / Live audio models, Nano Banana / Google Flow / Veo / Lyria media tools, NotebookLM, Chrome Skills, "
-            "Workspace x Adobe integrations, GA4 / Google Ads / AdSense AI tools) and specify exactly how each mapped JIN skill (`matched_skills`) or CLI script should adopt them.\n"
-            "3) New Google Workspace official integrations (gwscli updates, *mcp.googleapis.com official MCP servers).\n"
-            "4) Native Supersession: which custom workarounds or verbose rules in JIN can now be replaced or simplified by official tools.\n"
-            "Return concise, factual, implementation-ready bullet points in Japanese (no speculation; verify model IDs/APIs)."
-        ),
-    },
-    {
-        "role": "Claude Code Harness Benchmark Researcher",
-        "prompt": (
-            "Search the web for the latest 2026 Anthropic Claude Code and Agent Harness engineering best practices "
-            "(Lifecycle Hooks, Context Rot prevention / Auto-compact protection, Immutable Test Invariants, Memory discipline, Subagent isolation).\n"
-            "Extract ONLY concrete mechanisms that can be deterministically translated onto Antigravity's real primitives "
-            "(PreToolUse/PostToolUse/SessionStart/Stop hooks, Progressive Disclosure skills, run_workflow, workspace='share').\n"
-            "Return concise bullet points in Japanese."
-        ),
-    },
-    {
-        "role": "Cursor & Codex Harness Benchmark Researcher",
-        "prompt": (
-            "Search the web for the latest 2026 Cursor (Scoped Rules, Background Agents, Automations, Bugbot Autofix), "
-            "OpenAI Codex CLI (AGENTS.md, Self-Harness, Trajectory Mining, Regression Evals), and broader Harness Engineering "
-            "(deterministic Hook guardrails, test-tampering prevention, long-horizon context degradation defenses).\n"
-            "Extract ONLY high-ROI mechanisms translatable to Antigravity without bloating always-on rules.\n"
-            "Return concise bullet points in Japanese."
-        ),
-    },
-    {
-        "role": "JIN Trajectory & Dormancy Analyst",
-        "prompt": (
-            "Analyze JIN's internal trajectory mining & context budget metrics from this sensor payload:\n"
-            f"{sensor_summary}\n\n"
-            "Identify:\n"
-            "1) Top recurring command/tool failure or hang patterns that can be prevented via script/hook/skill fixes.\n"
-            "2) Dormant skills or verbose frontmatter/rules that are candidates for consolidation or references/ extraction.\n"
-            "Return concise bullet points in Japanese."
-        ),
-    },
-]
-
-findings = await parallel(
-    research_tasks,
-    lambda item: agent(
-        item["prompt"],
-        schema={"type": "string"},
-        role=item["role"],
-        model="flash",
-    ),
+raw_sensor = args.get("sensor_summary", {})
+compact_sensor = (
+    raw_sensor.get("delta_digest", raw_sensor)
+    if isinstance(raw_sensor, dict) and "delta_digest" in raw_sensor and "trajectory" not in raw_sensor
+    else raw_sensor
 )
+sensor_summary = json.dumps(compact_sensor, ensure_ascii=False)
+rejected_summary = json.dumps(args.get("rejected_proposals", []), ensure_ascii=False)
+skip_if_no_delta = bool(args.get("skip_if_no_delta", False))
 
-phase("2. Zero-Net-Bloat Meta-Evaluation & Proposal Synthesis")
+has_delta = True
+if isinstance(raw_sensor, dict):
+    dd = raw_sensor.get("delta_digest") if isinstance(raw_sensor.get("delta_digest"), dict) else raw_sensor
+    if dd.get("has_actionable_delta") is False and not raw_sensor.get("trajectory_hotspots"):
+        has_delta = False
 
-proposal_schema = {
-    "type": "object",
-    "properties": {
-        "executive_summary": {"type": "string"},
-        "subtraction_candidates": {
-            "type": "array",
-            "items": {"type": "string"},
+if skip_if_no_delta and not has_delta:
+    print(
+        json.dumps(
+            {
+                "skipped_web_fanout": True,
+                "executive_summary": "外部23フィード＋AGY公式＋内部軌跡に新規差分がないため、4並列LLM検索をスキップしてトークン消費をゼロに抑制しました（[OPTIMAL: 変更なし]）。",
+                "subtraction_candidates": [],
+                "proposals": [],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+else:
+    phase("1. Parallel 4-Pillar Upstream, Competitor Harness, Eval/Design/Blender & Trajectory Research")
+
+    research_tasks = [
+        {
+            "role": "AGY, Google AI & Workspace Official Ecosystem Analyst",
+            "prompt": (
+                "Analyze the latest Google Antigravity, Google AI / DeepMind / Gemini / Labs / Marketing products "
+                "(filtered high-signal blog.google + deepmind.google feeds), and Google Workspace official AI/CLI/MCP updates from this compact delta:\n"
+                f"{sensor_summary}\n\n"
+                "Focus ONLY on new/changed items (avoid re-summarizing unchanged baseline features to save tokens):\n"
+                "1) New Antigravity features/commands/hooks/SDK/Orchestrator/Swarm capabilities and Marketplace plugins.\n"
+                "2) New Gemini API / Models / Media tools (Interactions API, Transcribe / Live, Decision, Nano Banana, Veo / Flow, Lyria, NotebookLM) mapped via `matched_skills`.\n"
+                "3) New Google Workspace official integrations (gwscli, *mcp.googleapis.com).\n"
+                "4) Native Supersession: custom JIN workarounds/rules now replaceable by native AGY features.\n"
+                "Return concise, factual, implementation-ready bullet points in Japanese."
+            ),
         },
-        "proposals": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string"},
-                    "tier": {"type": "string", "enum": ["Tier 0", "Tier 1", "Tier 2"]},
-                    "title": {"type": "string"},
-                    "source_axis": {"type": "string"},
-                    "target_files": {"type": "array", "items": {"type": "string"}},
-                    "token_budget_impact": {"type": "string"},
-                    "rationale_and_design": {"type": "string"},
+        {
+            "role": "Rival Harnesses & Protocols Researcher (Claude / Grok / Codex / Cursor / Factory)",
+            "prompt": (
+                "Using `external_learning_added` (pillar='harness') in this delta plus targeted web verification:\n"
+                f"{sensor_summary}\n\n"
+                "Investigate concrete harness mechanisms across:\n"
+                "1) Anthropic Claude Code (Lifecycle Hooks, Context Rot prevention, Auto-compact protection, Subagent isolation).\n"
+                "2) xAI Grok Build (`xai-org/grok-build` Rust OSS harness, Plan-Search-Build loop, permission boundaries) & Agent Client Protocol (`agentclientprotocol.com` ACP).\n"
+                "3) OpenAI Codex CLI (`openai/codex`, Map & Gates, deterministic CI/security backpressure) & Cursor (Dynamic Context Discovery, Bugbot).\n"
+                "4) Software Factories & Harness Architecture: Cognition Devin, Factory.ai (Agent Readiness), Sourcegraph Amp, OpenHands, LangChain DeepAgents, Martin Fowler (Guides & Sensors), HumanLayer `12-Factor Agents`.\n"
+                "Extract ONLY deterministic, token-efficient mechanisms translatable to JIN scripts/hooks/references without bloating always-on AGENTS.md.\n"
+                "Return concise bullet points in Japanese."
+            ),
+        },
+        {
+            "role": "Accuracy Evals, Design Engineering & Blender 5.x Node Researcher",
+            "prompt": (
+                "Using `external_learning_added` (pillars: 'accuracy_eval', 'design_craft', 'blender_nodes') in this delta plus targeted web verification:\n"
+                f"{sensor_summary}\n\n"
+                "Extract concrete, deterministic upgrades across 3 specialized domains:\n"
+                "1) Accuracy & Eval Engineering: Hamel Husain (`hamel.dev` Error Analysis), Eugene Yan (`eugeneyan.com`), Terminal-Bench (`tbench.ai`), τ-bench, UK AISI Inspect AI, Promptfoo — deterministic completion gates & anti-hallucination verifiers.\n"
+                "2) Design Engineering & Anti-Slop Craft: Vercel Web Interface Guidelines (`vercel-labs/agent-skills`), Rauno Freiberg (`interfaces.rauno.me`), Emil Kowalski (`emilkowalski/skills`, <350ms motion/spring physics), Linear Method, Impeccable (`impeccable.style` 0-token slop detectors). (NEVER execute untrusted `skills.sh` npx installers; extract pure audit rules into `design_radar.py` / `verify_layout_geometry.py`).\n"
+                "3) Blender 5.x Procedural Node Engineering: `code.blender.org`, `nodebpy`, `NodeToPython`, `MolecularNodes` — Geometry/Shader/Compositor node code-generation patterns (SDF, Volume Grid, XPBD, Gaussian Splatting) for `inspect_node_trees.py` & `procedural-nodes-5x.md`.\n"
+                "Return concise bullet points in Japanese."
+            ),
+        },
+        {
+            "role": "JIN Trajectory, Token-Waste & Dormancy Analyst",
+            "prompt": (
+                "Analyze JIN's internal trajectory mining & context budget metrics from this sensor payload:\n"
+                f"{sensor_summary}\n\n"
+                "Identify:\n"
+                "1) Recurring command/tool failure, retry loop, or token-waste patterns preventable via 0-token deterministic scripts/hooks.\n"
+                "2) Dormant skills or verbose frontmatter/rules/ledgers eligible for consolidation or `references/` extraction.\n"
+                "Return concise bullet points in Japanese."
+            ),
+        },
+    ]
+
+    findings = await parallel(
+        research_tasks,
+        lambda item: agent(
+            item["prompt"],
+            schema={"type": "string"},
+            role=item["role"],
+            model="flash",
+        ),
+    )
+
+    phase("2. Zero-Net-Bloat Meta-Evaluation & Proposal Synthesis")
+
+    proposal_schema = {
+        "type": "object",
+        "properties": {
+            "executive_summary": {"type": "string"},
+            "subtraction_candidates": {
+                "type": "array",
+                "items": {"type": "string"},
+            },
+            "proposals": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string"},
+                        "tier": {"type": "string", "enum": ["Tier 0", "Tier 1", "Tier 2"]},
+                        "title": {"type": "string"},
+                        "source_axis": {"type": "string"},
+                        "target_files": {"type": "array", "items": {"type": "string"}},
+                        "token_budget_impact": {"type": "string"},
+                        "rationale_and_design": {"type": "string"},
+                    },
+                    "required": ["id", "tier", "title", "source_axis", "target_files", "token_budget_impact", "rationale_and_design"],
                 },
-                "required": ["id", "tier", "title", "source_axis", "target_files", "token_budget_impact", "rationale_and_design"],
             },
         },
-    },
-    "required": ["executive_summary", "subtraction_candidates", "proposals"],
-}
+        "required": ["executive_summary", "subtraction_candidates", "proposals"],
+    }
 
-synthesis = await agent(
-    "You are JIN's Meta-Harness Architect (05_System_Evolution_Dept).\n"
-    "Synthesize the 4 research reports below into a strict, high-ROI improvement plan.\n\n"
-    "RULES:\n"
-    "1) NEVER re-propose items listed in rejected_proposals unless revisit_when is met:\n"
-    f"{rejected_summary}\n"
-    "2) ZERO-NET-BLOAT LAW: Always-on rules have a 20,000-token aggregate budget (target <= 38,500B). "
-    "Any proposal that adds bytes to AGENTS.md must specify an equal/greater subtraction or move details into skill references/.\n"
-    "3) GREEDY SKILL ADOPTION WITHOUT BLOAT: Proactively adopt high-ROI upstream capabilities from `deepmind.google` / `blog.google` / `developers.googleblog.com` / AGY docs "
-    "into deterministic scripts (`.py`/`.js`) or skill `references/` (Tier 1) so JIN continuously upgrades its capabilities at zero always-on token cost.\n"
-    "4) Classify strictly: Tier 0 (state/link/archive), Tier 1 (skill/script/non-breaking hook), Tier 2 (core AGENTS.md / safety cap / skill removal).\n"
-    "5) Output maximum 5 highest-ROI proposals in Japanese.\n\n"
-    f"--- Report 1 (AGY Official) ---\n{findings[0]}\n\n"
-    f"--- Report 2 (Claude Code) ---\n{findings[1]}\n\n"
-    f"--- Report 3 (Cursor & Codex) ---\n{findings[2]}\n\n"
-    f"--- Report 4 (JIN Internal Trajectory) ---\n{findings[3]}\n",
-    schema=proposal_schema,
-    role="Meta-Harness Synthesizer",
-    model="inherit",
-)
+    synthesis = await agent(
+        "You are JIN's Meta-Harness Architect (05_System_Evolution_Dept).\n"
+        "Synthesize the 4 research reports below into a strict, high-ROI, token-frugal improvement plan.\n\n"
+        "RULES:\n"
+        "1) NEVER re-propose items listed in rejected_proposals unless revisit_when is met:\n"
+        f"{rejected_summary}\n"
+        "2) ZERO-NET-BLOAT & TOKEN FRUGALITY LAW: Always-on rules have a strict target <= 38,500B (<= 12,000 tokens). "
+        "Prefer encoding new learnings into 0-idle-token deterministic scripts (`check_upstream_radar.py`, `design_radar.py audit-craft`, `verify_layout_geometry.py`, `inspect_node_trees.py`) or lazy-loaded skill `references/` (Tier 1). "
+        "Any byte added to AGENTS.md must specify an equal/greater subtraction.\n"
+        "3) SUPPLY-CHAIN SAFETY: Never import external agent skills via blind `npx skills add`; extract audited rules into JIN's own scripts/references.\n"
+        "4) Classify strictly: Tier 0 (state/link/archive), Tier 1 (skill reference/script/non-breaking hook), Tier 2 (core AGENTS.md / safety cap / skill removal).\n"
+        "5) Output maximum 5 highest-ROI proposals in Japanese.\n\n"
+        f"--- Report 1 (AGY & Google Official) ---\n{findings[0]}\n\n"
+        f"--- Report 2 (Rival Harnesses: Claude / Grok Build / ACP / Codex / Cursor / Factory) ---\n{findings[1]}\n\n"
+        f"--- Report 3 (Accuracy Evals / Design Engineering / Blender 5.x Nodes) ---\n{findings[2]}\n\n"
+        f"--- Report 4 (JIN Internal Trajectory & Token Frugality) ---\n{findings[3]}\n",
+        schema=proposal_schema,
+        role="Meta-Harness Synthesizer",
+        model="inherit",
+    )
 
-print(json.dumps(synthesis, ensure_ascii=False, indent=2))
+    print(json.dumps(synthesis, ensure_ascii=False, indent=2))

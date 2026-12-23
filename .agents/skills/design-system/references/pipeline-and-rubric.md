@@ -45,6 +45,8 @@ LLM特有の「座標チェックリスト化・足し算装飾・枠押し込�
 確定した1号機トークンで全頁・全図版を高速量産し、提出前に必ずジャンル対応モード（`print` / `web` / `editorial` / `diagram`）の機械監査で **`errors: 0`**（Print/Web/Editorial 全ブレークポイントの和文1文字落ち・見出し端数折れゼロ、大型手書きインラインSVG挿絵遮断、極太和文 `palt`×負字間潰れ・左端ネガティブマージン突き出し・ロックアップ軸ズレゼロ、WCAG AA コントラスト比、表 `rowspan` 2D列整合・結合枠罫線貫通ゼロ、Editorial ジャンプ率 `>= 2.5x`・均等有枠カード禁止・写真比率保護）まで自律修正する：
 ```powershell
 python 07_QA_Dept/scripts/verify_layout_geometry.py --input <target.html_or_svg> --mode web
+# Web / Editorial UIクラフト＆Anti-Slop決定論監査（Vercel Web Interface Guidelines / Rauno / Emil Kowalski <380ms・transition:all禁止・:focus-visible・Impeccable AI臭検知：LLMトークン0）
+python "$HOME/.local/bin/design_radar.py" audit-craft <target.html_or_css> --strict
 # 参考サイト（原則7）がある場合は本家と実DOM数値差分＋左右並置スクショを自動生成して目視検収
 python "$HOME/.local/bin/design_radar.py" compare --ref "<参考URL_or_HTML>" --target <target.html> --out-dir ./qa_compare
 ```

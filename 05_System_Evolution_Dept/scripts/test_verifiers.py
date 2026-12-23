@@ -1980,5 +1980,169 @@ class TestDesignSystemUpgrade598(unittest.TestCase):
             self.assertEqual(vo.resolve_active_plugin_profile(st_file)["profile"], "core")
 
 
+class TestEvo599HarnessLearningAndNodes(unittest.TestCase):
+    def test_01_upstream_radar_external_4pillars_and_compact_digest(self) -> None:
+        radar = _load_module("upstream_radar_599", UPSTREAM_RADAR)
+        atom_xml = (
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<feed xmlns="http://www.w3.org/2005/Atom">'
+            '<entry><id>tag:github.com,2008:grok1</id><title>feat(acp): plan-search-build permission hook</title>'
+            '<link rel="alternate" href="https://github.com/xai-org/grok-build/commit/abc123"/>'
+            '<updated>2026-12-23T00:00:00Z</updated><content>Rust agent harness update</content></entry>'
+            '<entry><id>tag:github.com,2008:grok2</id><title>chore: bump lockfile</title>'
+            '<link rel="alternate" href="https://github.com/xai-org/grok-build/commit/def456"/></entry>'
+            '</feed>'
+        )
+        grok_items = radar.parse_external_learning_feed(
+            atom_xml,
+            "xai_grok_build",
+            radar.EXTERNAL_LEARNING_FEEDS["xai_grok_build"],
+        )
+        self.assertEqual(len(grok_items), 1)
+        self.assertEqual(grok_items[0]["pillar"], "harness")
+        self.assertIn("coo-orchestrator", grok_items[0]["matched_skills"])
+
+        # Signal-filtered general blog: pelicans filtered out, agent harness article kept
+        blog_rss = (
+            '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+            '<item><title>Birdwatching notes in December</title><link>https://example.com/birds</link><description>Pelicans by the bay</description></item>'
+            '<item><title>Agent Harness Engineering and Error Analysis</title><link>https://example.com/harness</link><description>Deterministic eval loops for coding agents</description></item>'
+            '</channel></rss>'
+        )
+        hamel_items = radar.parse_external_learning_feed(
+            blog_rss,
+            "hamel_husain",
+            radar.EXTERNAL_LEARNING_FEEDS["hamel_husain"],
+        )
+        self.assertEqual(len(hamel_items), 1)
+        self.assertEqual(hamel_items[0]["pillar"], "accuracy_eval")
+        self.assertEqual(hamel_items[0]["link"], "https://example.com/harness")
+
+    def test_02_design_radar_audit_craft_deterministic_gate(self) -> None:
+        radar_py = REPO_ROOT / ".agents" / "scripts" / "design_radar.py"
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            bad_html = d / "slop.html"
+            bad_html.write_text(
+                "<!doctype html><html><head><style>"
+                ".btn { transition: all 0.9s ease-in-out; outline: none; "
+                "background: linear-gradient(135deg, #8b5cf6, #06b6d4); }"
+                "</style></head><body>"
+                "<h1>Unleash the power of AI</h1><p>Elevate your workflow with seamless integration.</p>"
+                "</body></html>\n",
+                encoding="utf-8",
+            )
+            proc_bad = subprocess.run(
+                [sys.executable, str(radar_py), "audit-craft", str(bad_html), "--json", "--strict"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc_bad.returncode, 0)
+            rep_bad = json.loads(proc_bad.stdout)
+            self.assertEqual(rep_bad["verdict"], "FAIL")
+            bad_rules = {e["rule"] for e in rep_bad["errors"]}
+            self.assertIn("no_transition_all", bad_rules)
+            self.assertIn("focus_visible_accessibility", bad_rules)
+            self.assertIn("anti_slop_palette", bad_rules)
+            self.assertIn("anti_slop_copy", bad_rules)
+
+            good_html = d / "clean.html"
+            good_html.write_text(
+                "<!doctype html><html><head><style>"
+                ".hero { min-height: 100svh; background: #101214; color: #F5F3EE; }"
+                ".btn { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out; }"
+                ".btn:focus-visible { outline: 2px solid #00A273; outline-offset: 2px; }"
+                ".kpi { font-variant-numeric: tabular-nums; }"
+                "@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }"
+                "</style></head><body>"
+                "<section class='hero'><h1>南信州の光回線10G</h1><div class='kpi'>99.98%</div>"
+                "<button class='btn'>料金を試算する</button></section>"
+                "</body></html>\n",
+                encoding="utf-8",
+            )
+            proc_good = subprocess.run(
+                [sys.executable, str(radar_py), "audit-craft", str(good_html), "--json", "--strict"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_good.returncode, 0, proc_good.stderr)
+            rep_good = json.loads(proc_good.stdout)
+            self.assertEqual(rep_good["verdict"], "PASS")
+            self.assertEqual(rep_good["errors_count"], 0)
+            self.assertEqual(rep_good["warnings_count"], 0)
+
+    def test_03_blender_inspect_node_trees_catalog_and_verify(self) -> None:
+        node_script = REPO_ROOT / ".agents" / "skills" / "blender" / "scripts" / "inspect_node_trees.py"
+        mod = _load_module("inspect_node_trees_599", node_script)
+        if not mod.find_blender_binary():
+            self.skipTest("Blender 5.x binary not installed")
+
+        # 1) Catalog introspection on Geometry Nodes
+        proc_cat = subprocess.run(
+            [sys.executable, str(node_script), "catalog", "--domain", "geometry", "--search", "StoreNamedAttribute", "--json"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertEqual(proc_cat.returncode, 0, proc_cat.stderr)
+        cat_data = json.loads(proc_cat.stdout)
+        self.assertEqual(cat_data["status"], "PASS")
+        self.assertTrue(any(n["bl_idname"] == "GeometryNodeStoreNamedAttribute" for n in cat_data["nodes"]))
+
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            good_py = d / "good_nodes.py"
+            good_py.write_text(
+                "import bpy\n"
+                "ng = bpy.data.node_groups.new('CleanProcGeo', 'GeometryNodeTree')\n"
+                "ng.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')\n"
+                "ng.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')\n"
+                "n_in = ng.nodes.new('NodeGroupInput')\n"
+                "n_store = ng.nodes.new('GeometryNodeStoreNamedAttribute')\n"
+                "n_store.inputs['Name'].default_value = 'jin_mask'\n"
+                "n_read = ng.nodes.new('GeometryNodeInputNamedAttribute')\n"
+                "n_read.inputs['Name'].default_value = 'jin_mask'\n"
+                "n_set = ng.nodes.new('GeometryNodeSetPosition')\n"
+                "n_out = ng.nodes.new('NodeGroupOutput')\n"
+                "ng.links.new(n_in.outputs['Geometry'], n_store.inputs['Geometry'])\n"
+                "ng.links.new(n_store.outputs['Geometry'], n_set.inputs['Geometry'])\n"
+                "ng.links.new(n_read.outputs[0], n_set.inputs['Selection'])\n"
+                "ng.links.new(n_set.outputs['Geometry'], n_out.inputs['Geometry'])\n",
+                encoding="utf-8",
+            )
+            proc_ok = subprocess.run(
+                [sys.executable, str(node_script), "verify", str(good_py), "--strict", "--strict-attrs"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout + proc_ok.stderr)
+            self.assertTrue(proc_ok.stdout.strip().startswith("PASS:"))
+
+            bad_py = d / "bad_nodes.py"
+            bad_py.write_text(
+                "import bpy\n"
+                "ng = bpy.data.node_groups.new('BrokenProcGeo', 'GeometryNodeTree')\n"
+                "ng.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')\n"
+                "n_read = ng.nodes.new('GeometryNodeInputNamedAttribute')\n"
+                "n_read.inputs['Name'].default_value = 'typo_missing_attr'\n"
+                "n_out = ng.nodes.new('NodeGroupOutput')\n",
+                encoding="utf-8",
+            )
+            proc_fail = subprocess.run(
+                [sys.executable, str(node_script), "verify", str(bad_py), "--strict", "--strict-attrs", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc_fail.returncode, 0)
+            fail_data = json.loads(proc_fail.stdout)
+            self.assertEqual(fail_data["status"], "FAIL")
+            self.assertTrue(any("0 incoming links" in e for e in fail_data["errors"]), fail_data["errors"])
+            self.assertTrue(any("typo_missing_attr" in e for e in fail_data["errors"]), fail_data["errors"])
+
+
 if __name__ == "__main__":
     unittest.main()

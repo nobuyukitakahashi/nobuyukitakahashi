@@ -13,7 +13,7 @@ description: 05_System_Evolution_Deptによる4軸監査・ベンチマーク・
 - **Unattended Radar**（`/automation` 定期起動）: 完全読取専用。コード変更・`git push` 禁止、`evolution_logs/radar_[YYYYMMDD].md` 出力のみ。
 
 ## 2. 標準手順（Deep モード）
-1. **Step 1（4軸決定論的センサー）**: `check_upstream_radar.py --strict`（AGY公式・`blog.google` 6特化RSS＋`deepmind.google` 公式RSS［ノイズ遮断＋スキル直結マッピング］・Google Developers Blog・`gwscli`・モデル差分）、`ai_capability_radar.py scan`、`mine_trajectories.py`、`verify_org.py --json`、`verify_all_projects.py --json` を `--out` 付きで実行し、`rejected_proposals.json` を確認する。
+1. **Step 1（4軸決定論的センサー・省トークン差分抽出）**: `check_upstream_radar.py --strict --compact`（AGY/Google公式7フィード＋外部4領域23フィード［競合ハーネス/xAI Grok/ACP・正確性Eval・Design Engineering・Blender 5.xノード開発］のETag/304省通信・`<2KB` 差分抽出）、`ai_capability_radar.py scan`、`mine_trajectories.py`、`verify_org.py --json`、`verify_all_projects.py --json` を `--out` 付きで実行し、`rejected_proposals.json` を確認する。
 2. **Step 2（4並列ベンチマーク ＆ 統合）**: `run_workflow` で `05_System_Evolution_Dept/workflows/deep_evolution_audit.py` を実行し、常時有効ルール合算 `<= 38,500 B`（`12,000 tokens` 目安）の Zero-Net-Bloat 原則で最大5件へ絞り込む。
 3. **Step 3（3段階リスクゲート ＆ 検証・同期）**:
    - **Tier 0**（`upstream_state.json` 更新・リンク修正・月次アーカイブ）：有人時は即時適用可。

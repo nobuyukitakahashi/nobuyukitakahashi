@@ -1617,6 +1617,246 @@ def generate_design_md_and_spec(
     return "\n".join(md_lines) + "\n", spec_obj
 
 
+_CSS_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+_STYLE_BLOCK_RE = re.compile(r"<style\b[^>]*>(.*?)</style>", re.IGNORECASE | re.DOTALL)
+_INLINE_STYLE_RE = re.compile(r'\bstyle\s*=\s*["\']([^"\']+)["\']', re.IGNORECASE)
+_HTML_TAG_STRIP_RE = re.compile(r"<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<[^>]+>", re.IGNORECASE | re.DOTALL)
+_SHOWCASE_SELECTOR_RE = re.compile(
+    r"(?:showcase|slide|curtain|mask|hero-bg|layer-bg|bg-layer|ken-burns|parallax|stage|reveal)",
+    re.IGNORECASE,
+)
+_AI_SLOP_GRADIENT_A_RE = re.compile(r"(?:#(?:6366f1|7c3aed|8b5cf6|9333ea|a855f7|c084fc)|purple|violet|fuchsia|indigo)", re.IGNORECASE)
+_AI_SLOP_GRADIENT_B_RE = re.compile(r"(?:#(?:06b6d4|22d3ee|38bdf8|ec4899|f472b6)|cyan|aqua|hotpink)", re.IGNORECASE)
+_AI_SLOP_COPY_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(p, re.IGNORECASE)
+    for p in (
+        r"\bunleash(?:ing)?\s+the\s+power\b",
+        r"\belevate\s+your\s+(?:workflow|business|experience|brand|digital)\b",
+        r"\bseamless(?:ly)?\s+integrat(?:e|ion|ing)\b",
+        r"\bsupercharge\s+your\b",
+        r"\bin\s+today['’]s\s+fast-paced\b",
+        r"\bnext-generation\s+(?:platform|solution|ai)\b",
+        r"革新的なソリューションで(?:未来|ビジネス)を",
+        r"次世代のプラットフォームで(?:可能性|未来)を",
+    )
+)
+
+
+def audit_ui_craft(target_path: Path) -> dict[str, Any]:
+    """
+    Deterministic 0-token Design Engineering & Anti-Slop craft audit.
+    Distills Vercel Web Interface Guidelines, Rauno Freiberg (interfaces.rauno.me),
+    Emil Kowalski motion engineering (<350ms UI, no transition:all, custom easing),
+    and Impeccable deterministic AI-slop detectors.
+    """
+    raw = target_path.read_text(encoding="utf-8", errors="replace")
+    is_css_only = target_path.suffix.lower() == ".css"
+
+    if is_css_only:
+        css_raw = raw
+        visible_text = ""
+    else:
+        style_blocks = _STYLE_BLOCK_RE.findall(raw)
+        inline_styles = [f".__inline__ {{ {s} }}" for s in _INLINE_STYLE_RE.findall(raw)]
+        css_raw = "\n".join(style_blocks + inline_styles)
+        visible_text = html.unescape(_HTML_TAG_STRIP_RE.sub(" ", raw))
+
+    has_slow_optout = "craft-allow-slow" in css_raw
+    css_clean = _CSS_COMMENT_RE.sub("", css_raw)
+
+    errors: list[dict[str, str]] = []
+    warnings: list[dict[str, str]] = []
+    checks_passed: list[str] = []
+
+    # 1. Emil Kowalski / Vercel: forbid `transition: all`
+    trans_all_hits = re.findall(r"transition\s*:\s*[^;{}]*\ball\b", css_clean, re.IGNORECASE)
+    if trans_all_hits:
+        errors.append({
+            "rule": "no_transition_all",
+            "source": "Emil Kowalski / Vercel Web Interface Guidelines",
+            "message": f"Found `transition: all` ({len(trans_all_hits)}x); causes layout thrashing and unintended property animation. List explicit properties (`transform`, `opacity`, `color`, `background-color`).",
+        })
+    else:
+        checks_passed.append("no_transition_all")
+
+    # 2. Emil Kowalski: UI interaction duration budget (<= 350ms for standard UI; showcase selectors exempted)
+    slow_rules: list[str] = []
+    if not has_slow_optout:
+        for rule_m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css_clean):
+            sel = rule_m.group(1).strip()
+            body = rule_m.group(2)
+            if _SHOWCASE_SELECTOR_RE.search(sel) or "@keyframes" in sel.lower():
+                continue
+            for tm in re.finditer(r"transition(?:-duration)?\s*:\s*([^;]+)", body, re.IGNORECASE):
+                val = tm.group(1)
+                for dur_m in re.finditer(r"(?<![a-zA-Z0-9_.-])(\d*\.?\d+)(ms|s)\b", val, re.IGNORECASE):
+                    num = float(dur_m.group(1))
+                    ms = num if dur_m.group(2).lower() == "ms" else num * 1000.0
+                    if ms > 380.0:
+                        slow_rules.append(f"{sel[:40]} ({int(round(ms))}ms)")
+                        break
+    if slow_rules:
+        max_severe = any(
+            int(re.search(r"\((\d+)ms\)", sr).group(1)) >= 800  # type: ignore[union-attr]
+            for sr in slow_rules
+            if re.search(r"\((\d+)ms\)", sr)
+        )
+        entry = {
+            "rule": "ui_motion_duration_budget",
+            "source": "Emil Kowalski (animations.dev)",
+            "message": f"UI transitions exceed 380ms budget on non-showcase selectors: {', '.join(slow_rules[:4])}. Keep interactive controls under 150-300ms.",
+        }
+        if max_severe:
+            errors.append(entry)
+        else:
+            warnings.append(entry)
+    else:
+        checks_passed.append("ui_motion_duration_budget")
+
+    # 3. Emil Kowalski: generic `ease-in-out` overuse without custom cubic-bezier/spring
+    ease_in_out_count = len(re.findall(r"\bease-in-out\b", css_clean, re.IGNORECASE))
+    has_custom_curve = bool(re.search(r"\bcubic-bezier\s*\(|\blinear\s*\(", css_clean, re.IGNORECASE))
+    if ease_in_out_count >= 3 and not has_custom_curve:
+        warnings.append({
+            "rule": "custom_easing_curves",
+            "source": "Emil Kowalski (emilkowalski/skills)",
+            "message": f"Generic `ease-in-out` used {ease_in_out_count}x with 0 custom `cubic-bezier()` / spring curves. Prefer asymmetric deceleration (e.g. `cubic-bezier(0.16, 1, 0.3, 1)`).",
+        })
+    else:
+        checks_passed.append("custom_easing_curves")
+
+    # 4. Vercel / Rauno: prefers-reduced-motion support when animations exist
+    anim_count = len(re.findall(r"@keyframes\b|\btransition\s*:", css_clean, re.IGNORECASE))
+    has_reduced_motion = bool(re.search(r"prefers-reduced-motion\s*:\s*reduce", css_clean, re.IGNORECASE))
+    if anim_count >= 4 and not has_reduced_motion:
+        warnings.append({
+            "rule": "prefers_reduced_motion",
+            "source": "Vercel Web Interface Guidelines / Rauno Freiberg",
+            "message": f"Detected {anim_count} animation/transition blocks without `@media (prefers-reduced-motion: reduce)` fallback.",
+        })
+    else:
+        checks_passed.append("prefers_reduced_motion")
+
+    # 5. Vercel / Rauno / Linear: never strip focus outline without `:focus-visible`
+    outline_stripped = bool(re.search(r"outline\s*:\s*(?:none|0(?:\b|px))", css_clean, re.IGNORECASE))
+    has_focus_visible = bool(re.search(r":focus-visible\b", css_clean, re.IGNORECASE))
+    if outline_stripped and not has_focus_visible:
+        errors.append({
+            "rule": "focus_visible_accessibility",
+            "source": "Vercel Web Interface Guidelines",
+            "message": "`outline: none/0` detected without `:focus-visible` keyboard focus ring replacement.",
+        })
+    else:
+        checks_passed.append("focus_visible_accessibility")
+
+    # 6. Impeccable / Taste Anti-Slop: neon purple-cyan gradient & heavy glassmorphism blur
+    slop_grad_hits = 0
+    for gm in re.finditer(r"(?:linear|radial)-gradient\s*\(([^;{}]+)\)", css_clean, re.IGNORECASE):
+        g_arg = gm.group(1)
+        if _AI_SLOP_GRADIENT_A_RE.search(g_arg) and _AI_SLOP_GRADIENT_B_RE.search(g_arg):
+            slop_grad_hits += 1
+    blur_hits = len(re.findall(r"backdrop-filter\s*:\s*blur\s*\(", css_clean, re.IGNORECASE))
+    if slop_grad_hits > 0:
+        errors.append({
+            "rule": "anti_slop_palette",
+            "source": "Impeccable (impeccable.style) / JIN Anti-Slop",
+            "message": f"Generic AI purple/violet-to-cyan/pink gradient detected ({slop_grad_hits}x). Use disciplined 70:25:5 neutral + single deliberate spot color.",
+        })
+    elif blur_hits >= 4:
+        warnings.append({
+            "rule": "anti_slop_glassmorphism",
+            "source": "Impeccable (impeccable.style)",
+            "message": f"Heavy `backdrop-filter: blur()` repetition ({blur_hits}x); prefer crisp surface hierarchy and 1px hairlines.",
+        })
+    else:
+        checks_passed.append("anti_slop_palette")
+
+    # 7. Impeccable Anti-Slop: generic LLM filler copy
+    copy_hits: list[str] = []
+    if visible_text:
+        for pat in _AI_SLOP_COPY_PATTERNS:
+            m = pat.search(visible_text)
+            if m:
+                copy_hits.append(m.group(0).strip())
+    if copy_hits:
+        item = {
+            "rule": "anti_slop_copy",
+            "source": "Impeccable / Anti-Slop",
+            "message": f"Generic AI filler copy detected: {', '.join(repr(x) for x in copy_hits[:3])}. Replace with concrete domain facts and metrics.",
+        }
+        if len(copy_hits) >= 2:
+            errors.append(item)
+        else:
+            warnings.append(item)
+    else:
+        checks_passed.append("anti_slop_copy")
+
+    # 8. Rauno / Vercel mobile viewport safety (`100vh` without `100svh`/`100dvh`)
+    has_100vh = bool(re.search(r":\s*100vh\b", css_clean, re.IGNORECASE))
+    has_svh_dvh = bool(re.search(r":\s*100(?:s|d|l)vh\b", css_clean, re.IGNORECASE))
+    if has_100vh and not has_svh_dvh:
+        warnings.append({
+            "rule": "mobile_svh_viewport",
+            "source": "Rauno Freiberg / Vercel Web Interface Guidelines",
+            "message": "`100vh` used without `100svh` / `100dvh` fallback; causes mobile dynamic toolbar clipping/jumping.",
+        })
+    else:
+        checks_passed.append("mobile_svh_viewport")
+
+    # 9. Linear / Vercel numeric alignment (`tabular-nums` on KPI/price/data tables)
+    has_numeric_ui = bool(
+        not is_css_only
+        and (
+            re.search(r"<table\b", raw, re.IGNORECASE)
+            or re.search(r'class\s*=\s*["\'][^"\']*(?:stat|kpi|metric|price|amount|counter)[^"\']*["\']', raw, re.IGNORECASE)
+        )
+    )
+    has_tabular = bool(re.search(r"tabular-nums", css_clean, re.IGNORECASE))
+    if has_numeric_ui and not has_tabular:
+        warnings.append({
+            "rule": "tabular_numerals",
+            "source": "Linear Method / Vercel Web Interface Guidelines",
+            "message": "Data table or KPI/metric UI detected without `font-variant-numeric: tabular-nums`.",
+        })
+    else:
+        checks_passed.append("tabular_numerals")
+
+    score = max(0, 100 - (len(errors) * 25) - (len(warnings) * 8))
+    verdict = "PASS" if len(errors) == 0 else "FAIL"
+    return {
+        "target": str(target_path),
+        "verdict": verdict,
+        "craft_score": score,
+        "errors_count": len(errors),
+        "warnings_count": len(warnings),
+        "errors": errors,
+        "warnings": warnings,
+        "checks_passed": checks_passed,
+    }
+
+
+def render_craft_audit_markdown(rep: dict[str, Any]) -> str:
+    lines = [
+        f"# Design Engineering & Anti-Slop Craft Audit — `{rep['verdict']}` (`{rep['craft_score']}/100`)",
+        f"- **Target**: `{rep['target']}`",
+        f"- **Errors**: `{rep['errors_count']}` | **Warnings**: `{rep['warnings_count']}` | **Passed Rules**: `{len(rep['checks_passed'])}`",
+        "",
+    ]
+    if rep["errors"]:
+        lines.append("## Blocking Errors (FAIL)")
+        for e in rep["errors"]:
+            lines.append(f"- **`{e['rule']}`** (*{e['source']}*): {e['message']}")
+        lines.append("")
+    if rep["warnings"]:
+        lines.append("## Craft Warnings")
+        for w in rep["warnings"]:
+            lines.append(f"- **`{w['rule']}`** (*{w['source']}*): {w['message']}")
+        lines.append("")
+    if not rep["errors"] and not rep["warnings"]:
+        lines.append("All 9 Design Engineering & Anti-Slop craft gates passed with 0 issues.")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="design_radar.py",
@@ -1699,6 +1939,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_ex.add_argument("--ledger", default=None)
     p_ex.add_argument("--json", action="store_true", help="Print JSON payload instead of DESIGN.md Markdown")
     p_ex.add_argument("--strict", action="store_true", help="Fail non-zero if live CSS DNA extraction fails")
+
+    p_ac = sub.add_parser(
+        "audit-craft",
+        help="Run deterministic 0-token Design Engineering & Anti-Slop audit (Vercel / Rauno / Emil Kowalski / Impeccable rules)",
+    )
+    p_ac.add_argument("target", help="Target HTML or CSS file path to audit")
+    p_ac.add_argument("--out", default=None, help="Optional output report path (.md or .json)")
+    p_ac.add_argument("--json", action="store_true", help="Print JSON instead of Markdown")
+    p_ac.add_argument("--strict", action="store_true", help="Exit non-zero on any blocking craft/anti-slop error")
     return p
 
 
@@ -1867,6 +2116,21 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"design_md": design_md, "design_spec": spec_obj}, ensure_ascii=False, indent=2))
         else:
             print(design_md, end="")
+        return 0
+
+    if args.command == "audit-craft":
+        tgt_p = Path(args.target).expanduser().resolve()
+        if not tgt_p.is_file():
+            raise FileNotFoundError(f"Target file not found: {tgt_p}")
+        rep = audit_ui_craft(tgt_p)
+        rendered = json.dumps(rep, ensure_ascii=False, indent=2) + "\n" if args.json else render_craft_audit_markdown(rep)
+        if args.out:
+            out_p = Path(args.out).expanduser().resolve()
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(rendered, encoding="utf-8")
+        print(rendered, end="")
+        if args.strict and rep["verdict"] == "FAIL":
+            return 1
         return 0
 
     return 2

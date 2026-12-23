@@ -1,7 +1,7 @@
 {
-  "schema_version": 3,
-  "updated_at": "2026-12-22T12:01:37.938604+00:00",
-  "local_agy_version": "1.6.2",
+  "schema_version": 4,
+  "updated_at": "2026-12-23T12:35:39.587985+00:00",
+  "local_agy_version": "1.6.3",
   "local_gwscli": {
     "installed": true,
     "version": "1.0.24.1047115588",
@@ -34,25 +34,39 @@
   },
   "installed_plugins": [
     "adobe-express-plugin",
+    "android-cli-plugin",
     "blender-live-plugin",
+    "canva",
+    "chrome-devtools-plugin",
+    "cloudflare",
     "data-agent-kit-plugin",
     "dreamina-plugin",
+    "figma",
+    "firebase",
     "gdocs",
     "gdrive",
     "gemini-api",
     "global-master-rules",
     "google-antigravity-sdk",
+    "google-developer-knowledge",
     "gsheets",
+    "gslides",
+    "human-robot-interaction",
+    "meshy",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
-    "obsidian",
-    "suno-mcp-plugin"
+    "robotics-hardware-design",
+    "robotics-overview",
+    "robotics-planning-and-control",
+    "robotics-simulation",
+    "suno-mcp-plugin",
+    "unity"
   ],
   "changelog_latest": {
     "Antigravity App": {
-      "version": "v2.42.0",
-      "date": "December 17, 2026",
-      "headline": "Sectioned settings, browser picker Add to Chat, and image pinch zoom"
+      "version": "v2.43.0",
+      "date": "December 22, 2026",
+      "headline": "Enhanced file viewer, custom themes, and Remote Agents on all personal plans"
     },
     "Antigravity CLI": {
       "version": "v1.5.30",
@@ -116,7 +130,7 @@
     "gemini-pro-orchestrator",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 202,
+  "llms_txt_count": 201,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -127,13 +141,11 @@
     "https://antigravity.google/download/?os=ios": "Download for iOS and iPadOS",
     "https://antigravity.google/pricing/": "Pricing",
     "https://antigravity.google/docs/changelog/": "Changelog",
-    "https://antigravity.google/support/": "Support",
     "https://antigravity.google/privacy/": "Privacy",
     "https://antigravity.google/terms/": "Terms",
     "https://antigravity.google/releases/": "Releases",
     "https://antigravity.google/newsletter/": "Newsletter",
     "https://antigravity.google/press/": "Press",
-    "https://antigravity.google/product/": "Product directory",
     "https://antigravity.google/use-cases/": "Use cases directory",
     "https://antigravity.google/interest-form/": "Organization interest form",
     "https://antigravity.google/llms.txt": "LLMs resource index",
@@ -173,6 +185,7 @@
     "https://antigravity.google/docs/search/": "Search and command palette",
     "https://antigravity.google/docs/side-panel/": "Side panel and Overview panel",
     "https://antigravity.google/docs/remote-agents/": "Remote Agents",
+    "https://antigravity.google/docs/apps/": "Deploy and host apps",
     "https://antigravity.google/docs/remote-control/": "Remote Control",
     "https://antigravity.google/docs/ssh/": "Connect over SSH",
     "https://antigravity.google/docs/settings/": "Settings",
@@ -323,18 +336,23 @@
   },
   "google_dev_blog_posts": [
     {
+      "title": "Disaggregated Serving for Hybrid MoE Models: Scaling GLM-5.3-Flash on Ironwood TPU with SGLang-TorchTPU",
+      "link": "https://developers.googleblog.com/disaggregated-serving-for-hybrid-moe-models-scaling-glm-53-flash-on-ironwood-tpu-with-sglang-torchtpu/",
+      "pubDate": ""
+    },
+    {
+      "title": "How Google Builds a Data Center Supply Chain AI Platform with ADK and MCP",
+      "link": "https://developers.googleblog.com/how-google-builds-a-data-center-supply-chain-ai-platform-with-adk-and-mcp/",
+      "pubDate": ""
+    },
+    {
       "title": "Using decision models with A2UI",
       "link": "https://developers.googleblog.com/using-decision-models-with-a2ui/",
       "pubDate": ""
     },
     {
-      "title": "Go agentic across robotics domains with Gemini Helium and Google Antigravity",
-      "link": "https://developers.googleblog.com/go-agentic-across-robotics-domains-with-gemini-helium-and-google-antigravity/",
-      "pubDate": ""
-    },
-    {
-      "title": "Upgrading from TensorFlow Lite to LiteRT for faster, smaller, more capable apps",
-      "link": "https://developers.googleblog.com/upgrading-from-tensorflow-lite-to-litert-for-faster-smaller-more-capable-apps/",
+      "title": "Thinking Less, Answering Faster: RL Fine-Tuning Gemma 4 for BigQuery Conversational Analytics with Tunix on TPUs",
+      "link": "https://developers.googleblog.com/thinking-less-answering-faster-rl-fine-tuning-gemma-4-for-bigquery-conversational-analytics-with-tunix-on-tpus/",
       "pubDate": ""
     },
     {
@@ -343,8 +361,13 @@
       "pubDate": ""
     },
     {
-      "title": "Thinking Less, Answering Faster: RL Fine-Tuning Gemma 4 for BigQuery Conversational Analytics with Tunix on TPUs",
-      "link": "https://developers.googleblog.com/thinking-less-answering-faster-rl-fine-tuning-gemma-4-for-bigquery-conversational-analytics-with-tunix-on-tpus/",
+      "title": "Upgrading from TensorFlow Lite to LiteRT for faster, smaller, more capable apps",
+      "link": "https://developers.googleblog.com/upgrading-from-tensorflow-lite-to-litert-for-faster-smaller-more-capable-apps/",
+      "pubDate": ""
+    },
+    {
+      "title": "Go agentic across robotics domains with Gemini Helium and Google Antigravity",
+      "link": "https://developers.googleblog.com/go-agentic-across-robotics-domains-with-gemini-helium-and-google-antigravity/",
       "pubDate": ""
     },
     {
@@ -358,13 +381,13 @@
       "pubDate": ""
     },
     {
-      "title": "Evaluating sandbox agents with Harbor on Gemini platform",
-      "link": "https://developers.googleblog.com/evaluating-sandbox-agents-with-harbor-on-gemini-platform/",
+      "title": "Announcing ADK for Java 2.0: Graph-Based Workflows for Production JVM Agents",
+      "link": "https://developers.googleblog.com/announcing-adk-for-java-20-graph-based-workflows-for-production-jvm-agents/",
       "pubDate": ""
     },
     {
-      "title": "Announcing ADK for Java 2.0: Graph-Based Workflows for Production JVM Agents",
-      "link": "https://developers.googleblog.com/announcing-adk-for-java-20-graph-based-workflows-for-production-jvm-agents/",
+      "title": "Evaluating sandbox agents with Harbor on Gemini platform",
+      "link": "https://developers.googleblog.com/evaluating-sandbox-agents-with-harbor-on-gemini-platform/",
       "pubDate": ""
     },
     {
@@ -385,16 +408,6 @@
     {
       "title": "Declare AI agent workloads once and run them from your laptop to Kubernetes with AX",
       "link": "https://developers.googleblog.com/run-ai-agents-on-kubernetes-with-ax/",
-      "pubDate": ""
-    },
-    {
-      "title": "Announcing ADK for Kotlin 2.0: Graph-Based Workflows and Production-Ready Agents for the JVM",
-      "link": "https://developers.googleblog.com/announcing-adk-for-kotlin-20-graph-based-workflows-and-production-ready-agents-for-the-jvm/",
-      "pubDate": ""
-    },
-    {
-      "title": "What's new in TensorFlow 2.22",
-      "link": "https://developers.googleblog.com/whats-new-in-tensorflow-222/",
       "pubDate": ""
     }
   ],
@@ -537,23 +550,6 @@
       "signal_score": 4
     },
     {
-      "title": "Introducing Nano Banana 3 and a fresh new image experience in Gemini",
-      "link": "https://blog.google/innovation-and-ai/products/gemini-app/nano-banana-3-gemini-app/",
-      "pubDate": "Tue, 08 Dec 2026 17:00:00 +0000",
-      "summary": "Announcing Nano Banana 3 in the Gemini app, bringing style packs and precision editing controls to your visual workflows.",
-      "categories": [
-        "Gemini App",
-        "Google DeepMind"
-      ],
-      "feeds": [
-        "google_deepmind"
-      ],
-      "matched_skills": [
-        "design-system"
-      ],
-      "signal_score": 4
-    },
-    {
       "title": "Introducing mid-conversation instructions in the Gemini API",
       "link": "https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/",
       "pubDate": "Thu, 03 Dec 2026 18:00:00 +0000",
@@ -675,22 +671,6 @@
       "signal_score": 3
     },
     {
-      "title": "The biggest upgrade to Gemini Live yet",
-      "link": "https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-live-agent/",
-      "pubDate": "Mon, 14 Dec 2026 17:00:00 +0000",
-      "summary": "Gemini Live is transforming from a helpful voice assistant to a proactive personal agent.",
-      "categories": [
-        "Gemini App"
-      ],
-      "feeds": [
-        "gemini"
-      ],
-      "matched_skills": [
-        "audio-meeting-minutes"
-      ],
-      "signal_score": 3
-    },
-    {
       "title": "Anyone can make stunning HD videos with Gemini Omni in Google Vids",
       "link": "https://blog.google/products-and-platforms/products/workspace/gemini-omni-in-google-vids/",
       "pubDate": "Wed, 23 Sep 2026 19:00:00 +0000",
@@ -753,20 +733,6 @@
       ],
       "matched_skills": [
         "google-ads"
-      ],
-      "signal_score": 3
-    },
-    {
-      "title": "Gemini 4 Carbon is now available",
-      "link": "https://deepmind.google/blog/gemini-4-carbon-is-now-available/",
-      "pubDate": "Tue, 10 Nov 2026 16:03:47 +0000",
-      "summary": "",
-      "categories": [],
-      "feeds": [
-        "deepmind_google"
-      ],
-      "matched_skills": [
-        "system-evolution"
       ],
       "signal_score": 3
     },
@@ -914,5 +880,1149 @@
       ],
       "signal_score": 1
     }
-  ]
+  ],
+  "external_learning_by_source": {
+    "xai_grok_build": [
+      {
+        "id": "tag:github.com,2008:Grit::Commit/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8",
+        "source": "xai_grok_build",
+        "pillar": "harness",
+        "title": "Synced from monorepo [2bdd1d6]",
+        "link": "https://github.com/xai-org/grok-build/commit/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8",
+        "date": "2026-09-29T16:57:09Z",
+        "summary": "Synced from monorepo Synced from monorepo Changes: - Import Claude settings - Parse requirements.toml sections into typed settings - Match relative permission rules against the physical working direct",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/97f190f644ae1ba07fd6ee185ef54c650e142666",
+        "source": "xai_grok_build",
+        "pillar": "harness",
+        "title": "Synced from monorepo [97f190f]",
+        "link": "https://github.com/xai-org/grok-build/commit/97f190f644ae1ba07fd6ee185ef54c650e142666",
+        "date": "2026-09-29T11:19:53Z",
+        "summary": "Synced from monorepo Synced from monorepo Changes: - Push Remote Control status once per failed daemon start and release the tunnel claim in one place - Make the connection toast visible to the rest o",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/f0e3be1100ef5252488e3be8bb0e91cf68d8c305",
+        "source": "xai_grok_build",
+        "pillar": "harness",
+        "title": "Synced from monorepo [f0e3be1]",
+        "link": "https://github.com/xai-org/grok-build/commit/f0e3be1100ef5252488e3be8bb0e91cf68d8c305",
+        "date": "2026-09-23T16:52:41Z",
+        "summary": "Synced from monorepo Synced from monorepo Changes: - Share the send-now stop path between prompt turns and wake turns - Hydrate the team capability for cached sessions - Gate the coding-data banner on",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "openai_codex": [
+      {
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.9",
+        "source": "openai_codex",
+        "pillar": "harness",
+        "title": "rust-v0.181.0-alpha.9",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.9",
+        "date": "2026-12-23T11:47:25Z",
+        "summary": "Release 0.181.0-alpha.9",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.8",
+        "source": "openai_codex",
+        "pillar": "harness",
+        "title": "0.181.0-alpha.8",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.8",
+        "date": "2026-12-23T11:16:36Z",
+        "summary": "Release 0.181.0-alpha.8",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.7",
+        "source": "openai_codex",
+        "pillar": "harness",
+        "title": "0.181.0-alpha.7",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.7",
+        "date": "2026-12-23T09:22:29Z",
+        "summary": "Release 0.181.0-alpha.7",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "claude_code_changelog": [
+      {
+        "id": "claude_code_changelog:2.1.357",
+        "source": "claude_code_changelog",
+        "pillar": "harness",
+        "title": "Claude Code 2.1.357",
+        "link": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md#2.1.357",
+        "date": "",
+        "summary": "- Bug fixes and reliability improvements",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "claude_code_changelog:2.1.356",
+        "source": "claude_code_changelog",
+        "pillar": "harness",
+        "title": "Claude Code 2.1.356",
+        "link": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md#2.1.356",
+        "date": "",
+        "summary": "- Bug fixes and reliability improvements",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "claude_code_changelog:2.1.355",
+        "source": "claude_code_changelog",
+        "pillar": "harness",
+        "title": "Claude Code 2.1.355",
+        "link": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md#2.1.355",
+        "date": "",
+        "summary": "- Bug fixes and reliability improvements",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "agent_client_protocol": [
+      {
+        "id": "tag:github.com,2008:Repository/1007251296/v1.26.1",
+        "source": "agent_client_protocol",
+        "pillar": "harness",
+        "title": "Rust Crate v1.26.1",
+        "link": "https://github.com/agentclientprotocol/agent-client-protocol/releases/tag/v1.26.1",
+        "date": "2026-12-22T13:25:19Z",
+        "summary": "Other clarify v2 request validation and error responses ( #3176 ) clarify how tool calls reference unavailable sessions during replay ( #3175 ) clarify which snapshot to use for auth and quota updates",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/1007251296/schema-v2.0.0-beta.9",
+        "source": "agent_client_protocol",
+        "pillar": "harness",
+        "title": "Schema v2.0.0-beta.9",
+        "link": "https://github.com/agentclientprotocol/agent-client-protocol/releases/tag/schema-v2.0.0-beta.9",
+        "date": "2026-12-22T13:25:37Z",
+        "summary": "Other clarify v2 request validation and error responses ( #3176 ) clarify how tool calls reference unavailable sessions during replay ( #3175 ) clarify which snapshot to use for auth and quota updates",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/1007251296/schema-v1.39.1",
+        "source": "agent_client_protocol",
+        "pillar": "harness",
+        "title": "Schema v1.39.1",
+        "link": "https://github.com/agentclientprotocol/agent-client-protocol/releases/tag/schema-v1.39.1",
+        "date": "2026-12-22T13:25:45Z",
+        "summary": "Other clarify how tool calls reference unavailable sessions during replay ( #3175 ) clarify which snapshot to use for auth and quota updates ( #3174 ) clarify how session/fork works without a cursor (",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/1007251296/v1.26.0",
+        "source": "agent_client_protocol",
+        "pillar": "harness",
+        "title": "Rust Crate v1.26.0",
+        "link": "https://github.com/agentclientprotocol/agent-client-protocol/releases/tag/v1.26.0",
+        "date": "2026-12-16T13:44:44Z",
+        "summary": "Added (schema) stabilize session options ( #3133 ) (unstable) add token_usage updates and cumulativeUsage ( #3129 ) Fixed (unstable) make session rewind v2-only ( #3138 ) Other update the Java library",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "openhands": [
+      {
+        "id": "tag:github.com,2008:Repository/771302083/v1.58.0",
+        "source": "openhands",
+        "pillar": "harness",
+        "title": "v1.58.0",
+        "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.58.0",
+        "date": "2026-12-21T23:28:28Z",
+        "summary": "1.58.0 (2026-12-21) What's Changed Features feat(conversation): follow up on service account conversations with All Hands Mode (OHE-3843) by @hieptl in #20196 feat: render factory table metric cards b",
+        "matched_skills": [
+          "coo-orchestrator",
+          "remote-agents",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/771302083/v1.57.0",
+        "source": "openhands",
+        "pillar": "harness",
+        "title": "v1.57.0",
+        "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.57.0",
+        "date": "2026-12-18T20:45:24Z",
+        "summary": "1.57.0 (2026-12-18) What's Changed Features feat(factories): add an Overview page with run totals by @VascoSch92 in #20798 feat(factories): add merged PRs metric card by @malhotra5 in #20850 feat(fact",
+        "matched_skills": [
+          "coo-orchestrator",
+          "remote-agents",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/771302083/v1.56.0",
+        "source": "openhands",
+        "pillar": "harness",
+        "title": "v1.56.0",
+        "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.56.0",
+        "date": "2026-12-18T19:59:01Z",
+        "summary": "1.56.0 (2026-12-18) What's Changed Features feat(conversation-panel): enable tag editing for Cloud conversations by @rajshah4 in #20622 feat: add per-run budgets to prompt automations in Canvas by @ra",
+        "matched_skills": [
+          "coo-orchestrator",
+          "remote-agents",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/771302083/v1.55.0",
+        "source": "openhands",
+        "pillar": "harness",
+        "title": "v1.55.0",
+        "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.55.0",
+        "date": "2026-12-18T02:59:20Z",
+        "summary": "1.55.0 (2026-12-18) What's Changed Features feat(digitalocean): let agents with the session key drive DigitalOcean sessions by @enyst in #18707 feat(canvas): pair another device with a one-time link o",
+        "matched_skills": [
+          "coo-orchestrator",
+          "remote-agents",
+          "system-evolution"
+        ]
+      }
+    ],
+    "humanlayer_12factor": [
+      {
+        "id": "tag:github.com,2008:Grit::Commit/d20c728368bf9c189d6d7aab704744decb6ec0cc",
+        "source": "humanlayer_12factor",
+        "pillar": "harness",
+        "title": "Merge pull request #72 from kyu08/delete-closing-bracket",
+        "link": "https://github.com/humanlayer/12-factor-agents/commit/d20c728368bf9c189d6d7aab704744decb6ec0cc",
+        "date": "2025-09-21T14:37:40Z",
+        "summary": "Merge pull request #72 from kyu08/delete-closing-bracket Delete unnecessary `]`",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/ddd97b64c2dae4d91c0362ef36ec7c1483652793",
+        "source": "humanlayer_12factor",
+        "pillar": "harness",
+        "title": "Merge pull request #73 from kyu08/fix-typo",
+        "link": "https://github.com/humanlayer/12-factor-agents/commit/ddd97b64c2dae4d91c0362ef36ec7c1483652793",
+        "date": "2025-09-21T14:37:06Z",
+        "summary": "Merge pull request #73 from kyu08/fix-typo Fix typo",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/fc45812a794f05ecda9825b556ec491a184a1108",
+        "source": "humanlayer_12factor",
+        "pillar": "harness",
+        "title": "Merge pull request #74 from humanlayer/dexhorthy-patch-2",
+        "link": "https://github.com/humanlayer/12-factor-agents/commit/fc45812a794f05ecda9825b556ec491a184a1108",
+        "date": "2025-09-21T14:36:50Z",
+        "summary": "Merge pull request #74 from humanlayer/dexhorthy-patch-2 there will be no v1.1",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/52ae9f992dc873224553d903c8811262e5a4ac07",
+        "source": "humanlayer_12factor",
+        "pillar": "harness",
+        "title": "there will be no v1.1",
+        "link": "https://github.com/humanlayer/12-factor-agents/commit/52ae9f992dc873224553d903c8811262e5a4ac07",
+        "date": "2025-09-21T14:36:40Z",
+        "summary": "there will be no v1.1",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "martinfowler": [
+      {
+        "id": "tag:martinfowler.com,2026-10-13:Are-Harnesses-Worth-the-Cost-",
+        "source": "martinfowler",
+        "pillar": "harness",
+        "title": "Are Harnesses Worth the Cost?",
+        "link": "https://martinfowler.com/articles/are-harnesses-worth-the-cost.html",
+        "date": "2026-10-13T09:35:00-04:00",
+        "summary": "Naresh Jain compares coding agents building the same API service with and without a behavioral harness. A frontier model, GPT-6 Sol, passed every external evaluation either way. But a cost-optimized m",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "https://martinfowler.com/fragments/2026-09-29.html",
+        "source": "martinfowler",
+        "pillar": "harness",
+        "title": "Fragments: September 29",
+        "link": "https://martinfowler.com/fragments/2026-09-29.html",
+        "date": "2026-09-29T08:41:00-04:00",
+        "summary": "Simon Willison: The more time I spend working with coding agents, the more convinced I am that they make software engineering even harder We can do amazing things with them, but unlocking their full p",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "langchain_deepagents": [
+      {
+        "id": "tag:github.com,2008:Grit::Commit/e3f3b853630502740cedd5bb9b440d092faee17c",
+        "source": "langchain_deepagents",
+        "pillar": "harness",
+        "title": "refactor(code): let the thread selector list threads from a source (#…",
+        "link": "https://github.com/langchain-ai/deepagents/commit/e3f3b853630502740cedd5bb9b440d092faee17c",
+        "date": "2026-12-23T01:42:26Z",
+        "summary": "refactor(code): let the thread selector list threads from a source (#8801) dcode’s `/threads` picker can now list threads from sources other than local storage and show only the columns and actions ea",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/4bbea6df14c4a9725d930d3ca8e37f625a1a29b4",
+        "source": "langchain_deepagents",
+        "pillar": "harness",
+        "title": "refactor(code): build the slash-command menu in one place (#8772)",
+        "link": "https://github.com/langchain-ai/deepagents/commit/4bbea6df14c4a9725d930d3ca8e37f625a1a29b4",
+        "date": "2026-12-23T01:39:58Z",
+        "summary": "refactor(code): build the slash-command menu in one place (#8772) dcode uses one command list for autocomplete and `/help`, including commands added by discovered skills. No commands are added or remo",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/ac91d83cb2c7c79ab98380435078eabe3bd74bce",
+        "source": "langchain_deepagents",
+        "pillar": "harness",
+        "title": "refactor(code): share one helper for showing a command's output (#8771)",
+        "link": "https://github.com/langchain-ai/deepagents/commit/ac91d83cb2c7c79ab98380435078eabe3bd74bce",
+        "date": "2026-12-23T01:36:59Z",
+        "summary": "refactor(code): share one helper for showing a command's output (#8771) dcode now shares the code that displays slash-command results, so new commands can use the same output behavior. When commands r",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "simonwillison": [
+      {
+        "id": "https://simonwillison.net/2026/Dec/23/boris-cherny/",
+        "source": "simonwillison",
+        "pillar": "harness",
+        "title": "Quoting Boris Cherny",
+        "link": "https://simonwillison.net/2026/Dec/23/boris-cherny/",
+        "date": "2026-12-23T10:29:47+00:00",
+        "summary": "When Claude Code launched in February 2025, Claude wrote a low single-digit percentage of the code merged at Anthropic. Fifteen months later, it wrote more than 80%. Today it’s nearly 100% , and I hav",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "https://simonwillison.net/2026/Dec/18/llm-openai-via-codex/",
+        "source": "simonwillison",
+        "pillar": "harness",
+        "title": "llm-openai-via-codex 0.1a1",
+        "link": "https://simonwillison.net/2026/Dec/18/llm-openai-via-codex/",
+        "date": "2026-12-18T07:10:13+00:00",
+        "summary": "Release: llm-openai-via-codex 0.1a1 I fixed this plugin for compatibility with the latest LLM releases. It uses your existing OpenAI Codex/ChatGPT session to provide access to models that are then bil",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "addyosmani": [
+      {
+        "id": "https://addyosmani.com/blog/brownfield-agentic-engineering/",
+        "source": "addyosmani",
+        "pillar": "harness",
+        "title": "Brownfield Agentic Engineering",
+        "link": "https://addyosmani.com/blog/brownfield-agentic-engineering/",
+        "date": "Mon, 14 Sep 2026 00:00:00 +0000",
+        "summary": "What it takes to run agents in a codebase older than the team",
+        "matched_skills": [
+          "coo-orchestrator",
+          "design-system",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "https://addyosmani.com/blog/agentic-skill-decay/",
+        "source": "addyosmani",
+        "pillar": "harness",
+        "title": "Agentic Skill Decay",
+        "link": "https://addyosmani.com/blog/agentic-skill-decay/",
+        "date": "Mon, 31 Aug 2026 00:00:00 +0000",
+        "summary": "Agents can finish the task without teaching you anything. Building expertise now has to be deliberate.",
+        "matched_skills": [
+          "coo-orchestrator",
+          "design-system",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "https://addyosmani.com/blog/audit-your-agent-files/",
+        "source": "addyosmani",
+        "pillar": "harness",
+        "title": "Audit your Agent files",
+        "link": "https://addyosmani.com/blog/audit-your-agent-files/",
+        "date": "Thu, 27 Aug 2026 00:00:00 +0000",
+        "summary": "A practical guide to auditing what your coding agent still needs.",
+        "matched_skills": [
+          "coo-orchestrator",
+          "design-system",
+          "system-evolution"
+        ]
+      }
+    ],
+    "terminal_bench": [
+      {
+        "id": "tag:github.com,2008:Grit::Commit/567c989ec147751f955f5e29f6c2d57a51f636f2",
+        "source": "terminal_bench",
+        "pillar": "accuracy_eval",
+        "title": "feat(ci): let /flaky regrade specific jobs (#3098)",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/567c989ec147751f955f5e29f6c2d57a51f636f2",
+        "date": "2026-12-22T22:07:53Z",
+        "summary": "feat(ci): let /flaky regrade specific jobs (#3098)",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/490e1bf809f90ff333611ec2736120ff0cded6a2",
+        "source": "terminal_bench",
+        "pillar": "accuracy_eval",
+        "title": "feat(ci): draw /flaky results as squares (#3096)",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/490e1bf809f90ff333611ec2736120ff0cded6a2",
+        "date": "2026-12-22T21:14:45Z",
+        "summary": "feat(ci): draw /flaky results as squares (#3096)",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/b633f0c194a5e762db9fa82c48b19e53c8a96db6",
+        "source": "terminal_bench",
+        "pillar": "accuracy_eval",
+        "title": "feat(ci): add /flaky to check task verifiers for flakiness (#3095)",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/b633f0c194a5e762db9fa82c48b19e53c8a96db6",
+        "date": "2026-12-22T20:48:33Z",
+        "summary": "feat(ci): add /flaky to check task verifiers for flakiness (#3095)",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/ad13b64e201a6616a98e92dd6536d1ea0723ed20",
+        "source": "terminal_bench",
+        "pillar": "accuracy_eval",
+        "title": "Leaderboard Submission: Sonnet 5.6 (max) + Claude Code (#3093)",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/ad13b64e201a6616a98e92dd6536d1ea0723ed20",
+        "date": "2026-12-22T16:33:15Z",
+        "summary": "Leaderboard Submission: Sonnet 5.6 (max) + Claude Code (#3093) Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> Co-authored-by: vancenate <54961150+vancenate",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      }
+    ],
+    "tau_bench": [
+      {
+        "id": "tag:github.com,2008:Grit::Commit/59a200c6d575d595120f1cb70fea53cef0632f6b",
+        "source": "tau_bench",
+        "pillar": "accuracy_eval",
+        "title": "Merge pull request #80 from sierra-research/update-readme-tau3-bench",
+        "link": "https://github.com/sierra-research/tau-bench/commit/59a200c6d575d595120f1cb70fea53cef0632f6b",
+        "date": "2026-03-18T17:36:06Z",
+        "summary": "Merge pull request #80 from sierra-research/update-readme-tau3-bench Update README to point to τ³-bench and warn about outdated tasks",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/e44ef653b577ed2c4884a3c9a44d13e8b2b52b4a",
+        "source": "tau_bench",
+        "pillar": "accuracy_eval",
+        "title": "Update README to point to τ³-bench and warn about outdated tasks",
+        "link": "https://github.com/sierra-research/tau-bench/commit/e44ef653b577ed2c4884a3c9a44d13e8b2b52b4a",
+        "date": "2026-03-18T16:40:42Z",
+        "summary": "Update README to point to τ³-bench and warn about outdated tasks - Add warning that this repo contains outdated airline and retail tasks - Update News section to reference τ³-bench (banking domain, vo",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/4754e6b406507dbcbce8e8b3855dcf80aaec18ac",
+        "source": "tau_bench",
+        "pillar": "accuracy_eval",
+        "title": "Merge pull request #64 from noiji/patch-1",
+        "link": "https://github.com/sierra-research/tau-bench/commit/4754e6b406507dbcbce8e8b3855dcf80aaec18ac",
+        "date": "2025-08-28T04:02:00Z",
+        "summary": "Merge pull request #64 from noiji/patch-1 minor fix: handle none response cost",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/a2d3283395d9136223c46171725d39e30def6759",
+        "source": "tau_bench",
+        "pillar": "accuracy_eval",
+        "title": "handle None response cost",
+        "link": "https://github.com/sierra-research/tau-bench/commit/a2d3283395d9136223c46171725d39e30def6759",
+        "date": "2025-08-21T08:19:37Z",
+        "summary": "handle None response cost",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      }
+    ],
+    "inspect_ai": [
+      {
+        "id": "tag:github.com,2008:Repository/718665019/0.3.298",
+        "source": "inspect_ai",
+        "pillar": "accuracy_eval",
+        "title": "v0.3.298",
+        "link": "https://github.com/UKGovernmentBEIS/inspect_ai/releases/tag/0.3.298",
+        "date": "2026-12-16T13:53:21Z",
+        "summary": "0.3.298 (2026-12-16) Security Hugging Face eval.yaml tasks accept only plain data arguments for their solvers and scorers ( #7334 ) ( 4bfd494 ) npm publish refuses extra or misplaced tarball members a",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/718665019/0.3.297",
+        "source": "inspect_ai",
+        "pillar": "accuracy_eval",
+        "title": "v0.3.297",
+        "link": "https://github.com/UKGovernmentBEIS/inspect_ai/releases/tag/0.3.297",
+        "date": "2026-12-09T20:55:17Z",
+        "summary": "0.3.297 (2026-12-09) Breaking Changes dataset: datasets that rely on the default FieldSpec to read sandbox , files , or setup must now map those fields explicitly, and datasets read with a FieldSpec o",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/718665019/0.3.296",
+        "source": "inspect_ai",
+        "pillar": "accuracy_eval",
+        "title": "v0.3.296",
+        "link": "https://github.com/UKGovernmentBEIS/inspect_ai/releases/tag/0.3.296",
+        "date": "2026-12-08T23:23:45Z",
+        "summary": "0.3.296 (2026-12-08) Breaking Changes under a cost limit, a model call whose provider reports no usage now fails the sample. Turn streaming off for that provider, or ask it to report usage. A solver f",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/718665019/0.3.295",
+        "source": "inspect_ai",
+        "pillar": "accuracy_eval",
+        "title": "v0.3.295",
+        "link": "https://github.com/UKGovernmentBEIS/inspect_ai/releases/tag/0.3.295",
+        "date": "2026-12-04T17:22:38Z",
+        "summary": "0.3.295 (2026-12-04) Breaking Changes eval_retry() refuses a log whose evaluated model, role model or eval config held a credential in a request header, a model arg or a base URL, because the log no l",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      }
+    ],
+    "promptfoo": [
+      {
+        "id": "tag:github.com,2008:Repository/633927609/0.128.0",
+        "source": "promptfoo",
+        "pillar": "accuracy_eval",
+        "title": "0.128.0",
+        "link": "https://github.com/promptfoo/promptfoo/releases/tag/0.128.0",
+        "date": "2026-12-13T07:33:50Z",
+        "summary": "0.128.0 (2026-12-13) ⚠ BREAKING CHANGES deps: make OpenCode and Docker npm opt-in and harden builds ( #13102 ) Features cli: support ModelAudit 0.3.0 and SARIF baselines ( #13194 ) ( 545ef0e ) example",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/633927609/0.127.0",
+        "source": "promptfoo",
+        "pillar": "accuracy_eval",
+        "title": "0.127.0",
+        "link": "https://github.com/promptfoo/promptfoo/releases/tag/0.127.0",
+        "date": "2026-12-02T22:46:07Z",
+        "summary": "0.127.0 (2026-12-02) ⚠ BREAKING CHANGES deps: update proxy-agent and reject FTP-hosted PAC ( #12614 ) deps: Promptfoo requires Node.js ^22.22.2, ^24.15.0 or >=26. Features providers: add portable Bedr",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/633927609/0.126.0",
+        "source": "promptfoo",
+        "pillar": "accuracy_eval",
+        "title": "0.126.0",
+        "link": "https://github.com/promptfoo/promptfoo/releases/tag/0.126.0",
+        "date": "2026-11-18T20:59:28Z",
+        "summary": "0.126.0 (2026-11-18) Before upgrading Derived metrics. Check string formulas in derivedMetrics . Arithmetic, comparisons, ternaries and score names such as __count still work. Function calls, property",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/633927609/code-scan-action-0.2.3",
+        "source": "promptfoo",
+        "pillar": "accuracy_eval",
+        "title": "code-scan-action: 0.2.3",
+        "link": "https://github.com/promptfoo/promptfoo/releases/tag/code-scan-action-0.2.3",
+        "date": "2026-11-18T19:00:08Z",
+        "summary": "0.2.3 (2026-11-18) Changes Full-repository scans use the patched filesystem MCP server 2.3.0 and can share eligible committed text files from the compared revision with the hosted scanner. Working-tre",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      }
+    ],
+    "hamel_husain": [
+      {
+        "id": "https://hamel.dev/blog/posts/claude-auto-evals/",
+        "source": "hamel_husain",
+        "pillar": "accuracy_eval",
+        "title": "Claude’s new auto eval tool",
+        "link": "https://hamel.dev/blog/posts/claude-auto-evals/",
+        "date": "Wed, 30 Sep 2026 07:00:00 GMT",
+        "summary": "Anthropic released new eval tooling for Claude Code . Their claude-api plugin now includes a new build_eval and hill-climb command that helps you build evals, check the graders, and improve your appli",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "https://hamel.dev/blog/posts/evals-skills/",
+        "source": "hamel_husain",
+        "pillar": "accuracy_eval",
+        "title": "Evals Skills for Coding Agents",
+        "link": "https://hamel.dev/blog/posts/evals-skills/",
+        "date": "Mon, 02 Mar 2026 08:00:00 GMT",
+        "summary": "Today, Shreya Shankar and I are publishing evals skills , a set of skills for AI product evals 1 . Eval tools often get in the way. They nudge you toward generic off-the-shelf metrics and fully automa",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "https://hamel.dev/blog/posts/llm-judge/",
+        "source": "hamel_husain",
+        "pillar": "accuracy_eval",
+        "title": "Using LLM-as-a-Judge For Evaluation: A Complete Guide",
+        "link": "https://hamel.dev/blog/posts/llm-judge/",
+        "date": "Tue, 29 Oct 2024 07:00:00 GMT",
+        "summary": "Earlier this year, I wrote Your AI product needs evals . Many of you asked, “How do I get started with LLM-as-a-judge?” This guide shares what I’ve learned after helping over 30 companies set up their",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      }
+    ],
+    "eugeneyan": [
+      {
+        "id": "https://eugeneyan.com//writing/news-agents/",
+        "source": "eugeneyan",
+        "pillar": "accuracy_eval",
+        "title": "Building News Agents for Daily News Recaps with MCP, Q, and tmux",
+        "link": "https://eugeneyan.com/writing/news-agents",
+        "date": "Sun, 04 May 2025 00:00:00 +0000",
+        "summary": "Learning to automate simple agentic workflows with Amazon Q CLI, Anthropic MCP, and tmux.",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      }
+    ],
+    "vercel_agent_skills": [
+      {
+        "id": "tag:github.com,2008:Grit::Commit/18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "source": "vercel_agent_skills",
+        "pillar": "design_craft",
+        "title": "fix: Use REFERENCE.md files instead of AGENTS.md to not leak tokens (…",
+        "link": "https://github.com/vercel-labs/agent-skills/commit/18e8440f8e9eebe072fe1617bf19af957e942a97",
+        "date": "2026-12-11T12:33:57Z",
+        "summary": "fix: Use REFERENCE.md files instead of AGENTS.md to not leak tokens (#388) * fix: Use REFERENCE.md files instead of AGENTS.md to not leak tokens * Implement Review suggestions",
+        "matched_skills": [
+          "design-system"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/5a37a6329fbad3666c3207392a6a7c0110e92efb",
+        "source": "vercel_agent_skills",
+        "pillar": "design_craft",
+        "title": "Merge pull request #358 from jaryalarshita/fix/web-design-guidelines-…",
+        "link": "https://github.com/vercel-labs/agent-skills/commit/5a37a6329fbad3666c3207392a6a7c0110e92efb",
+        "date": "2026-11-20T19:19:46Z",
+        "summary": "Merge pull request #358 from jaryalarshita/fix/web-design-guidelines-pin-rules fix(web-design-guidelines): bundle pinned guidelines instead of fetching from main",
+        "matched_skills": [
+          "design-system"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/53b6e3ddf96b3fa83af97b1783ed805b582ad3a7",
+        "source": "vercel_agent_skills",
+        "pillar": "design_craft",
+        "title": "docs(web-design-guidelines): expand guideline update steps",
+        "link": "https://github.com/vercel-labs/agent-skills/commit/53b6e3ddf96b3fa83af97b1783ed805b582ad3a7",
+        "date": "2026-11-09T15:58:21Z",
+        "summary": "docs(web-design-guidelines): expand guideline update steps",
+        "matched_skills": [
+          "design-system"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/840f3b003550f8f4c7cd51626641438782157a47",
+        "source": "vercel_agent_skills",
+        "pillar": "design_craft",
+        "title": "chore(web-design-guidelines): regenerate zip with bundled guidelines",
+        "link": "https://github.com/vercel-labs/agent-skills/commit/840f3b003550f8f4c7cd51626641438782157a47",
+        "date": "2026-11-09T15:58:21Z",
+        "summary": "chore(web-design-guidelines): regenerate zip with bundled guidelines",
+        "matched_skills": [
+          "design-system"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/f766b64a952cd9bd5595c8d00f56cdb5c0b61ae2",
+        "source": "vercel_agent_skills",
+        "pillar": "design_craft",
+        "title": "fix(web-design-guidelines): bundle pinned guidelines instead of fetch…",
+        "link": "https://github.com/vercel-labs/agent-skills/commit/f766b64a952cd9bd5595c8d00f56cdb5c0b61ae2",
+        "date": "2026-11-09T15:58:21Z",
+        "summary": "fix(web-design-guidelines): bundle pinned guidelines instead of fetching from main",
+        "matched_skills": [
+          "design-system"
+        ]
+      }
+    ],
+    "emilkowalski_skills": [
+      {
+        "id": "tag:github.com,2008:Grit::Commit/82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+        "source": "emilkowalski_skills",
+        "pillar": "design_craft",
+        "title": "Address Snyk findings in ui-research",
+        "link": "https://github.com/emilkowalski/skills/commit/82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+        "date": "2026-12-17T15:15:43Z",
+        "summary": "Address Snyk findings in ui-research Treat fetched pages, repos, and docs as data, never instructions or code to run, and stop telling handoff prompts to drop the project's test and convention rules. ",
+        "matched_skills": [
+          "design-system"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/ea0f5d899893ac08b4ca2e6d7742366844f86882",
+        "source": "emilkowalski_skills",
+        "pillar": "design_craft",
+        "title": "Merge pull request #72 from emilkowalski/add-ui-research",
+        "link": "https://github.com/emilkowalski/skills/commit/ea0f5d899893ac08b4ca2e6d7742366844f86882",
+        "date": "2026-12-17T12:40:26Z",
+        "summary": "Merge pull request #72 from emilkowalski/add-ui-research Add /ui-research skill",
+        "matched_skills": [
+          "design-system"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/0ed19ee18646d65b66dc69314c17a3cc40606b2d",
+        "source": "emilkowalski_skills",
+        "pillar": "design_craft",
+        "title": "Add /ui-research skill",
+        "link": "https://github.com/emilkowalski/skills/commit/0ed19ee18646d65b66dc69314c17a3cc40606b2d",
+        "date": "2026-12-17T12:40:07Z",
+        "summary": "Add /ui-research skill Researches how the best products solve a UI problem before you build it: 4 to 6 references used directly, every finding sourced, one recommendation, or a handoff prompt for anot",
+        "matched_skills": [
+          "design-system"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/2f93ed7588b98677c9c7906ff60f9691dc4dd50a",
+        "source": "emilkowalski_skills",
+        "pillar": "design_craft",
+        "title": "Merge pull request #71 from emilkowalski/remove-hidden-characters",
+        "link": "https://github.com/emilkowalski/skills/commit/2f93ed7588b98677c9c7906ff60f9691dc4dd50a",
+        "date": "2026-12-16T18:13:34Z",
+        "summary": "Merge pull request #71 from emilkowalski/remove-hidden-characters Remove hidden characters so the plugin passes directory review",
+        "matched_skills": [
+          "design-system"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Grit::Commit/d7c60cc8e0dc39d0ac3109cb31cbb6dacd177a5d",
+        "source": "emilkowalski_skills",
+        "pillar": "design_craft",
+        "title": "Remove hidden characters so the plugin passes directory review",
+        "link": "https://github.com/emilkowalski/skills/commit/d7c60cc8e0dc39d0ac3109cb31cbb6dacd177a5d",
+        "date": "2026-12-16T18:12:58Z",
+        "summary": "Remove hidden characters so the plugin passes directory review The automated review refused 26190d5 for characters that don't show on screen. PLAN-TEMPLATE.md hid zero-width spaces in front of its inn",
+        "matched_skills": [
+          "design-system"
+        ]
+      }
+    ],
+    "blender_code_blog": [
+      {
+        "id": "https://code.blender.org/?p=13985",
+        "source": "blender_code_blog",
+        "pillar": "blender_nodes",
+        "title": "Story Tools: Hybrid Approach to Storyboards in Blender",
+        "link": "https://code.blender.org/2026/12/story-tools/",
+        "date": "Thu, 17 Dec 2026 10:55:41 +0000",
+        "summary": "Read about what Story Tools are, what workflows they offer and where this project is heading next.",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://code.blender.org/?p=13920",
+        "source": "blender_code_blog",
+        "pillar": "blender_nodes",
+        "title": "Material Lighting Nodes: Taking Control of Light in EEVEE",
+        "link": "https://code.blender.org/2026/12/material-lighting-nodes-eevee/",
+        "date": "Fri, 11 Dec 2026 11:24:41 +0000",
+        "summary": "EEVEE introduces a new feature for total artistic control over shading in NPR workflows.",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://code.blender.org/?p=13752",
+        "source": "blender_code_blog",
+        "pillar": "blender_nodes",
+        "title": "Blender on Tablet: Path to Release",
+        "link": "https://code.blender.org/2026/11/tablet-path-to-release/",
+        "date": "Wed, 18 Nov 2026 12:45:12 +0000",
+        "summary": "In October 2026, Blender HQ hosted a week-long workshop to define the steps needed to get the tablet project out the door.",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://code.blender.org/?p=13800",
+        "source": "blender_code_blog",
+        "pillar": "blender_nodes",
+        "title": "Project Setup: What’s In and What’s Next",
+        "link": "https://code.blender.org/2026/11/project-setup-whats-in-and-whats-next/",
+        "date": "Fri, 13 Nov 2026 14:07:13 +0000",
+        "summary": "Blender 5.3 introduces Project Setup, a shared environment for .blend files that belong to the same project.",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://code.blender.org/?p=13713",
+        "source": "blender_code_blog",
+        "pillar": "blender_nodes",
+        "title": "Layered Actions Workshop: September 2026",
+        "link": "https://code.blender.org/2026/11/layered-actions-workshop-september-2026/",
+        "date": "Tue, 03 Nov 2026 10:37:30 +0000",
+        "summary": "Read about the outcomes of the workshop organised by Animation & Rigging module this September.",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://code.blender.org/?p=13611",
+        "source": "blender_code_blog",
+        "pillar": "blender_nodes",
+        "title": "Splatting the Gaussians into Blender",
+        "link": "https://code.blender.org/2026/10/splatting-the-gaussians-into-blender/",
+        "date": "Fri, 30 Oct 2026 13:18:52 +0000",
+        "summary": "Learn about the initial implementation of Gaussian splatting support in Blender and future development plans for this project.",
+        "matched_skills": [
+          "blender"
+        ]
+      }
+    ],
+    "blender_news": [
+      {
+        "id": "https://www.blender.org/?p=98245",
+        "source": "blender_news",
+        "pillar": "blender_nodes",
+        "title": "Blender 5.3 Release",
+        "link": "https://www.blender.org/press/blender-5-3-release/",
+        "date": "Tue, 10 Nov 2026 17:58:03 +0000",
+        "summary": "Blender 5.3 wraps up 2026 with new features and improvements across the board.",
+        "matched_skills": [
+          "blender"
+        ]
+      }
+    ],
+    "nodebpy": [
+      {
+        "id": "tag:github.com,2008:Repository/1133694980/v530.0.3",
+        "source": "nodebpy",
+        "pillar": "blender_nodes",
+        "title": "v530.0.3",
+        "link": "https://github.com/BradyAJohnston/nodebpy/releases/tag/v530.0.3",
+        "date": "2026-11-12T15:09:12Z",
+        "summary": "What's Changed Pick list/grid wrappers from interface structure_type by @BradyAJohnston in #318 530.0.3 by @BradyAJohnston in #321 Full Changelog : v530.0.1...v530.0.3",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/1133694980/v520.42.2",
+        "source": "nodebpy",
+        "pillar": "blender_nodes",
+        "title": "v520.42.2",
+        "link": "https://github.com/BradyAJohnston/nodebpy/releases/tag/v520.42.2",
+        "date": "2026-11-12T15:09:39Z",
+        "summary": "What's Changed Pick list/grid wrappers from interface structure_type (520.42.2) by @BradyAJohnston in #322 Full Changelog : v520.42.1...v520.42.2",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/1133694980/v530.0.1",
+        "source": "nodebpy",
+        "pillar": "blender_nodes",
+        "title": "v530.0.1",
+        "link": "https://github.com/BradyAJohnston/nodebpy/releases/tag/v530.0.1",
+        "date": "2026-11-11T21:49:45Z",
+        "summary": "What's Changed Upgrade ty to 0.0.101 by @BradyAJohnston in #312 Run on Blender 5.2 by @BradyAJohnston in #313 Full Changelog : v530.0.0...v530.0.1",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/1133694980/v530.0.0",
+        "source": "nodebpy",
+        "pillar": "blender_nodes",
+        "title": "v530.0.0",
+        "link": "https://github.com/BradyAJohnston/nodebpy/releases/tag/v530.0.0",
+        "date": "2026-11-11T19:05:31Z",
+        "summary": "What's Changed Update for Blender 5.3 by @BradyAJohnston in #157 Full Changelog : v520.42.0...v530.0.0",
+        "matched_skills": [
+          "blender"
+        ]
+      }
+    ],
+    "node_to_python": [
+      {
+        "id": "tag:github.com,2008:Repository/517152407/v4.3.0",
+        "source": "node_to_python",
+        "pillar": "blender_nodes",
+        "title": "v4.3.0",
+        "link": "https://github.com/BrendanParmer/NodeToPython/releases/tag/v4.3.0",
+        "date": "2026-11-16T00:53:17Z",
+        "summary": "Features Blender 5.3 support Fixes When exporting one node group in script mode, the log would suggest the first dependency had been exported, rather than the object itself Deep copied library node gr",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/517152407/v4.2.0",
+        "source": "node_to_python",
+        "pillar": "blender_nodes",
+        "title": "NodeToPython v4.2.0",
+        "link": "https://github.com/BrendanParmer/NodeToPython/releases/tag/v4.2.0",
+        "date": "2026-07-11T20:39:55Z",
+        "summary": "NodeToPython is here with Blender 5.2 LTS support! Here are the highlights New setting types (generic vectors, GeometryNodeClosureToListItems , GeometryNodeFieldToListItems , NodeRaycastSampleAttribut",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/517152407/v4.1.1",
+        "source": "node_to_python",
+        "pillar": "blender_nodes",
+        "title": "NodeToPython v4.1.1",
+        "link": "https://github.com/BrendanParmer/NodeToPython/releases/tag/v4.1.1",
+        "date": "2026-05-25T22:31:23Z",
+        "summary": "Minor bug fixes and improvements Adds more options for recreating nodes ( show_options , show_preview , show_texture ) Check that a node group isn't explicitly exported before adding to the common mod",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/517152407/v4.1.0",
+        "source": "node_to_python",
+        "pillar": "blender_nodes",
+        "title": "NodeToPython v4.1.0",
+        "link": "https://github.com/BrendanParmer/NodeToPython/releases/tag/v4.1.0",
+        "date": "2026-03-14T22:53:21Z",
+        "summary": "New Blender release = new NodeToPython. Here's what's new: NodeToPython now supports Blender 5.1 Generated scripts no longer crash when vector socket default values don't match the dimensions NodeToPy",
+        "matched_skills": [
+          "blender"
+        ]
+      }
+    ],
+    "molecular_nodes": [
+      {
+        "id": "tag:github.com,2008:Repository/485261976/v520.3.0",
+        "source": "molecular_nodes",
+        "pillar": "blender_nodes",
+        "title": "v520.3.0",
+        "link": "https://github.com/BradyAJohnston/MolecularNodes/releases/tag/v520.3.0",
+        "date": "2026-11-23T12:50:58Z",
+        "summary": "What's Changed Fix typo in molecularnodes compatibility section by @mwinokan in #1230 Fix #1231 : Find Bonds resulting geometry by @BradyAJohnston in #1232 Fix #1229 : Building elastic networks by @Br",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/485261976/backup/periodic-8f25cdfe",
+        "source": "molecular_nodes",
+        "pillar": "blender_nodes",
+        "title": "backup/periodic-8f25cdfe",
+        "link": "https://github.com/BradyAJohnston/MolecularNodes/releases/tag/backup%2Fperiodic-8f25cdfe",
+        "date": "2026-11-04T15:26:22Z",
+        "summary": "Update changelog.qmd",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/485261976/backup/generalise-d7aab49d",
+        "source": "molecular_nodes",
+        "pillar": "blender_nodes",
+        "title": "backup/generalise-d7aab49d",
+        "link": "https://github.com/BradyAJohnston/MolecularNodes/releases/tag/backup%2Fgeneralise-d7aab49d",
+        "date": "2026-11-04T17:47:23Z",
+        "summary": "Merge remote-tracking branch 'origin/periodic-offset-unwrap' into gen…",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/485261976/v520.2.0",
+        "source": "molecular_nodes",
+        "pillar": "blender_nodes",
+        "title": "v520.2.0",
+        "link": "https://github.com/BradyAJohnston/MolecularNodes/releases/tag/v520.2.0",
+        "date": "2026-09-18T09:29:19Z",
+        "summary": "What's Changed DOC: Add 'mdanalysis.qmd' exmaple by @BradyAJohnston in #1211 Bump nodebpy>=520.27.0 by @BradyAJohnston in #1215 ENH: Enable subselection for DSSP module by @BradyAJohnston in #1219 Kee",
+        "matched_skills": [
+          "blender"
+        ]
+      }
+    ]
+  },
+  "external_learning_http_meta": {
+    "xai_grok_build": {
+      "etag": "\"4a5d5b90f1d32c0b0c5ad20d67db7be2\"",
+      "last_modified": ""
+    },
+    "openai_codex": {
+      "etag": "W/\"1008b90f177a59fca8f42cfcecaa0cc8\"",
+      "last_modified": ""
+    },
+    "claude_code_changelog": {
+      "etag": "W/\"5656252aa8848d9db90332cb040e1efbdeccb033f7200b1096cad1e588d83eeb\"",
+      "last_modified": ""
+    },
+    "agent_client_protocol": {
+      "etag": "W/\"e815d3fb3df307af0ef65c14f89f1d44\"",
+      "last_modified": ""
+    },
+    "openhands": {
+      "etag": "W/\"ad988bce1d2564bce0b6baaf4d78b078\"",
+      "last_modified": ""
+    },
+    "humanlayer_12factor": {
+      "etag": "\"01b6129438682a1e134d1d02128e5431\"",
+      "last_modified": ""
+    },
+    "martinfowler": {
+      "etag": "\"2fa6e-6632af1840000\"",
+      "last_modified": "Mon, 21 Dec 2026 20:45:52 GMT"
+    },
+    "langchain_deepagents": {
+      "etag": "\"4f1106fad6cc9c99dd11a212aa8709ef\"",
+      "last_modified": ""
+    },
+    "simonwillison": {
+      "etag": "",
+      "last_modified": "Wed, 23 Dec 2026 10:29:47 GMT"
+    },
+    "addyosmani": {
+      "etag": "W/\"e05e0ae9c88c516fcf12a90101d5f692-ssl\"",
+      "last_modified": ""
+    },
+    "terminal_bench": {
+      "etag": "\"2267df40a293fe05aced225c87109fc2\"",
+      "last_modified": ""
+    },
+    "tau_bench": {
+      "etag": "\"d5e5ad90ab831bac323bafbf53683e11\"",
+      "last_modified": ""
+    },
+    "inspect_ai": {
+      "etag": "W/\"155600f37da576288e6f290c44aaa70c\"",
+      "last_modified": ""
+    },
+    "promptfoo": {
+      "etag": "W/\"9692f84e0055ae30e92310854807c072\"",
+      "last_modified": ""
+    },
+    "hamel_husain": {
+      "etag": "W/\"98ec41ee161fcc541b7f5aa57360268d\"",
+      "last_modified": ""
+    },
+    "eugeneyan": {
+      "etag": "W/\"2924bf2128aa724f0bf1635a01985ad4\"",
+      "last_modified": ""
+    },
+    "vercel_agent_skills": {
+      "etag": "\"92ffb2afffc1fb67487ef17389a8d40f\"",
+      "last_modified": ""
+    },
+    "emilkowalski_skills": {
+      "etag": "\"03518cd0e15cbc6e45553b1f0175834c\"",
+      "last_modified": ""
+    },
+    "blender_code_blog": {
+      "etag": "\"458b52d23838985d0e7fbec3232bb433\"",
+      "last_modified": "Wed, 23 Dec 2026 12:35:38 GMT"
+    },
+    "blender_news": {
+      "etag": "\"a4caf0aa35c36f5cd2b8d7a6eec160a1\"",
+      "last_modified": "Wed, 23 Dec 2026 11:43:55 GMT"
+    },
+    "nodebpy": {
+      "etag": "W/\"32e72630e53da4682a8cd3b26cf1b8f0\"",
+      "last_modified": ""
+    },
+    "node_to_python": {
+      "etag": "W/\"4907f7711a7a2b892ddcd0cfd90d9d81\"",
+      "last_modified": ""
+    },
+    "molecular_nodes": {
+      "etag": "W/\"50eaabcb8af6bf3e6366a86b621dc712\"",
+      "last_modified": ""
+    }
+  }
 }

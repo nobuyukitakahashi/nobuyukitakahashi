@@ -857,7 +857,7 @@ def run_audit(
         for brk in check_relative_links(idx_path, root):
             errors.append(f"Broken INDEX.md link: {brk}")
         current_genre: str | None = None
-        seen_projects: dict[str, tuple[int, str]] = {}
+        seen_projects: dict[tuple[str, str], int] = {}
         genre_set = set(GENRES)
         for ln_no, ln_txt in enumerate(idx_text.splitlines(), 1):
             ln_b = len(ln_txt.encode("utf-8"))
@@ -875,13 +875,15 @@ def run_audit(
                     proj_m = re.search(r"`([^`/]+/?)`", cols[2])
                     if proj_m:
                         proj_name = proj_m.group(1).rstrip("/")
-                        if proj_name in seen_projects:
-                            prev_ln, prev_genre = seen_projects[proj_name]
+                        g_key = current_genre or "unknown"
+                        dup_key = (g_key, proj_name)
+                        if dup_key in seen_projects:
+                            prev_ln = seen_projects[dup_key]
                             errors.append(
-                                f"INDEX.md L{ln_no} duplicate project entry '{proj_name}' (first seen at L{prev_ln} in '{prev_genre}')"
+                                f"INDEX.md L{ln_no} duplicate project entry '{proj_name}' in '{g_key}' (first seen at L{prev_ln})"
                             )
                         else:
-                            seen_projects[proj_name] = (ln_no, current_genre or "unknown")
+                            seen_projects[dup_key] = ln_no
                     if current_genre:
                         mismatched = sorted({
                             tgt.split("/", 1)[0]

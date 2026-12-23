@@ -20,6 +20,7 @@ import shutil
 import ssl
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 import zlib
@@ -43,7 +44,216 @@ BLOG_GOOGLE_FEED_LIMITS: dict[str, int] = {
 }
 GWSCLI_WIN_URL = "https://dl.google.com/workspace-cli/windows/gwscli.exe"
 GWSCLI_README_URL = "https://dl.google.com/workspace-cli/README.md"
-USER_AGENT = "JIN-System-Evolution-Radar/2.3"
+USER_AGENT = "JIN-System-Evolution-Radar/2.5"
+
+# 4-Pillar External Competitor, Eval, Design Engineering & Blender Node Learning Feeds (0 REST API quota)
+EXTERNAL_LEARNING_FEEDS: dict[str, dict[str, object]] = {
+    # Pillar 1: Rival Agent Harnesses, Protocols & Control Flow Engineering
+    "xai_grok_build": {
+        "url": "https://github.com/xai-org/grok-build/commits.atom",
+        "pillar": "harness",
+        "kind": "atom",
+        "skills": ["coo-orchestrator", "system-evolution"],
+        "require_signal": False,
+        "limit": 3,
+    },
+    "openai_codex": {
+        "url": "https://github.com/openai/codex/releases.atom",
+        "pillar": "harness",
+        "kind": "atom",
+        "skills": ["coo-orchestrator", "system-evolution"],
+        "require_signal": False,
+        "limit": 3,
+    },
+    "claude_code_changelog": {
+        "url": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md",
+        "pillar": "harness",
+        "kind": "markdown_changelog",
+        "skills": ["coo-orchestrator", "system-evolution"],
+        "require_signal": False,
+        "limit": 3,
+    },
+    "agent_client_protocol": {
+        "url": "https://github.com/agentclientprotocol/agent-client-protocol/releases.atom",
+        "pillar": "harness",
+        "kind": "atom",
+        "skills": ["coo-orchestrator", "system-evolution"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "openhands": {
+        "url": "https://github.com/All-Hands-AI/OpenHands/releases.atom",
+        "pillar": "harness",
+        "kind": "atom",
+        "skills": ["coo-orchestrator", "system-evolution", "remote-agents"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "humanlayer_12factor": {
+        "url": "https://github.com/humanlayer/12-factor-agents/commits.atom",
+        "pillar": "harness",
+        "kind": "atom",
+        "skills": ["coo-orchestrator", "system-evolution"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "martinfowler": {
+        "url": "https://martinfowler.com/feed.atom",
+        "pillar": "harness",
+        "kind": "atom",
+        "skills": ["coo-orchestrator", "system-evolution"],
+        "require_signal": True,
+        "limit": 12,
+    },
+    "langchain_deepagents": {
+        "url": "https://github.com/langchain-ai/deepagents/commits.atom",
+        "pillar": "harness",
+        "kind": "atom",
+        "skills": ["coo-orchestrator", "system-evolution"],
+        "require_signal": False,
+        "limit": 3,
+    },
+    "simonwillison": {
+        "url": "https://simonwillison.net/atom/everything/",
+        "pillar": "harness",
+        "kind": "atom",
+        "skills": ["coo-orchestrator", "system-evolution"],
+        "require_signal": True,
+        "limit": 15,
+    },
+    "addyosmani": {
+        "url": "https://addyosmani.com/rss.xml",
+        "pillar": "harness",
+        "kind": "rss",
+        "skills": ["coo-orchestrator", "system-evolution", "design-system"],
+        "require_signal": True,
+        "limit": 10,
+    },
+    # Pillar 2: Accuracy, Verification, Error Analysis & Eval Harnesses
+    "terminal_bench": {
+        "url": "https://github.com/harbor-framework/terminal-bench/commits.atom",
+        "pillar": "accuracy_eval",
+        "kind": "atom",
+        "skills": ["system-evolution"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "tau_bench": {
+        "url": "https://github.com/sierra-research/tau-bench/commits.atom",
+        "pillar": "accuracy_eval",
+        "kind": "atom",
+        "skills": ["system-evolution", "coo-orchestrator"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "inspect_ai": {
+        "url": "https://github.com/UKGovernmentBEIS/inspect_ai/releases.atom",
+        "pillar": "accuracy_eval",
+        "kind": "atom",
+        "skills": ["system-evolution"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "promptfoo": {
+        "url": "https://github.com/promptfoo/promptfoo/releases.atom",
+        "pillar": "accuracy_eval",
+        "kind": "atom",
+        "skills": ["system-evolution"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "hamel_husain": {
+        "url": "https://hamel.dev/index.xml",
+        "pillar": "accuracy_eval",
+        "kind": "rss",
+        "skills": ["system-evolution"],
+        "require_signal": True,
+        "limit": 10,
+    },
+    "eugeneyan": {
+        "url": "https://eugeneyan.com/rss/",
+        "pillar": "accuracy_eval",
+        "kind": "rss",
+        "skills": ["system-evolution"],
+        "require_signal": True,
+        "limit": 10,
+    },
+    # Pillar 3: Design Engineering, Motion Polish & Deterministic Anti-Slop
+    "vercel_agent_skills": {
+        "url": "https://github.com/vercel-labs/agent-skills/commits.atom",
+        "pillar": "design_craft",
+        "kind": "atom",
+        "skills": ["design-system"],
+        "require_signal": False,
+        "limit": 5,
+    },
+    "emilkowalski_skills": {
+        "url": "https://github.com/emilkowalski/skills/commits.atom",
+        "pillar": "design_craft",
+        "kind": "atom",
+        "skills": ["design-system"],
+        "require_signal": False,
+        "limit": 5,
+    },
+    # Pillar 4: Blender 5.x Core & Procedural Node Engineering
+    "blender_code_blog": {
+        "url": "https://code.blender.org/feed/",
+        "pillar": "blender_nodes",
+        "kind": "rss",
+        "skills": ["blender"],
+        "require_signal": False,
+        "limit": 6,
+    },
+    "blender_news": {
+        "url": "https://www.blender.org/feed/",
+        "pillar": "blender_nodes",
+        "kind": "rss",
+        "skills": ["blender"],
+        "require_signal": True,
+        "limit": 8,
+    },
+    "nodebpy": {
+        "url": "https://github.com/BradyAJohnston/nodebpy/releases.atom",
+        "pillar": "blender_nodes",
+        "kind": "atom",
+        "skills": ["blender"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "node_to_python": {
+        "url": "https://github.com/BrendanParmer/NodeToPython/releases.atom",
+        "pillar": "blender_nodes",
+        "kind": "atom",
+        "skills": ["blender"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "molecular_nodes": {
+        "url": "https://github.com/BradyAJohnston/MolecularNodes/releases.atom",
+        "pillar": "blender_nodes",
+        "kind": "atom",
+        "skills": ["blender"],
+        "require_signal": False,
+        "limit": 4,
+    },
+}
+
+EXTERNAL_SIGNAL_RE = re.compile(
+    r"(?:"
+    r"\bagent(?:ic|s)?\b.*\b(?:harness|engineering|loop|context|eval|tool|memory|protocol|sandbox|coding|skill)\b|"
+    r"\b(?:harness|context|eval|prompt)\s+engineering\b|"
+    r"\b(?:claude\s+code|codex|cursor|grok|antigravity|mcp|acp|agents\.md|skill\.md)\b|"
+    r"\b(?:llm-as-a-judge|error\s+analysis|guardrail|trajectory|benchmark|swe-bench|terminal-bench)\b|"
+    r"\b(?:design\s+engineering|interface\s+guidelines|anti-slop|micro-interaction|motion|typography)\b|"
+    r"\b(?:blender\s+5|geometry\s+nodes|shader\s+nodes|compositor|sdf|volume\s+grid|gaussian\s+splat|xpbd|eevee|cycles|bpy)\b"
+    r")",
+    re.IGNORECASE,
+)
+
+TRIVIAL_COMMIT_RE = re.compile(
+    r"^(?:merge\s+(?:branch|remote-tracking)|chore(?:\([^)]*\))?:\s*(?:bump|format|typo|lint)\b)",
+    re.IGNORECASE,
+)
 
 # All keys MUST map strictly to canonical skill directories under .agents/skills/<name>/SKILL.md
 BLOG_GOOGLE_SKILL_SIGNALS: dict[str, tuple[re.Pattern[str], ...]] = {
@@ -317,6 +527,169 @@ def fetch_text(url: str, timeout: int = 15, strict: bool = False) -> str:
             if proc.returncode == 0 and proc.stdout:
                 return proc.stdout
         raise urllib_exc
+
+
+def fetch_conditional_text(
+    url: str,
+    prev_meta: dict[str, str] | None = None,
+    timeout: int = 15,
+    strict: bool = False,
+) -> dict[str, object]:
+    """
+    Fetch URL text with HTTP ETag / Last-Modified conditional request headers.
+    Returns {'not_modified': True, ...} on HTTP 304 (0 body bytes, zero token/bandwidth waste).
+    """
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept-Encoding": "gzip, identity",
+    }
+    pm = prev_meta or {}
+    if pm.get("etag"):
+        headers["If-None-Match"] = str(pm["etag"])
+    if pm.get("last_modified"):
+        headers["If-Modified-Since"] = str(pm["last_modified"])
+
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_build_ssl_context()) as resp:
+            raw = resp.read()
+            text = _decode_http_bytes(raw, resp.headers.get("Content-Encoding") or "")
+            return {
+                "not_modified": False,
+                "text": text,
+                "etag": resp.headers.get("ETag") or resp.headers.get("Etag") or "",
+                "last_modified": resp.headers.get("Last-Modified") or "",
+            }
+    except urllib.error.HTTPError as http_exc:
+        if http_exc.code == 304:
+            return {
+                "not_modified": True,
+                "text": "",
+                "etag": str(pm.get("etag") or ""),
+                "last_modified": str(pm.get("last_modified") or ""),
+            }
+        if strict:
+            raise
+        text = fetch_text(url, timeout=timeout, strict=False)
+        return {"not_modified": False, "text": text, "etag": "", "last_modified": ""}
+    except Exception:
+        if strict:
+            raise
+        text = fetch_text(url, timeout=timeout, strict=False)
+        return {"not_modified": False, "text": text, "etag": "", "last_modified": ""}
+
+
+def parse_external_learning_feed(
+    text: str,
+    source_id: str,
+    cfg: dict[str, object],
+) -> list[dict[str, object]]:
+    """Parse Atom, RSS 2.0, or Markdown CHANGELOG into compact deterministic learning entries."""
+    kind = str(cfg.get("kind") or "atom")
+    pillar = str(cfg.get("pillar") or "harness")
+    skills = sorted(str(s) for s in (cfg.get("skills") or []))
+    require_signal = bool(cfg.get("require_signal"))
+    limit = int(cfg.get("limit") or 5)
+    base_url = str(cfg.get("url") or "")
+
+    raw_entries: list[dict[str, str]] = []
+    if kind == "markdown_changelog":
+        # Parse top '## <version>' sections from CHANGELOG.md
+        matches = list(re.finditer(r"^##\s+([^\n]+)", text, re.MULTILINE))
+        for idx, m in enumerate(matches[:limit]):
+            ver_heading = m.group(1).strip()
+            end_pos = matches[idx + 1].start() if idx + 1 < len(matches) else m.end() + 800
+            body = _strip_html_summary(text[m.end() : min(end_pos, m.end() + 600)], max_chars=200)
+            anchor = re.sub(r"[^a-z0-9._-]+", "-", ver_heading.lower()).strip("-")
+            raw_entries.append({
+                "id": f"{source_id}:{ver_heading}",
+                "title": f"Claude Code {ver_heading}",
+                "link": f"{base_url}#{anchor}",
+                "date": "",
+                "summary": body,
+            })
+    else:
+        xml_clean = text.lstrip("\ufeff \t\r\n")
+        root = ET.fromstring(xml_clean)
+        tag_low = root.tag.lower()
+        if tag_low.endswith("feed"):
+            ns_m = re.match(r"^\{([^}]+)\}", root.tag)
+            ns = f"{{{ns_m.group(1)}}}" if ns_m else ""
+            for entry in root.findall(f"{ns}entry")[: max(limit * 2, 12)]:
+                title = _strip_html_summary(entry.findtext(f"{ns}title") or "", max_chars=180)
+                entry_id = (entry.findtext(f"{ns}id") or "").strip()
+                link = ""
+                for lk in entry.findall(f"{ns}link"):
+                    rel = (lk.attrib.get("rel") or "alternate").lower()
+                    href = (lk.attrib.get("href") or "").strip()
+                    if href and rel == "alternate":
+                        link = href
+                        break
+                    if href and not link:
+                        link = href
+                if not link and entry_id.startswith("http"):
+                    link = entry_id
+                if link.startswith("/") and base_url.startswith("http"):
+                    sp = urlsplit(base_url)
+                    link = f"{sp.scheme}://{sp.netloc}{link}"
+                pub_date = (
+                    entry.findtext(f"{ns}updated")
+                    or entry.findtext(f"{ns}published")
+                    or ""
+                ).strip()
+                summary = _strip_html_summary(
+                    entry.findtext(f"{ns}summary") or entry.findtext(f"{ns}content") or "",
+                    max_chars=200,
+                )
+                if title and (link or entry_id):
+                    if title.lower() == "synced from monorepo" and "/commit/" in link:
+                        sha = link.rsplit("/commit/", 1)[-1][:7]
+                        title = f"{title} [{sha}]"
+                    raw_entries.append({
+                        "id": entry_id or link,
+                        "title": title,
+                        "link": link or base_url,
+                        "date": pub_date,
+                        "summary": summary,
+                    })
+        else:
+            channel_items = root.findall("./channel/item") or root.findall(".//item")
+            for item in channel_items[: max(limit * 2, 12)]:
+                title = _strip_html_summary(item.findtext("title") or "", max_chars=180)
+                link = (item.findtext("link") or "").strip()
+                guid = (item.findtext("guid") or link).strip()
+                pub_date = (item.findtext("pubDate") or item.findtext("date") or "").strip()
+                summary = _strip_html_summary(item.findtext("description") or "", max_chars=200)
+                if title and (link or guid):
+                    raw_entries.append({
+                        "id": guid or link,
+                        "title": title,
+                        "link": link or base_url,
+                        "date": pub_date,
+                        "summary": summary,
+                    })
+
+    accepted: list[dict[str, object]] = []
+    for ent in raw_entries:
+        title = ent["title"]
+        if TRIVIAL_COMMIT_RE.search(title) and len(raw_entries) > 1:
+            continue
+        combined = f"{title} — {ent['summary']}"
+        if require_signal and not EXTERNAL_SIGNAL_RE.search(combined):
+            continue
+        accepted.append({
+            "id": ent["id"],
+            "source": source_id,
+            "pillar": pillar,
+            "title": title,
+            "link": ent["link"],
+            "date": ent["date"],
+            "summary": ent["summary"],
+            "matched_skills": skills,
+        })
+        if len(accepted) >= limit:
+            break
+    return accepted
 
 
 def parse_llms_txt(text: str) -> dict[str, str]:
@@ -717,6 +1090,7 @@ def main() -> int:
     parser.add_argument("--strict", action="store_true", help="Disable curl fallback and exit non-zero on any upstream fetch error")
     parser.add_argument("--models-json", default="", help="JSON array/object of current model IDs from swarm(action='models')")
     parser.add_argument("--update-state", action="store_true", help="Save current snapshot to upstream_state.json")
+    parser.add_argument("--compact", action="store_true", help="Emit ultra-compact delta-only JSON (<2KB when idle) to save LLM context tokens")
     parser.add_argument("--out", default="", help="Write UTF-8 JSON report directly to file path")
     args = parser.parse_args()
 
@@ -748,6 +1122,17 @@ def main() -> int:
         "accepted_count": len(blog_google_posts),
         "filtered_noise_count": 0,
         "skill_hits": {},
+    }
+    prev_ext_by_source: dict[str, list[dict[str, object]]] = prev_state.get("external_learning_by_source", {})
+    prev_ext_http_meta: dict[str, dict[str, str]] = prev_state.get("external_learning_http_meta", {})
+    ext_by_source: dict[str, list[dict[str, object]]] = dict(prev_ext_by_source)
+    ext_http_meta: dict[str, dict[str, str]] = dict(prev_ext_http_meta)
+    ext_stats: dict[str, object] = {
+        "sources_configured": len(EXTERNAL_LEARNING_FEEDS),
+        "not_modified_304_count": 0,
+        "fetched_200_count": 0,
+        "accepted_total": sum(len(v) for v in ext_by_source.values() if isinstance(v, list)),
+        "pillar_counts": {},
     }
 
     if not args.offline:
@@ -794,6 +1179,48 @@ def main() -> int:
             }
         elif args.strict:
             network_errors.append("blog_google_rss yielded 0 items across all configured feeds")
+
+        not_mod_count = 0
+        fetched_200_count = 0
+        fresh_ext_by_source: dict[str, list[dict[str, object]]] = {}
+        for src_id, cfg in EXTERNAL_LEARNING_FEEDS.items():
+            f_url = str(cfg["url"])
+            try:
+                cond_res = fetch_conditional_text(
+                    f_url,
+                    prev_meta=prev_ext_http_meta.get(src_id),
+                    timeout=15,
+                    strict=args.strict,
+                )
+                if cond_res.get("not_modified"):
+                    not_mod_count += 1
+                    fresh_ext_by_source[src_id] = list(prev_ext_by_source.get(src_id) or [])
+                else:
+                    fetched_200_count += 1
+                    parsed_ext = parse_external_learning_feed(str(cond_res.get("text") or ""), src_id, cfg)
+                    fresh_ext_by_source[src_id] = parsed_ext
+                    ext_http_meta[src_id] = {
+                        "etag": str(cond_res.get("etag") or ""),
+                        "last_modified": str(cond_res.get("last_modified") or ""),
+                    }
+                    if not parsed_ext and not bool(cfg.get("require_signal")) and args.strict:
+                        network_errors.append(f"external_learning[{src_id}] yielded 0 items")
+            except Exception as exc:
+                network_errors.append(f"external_learning[{src_id}] fetch failed: {exc}")
+                fresh_ext_by_source[src_id] = list(prev_ext_by_source.get(src_id) or [])
+        ext_by_source = fresh_ext_by_source
+        pillar_counts: dict[str, int] = {}
+        for items in ext_by_source.values():
+            for it in items:
+                pl = str(it.get("pillar") or "harness")
+                pillar_counts[pl] = pillar_counts.get(pl, 0) + 1
+        ext_stats = {
+            "sources_configured": len(EXTERNAL_LEARNING_FEEDS),
+            "not_modified_304_count": not_mod_count,
+            "fetched_200_count": fetched_200_count,
+            "accepted_total": sum(len(v) for v in ext_by_source.values()),
+            "pillar_counts": dict(sorted(pillar_counts.items())),
+        }
 
     prev_urls: dict[str, str] = prev_state.get("llms_txt_urls", {})
     added_urls = [{"url": u, "title": llms_urls[u]} for u in sorted(set(llms_urls) - set(prev_urls))]
@@ -875,8 +1302,81 @@ def main() -> int:
 
     blog_google_added = [p for p in blog_google_posts if not _is_prev_bg_post(p)]
 
+    prev_ext_ids: set[str] = set()
+    prev_ext_links: set[str] = set()
+    for items in prev_ext_by_source.values():
+        if not isinstance(items, list):
+            continue
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            if it.get("id"):
+                prev_ext_ids.add(str(it["id"]))
+            if it.get("link"):
+                prev_ext_links.add(str(it["link"]))
+
+    external_learning_latest: list[dict[str, object]] = []
+    external_learning_added: list[dict[str, object]] = []
+    for src_id in EXTERNAL_LEARNING_FEEDS:
+        for it in ext_by_source.get(src_id, []):
+            external_learning_latest.append(it)
+            it_id = str(it.get("id") or "")
+            it_lk = str(it.get("link") or "")
+            if it_id not in prev_ext_ids and it_lk not in prev_ext_links:
+                external_learning_added.append(it)
+
+    supersession_list = find_supersession_candidates(builtin_skills, custom_skills)
+    has_actionable_delta = bool(
+        version_changes
+        or added_urls
+        or removed_urls
+        or added_builtins
+        or removed_builtins
+        or gws_etag_changed
+        or workspace_ecosystem["gwscli_services_added"]
+        or workspace_ecosystem["gwscli_mcp_endpoints_added"]
+        or gdev_added
+        or blog_google_added
+        or external_learning_added
+        or (model_diff and (model_diff["added"] or model_diff["removed"]))
+    )
+
+    delta_digest = {
+        "has_actionable_delta": has_actionable_delta,
+        "local_agy_version": local_agy,
+        "changelog_updates": version_changes,
+        "llms_txt_added_urls": added_urls[:10],
+        "builtin_skills_added": added_builtins,
+        "gwscli_updated": gws_etag_changed,
+        "gwscli_services_added": workspace_ecosystem["gwscli_services_added"],
+        "gwscli_mcp_endpoints_added": workspace_ecosystem["gwscli_mcp_endpoints_added"],
+        "google_dev_blog_added": [
+            {"title": p.get("title"), "link": p.get("link")} for p in gdev_added[:8]
+        ],
+        "blog_google_added": [
+            {
+                "title": p.get("title"),
+                "link": p.get("link"),
+                "matched_skills": p.get("matched_skills"),
+            }
+            for p in blog_google_added[:10]
+        ],
+        "external_learning_added": [
+            {
+                "source": p.get("source"),
+                "pillar": p.get("pillar"),
+                "title": p.get("title"),
+                "link": p.get("link"),
+                "matched_skills": p.get("matched_skills"),
+            }
+            for p in external_learning_added[:20]
+        ],
+        "model_diff": model_diff,
+        "supersession_candidates": supersession_list,
+    }
+
     next_state = {
-        "schema_version": 3,
+        "schema_version": 4,
         "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "local_agy_version": local_agy,
         "local_gwscli": local_gws,
@@ -889,18 +1389,22 @@ def main() -> int:
         "llms_txt_urls": llms_urls,
         "google_dev_blog_posts": gdev_posts,
         "blog_google_posts": blog_google_posts,
+        "external_learning_by_source": ext_by_source,
+        "external_learning_http_meta": ext_http_meta,
     }
 
     if args.update_state and (not args.strict or len(network_errors) == 0):
         state_file.parent.mkdir(parents=True, exist_ok=True)
         state_file.write_text(json.dumps(next_state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    report = {
+    full_report = {
         "ok": len(network_errors) == 0 or args.offline,
         "strict": bool(args.strict),
         "baseline_existed": bool(prev_state),
         "state_updated": bool(args.update_state and (not args.strict or len(network_errors) == 0)),
         "state_file": state_file.relative_to(repo_root).as_posix(),
+        "has_actionable_delta": has_actionable_delta,
+        "delta_digest": delta_digest,
         "local_agy_version": local_agy,
         "previous_local_agy_version": prev_state.get("local_agy_version"),
         "workspace_ecosystem": workspace_ecosystem,
@@ -914,13 +1418,32 @@ def main() -> int:
         "blog_google_stats": blog_google_stats,
         "blog_google_latest": blog_google_posts[:12],
         "blog_google_added": blog_google_added,
+        "external_learning_stats": ext_stats,
+        "external_learning_latest": external_learning_latest[:24],
+        "external_learning_added": external_learning_added,
         "builtin_skills_count": len(builtin_skills),
         "builtin_skills_added": added_builtins,
         "builtin_skills_removed": removed_builtins,
-        "supersession_candidates": find_supersession_candidates(builtin_skills, custom_skills),
+        "supersession_candidates": supersession_list,
         "model_diff": model_diff,
         "network_errors": network_errors,
     }
+    report = (
+        {
+            "ok": full_report["ok"],
+            "strict": full_report["strict"],
+            "state_updated": full_report["state_updated"],
+            "external_learning_stats": ext_stats,
+            "blog_google_stats": {
+                "accepted_count": blog_google_stats.get("accepted_count"),
+                "filtered_noise_count": blog_google_stats.get("filtered_noise_count"),
+            },
+            "delta_digest": delta_digest,
+            "network_errors": network_errors,
+        }
+        if args.compact
+        else full_report
+    )
     payload = json.dumps(report, ensure_ascii=False, indent=2)
     if args.out:
         out_p = Path(args.out).resolve()
