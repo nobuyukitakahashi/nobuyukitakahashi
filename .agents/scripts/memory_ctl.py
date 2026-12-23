@@ -701,6 +701,144 @@ def infer_project_session_dir(
     return "general", repo_root / "00_COO" / "task_logs" / "sessions"
 
 
+DELIVERABLE_EXT_PRIORITY = (
+    ".mp4",
+    ".mov",
+    ".pdf",
+    ".svg",
+    ".ai",
+    ".psd",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".html",
+    ".wav",
+    ".md",
+    ".blend",
+    ".aep",
+    ".drp",
+)
+DELIVERABLE_EXT_RANK = {ext: idx for idx, ext in enumerate(DELIVERABLE_EXT_PRIORITY)}
+_URI_UNSAFE_ASCII = set("% ()#?[]<>\"'`{}|^\\")
+
+
+def _escape_md_label(label: str) -> str:
+    return label.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+
+
+def _to_file_uri(p: Path) -> str:
+    posix = p.resolve().as_posix()
+    encoded_chars: list[str] = []
+    for ch in posix:
+        code = ord(ch)
+        if code <= 0x1F or code == 0x7F or ch in _URI_UNSAFE_ASCII:
+            encoded_chars.append(f"%{code:02X}")
+        else:
+            encoded_chars.append(ch)
+    encoded = "".join(encoded_chars)
+    if not encoded.startswith("/"):
+        return f"file:///{encoded}"
+    return f"file://{encoded}"
+
+
+def _utf8_len(text: str) -> int:
+    return len(text.encode("utf-8"))
+
+
+def discover_delivery_artifacts(
+    sessions_dir: Path,
+    project_slug: str,
+    hint_files: list[str],
+    max_files_per_dir: int = 4,
+    max_dirs: int = 3,
+) -> list[tuple[Path, list[Path]]]:
+    candidate_roots: list[Path] = []
+    try:
+        s_resolved = sessions_dir.resolve()
+        for anc in (s_resolved, *s_resolved.parents):
+            if (anc / "04_Delivery_Dept" / "outputs").is_dir():
+                candidate_roots.append(anc)
+                break
+    except OSError:
+        pass
+    if not candidate_roots:
+        rr = detect_repo_root(hint_files)
+        if (rr / "04_Delivery_Dept" / "outputs").is_dir():
+            candidate_roots.append(rr)
+
+    delivery_dirs: list[Path] = []
+    seen_dirs: set[str] = set()
+
+    def _add_dir(d: Path) -> None:
+        if len(delivery_dirs) >= max_dirs:
+            return
+        try:
+            if not d.is_dir():
+                return
+            resolved = d.resolve()
+        except OSError:
+            return
+        key = str(resolved).lower()
+        if key not in seen_dirs:
+            seen_dirs.add(key)
+            delivery_dirs.append(resolved)
+
+    if project_slug and project_slug != "general":
+        for root in candidate_roots:
+            outputs_root = root / "04_Delivery_Dept" / "outputs"
+            try:
+                for genre_dir in sorted(outputs_root.iterdir()):
+                    if not genre_dir.is_dir():
+                        continue
+                    target = genre_dir / project_slug
+                    if target.is_dir():
+                        _add_dir(target)
+            except OSError:
+                pass
+
+    deliv_pat = re.compile(
+        r"^(?:(.*?)[/\\])?04_Delivery_Dept[/\\]outputs[/\\]([^/\\]+)[/\\]([^/\\]+)(?:[/\\]|$)",
+        re.IGNORECASE,
+    )
+    for raw_fp in hint_files:
+        cleaned = str(raw_fp).strip().strip('"')
+        if not cleaned:
+            continue
+        m = deliv_pat.match(cleaned)
+        if not m:
+            continue
+        prefix, genre, slug = m.group(1) or "", m.group(2), m.group(3)
+        if slug.lower() == "index.md":
+            continue
+        if prefix:
+            _add_dir(Path(prefix) / "04_Delivery_Dept" / "outputs" / genre / slug)
+        else:
+            for root in candidate_roots:
+                _add_dir(root / "04_Delivery_Dept" / "outputs" / genre / slug)
+            _add_dir(Path.cwd() / "04_Delivery_Dept" / "outputs" / genre / slug)
+
+    results: list[tuple[Path, list[Path]]] = []
+    for d in delivery_dirs:
+        files: list[Path] = []
+        try:
+            for item in d.iterdir():
+                if not item.is_file():
+                    continue
+                if item.suffix.lower() in DELIVERABLE_EXT_RANK:
+                    files.append(item)
+        except OSError:
+            pass
+        files.sort(
+            key=lambda f: (
+                DELIVERABLE_EXT_RANK.get(f.suffix.lower(), 999),
+                -(f.stat().st_mtime if f.exists() else 0.0),
+                f.name.lower(),
+            )
+        )
+        results.append((d, files[:max_files_per_dir]))
+    return results
+
+
 def build_external_memory_files(
     conv_id: str,
     project_slug: str,
@@ -751,12 +889,12 @@ def build_external_memory_files(
 
     archive_content = "\n".join(log_lines).rstrip() + "\n"
 
-    # 2. Ultra-compact HANDOFF_latest.md (strictly <= max_handoff_bytes, default 3KB)
-    recent_reqs = [u["text"].splitlines()[0][:140] for u in summary["user_turns"][-4:]]
+    # 2. Ultra-compact HANDOFF_latest.md with section-aware byte budgeting (strictly <= max_handoff_bytes)
+    recent_reqs = [u["text"].splitlines()[0][:100] for u in summary["user_turns"][-3:]]
     last_reply = summary["assistant_replies"][-1]["text"][:650].strip() if summary["assistant_replies"] else "（応答履歴なし）"
-    recent_files = [fp for fp in summary["touched_files"] if "/brain/" not in fp.replace("\\", "/")][-10:]
+    recent_files = [fp for fp in summary["touched_files"] if "/brain/" not in fp.replace("\\", "/")][-6:]
 
-    handoff_lines = [
+    head_lines = [
         f"# セッション引き継ぎ書（HANDOFF: `{project_slug}`）",
         f"- **前会話ID**: `{conv_id}`（総 `{summary['total_steps']}` steps / 直近入力 `{summary['latest_turn_prompt_tokens']:,}` tokens ➔ リセット済）",
         f"- **推奨・直近モデル**: `{summary['latest_model']}`",
@@ -764,28 +902,103 @@ def build_external_memory_files(
         "",
     ]
     if note.strip():
-        handoff_lines.extend(["## 確定事項・引き継ぎメモ", note.strip(), ""])
+        head_lines.extend(["## 確定事項・引き継ぎメモ", note.strip(), ""])
     if next_steps.strip():
-        handoff_lines.extend(["## 次の再開タスク", next_steps.strip(), ""])
+        head_lines.extend(["## 次の再開タスク", next_steps.strip(), ""])
 
-    handoff_lines.append("## 直近のユーザー要望")
-    for r in recent_reqs or ["（記録なし）"]:
-        handoff_lines.append(f"- {r}")
-    handoff_lines.append("")
+    summary_heading = "## 直近の完了状態サマリー（※旧セッション終了時点の記録。新チャットでは旧プロセス・旧承認ダイアログはすべて終了済）"
+    summary_reserve = min(480, max(240, int(max_handoff_bytes * 0.22)))
+    head_bytes = _utf8_len("\n".join(head_lines) + "\n")
+
+    hint_files = [*summary.get("touched_files", []), *summary.get("read_files", [])]
+    delivery_artifacts = discover_delivery_artifacts(sessions_dir, project_slug, hint_files)
+
+    delivery_lines: list[str] = []
+    if delivery_artifacts:
+        available_for_middle = max(0, max_handoff_bytes - head_bytes - summary_reserve - 24)
+        delivery_budget = min(1100, int(available_for_middle * 0.65))
+        cand_lines: list[str] = ["## 納品先・主要成果物リンク（クリックで開く）"]
+        used = _utf8_len(cand_lines[0] + "\n")
+        # Guarantee folder links first, then append priority files while complete lines fit in budget
+        dir_entries: list[tuple[str, list[str]]] = []
+        for d_dir, d_files in delivery_artifacts:
+            rel_label = _escape_md_label(f"{d_dir.parent.name}/{d_dir.name}")
+            folder_line = f"- フォルダ: [{rel_label}]({_to_file_uri(d_dir)})"
+            file_lines = [f"  - [{_escape_md_label(df.name)}]({_to_file_uri(df)})" for df in d_files]
+            dir_entries.append((folder_line, file_lines))
+
+        selected_per_dir: list[tuple[str, list[str]]] = []
+        for folder_line, file_lines in dir_entries:
+            line_b = _utf8_len(folder_line + "\n")
+            if used + line_b <= delivery_budget or not selected_per_dir:
+                selected_per_dir.append((folder_line, []))
+                used += line_b
+
+        # Round-robin file insertion so every delivery genre gets its top priority deliverables first
+        max_depth = max((len(fls) for _, fls in dir_entries), default=0)
+        for depth in range(max_depth):
+            for idx in range(len(selected_per_dir)):
+                file_lines = dir_entries[idx][1]
+                if depth >= len(file_lines):
+                    continue
+                fl = file_lines[depth]
+                fl_b = _utf8_len(fl + "\n")
+                if used + fl_b <= delivery_budget:
+                    selected_per_dir[idx][1].append(fl)
+                    used += fl_b
+
+        if selected_per_dir:
+            for folder_line, chosen_files in selected_per_dir:
+                cand_lines.append(folder_line)
+                cand_lines.extend(chosen_files)
+            cand_lines.append("")
+            delivery_lines = cand_lines
+
+    middle_lines: list[str] = []
+    used_so_far = head_bytes + (_utf8_len("\n".join(delivery_lines) + "\n") if delivery_lines else 0)
+    middle_budget = max(0, max_handoff_bytes - used_so_far - summary_reserve - 24)
+    middle_used = 0
+
+    req_header = "## 直近のユーザー要望"
+    req_lines = [f"- {r}" for r in (recent_reqs or ["（記録なし）"])]
+    req_block_budget = int(middle_budget * 0.55) if recent_files else middle_budget
+    if middle_used + _utf8_len(req_header + "\n") < req_block_budget:
+        added_reqs: list[str] = []
+        req_used = _utf8_len(req_header + "\n\n")
+        for rl in req_lines:
+            rl_b = _utf8_len(rl + "\n")
+            if middle_used + req_used + rl_b <= req_block_budget:
+                added_reqs.append(rl)
+                req_used += rl_b
+        if added_reqs:
+            middle_lines.append(req_header)
+            middle_lines.extend(added_reqs)
+            middle_lines.append("")
+            middle_used += req_used
 
     if recent_files:
-        handoff_lines.append("## 直近の作成・更新ファイル（ディスク正本）")
-        for fp in recent_files:
-            handoff_lines.append(f"- `{fp}`")
-        handoff_lines.append("")
+        files_header = "## 直近の作成・更新ファイル（ディスク正本）"
+        if middle_used + _utf8_len(files_header + "\n") < middle_budget:
+            added_files: list[str] = []
+            files_used = _utf8_len(files_header + "\n\n")
+            for fp in recent_files:
+                fl = f"- `{fp}`"
+                fl_b = _utf8_len(fl + "\n")
+                if middle_used + files_used + fl_b <= middle_budget:
+                    added_files.append(fl)
+                    files_used += fl_b
+            if added_files:
+                middle_lines.append(files_header)
+                middle_lines.extend(added_files)
+                middle_lines.append("")
+                middle_used += files_used
 
-    handoff_lines.extend(
-        [
-            "## 直近の完了状態サマリー（※旧セッション終了時点の記録。新チャットでは旧プロセス・旧承認ダイアログはすべて終了済）",
-            last_reply,
-            "",
-        ]
-    )
+    prefix_lines = [*head_lines, *delivery_lines, *middle_lines, summary_heading]
+    prefix_bytes = _utf8_len("\n".join(prefix_lines) + "\n\n")
+    reply_budget = max(60, max_handoff_bytes - prefix_bytes - 4)
+    bounded_reply = truncate_utf8(last_reply, reply_budget)
+
+    handoff_lines = [*prefix_lines, bounded_reply, ""]
     handoff_content = truncate_utf8("\n".join(handoff_lines), max_handoff_bytes)
 
     if not dry_run:
@@ -1116,10 +1329,12 @@ def cmd_snapshot_or_handoff(
     init_prompt = (
         f"前セッション（`{cid[:8]}`）から自動バトンタッチされました。"
         f"まず `{handoff_posix}` のみを read_file で読み（詳細ログ `{archive_posix}` は必要時のみ検索）、"
-        f"以下の固定フォーマット（見出し2つ・日本語のみ・重複出力禁止）で、初めて見る人でも一瞬で次の行動が分かるように案内してください：\n"
+        f"以下の固定フォーマット（見出し2〜3つ・日本語のみ・重複出力禁止）で、初めて見る人でも一瞬で成果物の場所と次の行動が分かるように案内してください：\n"
         f"```markdown\n"
         f"### ✅ ここまで完了したこと\n"
-        f"- （対象サイト名・作業内容を平易な日本語で1〜2行。内部ツール名・ファイルパス・コミットID・トークン数は書かない）\n\n"
+        f"- （対象サイト・案件名と作業内容を平易な日本語で1〜2行。内部ツール名・コミットID・トークン数・内部スクリプトパスは書かない）\n\n"
+        f"### 📂 成果物・納品先リンク\n"
+        f"- （`HANDOFF_latest.md` に納品フォルダ・主要成果物・公開URLがある場合のみ出力。格納フォルダと主要成果物を `[表示名](file:///...)` のクリック可能なリンクで列挙。成果物がまだ無い場合はこの見出しごと省略）\n\n"
         f"### 👉 このチャットで次にすること\n"
         f"- **（ユーザーが次に何をすればよいかを太字の1アクションで明示）**\n"
         f"```\n"

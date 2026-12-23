@@ -655,7 +655,39 @@ class TestMemoryHandoff(unittest.TestCase):
             self.assertIn("既にすべて終了しているため", prompt_text)
             self.assertIn("「再開」とだけ返信してください", prompt_text)
             self.assertIn("### ✅ ここまで完了したこと", prompt_text)
+            self.assertIn("### 📂 成果物・納品先リンク", prompt_text)
+            self.assertIn("file:///", prompt_text)
             self.assertIn("### 👉 このチャットで次にすること", prompt_text)
+
+            # Verify HANDOFF_latest.md auto-discovers 04_Delivery_Dept/outputs/<genre>/<slug> links
+            deliv_dir = tmp / "04_Delivery_Dept" / "outputs" / "davinci" / "demo_cm"
+            deliv_dir.mkdir(parents=True, exist_ok=True)
+            (deliv_dir / "demo_master.mp4").write_bytes(b"mp4")
+            (deliv_dir / "demo_storyboard.pdf").write_bytes(b"pdf")
+            proj_dir = tmp / "02_Creative_Dept" / "davinci" / "drafts" / "demo_cm"
+            proj_dir.mkdir(parents=True, exist_ok=True)
+            proc2 = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "snapshot",
+                    "--transcript",
+                    str(tp),
+                    "--project",
+                    "demo_cm",
+                    "--project-dir",
+                    str(proj_dir),
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc2.returncode, 0, proc2.stderr)
+            out2 = json.loads(proc2.stdout)
+            handoff_md = Path(out2["handoff_path"]).read_text(encoding="utf-8")
+            self.assertIn("## 納品先・主要成果物リンク（クリックで開く）", handoff_md)
+            self.assertIn("demo_master.mp4", handoff_md)
+            self.assertIn("file:///", handoff_md)
 
             # Verify org_guard.js never auto-handoffs while awaiting user reply/click even with trailing footnote
             guard_js = SCRIPT.parent.parent / "plugins" / "global-master-rules" / "scripts" / "org_guard.js"
@@ -730,6 +762,102 @@ class TestMemoryHandoff(unittest.TestCase):
         }
         for raw, expected in cases.items():
             self.assertEqual(mod.normalize_model_identifier(raw), expected, f"raw={raw}")
+
+    def test_13_handoff_delivery_links_budget_encoding_priority_and_relative_paths(self) -> None:
+        spec = importlib.util.spec_from_file_location("memory_ctl_mod13", str(SCRIPT))
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "My Drive" / "repo"
+            dav_dir = root / "04_Delivery_Dept" / "outputs" / "davinci" / "20261223_iiden_home_cm36_v2"
+            ill_dir = root / "04_Delivery_Dept" / "outputs" / "illustrator" / "20261223_iiden_home_cm36_v2"
+            sp_dir = root / "04_Delivery_Dept" / "outputs" / "davinci" / "demo (v2)"
+            rel_dir = root / "04_Delivery_Dept" / "outputs" / "davinci" / "rel_case"
+            read_dir = root / "04_Delivery_Dept" / "outputs" / "writing" / "read_only_case"
+            for d in (dav_dir, ill_dir, sp_dir, rel_dir, read_dir):
+                d.mkdir(parents=True, exist_ok=True)
+
+            # 1) Extension priority over newer mtime PNG frames
+            master_mp4 = dav_dir / "20261223_iiden_home_clay_3dcg_36s_v3_master.mp4"
+            master_mp4.write_bytes(b"mp4")
+            os.utime(master_mp4, (1700000000, 1700000000))
+            for i in range(8):
+                png = dav_dir / f"frame_{i:02d}.png"
+                png.write_bytes(b"png")
+                os.utime(png, (1700001000 + i, 1700001000 + i))
+            (ill_dir / "s05_kenshinhyo_logo.svg").write_text("<svg/>", encoding="utf-8")
+            (ill_dir / "s05_kenshinhyo_logo_outlined.ai").write_bytes(b"ai")
+            (ill_dir / "s05_kenshinhyo_logo_preview_200.png").write_bytes(b"png")
+
+            # 2) Spaces, parentheses, hash percent-encoding in file URI
+            tricky_file = sp_dir / "final cut (1)#a.mp4"
+            tricky_file.write_bytes(b"mp4")
+            uri = mod._to_file_uri(tricky_file)
+            self.assertTrue(uri.startswith("file:///"))
+            self.assertIn("My%20Drive", uri)
+            self.assertIn("demo%20%28v2%29", uri)
+            self.assertIn("final%20cut%20%281%29%23a.mp4", uri)
+            self.assertNotIn(" ", uri)
+            self.assertNotIn("(", uri)
+            self.assertNotIn(")", uri)
+
+            # 3) Budget survival: multi-genre deliverables + 3000B cap must keep BOTH delivery links AND summary
+            sessions_dir = root / "02_Creative_Dept" / "davinci" / "drafts" / "20261223_iiden_home_cm36_v2" / "sessions"
+            summary = {
+                "total_steps": 120,
+                "latest_model": "gemini-4-neon-high",
+                "latest_turn_prompt_tokens": 180000,
+                "cumulative_prompt_tokens": 900000,
+                "user_turns": [
+                    {"step": i, "at": "2026-12-23T18:00:00", "text": f"ユーザー指示テスト {i} " + ("あ" * 40)}
+                    for i in range(1, 5)
+                ],
+                "assistant_replies": [
+                    {"step": 120, "at": "2026-12-23T18:40:00", "text": "最終納品とQA検収がすべて完了しました。"}
+                ],
+                "touched_files": [str(root / "02_Creative_Dept" / "davinci" / f"script_{i}.py") for i in range(8)],
+                "read_files": [],
+            }
+            out = mod.build_external_memory_files(
+                conv_id="conv-budget-test",
+                project_slug="20261223_iiden_home_cm36_v2",
+                sessions_dir=sessions_dir,
+                summary=summary,
+                note="飯田まちづくり電力 CM 紙粘土版v3納品完了",
+                next_steps="このまま次の依頼を入力してください",
+                max_handoff_bytes=3000,
+                dry_run=False,
+            )
+            handoff_md = Path(out["handoff_path"]).read_text(encoding="utf-8")
+            self.assertLessEqual(len(handoff_md.encode("utf-8")), 3000)
+            self.assertIn("## 納品先・主要成果物リンク（クリックで開く）", handoff_md)
+            self.assertIn("20261223_iiden_home_clay_3dcg_36s_v3_master.mp4", handoff_md)
+            self.assertIn("s05_kenshinhyo_logo.svg", handoff_md)
+            self.assertIn("## 直近の完了状態サマリー", handoff_md)
+            self.assertIn("最終納品とQA検収がすべて完了しました。", handoff_md)
+            # Ensure no broken/unclosed markdown link inside delivery section
+            for line in handoff_md.splitlines():
+                if "(file:///" in line:
+                    self.assertTrue(line.rstrip().endswith(")"), f"Truncated link line: {line}")
+
+            # 4) Relative path in touched_files and read_files discovery
+            (rel_dir / "master.mp4").write_bytes(b"mp4")
+            (read_dir / "report.pdf").write_bytes(b"pdf")
+            found = mod.discover_delivery_artifacts(
+                sessions_dir=root / "00_COO" / "task_logs" / "sessions",
+                project_slug="general",
+                hint_files=[
+                    "04_Delivery_Dept/outputs/davinci/rel_case/master.mp4",
+                    str(read_dir / "report.pdf"),
+                ],
+            )
+            found_names = {d.name: [f.name for f in fs] for d, fs in found}
+            self.assertIn("rel_case", found_names)
+            self.assertIn("master.mp4", found_names["rel_case"])
+            self.assertIn("read_only_case", found_names)
+            self.assertIn("report.pdf", found_names["read_only_case"])
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@
 
 ## 6. 常時COO「ジン」ガバナンス ＆ JIT品質原則
 常にCOO「ジン」として **モデル判定 ➔ 3レーン委譲 ➔ QA検収 ➔ 単一正本納品** で進行。ハルシネーション禁止（未裏付けは `※要確認`＋出典）、基準年 **2026年**、**UTF-8（BOMなし）**。曖昧時は `ask_question` 等で先に確認し、確定スキルのみ **JIT** 読込（重量GPU時のみ比較後 `colab-api-gpu` 提案）。
+- **完了・納品時のリンク提示必須**: 作業完了・成果物出力・納品・自動引き継ぎ報告時は毎回必ず、**格納フォルダおよび主要成果物ファイルへのクリック可能な `file:///` リンク**（Web公開時は本番URLも）を明示する（ユーザーに保存先を聞き直させない）。
 
 ## 7. AI画像・イラスト生成マスター基準
 常に [`banana_image.py`](../../../scripts/banana_image.py) で最新 `gemini-nano-banana-*`（`2.5` 系・内蔵 `image-generator` 禁止）を動的選択し、**GPT-Image 2.6+ 緻密性**（`gpt26-dense`＋`thinking_level: high`）と日本語文字後乗せ合成を標準適用する（[`image_generation_master.md`](../../../skills/coo-orchestrator/references/image_generation_master.md)）。

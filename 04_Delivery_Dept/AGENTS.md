@@ -8,6 +8,7 @@
    - 統合マスター `output_[YYYYMMDD]_[テーマ名]_full.md`（[`department-templates.md`](../.agents/skills/coo-orchestrator/references/department-templates.md) §3 準拠）
    - 指定フォーマット・バイナリ成果物一式
 3. [`outputs/INDEX.md`](outputs/INDEX.md) の該当ジャンル先頭へ相対リンクと要約（2〜3行・300字以内）を追記し、`python 07_QA_Dept/scripts/verify_org.py` でリンク実在・直置きゼロを確認する。
+4. 完了・納品報告では毎回必ず、**格納フォルダおよび主要成果物ファイルへのクリック可能な `file:///` リンク**（Web公開時は本番URLも）を明示して引き渡す。
 
 ## 2. 禁止事項
 - 上流成果物にない事実・数値の追加改変禁止（`06_Legal_Dept` の適法化修正を除く）。
