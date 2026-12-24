@@ -774,7 +774,7 @@ foreach ($cfgPath in $McpConfigPaths) {
         New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
     }
     if ($McpProfile -eq "core") {
-        # Declarative JIT core profile: only notebooklm-research (6 core tools via disabledTools).
+        # Declarative JIT core profile: notebooklm-research (6 core tools via disabledTools) + elevenlabs (hosted OAuth remote MCP).
         # Local 11 tool suites run on-demand via cli.js; heavy MCPs live in disabled-by-default plugins.
         $json = [PSCustomObject]@{
             mcpServers = [PSCustomObject]@{
@@ -782,6 +782,9 @@ foreach ($cfgPath in $McpConfigPaths) {
                     command       = $NodeExe
                     args          = @($NotebookLmMcpScript)
                     disabledTools = $NotebookLmDisabledTools
+                }
+                "elevenlabs" = [PSCustomObject]@{
+                    url = "https://api.elevenlabs.io/v1/mcp"
                 }
             }
         }
@@ -805,6 +808,7 @@ foreach ($cfgPath in $McpConfigPaths) {
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "ga4" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($Ga4McpScript) }) -Force
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "adsense" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($AdsenseMcpScript) }) -Force
         $json.mcpServers | Add-Member -MemberType NoteProperty -Name "google-ads" -Value ([PSCustomObject]@{ command = $NodeExe; args = @($GoogleAdsMcpScript) }) -Force
+        $json.mcpServers | Add-Member -MemberType NoteProperty -Name "elevenlabs" -Value ([PSCustomObject]@{ url = "https://api.elevenlabs.io/v1/mcp" }) -Force
     }
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)

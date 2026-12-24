@@ -470,6 +470,9 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
         args: [nlmScript],
         disabledTools: nlmDisabled
       };
+      json.mcpServers["elevenlabs"] = {
+        url: "https://api.elevenlabs.io/v1/mcp"
+      };
     } else {
       json.mcpServers["obsidian"] = { command: nodeBin, args: [vaultScript, vaultPath] };
       json.mcpServers["notebooklm-research"] = { command: nodeBin, args: [nlmScript] };
@@ -496,6 +499,7 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
       json.mcpServers["adsense"] = { command: nodeBin, args: [process.argv[19]] };
       json.mcpServers["google-ads"] = { command: nodeBin, args: [process.argv[20]] };
       json.mcpServers["adobe-express"] = { command: nodeBin, args: [process.argv[21]] };
+      json.mcpServers["elevenlabs"] = { url: "https://api.elevenlabs.io/v1/mcp" };
     }
 
     fs.writeFileSync(cfgPath, JSON.stringify(json, null, 2) + "\n", "utf8");

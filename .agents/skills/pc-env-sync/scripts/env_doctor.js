@@ -509,7 +509,7 @@ function runDoctor(opts = {}) {
   const mcpObj = readJsonSafe(mcpCfgPath);
   const mcpHash = sha256File(mcpCfgPath);
   if (mcpObj && mcpObj.mcpServers) {
-    const coreServers = ["notebooklm-research"];
+    const coreServers = ["notebooklm-research", "elevenlabs"];
     const srvNames = Object.keys(mcpObj.mcpServers);
     const missingSrvs = coreServers.filter((s) => !mcpObj.mcpServers[s]);
     const bloatedSrvs = srvNames.filter((s) => !coreServers.includes(s));
