@@ -1,0 +1,55 @@
+{
+  "output_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\masters\\cm_master_audio_15s_48k24b.wav",
+  "duration_s": 15.0,
+  "sample_rate": 48000,
+  "audio_cutoff_s": 14.0,
+  "tail_14s_to_15s_max_abs": 0.0,
+  "tail_strict_silence_pass": true,
+  "active_peak_dbfs": -4.94,
+  "loudness_final": {
+    "input_i": "-16.00",
+    "input_tp": "-4.93",
+    "input_lra": "2.80",
+    "input_thresh": "-26.25",
+    "output_i": "-16.04",
+    "output_tp": "-4.81",
+    "output_lra": "0.90",
+    "output_thresh": "-26.17",
+    "normalization_type": "dynamic",
+    "target_offset": "0.04"
+  },
+  "narration_cuts": [
+    {
+      "file": "na_cut1_v2.wav",
+      "start_s": 0.14,
+      "end_s": 3.066,
+      "dur_s": 2.925,
+      "raw_dur_s": 3.982,
+      "atempo": 1.36
+    },
+    {
+      "file": "na_cut2_v2.wav",
+      "start_s": 3.38,
+      "end_s": 5.807,
+      "dur_s": 2.427,
+      "raw_dur_s": 2.5,
+      "atempo": 1.03
+    },
+    {
+      "file": "na_cut3_v2.wav",
+      "start_s": 7.48,
+      "end_s": 11.693,
+      "dur_s": 4.213,
+      "raw_dur_s": 5.368,
+      "atempo": 1.278
+    },
+    {
+      "file": "na_cut4_v2.wav",
+      "start_s": 12.14,
+      "end_s": 13.553,
+      "dur_s": 1.413,
+      "raw_dur_s": 1.447,
+      "atempo": 1.03
+    }
+  ]
+}

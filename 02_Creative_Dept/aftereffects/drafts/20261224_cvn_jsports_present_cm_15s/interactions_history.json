@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "turns": [
+    {
+      "timestamp": "2026-12-24T09:52:51",
+      "interaction_id": "v1_Chd5V3dzYV82YkU5S1owLWtQeFBIeHNBaxIXeVd3c2FfNmJFOUtaMC1rUHhQSHhzQWs",
+      "previous_interaction_id": null,
+      "model": "lyria-4",
+      "audio_format": "wav",
+      "mime_type": "audio/wav",
+      "prompt_preview": "High-energy modern Japanese sports TV commercial instrumental, 128 BPM, punchy electric guitar riff, bright driving synth brass stabs, tight upbeat pop-rock drums, exciting celebratory giveaway campaign feel, crisp broadcast promo mix, strictly instrumental no vocals",
+      "raw_audio_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\raw\\20261224_cvn_jsports_present_cm_15s_lyria4_turn01.wav",
+      "song_plan_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\song_plan_turn01.md",
+      "duration_sec": 179.083,
+      "turn": 1
+    }
+  ],
+  "latest_interaction_id": "v1_Chd5V3dzYV82YkU5S1owLWtQeFBIeHNBaxIXeVd3c2FfNmJFOUtaMC1rUHhQSHhzQWs",
+  "updated_at": "2026-12-24T09:52:51"
+}

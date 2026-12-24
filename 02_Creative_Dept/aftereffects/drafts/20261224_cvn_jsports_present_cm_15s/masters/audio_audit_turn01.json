@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "verdict": "PASS",
+  "issues": [],
+  "audio_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\masters\\20261224_cvn_jsports_present_cm_15s_turn01_master_48k24b.wav",
+  "audit_board_png": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\masters\\audio_audit_board_turn01.png",
+  "probe": {
+    "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\masters\\20261224_cvn_jsports_present_cm_15s_turn01_master_48k24b.wav",
+    "duration_sec": 179.083,
+    "codec_name": "pcm_s24le",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 24,
+    "bit_rate": 2304004,
+    "size_bytes": 51575910
+  },
+  "loudness": {
+    "ok": true,
+    "input_i": -22.0,
+    "input_tp": -7.69,
+    "input_lra": 3.2,
+    "input_thresh": -32.19,
+    "target_offset": -0.34
+  },
+  "expected_profile": "bgm_under_narration"
+}

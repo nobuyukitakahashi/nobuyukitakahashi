@@ -1,0 +1,42 @@
+{
+  "mp4_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\final_outputs\\20261224_cvn_jsports_present_cm_15s\\CVN_JSports_Present_CM_15s.mp4",
+  "size_mb": 23.68,
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "30/1",
+    "nb_frames": "450",
+    "duration": 15.0,
+    "codec": "h264"
+  },
+  "audio": {
+    "codec": "aac",
+    "sample_rate": "48000",
+    "channels": 2,
+    "loudness_i": "-16.11",
+    "loudness_tp": "-5.04",
+    "tail_14s_to_15s_max_abs": 0.0,
+    "tail_14s_to_15s_max_dbfs": -180.0,
+    "tail_silence_pass": true
+  },
+  "black_frame_count": 0,
+  "qr_decode_checks": {
+    "09_cut3_qr_cta": {
+      "decoded": "https://jsports-present.castvision.net/",
+      "ok": true
+    },
+    "11_cut4_end_early": {
+      "decoded": "https://jsports-present.castvision.net/",
+      "ok": true
+    },
+    "12_cut4_hold_14s": {
+      "decoded": "https://jsports-present.castvision.net/",
+      "ok": true
+    }
+  },
+  "qr_all_pass": true,
+  "cut4_static_hold_mae": 0.0272,
+  "cut4_static_hold_pass": true,
+  "audit_board": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audit_board_15s.png"
+}

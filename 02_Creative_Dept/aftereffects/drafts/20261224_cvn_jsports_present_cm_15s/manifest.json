@@ -1,0 +1,263 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-24T09:52:44",
+  "updated_at": "2026-12-24T09:54:11",
+  "records": [
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChcxMndzYTY2VUJMbVdvc1VQcjVHbnNBMBIXMTJ3c2E2NlVCTG1Xb3NVUHI1R25zQTA",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut1.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut1.wav",
+        "exists": true,
+        "size_bytes": 218480,
+        "size_mb": 0.208,
+        "duration_sec": 4.39,
+        "bit_rate": 398141,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.9
+        }
+      },
+      "timestamp": "2026-12-24T09:52:44"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChczMndzYTZ5Rk1lblU5dE1QZ29IZS1RZxIXMzJ3c2E2eUZNZW5VOXRNUGdvSGUtUWc",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut2.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut2.wav",
+        "exists": true,
+        "size_bytes": 268880,
+        "size_mb": 0.256,
+        "duration_sec": 5.44,
+        "bit_rate": 395411,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.6
+        }
+      },
+      "timestamp": "2026-12-24T09:52:53"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_Chc2R3dzYV8zNU85Yncycm9QdmRYQ3NBaxIXNkd3c2FfMzVPOWJ3MnJvUHZkWENzQWs",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut3.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut3.wav",
+        "exists": true,
+        "size_bytes": 320720,
+        "size_mb": 0.306,
+        "duration_sec": 6.52,
+        "bit_rate": 393521,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.5
+        }
+      },
+      "timestamp": "2026-12-24T09:53:02"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_Chc4MndzYTRmSkRxZjYycm9QOVlIdHdRTRIXODJ3c2E0ZkpEcWY2MnJvUDlZSHR3UU0",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut4.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut4.wav",
+        "exists": true,
+        "size_bytes": 91280,
+        "size_mb": 0.087,
+        "duration_sec": 1.74,
+        "bit_rate": 419678,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -0.6
+        }
+      },
+      "timestamp": "2026-12-24T09:53:12"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdGVzBzYS1pNEJfcU4wLWtQeExmRjRRNBIXRlcwc2EtaTRCX3FOMC1rUHhMZkY0UTQ",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut1_v2.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut1_v2.wav",
+        "exists": true,
+        "size_bytes": 209840,
+        "size_mb": 0.2,
+        "duration_sec": 4.21,
+        "bit_rate": 398745,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -2.4
+        }
+      },
+      "timestamp": "2026-12-24T09:53:47"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdIbTBzYV91VUZ1MngwLWtQaHNQQmtRNBIXSG0wc2FfdVVGdTJ4MC1rUGhzUEJrUTQ",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut2_v2.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut2_v2.wav",
+        "exists": true,
+        "size_bytes": 127760,
+        "size_mb": 0.122,
+        "duration_sec": 2.5,
+        "bit_rate": 408832,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.4
+        }
+      },
+      "timestamp": "2026-12-24T09:53:55"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdKbTBzYTczV0dhN1o5dE1QNUllRXVBbxIXSm0wc2E3M1dHYTdaOXRNUDVJZUV1QW8",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut3_v2.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut3_v2.wav",
+        "exists": true,
+        "size_bytes": 289520,
+        "size_mb": 0.276,
+        "duration_sec": 5.87,
+        "bit_rate": 394575,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.7
+        }
+      },
+      "timestamp": "2026-12-24T09:54:04"
+    },
+    {
+      "action": "tts",
+      "status": "SUCCESS",
+      "interaction_id": "v1_ChdMMjBzYTdHd0dlblU5dE1QZ29IZS1RZxIXTDIwc2E3R3dHZW5VOXRNUGdvSGUtUWc",
+      "model": "gemini-3.8-flash-tts",
+      "voice": "Fenrir",
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut4_v2.wav",
+      "media_info": {
+        "file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audio\\na_cut4_v2.wav",
+        "exists": true,
+        "size_bytes": 83600,
+        "size_mb": 0.08,
+        "duration_sec": 1.58,
+        "bit_rate": 423291,
+        "format_name": "wav",
+        "has_video": false,
+        "has_audio": true,
+        "streams": [
+          {
+            "type": "audio",
+            "codec": "pcm_s16le",
+            "sample_rate": 24000,
+            "channels": 1
+          }
+        ],
+        "loudness": {
+          "integrated_lufs": -70.0,
+          "true_peak_dbfs": -1.2
+        }
+      },
+      "timestamp": "2026-12-24T09:54:11"
+    }
+  ]
+}

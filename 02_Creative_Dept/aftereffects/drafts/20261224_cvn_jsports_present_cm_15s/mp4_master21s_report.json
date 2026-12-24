@@ -1,0 +1,46 @@
+{
+  "mp4_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\final_outputs\\20261224_cvn_jsports_present_cm_15s\\CVN_JSports_Present_CM_15s_Master21s.mp4",
+  "size_mb": 25.26,
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "r_frame_rate": "30/1",
+    "avg_frame_rate": "30/1",
+    "nb_frames": "630",
+    "duration": 21.0,
+    "codec": "h264"
+  },
+  "audio": {
+    "codec": "aac",
+    "sample_rate": "48000",
+    "channels": 2,
+    "body_loudness_i": "-16.09",
+    "body_loudness_tp": "-5.20",
+    "pre_leader_0_to_3s_dbfs": -180.0,
+    "body_active_peak_dbfs": -5.21,
+    "cm_tail_14s_to_15s_dbfs": -180.0,
+    "post_leader_18s_to_21s_dbfs": -180.0,
+    "all_silence_zones_pass": true
+  },
+  "body_black_frames": 0,
+  "hold_mae": {
+    "pre_bars_f0_f79": 0.0355,
+    "pre_hold_f80_f89": 0.0183,
+    "pre_hold_to_body_f89_f90": 0.0676,
+    "body_end_to_post_hold_f539_f540": 0.0002,
+    "post_hold_f540_f549": 0.0002,
+    "post_bars_f550_f629": 0.0055
+  },
+  "qr_checks": {
+    "f366_cut3": {
+      "decoded": "https://jsports-present.castvision.net/",
+      "ok": true
+    },
+    "f540_post_hold": {
+      "decoded": "https://jsports-present.castvision.net/",
+      "ok": true
+    }
+  },
+  "qr_all_pass": true,
+  "leader_audit_board": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\aftereffects\\drafts\\20261224_cvn_jsports_present_cm_15s\\audit_board_21s_leaders.png"
+}
