@@ -1,6 +1,6 @@
 # 最終成果物（Output）納品インデックス（12大ジャンル別台帳）
 
-本フォルダ（`04_Delivery_Dept/outputs/`）は、AIバーチャル組織のすべての最終成果物を単一正本として格納する**唯一の固定出力フォルダ**です。各案件は必ず `<genre>/<案件サブフォルダ>/` 配下に格納し、技術詳細は各案件の `output_*_full.md` に記録します。
+全最終成果物の単一正本フォルダ（`<genre>/<案件>/` 配下に格納し、技術詳細は各 `output_*_full.md` に記録）。
 
 - **月次アーカイブ台帳**: [`INDEX_archive_2026_11.md`](INDEX_archive_2026_11.md)（2026年11月完了案件 16件）
 
@@ -21,16 +21,16 @@
 
 ---
 
-## 🎨 1. Blender（3Dモデリング・CG・3Dアニメーション） — `outputs/blender/`
+## 🎨 1. Blender — `outputs/blender/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-24 | `20261223_cvn_cm_3s_logo_reveal/`<br>cvn 4秒CM用 3Dロゴ出現CG (v4.1) | [`full.md`](blender/20261223_cvn_cm_3s_logo_reveal/output_20261223_cvn_cm_3s_logo_reveal_full.md) / [`白背景4sMP4`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_4s_white_2997fps.mp4) / [`透過4sMOV`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_4s_alpha_overlay.mov) | `.mp4` / `.mov` / `.blend` / `.glb` / MD | Blender 5.3ノード17ツリー(385ノード)・約4,800本全画角突破拡散＆高速ホイップ収束4.004s(120F/29.97fps)＋高トランジェントSE（QA PASS）。 |
+| 2026-12-24 | `20261223_cvn_cm_3s_logo_reveal/`<br>cvn 4秒CM用 3Dロゴ出現CG (v4.1) | [`full.md`](blender/20261223_cvn_cm_3s_logo_reveal/output_20261223_cvn_cm_3s_logo_reveal_full.md) / [`白背景4sMP4`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_4s_white_2997fps.mp4) / [`透過4sMOV`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_4s_alpha_overlay.mov) | `.mp4` / `.mov` / `.blend` / `.glb` / MD | Blender 5.3（385ノード）・約4,800本拡散収束4s（120F）＋SE（QA PASS）。 |
 | 2026-11 | 2026年11月完了案件（4件） | [`INDEX_archive_2026_11.md`](INDEX_archive_2026_11.md) | — | ケーブル兄弟3Dアニメ・24Kロゴ・単体/ペア3Dモデル・いい-Net光3Dロゴ。 |
 
 ---
 
-## ✒️ 2. Adobe Illustrator（ベクターロゴ・CMYK印刷・DTP） — `outputs/illustrator/`
+## ✒️ 2. Adobe Illustrator — `outputs/illustrator/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -44,7 +44,7 @@
 
 ---
 
-## 🖼️ 3. Adobe Photoshop（画像編集・PSD合成・バナー） — `outputs/photoshop/`
+## 🖼️ 3. Adobe Photoshop — `outputs/photoshop/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -55,11 +55,11 @@
 
 ---
 
-## 🎬 4. DaVinci Resolve（映像編集・カラーグレーディング・VFX） — `outputs/davinci/`
+## 🎬 4. DaVinci Resolve — `outputs/davinci/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-23 | `20261223_iiden_home_cm_client_package/`<br>飯田まちづくり電力 30sCM 提供パッケージ | [`README`](davinci/20261223_iiden_home_cm_client_package/00_ご提供データ一覧_README.txt) / [`案A紙粘土30s`](davinci/20261223_iiden_home_cm_client_package/01_CM映像_最終版/飯田まちづくり電力_CM案A_紙粘土3DCG版_30秒_Web確認用.mp4) / [`案B水彩30s`](davinci/20261223_iiden_home_cm_client_package/01_CM映像_最終版/飯田まちづくり電力_CM案B_水彩2D版_30秒_Web確認用.mp4) | `.mp4`×4 / `.pdf`×2 / `.wav`×6 | 最終CM2案・A4絵コンテ・音源一式統合（SHA-256一致・QA PASS）。 |
+| 2026-12-23 | `20261223_iiden_home_cm_client_package/`<br>飯田まちづくり電力 30sCM 提供パッケージ | [`README`](davinci/20261223_iiden_home_cm_client_package/00_ご提供データ一覧_README.txt) / [`案A紙粘土30s`](davinci/20261223_iiden_home_cm_client_package/01_CM映像_最終版/飯田まちづくり電力_CM案A_紙粘土3DCG版_30秒_Web確認用.mp4) / [`案B水彩30s`](davinci/20261223_iiden_home_cm_client_package/01_CM映像_最終版/飯田まちづくり電力_CM案B_水彩2D版_30秒_Web確認用.mp4) | `.mp4`×4 / `.pdf`×2 / `.wav`×6 | 最終CM2案・絵コンテ・音源一式（QA PASS）。 |
 | 2026-12-23 | `20261223_iiden_home_cm36_v2/`<br>飯田まちづくり電力 30sCM（v4水彩＋紙粘土・絵コンテ） | [`水彩v4_36s`](davinci/20261223_iiden_home_cm36_v2/20261223_iiden_home_wc_2d_36s_v4_master.mp4) / [`紙粘土v4_36s`](davinci/20261223_iiden_home_cm36_v2/20261223_iiden_home_clay_3dcg_36s_v4_master.mp4) / [`水彩絵コンテ.pdf`](davinci/20261223_iiden_home_cm36_v2/20261223_iiden_home_wc_2d_30s_v4_storyboard_a4.pdf) | `.mp4`×11 / `.pdf`×3 / `.blend`×19 | 水彩2D・紙粘土3DCG v4（`-16.6 LUFS`）＋A4絵コンテ×2（QA PASS）。 |
 | 2026-12-23 | `20261223_iiden_home_cm36_v1/`<br>飯田まちづくり電力 30sCM（v1 36s完パケ） | [`紙粘土36s`](davinci/20261223_iiden_home_cm36_v1/20261223_iiden_home_clay_3dcg_36s_master.mp4) / [`水彩36s`](davinci/20261223_iiden_home_cm36_v1/20261223_iiden_home_wc_2d_36s_master.mp4) | `.mp4`×4 / `.wav`×4 / `.blend`×6 | 紙粘土3DCG＆水彩2D版（30s/36s・`-16.5 LUFS`・QA PASS）。 |
 | 2026-12-23 | `20261223_iiden_cm_36s_masters/`<br>飯田まちづくり電力 30sCM（Dreamina版36s） | [`水彩_36s`](davinci/20261223_iiden_cm_36s_masters/20261223_iiden_wc30_dreamina_v2_master_36s.mp4) / [`紙粘土_36s`](davinci/20261223_iiden_cm_36s_masters/20261223_iiden_clay30_dreamina_master_36s.mp4) | `.mp4`×2 / `.png`×2 / `.json`×2 | 前後3sカラーバー付36s・`-17.8 LUFS`（QA PASS）。 |
@@ -69,10 +69,11 @@
 
 ---
 
-## 📝 5. Writing & Documents（記事・調査レポート・会議資料・システム文書） — `outputs/writing/`
+## 📝 5. Writing & Documents — `outputs/writing/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-25 | `2026-12-08_hikari_castvision_concert_2027/`<br>光キャストビジョンコンサート 2027年内容打ち合わせ 議事録 | [`full.md`](writing/2026-12-08_hikari_castvision_concert_2027/output_20261208_hikari_castvision_concert_2027_full.md) / [`議事録.md`](writing/2026-12-08_hikari_castvision_concert_2027/2026-12-08_光キャストビジョンコンサート2027年内容打ち合わせ_議事録.md) | Docs / `.md` / `.json` | 44分43.5秒・3名Lv.1・333ターン逐語＋要約・A4 Docs 39頁（QA PASS）。 |
 | 2026-12-16 | `2026-12-16_kiribayashi_zaisanku_3rd/`<br>令和8年 第3回 桐林財産区管理会 議事録 | [`full.md`](writing/2026-12-16_kiribayashi_zaisanku_3rd/output_20261216_kiribayashi_zaisanku_3rd_full.md) / [`議事録.md`](writing/2026-12-16_kiribayashi_zaisanku_3rd/2026-12-16_第3回桐林財産区管理会_議事録.md) | Docs / `.md` / `.json` | 77分・話者13名逐語＋要約（QA PASS）。 |
 | 2026-12-11 | `2026-12-11_cvn_kinoshita_delivery_note/`<br>納品書（cvn → 木下建設・A4縦） | [`納品書.pdf`](writing/2026-12-11_cvn_kinoshita_delivery_note/納品書_株式会社cvn_木下建設株式会社.pdf) / [`html`](writing/2026-12-11_cvn_kinoshita_delivery_note/delivery_note.html) | `.pdf` / `.html` / `.png` | A4縦1頁納品書（幾何0 errors・QA 19/20 PASS）。 |
 | 2026-12-07 | `2026-12-07_飯田商工会議所_ファイルサーバーログイン情報/`<br>飯田商工会議所 NASログイン情報 | [`NAS情報_A4縦.pdf`](writing/2026-12-07_飯田商工会議所_ファイルサーバーログイン情報/飯田商工会議所_ファイルサーバーログイン情報_A4縦.pdf) | `.pdf` (A4縦) | NAS・UNC・UPS情報1頁集約（Obsidian同期）。 |
@@ -80,19 +81,19 @@
 
 ---
 
-## 🎞️ 6. Adobe Premiere Pro（シーケンス編集・書き出し） — `outputs/premiere/`
+## 🎞️ 6. Adobe Premiere Pro — `outputs/premiere/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| （随時追記） | — | — | `.prproj` / `.mp4` / `.mov` | 専任スキル [`.agents/skills/premiere/SKILL.md`](../../.agents/skills/premiere/SKILL.md) により管理。 |
+| （随時追記） | — | — | `.prproj` / `.mp4` / `.mov` | `/premiere` 管理。 |
 
 ---
 
-## ✨ 7. Adobe After Effects（モーショングラフィックス・TVCM・VFX） — `outputs/aftereffects/`
+## ✨ 7. Adobe After Effects — `outputs/aftereffects/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-24 | `20261224_cvn_jsports_present_cm_15s/`<br>J-SPORTS × cvn プレゼント告知 15sCM（v3.3 完パケ21s＋本編15s） | [`full.md`](aftereffects/20261224_cvn_jsports_present_cm_15s/output_20261224_cvn_jsports_present_cm_15s_full.md) / [`完パケ21s.mp4`](aftereffects/20261224_cvn_jsports_present_cm_15s/CVN_JSports_Present_CM_15s_Master21s.mp4) / [`本編15s.mp4`](aftereffects/20261224_cvn_jsports_present_cm_15s/CVN_JSports_Present_CM_15s.mp4) / [`.aep`](aftereffects/20261224_cvn_jsports_present_cm_15s/CVN_JSports_Present_CM_15s.aep) | `.mp4`×2 / `.aep` / `.wav` / MD | 1920×1080・30fps CFR・`J-SPORTS`ハイフン表記統一＆CUT3応募期間センター寄せ(`cx≈776px`)・脱囲み枠＆白透過CUT1・3Dスラム・14s音声終了・前後3sカラーバー（QA PASS）。 |
+| 2026-12-24 | `20261224_cvn_jsports_present_cm_15s/`<br>J-SPORTS × cvn プレゼント告知 15sCM（v3.3） | [`full.md`](aftereffects/20261224_cvn_jsports_present_cm_15s/output_20261224_cvn_jsports_present_cm_15s_full.md) / [`完パケ21s.mp4`](aftereffects/20261224_cvn_jsports_present_cm_15s/CVN_JSports_Present_CM_15s_Master21s.mp4) / [`本編15s.mp4`](aftereffects/20261224_cvn_jsports_present_cm_15s/CVN_JSports_Present_CM_15s.mp4) / [`.aep`](aftereffects/20261224_cvn_jsports_present_cm_15s/CVN_JSports_Present_CM_15s.aep) | `.mp4`×2 / `.aep` / `.wav` / MD | 1080p/30fps・J-SPORTS表記統一・3Dスラム・前後3sバー（QA PASS）。 |
 | 2026-12-12 | `20261212_cvn_iida_rugby_cm_30s/`<br>高校ラグビー飯田高校応援 30sCM（v2.3） | [`full.md`](aftereffects/20261212_cvn_iida_rugby_cm_30s/output_20261212_cvn_iida_rugby_cm_30s_full.md) / [`CM_30s.mp4`](aftereffects/20261212_cvn_iida_rugby_cm_30s/CVN_Iida_Rugby_CM_30s.mp4) / [`.aep`](aftereffects/20261212_cvn_iida_rugby_cm_30s/CVN_Iida_Rugby_CM_30s.aep) | `.mp4` / `.aep` / MD | 減算放送v2.3・`-16.1 LUFS`（QA PASS）。 |
 | 2026-12-12 | `20261212_cvn_iida_rugby_cm_15s/`<br>高校ラグビー飯田高校応援 15sCM（v3.2） | [`full.md`](aftereffects/20261212_cvn_iida_rugby_cm_15s/output_20261212_cvn_iida_rugby_cm_15s_full.md) / [`CM_15s.mp4`](aftereffects/20261212_cvn_iida_rugby_cm_15s/CVN_Iida_Rugby_CM_15s.mp4) / [`.aep`](aftereffects/20261212_cvn_iida_rugby_cm_15s/CVN_Iida_Rugby_CM_15s.aep) | `.mp4` / `.aep` / MD | 減算放送v3.2・`-15.9 LUFS`（QA PASS）。 |
 | 2026-12-11 | `20261210_cvn_iida_rugby_cm/`<br>高校ラグビー飯田高校応援 30sCM（旧v6） | [`full.md`](aftereffects/20261210_cvn_iida_rugby_cm/output_20261210_cvn_iida_rugby_cm_full.md) / [`CM_30s.mp4`](aftereffects/20261210_cvn_iida_rugby_cm/CVN_Iida_Rugby_CM_30s.mp4) / [`.aep`](aftereffects/20261210_cvn_iida_rugby_cm/CVN_Iida_Rugby_CM_30s.aep) | `.mp4` / `.aep` / MD | カラーバー付v6・`-16.0 LUFS`（QA PASS）。 |
@@ -100,23 +101,23 @@
 
 ---
 
-## 🎞️ 8. Moho Pro 14（2Dベクターアニメーション・ボーンリグ・透過動画） — `outputs/moho/`
+## 🎞️ 8. Moho Pro 14 — `outputs/moho/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| （随時追記） | — | — | `.moho` / ProRes 4444 `.mov` / VP9 `.webm` / `.mp4` | 専任スキル [`.agents/skills/moho/SKILL.md`](../../.agents/skills/moho/SKILL.md) により管理。 |
+| （随時追記） | — | — | `.moho` / `.mov` / `.webm` / `.mp4` | `/moho` 管理。 |
 
 ---
 
-## 🌐 9. Pano2VR 8（360°パノラマ・バーチャルツアー・スキン制作） — `outputs/pano2vr/`
+## 🌐 9. Pano2VR 8 — `outputs/pano2vr/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| （随時追記） | — | — | `.ggsk` / HTML5出力 / `.ggpkg` | 専任スキル [`.agents/skills/vr-tour/SKILL.md`](../../.agents/skills/vr-tour/SKILL.md)（[`pano2vr-8.md`](../../.agents/skills/vr-tour/references/pano2vr-8.md)）により管理。 |
+| （随時追記） | — | — | `.ggsk` / HTML5 / `.ggpkg` | `/vr-tour` 管理。 |
 
 ---
 
-## 🥽 10. krpano 1.24（360°VRツアー・WebXR・ThreeJS・3DGS） — `outputs/krpano/`
+## 🥽 10. krpano 1.24 — `outputs/krpano/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -124,17 +125,17 @@
 
 ---
 
-## 📸 11. PTGui Pro 13（360°パノラマスティッチ・HDR合成） — `outputs/ptgui/`
+## 📸 11. PTGui Pro 13 — `outputs/ptgui/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| （随時追記） | — | — | `.pts` / `.jpg` / `.tif` / `.psd` / `.exr` | 専任スキル [`.agents/skills/ptgui/SKILL.md`](../../.agents/skills/ptgui/SKILL.md) により管理。 |
+| （随時追記） | — | — | `.pts` / `.jpg` / `.tif` / `.psd` / `.exr` | `/ptgui` 管理。 |
 
 ---
 
-## 🌐 12. Web / WordPress・Avada（Web保守・スタンドアロンHTML） — `outputs/web/`
+## 🌐 12. Web / WordPress・Avada — `outputs/web/`
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-22 | `2026-12-22_castvision_corporate/`<br>株式会社cvn 公式サイト刷新・別骨格3案 | [`full.md`](web/2026-12-22_castvision_corporate/output_20261222_castvision_corporate_full.md) / [`比較index.html`](web/2026-12-22_castvision_corporate/index.html) / [`候補A`](web/2026-12-22_castvision_corporate/candidate_a_clean_bento.html) / [`候補B`](web/2026-12-22_castvision_corporate/candidate_b_showcase_stage.html) / [`候補C`](web/2026-12-22_castvision_corporate/candidate_c_swiss_concierge.html) | HTML5×4 / PNG×6 / MD | 別骨格3案（Bento / 100svh 4層Showcase / Swiss 2ペイン）。幾何0 errors・QA全案23/25 PASS。 |
+| 2026-12-22 | `2026-12-22_castvision_corporate/`<br>株式会社cvn 公式サイト刷新・別骨格3案 | [`full.md`](web/2026-12-22_castvision_corporate/output_20261222_castvision_corporate_full.md) / [`比較index.html`](web/2026-12-22_castvision_corporate/index.html) / [`候補A`](web/2026-12-22_castvision_corporate/candidate_a_clean_bento.html) / [`候補B`](web/2026-12-22_castvision_corporate/candidate_b_showcase_stage.html) / [`候補C`](web/2026-12-22_castvision_corporate/candidate_c_swiss_concierge.html) | HTML5×4 / PNG×6 / MD | 別骨格3案（Bento/Showcase/Swiss）・幾何0エラー（QA PASS）。 |
 | 2026-12-15 | `20261215_iidajob_c0400_myhousesya/`<br>イイダカイシャナビ マイハウス社（`c0400`）追加 | [`README.md`](web/20261215_iidajob_c0400_myhousesya/README.md) / [`c0400.jpg`](web/20261215_iidajob_c0400_myhousesya/c0400.jpg) | `.jpg` (`480×480`) / `.md` | 2施設統合ロゴ・WP会員＆正式原稿反映・全300社AIチャット再同期（QA PASS）。 |
