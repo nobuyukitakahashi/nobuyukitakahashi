@@ -1,0 +1,102 @@
+{
+  "ok": true,
+  "strict_mode": true,
+  "video_engine": "Seedance (Dreamina v4 Swapped S02<->S03) + Blender 5.3 Matte-Clay 3DCG Infographic & 2s Wire-Growing Official 3D Logo",
+  "audio_master_30s": "飯田まちづくり電力_CM30秒_SunoPremier新アレンジ_完パケ音源_NA音楽入り_48k24b.wav",
+  "audio_master_36s": "飯田まちづくり電力_CM36秒_SunoPremier新アレンジ_放送用完パケ音源_前後3秒無音付_48k24b.wav",
+  "masters": {
+    "plan_b_wc2d_30s": {
+      "file": "飯田まちづくり電力_CM案B_水彩2D_Seedance_Blender3DCG完全版_CM30秒_SunoPremier新アレンジ_1080p30.mp4",
+      "size_bytes": 20088016,
+      "resolution": "1920x1080",
+      "fps": "30/1",
+      "nb_frames": 900,
+      "video_duration_sec": 30.0,
+      "container_duration_sec": 30.0,
+      "colorspace": "bt709",
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "audio_channels": 2,
+      "video_stream_md5": "8f64d20b0ee5584cc3255600a53821a4",
+      "matches_client_package_v4_video_md5": true,
+      "ebur128_main_program": {
+        "integrated_lufs": -16.6,
+        "lra_lu": 4.0,
+        "true_peak_dbfs": -2.4
+      }
+    },
+    "plan_b_wc2d_36s": {
+      "file": "飯田まちづくり電力_CM案B_水彩2D_Seedance_Blender3DCG完全版_放送用36秒_カラーバー付_1080p30.mp4",
+      "size_bytes": 20121273,
+      "resolution": "1920x1080",
+      "fps": "30/1",
+      "nb_frames": 1080,
+      "video_duration_sec": 36.0,
+      "container_duration_sec": 36.0,
+      "colorspace": "bt709",
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "audio_channels": 2,
+      "video_stream_md5": "33fb185528187ee61657fd40ccde7b58",
+      "matches_client_package_v4_video_md5": true,
+      "ebur128_main_program": {
+        "integrated_lufs": -16.6,
+        "lra_lu": 4.0,
+        "true_peak_dbfs": -2.3
+      },
+      "broadcast_36s_silence_dbfs": {
+        "head_0_to_2_97s_peak_dbfs": -180.0,
+        "tail_33_03_to_36_00s_peak_dbfs": -180.0
+      }
+    },
+    "plan_a_clay3dcg_30s": {
+      "file": "飯田まちづくり電力_CM案A_紙粘土3DCG_Seedance_Blender3DCG完全版_CM30秒_SunoPremier新アレンジ_1080p30.mp4",
+      "size_bytes": 19418423,
+      "resolution": "1920x1080",
+      "fps": "30/1",
+      "nb_frames": 900,
+      "video_duration_sec": 30.0,
+      "container_duration_sec": 30.0,
+      "colorspace": "bt709",
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "audio_channels": 2,
+      "video_stream_md5": "49cd32541cbcea521bd90eb3341062c2",
+      "matches_client_package_v4_video_md5": true,
+      "ebur128_main_program": {
+        "integrated_lufs": -16.6,
+        "lra_lu": 4.0,
+        "true_peak_dbfs": -2.4
+      }
+    },
+    "plan_a_clay3dcg_36s": {
+      "file": "飯田まちづくり電力_CM案A_紙粘土3DCG_Seedance_Blender3DCG完全版_放送用36秒_カラーバー付_1080p30.mp4",
+      "size_bytes": 19451672,
+      "resolution": "1920x1080",
+      "fps": "30/1",
+      "nb_frames": 1080,
+      "video_duration_sec": 36.0,
+      "container_duration_sec": 36.0,
+      "colorspace": "bt709",
+      "audio_codec": "aac",
+      "audio_sample_rate": 48000,
+      "audio_channels": 2,
+      "video_stream_md5": "124b528466a7a6ba5dca0a19fb4eb3e7",
+      "matches_client_package_v4_video_md5": true,
+      "ebur128_main_program": {
+        "integrated_lufs": -16.6,
+        "lra_lu": 4.0,
+        "true_peak_dbfs": -2.3
+      },
+      "broadcast_36s_silence_dbfs": {
+        "head_0_to_2_97s_peak_dbfs": -180.0,
+        "tail_33_03_to_36_00s_peak_dbfs": -180.0
+      }
+    }
+  },
+  "audit_boards": [
+    "audit_board_seedance_wc2d_blender3dcg_18frames.png",
+    "audit_board_seedance_clay3dcg_blender3dcg_18frames.png",
+    "audit_board_seedance_36s_broadcast_sync.png"
+  ]
+}
