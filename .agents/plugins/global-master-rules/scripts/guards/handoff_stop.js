@@ -7,6 +7,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { stripQuotedStrings, getGuardStateDir, sanitizeId, unquoteArgString } = require("./shared");
 const { detectSubagentType } = require("./subagent_mcp");
+const { buildModelGatePreInvocationSteps } = require("./model_gate");
 
 const DEFAULT_AUTO_HANDOFF_STEPS = 40;
 
@@ -319,20 +320,29 @@ function handlePreInvocation(payload) {
   if (detectSubagentType(payload) || isWorkflowPromptText(payload.lastUserInput)) {
     return {};
   }
+  const modelGateSteps = buildModelGatePreInvocationSteps(payload);
+  const withModelGate = (extraSteps) => {
+    const merged = [...modelGateSteps, ...(Array.isArray(extraSteps) ? extraSteps : [])];
+    return merged.length > 0 ? { injectSteps: merged } : {};
+  };
+
   const txInfo = inspectTranscriptForAutoHandoff(payload);
-  if (txInfo.available && (txInfo.alreadyDone || txInfo.isWorkflowAgent || txInfo.alreadyRanHandoffCmd)) {
+  if (txInfo.available && txInfo.isWorkflowAgent) {
     return {};
+  }
+  if (txInfo.available && (txInfo.alreadyDone || txInfo.alreadyRanHandoffCmd)) {
+    return withModelGate();
   }
   const effectiveOptOut =
     isAutoHandoffOptedOut(payload.lastUserInput) ||
     (txInfo.available && txInfo.optedOut && !isExplicitHandoffRequest(payload.lastUserInput));
   if (effectiveOptOut) {
-    return {};
+    return withModelGate();
   }
 
   const numSteps = Number(payload.initialNumSteps);
   if (!Number.isFinite(numSteps) || numSteps < 25) {
-    return {};
+    return withModelGate();
   }
   const threshold = getAutoHandoffThreshold();
   const autoDisabled = process.env.ORG_GUARD_DISABLE_AUTO_HANDOFF === "1";
@@ -361,7 +371,7 @@ function handlePreInvocation(payload) {
   }
   const crossedIntoAutoBucket = lastBucket === "context_rot" && currentBucket === "auto_handoff";
   if (!crossedIntoAutoBucket && numSteps >= lastInjected && numSteps - lastInjected < 25) {
-    return {};
+    return withModelGate();
   }
   try {
     fs.mkdirSync(stateDir, { recursive: true });
@@ -373,29 +383,25 @@ function handlePreInvocation(payload) {
   } catch (_) {}
 
   if (currentBucket === "auto_handoff") {
-    return {
-      injectSteps: [
-        {
-          systemMessage: {
-            systemMessage:
-              `[長期会話・自動バトンタッチ実行モード: 現在 ${numSteps} steps >= 閾値 ${threshold}] 会話履歴が蓄積し毎ターンの再送トークンが増加しています。推測編集を控えディスク正本を再確認してください。` +
-              `【完了時の自動バトンタッチ（オーナー確認不要）】「バトンタッチしますか？」という手動確認提案は廃止（完全自動化）されました。本ターンで依頼作業と回答がすべて完了する際（質問/返信/クリック操作/承認待ちによる一時停止中・サブエージェントや非同期タスク待機中を除く）は、確認なしで \`python "$HOME/.local/bin/memory_ctl.py" handoff --note "<確定事項1行要約>" --next "<ユーザーが次に取る1アクション（例：このまま次の依頼を入力／『再開』と返信で〇〇から続行）>"\` を1回実行し、出力された \`new_conversation_uri\` を用いて回答末尾に \`🔄 会話が長くなったため記録を保存し、[新しいチャットを開く](conversation://<id>) へ引き継ぎました。**リンクをクリックして新チャットを開き、「👉 このチャットで次にすること」に沿って続けてください。**\` と添えて完了してください。`,
-          },
-        },
-      ],
-    };
-  }
-
-  return {
-    injectSteps: [
+    return withModelGate([
       {
         systemMessage: {
           systemMessage:
-            `[長期会話 Context Rot 防止ゲート: 現在 ${numSteps} steps] 会話履歴が蓄積しています。推測編集を控えディスク正本を再確認してください。（※${threshold}ステップ到達後の作業完了時に自動バトンタッチが発動するため、オーナーへの手動バトンタッチ確認質問は不要です）`,
+            `[長期会話・自動バトンタッチ実行モード: 現在 ${numSteps} steps >= 閾値 ${threshold}] 会話履歴が蓄積し毎ターンの再送トークンが増加しています。推測編集を控えディスク正本を再確認してください。` +
+            `【完了時の自動バトンタッチ（オーナー確認不要）】「バトンタッチしますか？」という手動確認提案は廃止（完全自動化）されました。本ターンで依頼作業と回答がすべて完了する際（質問/返信/クリック操作/承認待ちによる一時停止中・サブエージェントや非同期タスク待機中を除く）は、確認なしで \`python "$HOME/.local/bin/memory_ctl.py" handoff --note "<確定事項1行要約>" --next "<ユーザーが次に取る1アクション（例：このまま次の依頼を入力／『再開』と返信で〇〇から続行）>"\` を1回実行し、出力された \`new_conversation_uri\` を用いて回答末尾に \`🔄 会話が長くなったため記録を保存し、[新しいチャットを開く](conversation://<id>) へ引き継ぎました。**リンクをクリックして新チャットを開き、「👉 このチャットで次にすること」に沿って続けてください。**\` と添えて完了してください。`,
         },
       },
-    ],
-  };
+    ]);
+  }
+
+  return withModelGate([
+    {
+      systemMessage: {
+        systemMessage:
+          `[長期会話 Context Rot 防止ゲート: 現在 ${numSteps} steps] 会話履歴が蓄積しています。推測編集を控えディスク正本を再確認してください。（※${threshold}ステップ到達後の作業完了時に自動バトンタッチが発動するため、オーナーへの手動バトンタッチ確認質問は不要です）`,
+      },
+    },
+  ]);
 }
 
 function checkSingleFileSyntax(filePath) {

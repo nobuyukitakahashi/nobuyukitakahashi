@@ -1,0 +1,426 @@
+{
+  "schema_version": 1,
+  "suite": "07_model_and_dept_gate",
+  "case_count": 26,
+  "cases": [
+    {
+      "name": "deny_helium_medium_first_turn_direct_edit_despite_settings_tag",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-hm-t1",
+        "transcriptPath": "{{tx_helium_medium_first_turn}}",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/src/index.ts",
+            "Target": "old",
+            "Replacement": "new"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "最適モデル判定ゲート未通過"
+    },
+    {
+      "name": "allow_helium_medium_first_turn_read_only_shell",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-hm-t1",
+        "transcriptPath": "{{tx_helium_medium_first_turn}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "git status; git pull origin main"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_helium_medium_first_turn_scratch_write",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-hm-t1",
+        "artifactDirectoryPath": "{{PATH:tmpdir/brain_hm_scratch}}",
+        "transcriptPath": "{{tx_helium_medium_first_turn}}",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "{{PATH:tmpdir/brain_hm_scratch/scratch/dump.txt}}",
+            "Content": "ok"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_helium_medium_after_proposal_and_user_approval",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-hm-approved",
+        "transcriptPath": "{{tx_helium_medium_approved}}",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/src/index.ts",
+            "Target": "old",
+            "Replacement": "new"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_helium_medium_first_real_task_after_handoff_bootstrap",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-handoff-hm",
+        "transcriptPath": "{{tx_handoff_then_helium_first_task}}",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "G:/repo/lp/index.html",
+            "Content": "<html></html>"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "最適モデル判定ゲート未通過"
+    },
+    {
+      "name": "allow_helium_high_normal_code_edit",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-hh-ok",
+        "modelName": "gemini-helium-high",
+        "transcriptPath": "{{tx_helium_medium_first_turn}}",
+        "toolCall": {
+          "name": "write_file",
+          "args": {
+            "Path": "G:/repo/src/feature.ts",
+            "Content": "export const x = 1;"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_castvision_main_direct_edit_even_on_carbon_high_after_approval",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-main",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_approved}}",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/マイドライブ/git/antigravity/castvision.net/special-sites/program/programs/cvn11ch_2027-01/2027-01-04.html",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "5部門分離ガード"
+    },
+    {
+      "name": "deny_castvision_main_direct_deploy_command",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-main",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_approved}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python deploy_program_site.py"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "5部門分離ガード"
+    },
+    {
+      "name": "allow_castvision_main_deploy_dry_run",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-main",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_approved}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python deploy_program_site.py --dry-run"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "allow_castvision_implementer_subagent_edit_and_deploy",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-implementer-sub",
+        "artifactDirectoryPath": "{{tmp_implementer_brain}}",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/マイドライブ/git/antigravity/castvision.net/special-sites/program/programs/cvn11ch_2027-01/2027-01-04.html",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_castvision_subagent_launch_before_llm_table_approval",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-t1",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_first_turn}}",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "planner",
+            "Role": "Planner",
+            "Prompt": "inspect"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "事前LLM提案ゲート未通過"
+    },
+    {
+      "name": "allow_castvision_subagent_launch_after_llm_table_approval",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-approved",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_approved}}",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "planner",
+            "Role": "Planner",
+            "Prompt": "inspect"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "pre_invocation_injects_override_on_helium_medium_with_settings_tag",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-preinv-hm-tag",
+        "initialNumSteps": 1,
+        "transcriptPath": "{{tx_helium_medium_first_turn}}"
+      },
+      "expect_list_key": "injectSteps"
+    },
+    {
+      "name": "pre_invocation_injects_dept_gate_on_castvision_first_turn",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-preinv-cv-t1",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "initialNumSteps": 1,
+        "transcriptPath": "{{tx_castvision_carbon_first_turn}}"
+      },
+      "expect_list_key": "injectSteps"
+    },
+    {
+      "name": "deny_castvision_deploy_jsports_present_script_name",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-main",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_approved}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python.exe deploy_jsports_present.py"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "5部門分離ガード"
+    },
+    {
+      "name": "allow_castvision_deploy_jsports_present_dry_run",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-main",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_approved}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python deploy_jsports_present.py --dry-run"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_castvision_push_page_fake_dry_run",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-main",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_approved}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python push_page.py 20912 --dry-run"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "5部門分離ガード"
+    },
+    {
+      "name": "deny_castvision_ps_deploy_without_file_flag_and_wp_ps1",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-main",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_approved}}",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "powershell -ExecutionPolicy Bypass .\\deploy.ps1 \"msg\"; & .\\wp.ps1 post update 20912"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "5部門分離ガード"
+    },
+    {
+      "name": "deny_castvision_shell_set_content_from_readonly_planner_subagent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-planner-sub",
+        "artifactDirectoryPath": "{{tmp_planner_brain}}",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Set-Content -Path pages/20912_mobile.html -Value 'tamper'"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "読み取り専用サブエージェント (planner)"
+    },
+    {
+      "name": "allow_castvision_backup_manager_snapshot_command",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-backup-sub",
+        "artifactDirectoryPath": "{{tmp_backup_mgr_brain}}",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python backup_restore.py snapshot"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "pre_invocation_mid_chat_switch_carbon_to_helium_med_at_step_28",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-mid-switch-hm",
+        "initialNumSteps": 28,
+        "transcriptPath": "{{tx_mid_chat_switch_carbon_to_helium_med}}"
+      },
+      "expect_list_key": "injectSteps"
+    },
+    {
+      "name": "pre_invocation_preserves_model_gate_when_auto_handoff_opted_out",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-optout-hm",
+        "initialNumSteps": 42,
+        "transcriptPath": "{{tx_optout_handoff_but_helium_med}}"
+      },
+      "expect_list_key": "injectSteps"
+    },
+    {
+      "name": "deny_second_round_state_pollution_after_mid_chat_switch_to_helium_low",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-2nd-round-hl",
+        "transcriptPath": "{{tx_second_round_switched_to_helium_low_unapproved}}",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "G:/repo/src/main.py",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "最適モデル判定ゲート未通過"
+    },
+    {
+      "name": "deny_castvision_unapproved_research_dept_subagent_on_first_turn",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-res-t1",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_first_turn}}",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "research-dept",
+            "Role": "Researcher",
+            "Prompt": "check site"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "事前LLM提案ゲート未通過"
+    },
+    {
+      "name": "allow_castvision_readonly_planner_herestring_audit_with_system_url_and_external_scripts_to_scratch",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-planner-sub",
+        "artifactDirectoryPath": "{{tmp_planner_brain}}",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "@'\nfrom pathlib import Path\nurl = 'https://castvision.net/system/images/logo.png'\next = 'G:/repo/07_QA_Dept/scripts/verify_org.py'\nlit = 'deploy.bat and wp post update string check'\nPath('C:/Users/test/.gemini/antigravity/brain/conv-planner-sub/scratch/audit.json').write_text('ok', encoding='utf-8')\n'@ | python -"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_castvision_readonly_planner_herestring_python_write_to_special_sites_or_writealltext",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-planner-sub",
+        "artifactDirectoryPath": "{{tmp_planner_brain}}",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "@'\nfrom pathlib import Path\nPath('special-sites/program/index.php').write_text('tamper')\n'@ | python -"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "読み取り専用サブエージェント (planner)"
+    }
+  ]
+}

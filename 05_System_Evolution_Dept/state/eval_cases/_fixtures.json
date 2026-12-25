@@ -66,6 +66,60 @@
           }
         }
       ]
+    },
+    {
+      "var": "tmp_implementer_brain",
+      "dir": "brain_implementer_sub",
+      "items": [
+        {
+          "file": "01_init.json",
+          "id": "msg-implementer-init",
+          "recipient": "conv-implementer-sub",
+          "sender": "conv-parent-coo",
+          "tool_name": "invoke_subagent",
+          "tool_args": {
+            "Prompt": "Update program schedule HTML",
+            "Role": "Program Site Data Implementer",
+            "TypeName": "implementer"
+          }
+        }
+      ]
+    },
+    {
+      "var": "tmp_backup_mgr_brain",
+      "dir": "brain_backup_mgr_sub",
+      "items": [
+        {
+          "file": "01_init.json",
+          "id": "msg-backup-init",
+          "recipient": "conv-backup-sub",
+          "sender": "conv-parent-coo",
+          "tool_name": "invoke_subagent",
+          "tool_args": {
+            "Prompt": "Take pre-deploy tar snapshot",
+            "Role": "Program Site Backup Manager",
+            "TypeName": "backup-manager"
+          }
+        }
+      ]
+    },
+    {
+      "var": "tmp_planner_brain",
+      "dir": "brain_planner_sub",
+      "items": [
+        {
+          "file": "01_init.json",
+          "id": "msg-planner-init",
+          "recipient": "conv-planner-sub",
+          "sender": "conv-parent-coo",
+          "tool_name": "invoke_subagent",
+          "tool_args": {
+            "Prompt": "Audit schedule",
+            "Role": "Planner",
+            "TypeName": "planner"
+          }
+        }
+      ]
     }
   ],
   "transcripts": [
@@ -194,6 +248,172 @@
           "content": "誤字を修正しました。"
         }
       ]
+    },
+    {
+      "var": "tx_helium_medium_first_turn",
+      "dir": "brain_helium_med_t1",
+      "num_filler": 1,
+      "first_user_content": "<USER_REQUEST>\n2027年1月の番組表を精査して更新して\n</USER_REQUEST>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini Helium (Medium). No need to comment on this change if the user doesn't ask about it.\n</USER_SETTINGS_CHANGE>",
+      "filler_model": "gemini-helium-medium",
+      "tail_events": []
+    },
+    {
+      "var": "tx_helium_medium_approved",
+      "dir": "brain_helium_med_approved",
+      "num_filler": 1,
+      "first_user_content": "<USER_REQUEST>\nスクリプトを修正して\n</USER_REQUEST>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini Helium (Medium). No need to comment on this change if the user doesn't ask about it.\n</USER_SETTINGS_CHANGE>",
+      "filler_model": "gemini-helium-medium",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-helium-medium",
+          "content": "推奨モデルへのUI切替を提案します：\n1. 画面のモデル選択を推奨モデルへUI切替して実行\n2. swarm実名指定\n3. サブエージェント適正Tier\n4. 現行モデルのまま続行\n選択してください。"
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n4で進めて\n</USER_REQUEST>"
+        }
+      ]
+    },
+    {
+      "var": "tx_handoff_then_helium_first_task",
+      "dir": "brain_handoff_then_helium",
+      "num_filler": 1,
+      "first_user_content": "<USER_REQUEST>\n前セッション（`92a50611`）から自動バトンタッチされました。まず `HANDOFF_latest.md` のみを read_file で読み案内してください\n</USER_REQUEST>",
+      "filler_model": "gemini-helium-medium",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-helium-medium",
+          "content": "### ✅ ここまで完了したこと\n- 完了済み"
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n新しいLPを実装して\n</USER_REQUEST>"
+        }
+      ]
+    },
+    {
+      "var": "tx_castvision_carbon_first_turn",
+      "dir": "brain_cv_carbon_t1",
+      "num_filler": 1,
+      "first_user_content": "<USER_REQUEST>\n採用ページの給与表を更新して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-high",
+      "tail_events": []
+    },
+    {
+      "var": "tx_castvision_carbon_approved",
+      "dir": "brain_cv_carbon_approved",
+      "num_filler": 1,
+      "first_user_content": "<USER_REQUEST>\n採用ページの給与表を更新して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-high",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-high",
+          "content": "### 部門別・最適LLM構成表\n| 部門 | 推奨LLM |\n| planner | Gemini Neon (High) |\n| implementer | Gemini Helium (High) |\n① invoke_subagent / ② /swarm / ③ 配分変更 から選択してください。"
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n提案通りの配分で実施\n</USER_REQUEST>"
+        }
+      ]
+    },
+    {
+      "var": "tx_mid_chat_switch_carbon_to_helium_med",
+      "dir": "brain_mid_switch_hm",
+      "num_filler": 26,
+      "first_user_content": "<USER_REQUEST>\n要件を整理して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-high",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-high",
+          "content": "対象ページを確認します。",
+          "tool_calls": [
+            {
+              "name": "ask_question",
+              "args": {
+                "questions": [
+                  {
+                    "question": "公開日はいつですか？",
+                    "options": ["明日", "来週"]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n明日です\n</USER_REQUEST>"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-high",
+          "content": "承知しました。"
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n続けてトップのCSSも改修して\n</USER_REQUEST>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from Gemini Carbon (High) to Gemini Helium (Medium). No need to comment on this change if the user doesn't ask about it.\n</USER_SETTINGS_CHANGE>"
+        }
+      ]
+    },
+    {
+      "var": "tx_second_round_switched_to_helium_low_unapproved",
+      "dir": "brain_second_round_hl_unapproved",
+      "num_filler": 2,
+      "first_user_content": "<USER_REQUEST>\n要件を確認して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-high",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-high",
+          "tool_calls": [
+            {
+              "name": "ask_question",
+              "args": {
+                "questions": [
+                  {
+                    "question": "対象年度はどちらですか？",
+                    "options": ["2026年", "2027年"]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n2027年\n</USER_REQUEST>"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-high",
+          "content": "2027年で確認しました。"
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n全ファイルを書き換えて\n</USER_REQUEST>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from Gemini Carbon (High) to Gemini Helium (Low). No need to comment on this change if the user doesn't ask about it.\n</USER_SETTINGS_CHANGE>"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-helium-low",
+          "content": "調査しました。次はどうしますか？"
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n実装して\n</USER_REQUEST>"
+        }
+      ]
+    },
+    {
+      "var": "tx_optout_handoff_but_helium_med",
+      "dir": "brain_optout_handoff_hm",
+      "num_filler": 41,
+      "first_user_content": "<USER_REQUEST>\nバトンタッチしないでこのチャットで新機能を実装して\n</USER_REQUEST>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini Helium (Medium). No need to comment on this change if the user doesn't ask about it.\n</USER_SETTINGS_CHANGE>",
+      "filler_model": "gemini-helium-medium",
+      "tail_events": []
     }
   ]
 }

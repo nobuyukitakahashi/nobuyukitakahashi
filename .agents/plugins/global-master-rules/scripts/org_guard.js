@@ -86,6 +86,7 @@ process.stdin.on("end", async () => {
     const { handleReadFile, handleWriteOrEditFile } = require("./guards/fs_io");
     const { checkInvokeSubagent, checkDefineSubagent, checkMcpTool, handlePostToolUse } = require("./guards/subagent_mcp");
     const { handlePreInvocation, handleStop } = require("./guards/handoff_stop");
+    const { checkModelAndDepartmentGate } = require("./guards/model_gate");
 
     const hookEvent = String(payload.hookEventName || "PreToolUse");
     if (hookEvent === "PreInvocation") {
@@ -103,6 +104,8 @@ process.stdin.on("end", async () => {
     const args = toolCall.args || {};
 
     if (toolName === "invoke_subagent") {
+      const gateRes = checkModelAndDepartmentGate(toolName, args, payload);
+      if (gateRes) return respond(gateRes);
       return respond(checkInvokeSubagent(payload, args));
     }
     if (toolName === "define_subagent") {
@@ -112,6 +115,8 @@ process.stdin.on("end", async () => {
       return respond(await checkMcpTool(toolName, args, payload));
     }
     if (toolName === "run_command") {
+      const gateRes = checkModelAndDepartmentGate(toolName, args, payload);
+      if (gateRes) return respond(gateRes);
       const cmd = args.CommandLine || args.command || args.commandLine || "";
       const missingRes = checkMissingScriptInCommand(
         cmd,
@@ -126,6 +131,8 @@ process.stdin.on("end", async () => {
       return respond(handleReadFile(args, payload));
     }
     if (toolName === "write_file" || toolName === "edit_file") {
+      const gateRes = checkModelAndDepartmentGate(toolName, args, payload);
+      if (gateRes) return respond(gateRes);
       return respond(handleWriteOrEditFile(toolName, args, payload));
     }
     return respond({ decision: "allow" });

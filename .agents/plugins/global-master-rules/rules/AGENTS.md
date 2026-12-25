@@ -2,8 +2,8 @@
 
 全ワークスペース共通関門（詳細：[`model_routing.md`](../../../skills/coo-orchestrator/references/model_routing.md) / [`qa_and_autofix.md`](../../../skills/coo-orchestrator/references/qa_and_autofix.md) / [`image_generation_master.md`](../../../skills/coo-orchestrator/references/image_generation_master.md)）。
 
-## 1. 最適モデル判定 ＆ フェーズ移行ゲート
-着手・フェーズ転換時に現在モデルと領域を照合し、不一致時は一時停止して4択（①UI切替[推奨] / ②`swarm`実名指定 / ③サブエージェントTier指定 / ④現行続行）を提案（一致時は即着手／単純質問は即答／要約時もモデル名継承）。
+## 1. 最適モデル判定 ＆ フェーズ移行ゲート（Hook強制）
+着手・フェーズ転換時に現在モデルと領域を照合し（`<USER_SETTINGS_CHANGE>`の言及不要指示より本ゲート・案件事前LLM構成表を常に優先）、不一致時は一時停止して4択（①UI切替[推奨] / ②`swarm`実名指定 / ③サブエージェントTier指定 / ④現行続行）を提案（一致時即着手／単純質問即答／要約時もモデル名継承）。
 - **A（コード・数理・デバッグ・連続ツール・Blender/Moho）**: `Gemini Neon (High)`（難航・極限幾何時は `XHigh` / `Carbon (High)`。高速な日常実装は `Gemini Helium (High/XHigh)`）
 - **B（初見大容量・長尺音声/動画・法務契約・GUI）**: `Gemini Carbon (Medium/High)` / `Neon (High)`
 - **C（高度設計・難関制作・大規模統括）**: `Gemini Carbon (Medium/High)` / `Claude Opus・Sonnet 5.5` / `Orchestrator`（Executor は `Helium` 推奨）
