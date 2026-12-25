@@ -1,6 +1,6 @@
-# Suno v5 / v5.5 高品質音楽生成・メタタグ ＆ 日本語発音制御リファレンス
+# Suno Premier (v5 / v5.5 / Studio) 高品質音楽生成・メタタグ ＆ 日本語発音制御リファレンス
 
-本ガイドは、Suno Pro（v5 / v5.5 / Suno Studio）で **①CM/映像用インストBGM** および **②日本語ボーカル曲（MV・主題歌）** の品質を商用レベルへ引き上げるための設計定石をまとめたものです。
+本ガイドは、Suno Premier（v5 / v5.5 / Suno Studio 2.1）で **①CM/映像用インストBGM** および **②日本語ボーカル曲（企業テーマソング・MV・サウンドロゴ）** の品質を商用放送レベルへ引き上げるための設計定石をまとめたものです。
 
 ---
 
@@ -60,8 +60,8 @@ Suno v5 / v5.5 は日本語発音が劇的に向上したものの、**同音異
 
 ---
 
-## 3. Personas（Voices）・Extend・Stems の運用定石
-- **声質・音楽DNAの固定**: シリーズ案件・アルバム制作では、初回に気に入ったボーカル曲から **Persona / Voice** を保存し、`song_spec.json` の `persona_name` に記録して全曲で再利用します。
-- **Pro プランの2段階セレクション・ゲート**:
-  1. まず 2〜4 パターン生成し、Suno Web ライブラリ上でストリーミング試聴して比較する（月間DL枠消費ゼロ）。
-  2. オーナーが OK を出した採用テイクのみ、**WAV**（および DaVinci / Premiere でボーカルとオケを個別調整したい場合のみ **Vocal / Instrumental Stems**）を公式ダウンロードする。
+## 3. Personas（Voices）・Suno Studio 12-Stems・MIDI の運用定石
+- **声質・音楽DNAの固定**: シリーズ案件・ブランドCM制作では、初回に採用したボーカル曲から **Persona / Voice**（MCP `voices-start` または Web UI）を保存し、`song_spec.json` の `persona_name` に記録して全バリエーションで再利用します。
+- **Premier プランの2系統エクスポート使い分け**:
+  1. **通常ライブラリ生成（月60DL枠）**: まず 2〜4 パターン生成し、Suno Web ライブラリ上でストリーミング試聴して比較（DL枠消費ゼロ）。承認テイクのみ WAV DL、またはそのまま **`Open in Studio`** へ送ります。
+  2. **Suno Studio エクスポート（標準月間DLキャップ対象外）**: Studio 内で **12パート Stem 分離**・**MIDI 変換**・**Video Track 尺合わせ**・**Vocal Tune** を行い、Full Mix WAV + 12 Stems ZIP + `.mid` を書き出して `suno_studio.py ingest --master --master-stems --audit` へ投入します。

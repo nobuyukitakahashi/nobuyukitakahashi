@@ -2,7 +2,7 @@ param(
     [string]$WorkspaceRoot = "",
     [ValidateSet("core", "full")]
     [string]$McpProfile = "core",
-    [ValidateSet("", "core", "design")]
+    [ValidateSet("", "core", "design", "suno", "media")]
     [string]$PluginProfile = ""
 )
 

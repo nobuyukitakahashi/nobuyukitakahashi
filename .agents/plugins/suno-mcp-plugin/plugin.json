@@ -1,6 +1,13 @@
 {
   "name": "suno-mcp-plugin",
-  "version": "1.0.0",
-  "description": "On-demand official Suno Remote MCP server (https://api.suno.com/mcp via OAuth 2.1). Shipped disabled by default; enable after Suno Early Access approval (https://suno.com/mcp).",
+  "displayName": "Suno Official MCP (Premier)",
+  "version": "2.0.0",
+  "description": "On-demand official Suno Remote MCP server (https://api.suno.com/mcp via OAuth 2.1, ~63 tools) for Suno Premier library search, generation, covers, 12-stem separation, and MIDI extraction.",
+  "homepage": "https://suno.com/mcp",
+  "suggestedPrompts": [
+    "Search my Suno library for 飯田まちづくり電力 and check account credit usage",
+    "Extract 12-part stems and multitrack MIDI from an existing Suno song",
+    "Create a 30-second acoustic variation cover using our saved brand vocal persona"
+  ],
   "disabled": true
 }

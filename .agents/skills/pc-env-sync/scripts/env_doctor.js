@@ -126,21 +126,30 @@ function getLocalStateDir() {
 }
 
 const DESIGN_JIT_PLUGINS = ["mobbin", "stitch", "figma"];
+const SUNO_JIT_PLUGINS = ["suno-mcp-plugin"];
+const MEDIA_JIT_PLUGINS = ["suno-mcp-plugin", "dreamina-plugin", "kling-ai"];
+const JIT_PROFILE_PLUGINS = {
+  core: [],
+  design: DESIGN_JIT_PLUGINS,
+  suno: SUNO_JIT_PLUGINS,
+  media: MEDIA_JIT_PLUGINS,
+};
+const VALID_PLUGIN_PROFILES = Object.keys(JIT_PROFILE_PLUGINS);
 const DEFAULT_DESIGN_PROFILE_HOURS = 12;
 
 function resolveActivePluginProfile(localState) {
   const st = localState && typeof localState === "object" ? localState : {};
   const rawProfile = String(st.pluginProfile || "core").toLowerCase();
-  if (rawProfile !== "design") {
+  if (rawProfile === "core" || !Object.prototype.hasOwnProperty.call(JIT_PROFILE_PLUGINS, rawProfile)) {
     return { profile: "core", expired: false, expiresAt: null, sticky: false };
   }
   if (st.pluginProfileSticky === true) {
-    return { profile: "design", expired: false, expiresAt: null, sticky: true };
+    return { profile: rawProfile, expired: false, expiresAt: null, sticky: true };
   }
   const expStr = typeof st.pluginProfileExpiresAt === "string" ? st.pluginProfileExpiresAt : "";
   const expMs = expStr ? Date.parse(expStr) : NaN;
   if (Number.isFinite(expMs) && expMs > Date.now()) {
-    return { profile: "design", expired: false, expiresAt: expStr, sticky: false };
+    return { profile: rawProfile, expired: false, expiresAt: expStr, sticky: false };
   }
   // Fail-closed back to core when TTL expires or timestamp is missing/corrupt
   return { profile: "core", expired: true, expiresAt: expStr || null, sticky: false };
@@ -273,6 +282,51 @@ function getAgyVersion() {
   return { installed: true, path: agyBin, version: m ? m[1] : (r.stdout.split(/\r?\n/)[0] || "unknown") };
 }
 
+function getInstalledPluginsMap(globalCfgDir, agyInfo) {
+  const map = Object.create(null);
+  let cliSucceeded = false;
+  if (agyInfo && agyInfo.installed && agyInfo.path) {
+    const r = runCmd(agyInfo.path, ["plugin", "list", "--json"], { env: ENV, timeout: 10000 });
+    if (r.ok && r.stdout) {
+      try {
+        const items = JSON.parse(r.stdout);
+        if (Array.isArray(items)) {
+          cliSucceeded = true;
+          for (const item of items) {
+            if (!item || typeof item !== "object") continue;
+            const entry = { enabled: Boolean(item.enabled), source: "agy_plugin_list" };
+            const mName = String(item.name || item.id || "").trim();
+            const dName = item.path ? path.basename(String(item.path).replace(/[\\/]+$/, "")) : "";
+            if (mName) map[mName] = entry;
+            if (dName && !map[dName]) map[dName] = entry;
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  // Fallback (or fill-in for unindexed disk directories) via plugins/<dir>/plugin.json manifest without reading config.json
+  const pluginsRoot = path.join(globalCfgDir, "plugins");
+  if (fs.existsSync(pluginsRoot)) {
+    try {
+      for (const ent of fs.readdirSync(pluginsRoot, { withFileTypes: true })) {
+        if (!ent.isDirectory()) continue;
+        const dirName = ent.name;
+        const manifest = readJsonSafe(path.join(pluginsRoot, dirName, "plugin.json"));
+        const defaultEnabled = manifest && typeof manifest.disabled === "boolean" ? !manifest.disabled : true;
+        if (!cliSucceeded || !map[dirName]) {
+          const entry = { enabled: defaultEnabled, source: "disk_manifest" };
+          if (!map[dirName]) map[dirName] = entry;
+          if (manifest && typeof manifest.name === "string" && manifest.name.trim() && !map[manifest.name.trim()]) {
+            map[manifest.name.trim()] = entry;
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  return map;
+}
+
 function listWorkspaceSkills(workspaceRoot) {
   const dir = path.join(workspaceRoot, ".agents", "skills");
   if (!fs.existsSync(dir)) return [];
@@ -398,9 +452,8 @@ function runDoctor(opts = {}) {
     }
   }
 
-  // Official plugin governance check (read-only on ~/.gemini/config/config.json; never prints secrets)
-  const agyConfig = readJsonSafe(path.join(globalCfgDir, "config.json")) || {};
-  const installedPlugins = agyConfig.plugins && typeof agyConfig.plugins === "object" ? agyConfig.plugins : {};
+  // Official plugin governance check via `agy plugin list --json` (disk `plugin.json` fallback; never touches config.json)
+  const installedPlugins = getInstalledPluginsMap(globalCfgDir, agy);
   const profileInfo = resolveActivePluginProfile(localState);
   const activeProfile = profileInfo.profile;
   const requiredOnPlugins = [
@@ -443,23 +496,22 @@ function runDoctor(opts = {}) {
     "modern-web-guidance-plugin",
     "obsidian",
   ];
+  const activeJitPlugins = JIT_PROFILE_PLUGINS[activeProfile] || [];
   const recommendedOffPlugins =
-    activeProfile === "design"
-      ? baseRecommendedOffPlugins.filter((p) => !DESIGN_JIT_PLUGINS.includes(p))
+    activeJitPlugins.length > 0
+      ? baseRecommendedOffPlugins.filter((p) => !activeJitPlugins.includes(p))
       : baseRecommendedOffPlugins;
   const missingCorePlugins = requiredOnPlugins.filter((p) => {
     const entry = installedPlugins[p];
-    const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", p));
-    if (!entry && !dirExists) return true;
-    return entry && entry.enabled === false;
+    if (!entry) return true;
+    return !entry.enabled;
   });
-  const missingDesignPlugins =
-    activeProfile === "design"
-      ? DESIGN_JIT_PLUGINS.filter((p) => {
+  const missingJitPlugins =
+    activeJitPlugins.length > 0
+      ? activeJitPlugins.filter((p) => {
           const entry = installedPlugins[p];
-          const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", p));
-          if (!entry && !dirExists) return false; // only enforce enable when installed
-          return Boolean(entry && entry.enabled === false);
+          if (!entry) return false; // only enforce enable when installed
+          return !entry.enabled;
         })
       : [];
   const supersededUninstallPlugins = ["gcalendar", "gmail"];
@@ -470,24 +522,22 @@ function runDoctor(opts = {}) {
   });
   const enabledHeavyPlugins = recommendedOffPlugins.filter((p) => {
     const entry = installedPlugins[p];
-    const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", p));
-    if (entry) return entry.enabled !== false;
-    return dirExists;
+    return Boolean(entry && entry.enabled);
   });
   if (
     missingCorePlugins.length === 0 &&
-    missingDesignPlugins.length === 0 &&
+    missingJitPlugins.length === 0 &&
     enabledHeavyPlugins.length === 0 &&
     residualSuperseded.length === 0 &&
     !profileInfo.expired
   ) {
-    const profTag = activeProfile === "design" ? ` [profile=design${profileInfo.sticky ? ",sticky" : `,until=${profileInfo.expiresAt}`}]` : " [profile=core]";
+    const profTag = activeProfile !== "core" ? ` [profile=${activeProfile}${profileInfo.sticky ? ",sticky" : `,until=${profileInfo.expiresAt}`}]` : " [profile=core]";
     addCheck("plugins_gov", "OK", `${requiredOnPlugins.length} core plugins active${profTag}, budget-heavy plugins disabled, superseded plugins uninstalled`);
   } else {
     const parts = [];
-    if (profileInfo.expired) parts.push("design_profile_ttl_expired->reverting_to_core");
+    if (profileInfo.expired) parts.push("jit_profile_ttl_expired->reverting_to_core");
     if (missingCorePlugins.length) parts.push(`missing/disabled=${missingCorePlugins.join(",")}`);
-    if (missingDesignPlugins.length) parts.push(`design_should_enable=${missingDesignPlugins.join(",")}`);
+    if (missingJitPlugins.length) parts.push(`${activeProfile}_should_enable=${missingJitPlugins.join(",")}`);
     if (enabledHeavyPlugins.length) parts.push(`should_disable=${enabledHeavyPlugins.join(",")}`);
     if (residualSuperseded.length) parts.push(`should_uninstall=${residualSuperseded.join(",")}`);
     addCheck("plugins_gov", "WARN", parts.join("; "));
@@ -1198,11 +1248,11 @@ function setPluginProfileState(targetProfile, opts = {}) {
   const prev = readJsonSafe(localStatePath) || {};
   const nowIso = new Date().toISOString();
   const norm = String(targetProfile || "core").toLowerCase();
-  if (norm !== "core" && norm !== "design") {
-    throw new Error(`Invalid plugin profile '${targetProfile}' (expected: core | design)`);
+  if (!VALID_PLUGIN_PROFILES.includes(norm)) {
+    throw new Error(`Invalid plugin profile '${targetProfile}' (expected: ${VALID_PLUGIN_PROFILES.join(" | ")})`);
   }
   const next = { ...prev, pluginProfile: norm, pluginProfileUpdatedAt: nowIso };
-  if (norm === "design") {
+  if (norm !== "core") {
     if (opts.sticky) {
       next.pluginProfileSticky = true;
       next.pluginProfileExpiresAt = null;
@@ -1225,7 +1275,7 @@ function reconcilePlugins(opts = {}) {
   let localState = readJsonSafe(localStatePath) || {};
   let profileInfo = resolveActivePluginProfile(localState);
 
-  if (opts.profile && (opts.profile === "core" || opts.profile === "design")) {
+  if (opts.profile && VALID_PLUGIN_PROFILES.includes(String(opts.profile).toLowerCase())) {
     const updated = setPluginProfileState(opts.profile, opts);
     localState = updated.state;
     profileInfo = updated.resolved;
@@ -1242,8 +1292,7 @@ function reconcilePlugins(opts = {}) {
     return { ok: false, profile: activeProfile, actions: [] };
   }
   const globalCfgDir = path.join(HOME, ".gemini", "config");
-  const agyConfig = readJsonSafe(path.join(globalCfgDir, "config.json")) || {};
-  const installedPlugins = agyConfig.plugins && typeof agyConfig.plugins === "object" ? agyConfig.plugins : {};
+  const installedPlugins = getInstalledPluginsMap(globalCfgDir, agy);
 
   const coreCatalog = [];
   const uninstallList = [
@@ -1287,9 +1336,10 @@ function reconcilePlugins(opts = {}) {
     "modern-web-guidance-plugin",
     "obsidian",
   ];
+  const activeJitList = JIT_PROFILE_PLUGINS[activeProfile] || [];
   const disableList =
-    activeProfile === "design"
-      ? baseDisableList.filter((p) => !DESIGN_JIT_PLUGINS.includes(p))
+    activeJitList.length > 0
+      ? baseDisableList.filter((p) => !activeJitList.includes(p))
       : baseDisableList;
   const actions = [];
 
@@ -1307,14 +1357,13 @@ function reconcilePlugins(opts = {}) {
     }
   }
 
-  if (activeProfile === "design") {
-    for (const name of DESIGN_JIT_PLUGINS) {
+  if (activeJitList.length > 0) {
+    for (const name of activeJitList) {
       const entry = installedPlugins[name];
-      const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", name));
-      if ((entry || dirExists) && (!entry || entry.enabled === false)) {
+      if (entry && !entry.enabled) {
         const r = runCmd(agy.path, ["plugin", "enable", name], { env: ENV, timeout: 15000 });
         actions.push(`enable ${name}: ${r.ok ? "OK" : "WARN"}`);
-        console.log(`  [${r.ok ? "OK" : "WARN"}] agy plugin enable ${name} (design profile)`);
+        console.log(`  [${r.ok ? "OK" : "WARN"}] agy plugin enable ${name} (${activeProfile} profile)`);
       }
     }
   }
@@ -1331,8 +1380,7 @@ function reconcilePlugins(opts = {}) {
 
   for (const name of disableList) {
     const entry = installedPlugins[name];
-    const dirExists = fs.existsSync(path.join(globalCfgDir, "plugins", name));
-    if ((entry && entry.enabled !== false) || (!entry && dirExists)) {
+    if (entry && entry.enabled) {
       const r = runCmd(agy.path, ["plugin", "disable", name], { env: ENV, timeout: 15000 });
       actions.push(`disable ${name}: ${r.ok ? "OK" : "WARN"}`);
       console.log(`  [${r.ok ? "OK" : "WARN"}] agy plugin disable ${name}`);
@@ -1378,7 +1426,7 @@ function main() {
     if (sub === "status") {
       const localStatePath = path.join(getLocalStateDir(), "fleet_local_state.json");
       const resolved = resolveActivePluginProfile(readJsonSafe(localStatePath) || {});
-      const payload = { ok: true, ...resolved, designPlugins: DESIGN_JIT_PLUGINS, statePath: localStatePath };
+      const payload = { ok: true, ...resolved, designPlugins: DESIGN_JIT_PLUGINS, jitProfiles: JIT_PROFILE_PLUGINS, statePath: localStatePath };
       if (opts.json) {
         process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
       } else {
@@ -1386,8 +1434,8 @@ function main() {
       }
       process.exit(0);
     }
-    if (sub !== "core" && sub !== "design") {
-      console.error(`Unknown plugin-profile '${sub}' (expected: core | design | status)`);
+    if (!VALID_PLUGIN_PROFILES.includes(sub)) {
+      console.error(`Unknown plugin-profile '${sub}' (expected: ${VALID_PLUGIN_PROFILES.join(" | ")} | status)`);
       process.exit(2);
     }
     setPluginProfileState(sub, opts);

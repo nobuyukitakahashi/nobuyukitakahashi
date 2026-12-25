@@ -1,6 +1,6 @@
 ---
 name: flow-music
-description: Google Flow Music（www.flowmusic.app＋browser協調）とGemini API（v1beta/lyria-4）＋FFmpeg 48kHz/24bitマスタリングによるハイブリッド音楽制作スキル（/flow-music）。
+description: Google Flow Music・Lyria 4（Gemini API）と48kHz/24bit整音による音楽制作。
 ---
 
 # 🎼 Google Flow Music × Lyria 4 ハイブリッド音楽制作スイート (`/flow-music`)

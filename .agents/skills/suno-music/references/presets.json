@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "updated_at": "2026-12-08",
+  "schema_version": 2,
+  "updated_at": "2026-12-25",
   "loudness_profiles": {
     "bgm_under_narration": {
       "label": "CM・企業VP ナレーション背景BGM",
@@ -11,6 +11,16 @@
       "bit_depth": 24,
       "channels": 2,
       "notes": "ナレーション音声（-16〜-18 LUFS）の後ろで明瞭度を邪魔しない放送・Web映像向けBGM基準"
+    },
+    "cm_online_mix": {
+      "label": "Web/SNS・地域CM 完パケ基準 (-16.5 LUFS)",
+      "target_i": -16.5,
+      "target_tp": -1.5,
+      "target_lra": 6.0,
+      "sample_rate": 48000,
+      "bit_depth": 24,
+      "channels": 2,
+      "notes": "飯田まちづくり電力 30秒CM完パケ等と統一された Web/CATV 兼用の標準完パケラウドネス基準"
     },
     "cm_broadcast": {
       "label": "TVCM・放送納品マスター基準",
@@ -194,6 +204,25 @@
         "[Chorus - Catchy Nostalgic Groove, Layered Backing Harmonies]",
         "[Instrumental Solo - Warm Electric Piano & Saxophone]",
         "[Outro - Smooth Chord Progression, Clean Fade Out, End]"
+      ]
+    },
+    "brand_jingle_cm_vocal": {
+      "category": "jp_vocal",
+      "label": "地域企業テーマソング＆CMサウンドロゴ（Premier Studio対応）",
+      "instrumental": false,
+      "default_duration_sec": 30,
+      "bpm": 116,
+      "key": "C Major",
+      "suno_model": "v5.5",
+      "loudness_profile": "cm_online_mix",
+      "style_tags": "warm acoustic community pop, friendly clear Japanese female vocal, bright acoustic guitar, gentle upright piano, glockenspiel sparkle, light snare brush & warm bass, memorable brand sound logo ending, clean Tokyo broadcast mix, natural Japanese diction",
+      "exclude_styles": "harsh distortion, dark minor drone, heavy autotune, mumbled vocal, aggressive EDM, abrupt cut",
+      "structure_template": [
+        "[Intro - Bright Acoustic Guitar & Glockenspiel Motif, 2 bars]",
+        "[Verse 1 - Warm Friendly Japanese Female Vocal, Uncluttered Midrange]",
+        "[Interlude - Gentle Piano & Pizzicato Strings Bridge]",
+        "[Brand Jingle - Memorable Catchy Sing-Along Brand Name Hook, Layered Smile Harmony]",
+        "[Outro - Clean Resolved Major Chord, Natural Studio Decay, End]"
       ]
     }
   }

@@ -1,6 +1,6 @@
 ---
 name: pc-env-sync
-description: Win/Mac間のGit自動同期・終了同期(finish_sync)・SSH・スキル/ルール・MCP・認証一括同期（/pc-env-sync）。
+description: Win/Mac間のGit・終了同期(finish_sync)・SSH・スキル/MCP/認証一括同期。
 ---
 
 # マルチPC環境同期スキル (`/pc-env-sync`)

@@ -46,6 +46,11 @@ ACTIVE_TOTAL_SKILLS_WARN_COUNT = 60
 ACTIVE_TOTAL_SKILL_FM_WARN_BYTES = 20_000
 MAX_ALWAYS_ON_MCP_SERVERS_WARN = 2
 DESIGN_JIT_PLUGIN_NAMES = frozenset({"mobbin", "stitch", "figma"})
+JIT_PROFILE_PLUGIN_MAP: dict[str, frozenset[str]] = {
+    "design": DESIGN_JIT_PLUGIN_NAMES,
+    "suno": frozenset({"suno-mcp-plugin"}),
+    "media": frozenset({"suno-mcp-plugin", "dreamina-plugin", "kling-ai"}),
+}
 DESIGN_PROFILE_MAX_SKILLS_WARN = 62
 DESIGN_PROFILE_MAX_SKILL_FM_WARN_BYTES = 22_000
 DESIGN_PROFILE_MAX_MCP_SERVERS_WARN = 5
@@ -108,10 +113,11 @@ def resolve_active_plugin_profile(state_file: Path | None = None) -> dict[str, o
         st = json.loads(sf.read_text(encoding="utf-8"))
     except Exception:
         return {"profile": "core", "sticky": False, "expires_at": None}
-    if not isinstance(st, dict) or str(st.get("pluginProfile") or "core").lower() != "design":
+    raw_prof = str(st.get("pluginProfile") or "core").lower() if isinstance(st, dict) else "core"
+    if raw_prof not in JIT_PROFILE_PLUGIN_MAP:
         return {"profile": "core", "sticky": False, "expires_at": None}
     if st.get("pluginProfileSticky") is True:
-        return {"profile": "design", "sticky": True, "expires_at": None}
+        return {"profile": raw_prof, "sticky": True, "expires_at": None}
     exp_s = str(st.get("pluginProfileExpiresAt") or "").strip()
     if not exp_s:
         return {"profile": "core", "sticky": False, "expires_at": None}
@@ -120,7 +126,7 @@ def resolve_active_plugin_profile(state_file: Path | None = None) -> dict[str, o
         if exp_dt.tzinfo is None:
             exp_dt = exp_dt.replace(tzinfo=timezone.utc)
         if exp_dt > datetime.now(timezone.utc):
-            return {"profile": "design", "sticky": False, "expires_at": exp_s}
+            return {"profile": raw_prof, "sticky": False, "expires_at": exp_s}
     except Exception:
         pass
     return {"profile": "core", "sticky": False, "expires_at": exp_s}
@@ -749,6 +755,7 @@ def run_audit(
     design_jit_mcp_servers_count = 0
     profile_state = resolve_active_plugin_profile()
     active_plugin_profile = str(profile_state["profile"])
+    active_jit_set = JIT_PROFILE_PLUGIN_MAP.get(active_plugin_profile, frozenset())
     if agy_bin:
         try:
             pproc = subprocess.run(
@@ -768,14 +775,14 @@ def run_audit(
                         if pitem.get("enabled"):
                             enabled_plugins_count += 1
                             p_name = str(pitem.get("name") or pitem.get("id") or "").strip().lower()
-                            is_design_jit = p_name in DESIGN_JIT_PLUGIN_NAMES
+                            is_active_jit = p_name in active_jit_set
                             p_skills = pitem.get("skills") or []
                             enabled_plugin_skills_count += len(p_skills)
-                            if is_design_jit:
+                            if is_active_jit:
                                 design_jit_skills_count += len(p_skills)
                             p_mcps = pitem.get("mcpServers") or []
                             enabled_plugin_mcp_servers_count += len(p_mcps)
-                            if is_design_jit:
+                            if is_active_jit:
                                 design_jit_mcp_servers_count += len(p_mcps)
                             p_dir = Path(str(pitem.get("path") or ""))
                             if p_dir.exists():
@@ -786,7 +793,7 @@ def run_audit(
                                         if pend > 0:
                                             b_len = len("\n".join(plines[1:pend]).encode("utf-8"))
                                             enabled_plugin_fm_bytes += b_len
-                                            if is_design_jit:
+                                            if is_active_jit:
                                                 design_jit_fm_bytes += b_len
                                     except OSError:
                                         pass
@@ -795,9 +802,10 @@ def run_audit(
         except Exception as exc:
             warnings.append(f"Plugin skill budget scan skipped: {exc}")
 
+    is_jit_profile = active_plugin_profile in JIT_PROFILE_PLUGIN_MAP
     raw_active_total_skills = skill_count + enabled_plugin_skills_count
     raw_active_total_fm_bytes = fm_total_bytes + enabled_plugin_fm_bytes
-    core_baseline_fm_bytes = raw_active_total_fm_bytes - (design_jit_fm_bytes if active_plugin_profile == "design" else 0)
+    core_baseline_fm_bytes = raw_active_total_fm_bytes - (design_jit_fm_bytes if is_jit_profile else 0)
 
     metrics["active_plugin_profile"] = active_plugin_profile
     metrics["enabled_plugins_count"] = enabled_plugins_count
@@ -807,11 +815,11 @@ def run_audit(
     metrics["design_jit_skills_frontmatter_bytes"] = design_jit_fm_bytes
     metrics["raw_active_total_skills_count"] = raw_active_total_skills
     metrics["raw_active_total_skills_frontmatter_bytes"] = raw_active_total_fm_bytes
-    metrics["active_total_skills_count"] = raw_active_total_skills - (design_jit_skills_count if active_plugin_profile == "design" else 0)
+    metrics["active_total_skills_count"] = raw_active_total_skills - (design_jit_skills_count if is_jit_profile else 0)
     metrics["active_total_skills_frontmatter_bytes"] = core_baseline_fm_bytes
 
-    eff_skills_cap = DESIGN_PROFILE_MAX_SKILLS_WARN if active_plugin_profile == "design" else ACTIVE_TOTAL_SKILLS_WARN_COUNT
-    eff_fm_cap = DESIGN_PROFILE_MAX_SKILL_FM_WARN_BYTES if active_plugin_profile == "design" else ACTIVE_TOTAL_SKILL_FM_WARN_BYTES
+    eff_skills_cap = DESIGN_PROFILE_MAX_SKILLS_WARN if is_jit_profile else ACTIVE_TOTAL_SKILLS_WARN_COUNT
+    eff_fm_cap = DESIGN_PROFILE_MAX_SKILL_FM_WARN_BYTES if is_jit_profile else ACTIVE_TOTAL_SKILL_FM_WARN_BYTES
 
     if raw_active_total_skills > eff_skills_cap:
         warnings.append(
@@ -999,8 +1007,8 @@ def run_audit(
             srv_map = mcp_data.get("mcpServers") if isinstance(mcp_data, dict) else {}
             global_srv_count = len(srv_map) if isinstance(srv_map, dict) else 0
             total_always_on_mcp = global_srv_count + enabled_plugin_mcp_servers_count
-            core_baseline_mcp = total_always_on_mcp - (design_jit_mcp_servers_count if active_plugin_profile == "design" else 0)
-            eff_mcp_cap = DESIGN_PROFILE_MAX_MCP_SERVERS_WARN if active_plugin_profile == "design" else MAX_ALWAYS_ON_MCP_SERVERS_WARN
+            core_baseline_mcp = total_always_on_mcp - (design_jit_mcp_servers_count if is_jit_profile else 0)
+            eff_mcp_cap = DESIGN_PROFILE_MAX_MCP_SERVERS_WARN if is_jit_profile else MAX_ALWAYS_ON_MCP_SERVERS_WARN
             metrics["global_mcp_servers"] = global_srv_count
             metrics["enabled_plugin_mcp_servers"] = enabled_plugin_mcp_servers_count
             metrics["always_on_mcp_servers"] = total_always_on_mcp

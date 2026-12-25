@@ -1,0 +1,65 @@
+{
+  "schema_version": 2,
+  "created_at": "2026-12-25T19:50:00",
+  "project": "20261225_iiden_suno_premier_studio",
+  "genre": "davinci",
+  "workflow_mode": "studio",
+  "preset": "brand_jingle_cm_vocal",
+  "title": "飯田まちづくり電力のうた (Premier Studio Suite)",
+  "theme_ja": "飯田まちづくり電力 公式テーマソング＆CM30秒/15秒サウンドロゴ展開",
+  "suno_plan": "Premier",
+  "suno_model": "v5.5",
+  "instrumental": false,
+  "target_duration_sec": 30.0,
+  "bpm": 116,
+  "key": "C Major",
+  "loudness_profile": "cm_online_mix",
+  "persona_name": "iiden_official_vocal",
+  "style_tags": "warm acoustic community pop, friendly clear Japanese female vocal, bright acoustic guitar, gentle upright piano, glockenspiel sparkle, light snare brush & warm bass, memorable brand sound logo ending, clean Tokyo broadcast mix, natural Japanese diction",
+  "exclude_styles": "harsh distortion, dark minor drone, heavy autotune, mumbled vocal, aggressive EDM, abrupt cut",
+  "structure_notes": [
+    "[Intro - Bright Acoustic Guitar & Glockenspiel Motif, 2 bars]",
+    "[Verse 1 - Warm Friendly Japanese Female Vocal, Uncluttered Midrange]",
+    "[Interlude - Gentle Piano & Pizzicato Strings Bridge]",
+    "[Brand Jingle - Memorable Catchy Sing-Along Brand Name Hook, Layered Smile Harmony]",
+    "[Outro - Clean Resolved Major Chord, Natural Studio Decay, End]"
+  ],
+  "lyrics_display": "[Intro]\n\n[Verse 1]\nおひさま ピカピカ 山のうえ\nきれいな 川から 生まれる電気\n地元で そだった やさしい光\nいつもの おうちに とどけるよ\nみんなで つかう まちのチカラ\n飯田まちづくり電力\n\n[Interlude]\n\n[Verse 2]\n基本の 料金 ずっとゼロ\nつかった 分だけ わかりやすいね\n切り替え かんたん あんしんだね\nまいにち 笑顔が ひろがるよ\nくらしに うれしい いいお値段\n飯田まちづくり電力\n\n[Interlude]\n\n[Verse 3]\nいつもの 電気が めぐりめぐり\nこのまち まるごと 元気にするよ\nこどもの 笑顔と あしたのために\nあかるい 未来を てらしてく\nみんなで つなぐ まちの未来\n飯田まちづくり電力\n\n[Outro]",
+  "lyrics_phonetic_suno": "[Intro - Bright Acoustic Guitar & Glockenspiel]\n\n[Verse 1 - Friendly Clear Japanese Female Vocal]\nおひさま ピカピカ やまのうえ\nきれいな かわから うまれる でんき\nじもとで そだった やさしい ひかり\nいつもの おうちに とどけるよ\nみんなで つかう まちのチカラ\nいいだ まちづくり でんりょく\n\n[Interlude - Gentle Upright Piano & Strings]\n\n[Verse 2]\nきほんの りょうきん ずっとゼロ\nつかった ぶんだけ わかりやすいね\nきりかえ かんたん あんしんだね\nまいにち えがおが ひろがるよ\nくらしに うれしい いいおねだん\nいいだ まちづくり でんりょく\n\n[Interlude - Warm Acoustic Groove]\n\n[Verse 3]\nいつもの でんきが めぐりめぐり\nこのまち まるごと げんきにするよ\nこどもの えがおと あしたのために\nあかるい みらいを てらしてく\nみんなで つなぐ まちのみらい\n\n[Brand Jingle - Catchy Smile Harmony]\nいいだ まちづくり でんりょく\n\n[Outro - Clean Natural End]",
+  "commercial_provenance": {
+    "source_tier": "pro",
+    "source_song_query": "飯田まちづくり電力",
+    "source_clip_id": "",
+    "premier_remake_completed": false
+  },
+  "studio_workflow": {
+    "enabled": true,
+    "studio_url": "https://suno.com/studio",
+    "stem_separation": "12_stems",
+    "midi_transcription": true,
+    "vocal_tune": true,
+    "reference_video_path": "G:/マイドライブ/git/nobuyukitakahashi/04_Delivery_Dept/outputs/davinci/20261225_iiden_wc30_kling_v1_mio/飯田まちづくり電力_水彩画版CM30秒_Kling_v45_Mio版_完パケ_1080p30.mp4",
+    "cut_markers_sec": [
+      0.0,
+      5.0,
+      11.0,
+      16.0,
+      21.0,
+      24.7,
+      30.0
+    ],
+    "narration_duck_window_sec": [
+      0.35,
+      24.0
+    ],
+    "brand_jingle_cue_sec": 24.7
+  },
+  "nle_export": {
+    "sample_rate": 48000,
+    "bit_depth": 24,
+    "stems_requested": true,
+    "stem_mode": "12_stems",
+    "midi_requested": true,
+    "fade_out_sec": 0.5
+  }
+}
