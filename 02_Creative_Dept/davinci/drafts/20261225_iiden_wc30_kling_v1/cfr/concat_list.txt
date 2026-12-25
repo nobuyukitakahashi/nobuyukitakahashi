@@ -1,0 +1,6 @@
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261225_iiden_wc30_kling_v1\cfr\cut1_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261225_iiden_wc30_kling_v1\cfr\cut2_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261225_iiden_wc30_kling_v1\cfr\cut3_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261225_iiden_wc30_kling_v1\cfr\cut4_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261225_iiden_wc30_kling_v1\cfr\cut5_cfr_30fps.mp4'
+file 'G:\マイドライブ\git\nobuyukitakahashi\02_Creative_Dept\davinci\drafts\20261225_iiden_wc30_kling_v1\cfr\cut6_cfr_30fps.mp4'

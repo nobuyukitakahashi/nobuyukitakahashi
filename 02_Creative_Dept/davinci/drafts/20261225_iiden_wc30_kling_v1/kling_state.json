@@ -1,0 +1,289 @@
+{
+  "taskTraceId": "01a2aab2-7163-7a4b-b9c0-a62951ccad59",
+  "files": {
+    "cut1_start": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_cut1_proto\\cut1_v2_start_1920x1080.png",
+      "filename": "cut1_v2_start_1920x1080.png",
+      "size": 2567060,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qWAoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo-YWdlbnRfdXBsb2FkLzE3OTgxNjAyMDQvMFhpVVFDWHJzTi9jdXQxX3YyX3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2567060
+        },
+        "timestamp": 1798160206377,
+        "cost": 1663
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qWAoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo-YWdlbnRfdXBsb2FkLzE3OTgxNjAyMDQvMFhpVVFDWHJzTi9jdXQxX3YyX3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372"
+    },
+    "cut1_end": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_cut1_proto\\cut1_v2_end_1920x1080.png",
+      "filename": "cut1_v2_end_1920x1080.png",
+      "size": 2658439,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVgoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo8YWdlbnRfdXBsb2FkLzE3OTgxNjAyMTAvMTgxcWlpUVFnZi9jdXQxX3YyX2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2658439
+        },
+        "timestamp": 1798160212582,
+        "cost": 2118
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVgoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo8YWdlbnRfdXBsb2FkLzE3OTgxNjAyMTAvMTgxcWlpUVFnZi9jdXQxX3YyX2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372"
+    },
+    "cut2_start": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut2_start_1920x1080.png",
+      "filename": "cut2_start_1920x1080.png",
+      "size": 2728834,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyMTMvNGRZQzBBZDhrMy9jdXQyX3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2728834
+        },
+        "timestamp": 1798160215785,
+        "cost": 1999
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyMTMvNGRZQzBBZDhrMy9jdXQyX3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372"
+    },
+    "cut2_end": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut2_end_1920x1080.png",
+      "filename": "cut2_end_1920x1080.png",
+      "size": 2724186,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyMjAvb1R3NUI2UEtVMS9jdXQyX2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2724186
+        },
+        "timestamp": 1798160222384,
+        "cost": 2082
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyMjAvb1R3NUI2UEtVMS9jdXQyX2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372"
+    },
+    "cut3_start": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut3_start_1920x1080.png",
+      "filename": "cut3_start_1920x1080.png",
+      "size": 2609182,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyMjMvZXBYamNaYmRkQy9jdXQzX3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2609182
+        },
+        "timestamp": 1798160224783,
+        "cost": 1184
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyMjMvZXBYamNaYmRkQy9jdXQzX3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372"
+    },
+    "cut3_end": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut3_end_1920x1080.png",
+      "filename": "cut3_end_1920x1080.png",
+      "size": 2675478,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyMjgvTzRNRUpqRkVvaC9jdXQzX2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2675478
+        },
+        "timestamp": 1798160230385,
+        "cost": 1584
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyMjgvTzRNRUpqRkVvaC9jdXQzX2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372"
+    },
+    "cut4_start": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut4_start_1920x1080.png",
+      "filename": "cut4_start_1920x1080.png",
+      "size": 2838145,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyMzUvV2lQVzFVRmIwNy9jdXQ0X3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2838145
+        },
+        "timestamp": 1798160237181,
+        "cost": 1633
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyMzUvV2lQVzFVRmIwNy9jdXQ0X3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372"
+    },
+    "cut4_end": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut4_end_1920x1080.png",
+      "filename": "cut4_end_1920x1080.png",
+      "size": 2755336,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyNDEvbVBlcjAxYkJqVC9jdXQ0X2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2755336
+        },
+        "timestamp": 1798160243180,
+        "cost": 1687
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyNDEvbVBlcjAxYkJqVC9jdXQ0X2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372"
+    },
+    "cut5_start": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut5_start_1920x1080.png",
+      "filename": "cut5_start_1920x1080.png",
+      "size": 2604642,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyNDQvaGNNaWNXd1RnNi9jdXQ1X3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2604642
+        },
+        "timestamp": 1798160245573,
+        "cost": 1187
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyNDQvaGNNaWNXd1RnNi9jdXQ1X3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372"
+    },
+    "cut5_end": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut5_end_1920x1080.png",
+      "filename": "cut5_end_1920x1080.png",
+      "size": 2644935,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyNTAvNEY3ZmhkMjRDZi9jdXQ1X2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2644935
+        },
+        "timestamp": 1798160251379,
+        "cost": 1312
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyNTAvNEY3ZmhkMjRDZi9jdXQ1X2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372"
+    },
+    "cut6_start": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut6_start_1920x1080.png",
+      "filename": "cut6_start_1920x1080.png",
+      "size": 2736835,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyNTUveU9LWWhrZ1dLUy9jdXQ2X3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2736835
+        },
+        "timestamp": 1798160257180,
+        "cost": 1514
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qVQoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo7YWdlbnRfdXBsb2FkLzE3OTgxNjAyNTUveU9LWWhrZ1dLUy9jdXQ2X3N0YXJ0XzE5MjB4MTA4MC5wbmc.origin?x-kcdn-pid=112372"
+    },
+    "cut6_end": {
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261223_iiden_wc30_dreamina_v2\\keyframes\\cut6_end_1920x1080.png",
+      "filename": "cut6_end_1920x1080.png",
+      "size": 2718725,
+      "w": 1920,
+      "h": 1080,
+      "upload_response": {
+        "status": 200,
+        "result": 1,
+        "message": "",
+        "data": {
+          "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyNjEvZXlTNTlzU2VUaS9jdXQ2X2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372",
+          "fileType": "image",
+          "fileSize": 2718725
+        },
+        "timestamp": 1798160262981,
+        "cost": 1208
+      },
+      "url": "https://s15-kling.klingai.com/kimg/EMXN1y8qUwoGdXBsb2FkEg55bGFiLXN0dW50LXNncBo5YWdlbnRfdXBsb2FkLzE3OTgxNjAyNjEvZXlTNTlzU2VUaS9jdXQ2X2VuZF8xOTIweDEwODAucG5n.origin?x-kcdn-pid=112372"
+    }
+  },
+  "jobs": {
+    "1": {
+      "duration": 5,
+      "generationId": "AQ1wPgX04Q6WjIVpbEy4-QYaD8wqAjXtRScQ5d-0Fy9kbjjVmafRS-qlJ8McgL9wI9khTJp-",
+      "status": "COMPLETED",
+      "urlWithoutWatermark": "https://v15-kling.klingai.com/klingai-stream-sgp/kling/agent/88b7533a87c01322c6c26d8b81f9f206_c2pa_d2e1bf387e55722c19be37d4.mp4?x-kcdn-pid=112372",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_wc30_kling_v1\\clips\\kling_cut1_raw.mp4"
+    },
+    "2": {
+      "duration": 5,
+      "generationId": "AWBYoA4qwyh37QSyv8ydFYK3TnSwLFd2vV9gAlzXEVlaoGOhOsYm1hF--i_GcSw9J8o_M9q-",
+      "status": "COMPLETED",
+      "urlWithoutWatermark": "https://v15-kling.klingai.com/klingai-stream-sgp/kling/agent/0391376de42296924ad3838615d8d581_c2pa_f81951262137da387a7a0d75.mp4?x-kcdn-pid=112372",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_wc30_kling_v1\\clips\\kling_cut2_raw.mp4"
+    },
+    "3": {
+      "duration": 6,
+      "generationId": "AUYGQ4Un5JKXw_lCJtN9R9sMFkCoMe2pQy6kMohpNA12Oo7gTCN15j3oepxW3ZRulAr9VIiG",
+      "status": "COMPLETED",
+      "urlWithoutWatermark": "https://v15-kling.klingai.com/klingai-stream-sgp/kling/agent/77037295e360ab4c0468e39ee1a2c76c_c2pa_d1acc6b4c191b671729a73ba.mp4?x-kcdn-pid=112372",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_wc30_kling_v1\\clips\\kling_cut3_raw.mp4"
+    },
+    "4": {
+      "duration": 5,
+      "generationId": "AaACrmeAbQy1-jZ8A1kJ54VntWFmpXDX0czWAnDg2VWAsFyGdPkoK0F2VCg5jgjo2RkKyzXt",
+      "status": "COMPLETED",
+      "urlWithoutWatermark": "https://v15-kling.klingai.com/klingai-stream-sgp/kling/agent/1438e54c15bfa4560acf7e40a59705db_c2pa_6fb268c2b92b76f5598a8aab.mp4?x-kcdn-pid=112372",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_wc30_kling_v1\\clips\\kling_cut4_raw.mp4"
+    },
+    "5": {
+      "duration": 4,
+      "generationId": "AaSNgdxnYJ8fDidKl3SonlgY27gAZ-_R9BTW6ch-2InBiQiyDY01aDfvMlJxutRtAlEpYHML",
+      "status": "COMPLETED",
+      "urlWithoutWatermark": "https://v15-kling.klingai.com/klingai-stream-sgp/kling/agent/a18ca7575f7b290d47a746fd79aac6d4_c2pa_0d7c12407d6586d613dcdf71.mp4?x-kcdn-pid=112372",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_wc30_kling_v1\\clips\\kling_cut5_raw.mp4"
+    },
+    "6": {
+      "duration": 5,
+      "generationId": "AWuraTCql5kYeUYYCEMeVHHARwJd7gmGNwO9No4GS7nI4u-0u4zOGV75JwoS9EOONgdgAL1e",
+      "status": "COMPLETED",
+      "urlWithoutWatermark": "https://v15-kling.klingai.com/klingai-stream-sgp/kling/agent/3b4086103dfa0d4c7d2820749746f045_c2pa_ece75ac307fd69104420a8d2.mp4?x-kcdn-pid=112372",
+      "raw_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_wc30_kling_v1\\clips\\kling_cut6_raw.mp4"
+    }
+  }
+}
