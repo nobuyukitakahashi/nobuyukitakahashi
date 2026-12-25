@@ -1,0 +1,175 @@
+{
+  "engine": "ElevenLabs REST API v1",
+  "model_id": "eleven_v4",
+  "voice_id": "jAElraKo0gjkaDvGtt3F",
+  "voice_name": "Mio - Charming, Cute, Gentle Japanese",
+  "seed": 20261225,
+  "tts_meta": [
+    {
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\segments\\raw_s01.mp3",
+      "bytes": 74021,
+      "request_id": "ipZtOB3pA4RVhbUVK93h",
+      "character_cost": "18",
+      "output_format": "mp3_44100_128",
+      "cut": 1,
+      "text": "飯田まちづくり電力のシンプルプランは、基本料金ゼロ円！",
+      "tagged_text": "[excited] [happy] 飯田まちづくり電力のシンプルプランは、基本料金ゼロ円！"
+    },
+    {
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\segments\\raw_s02.mp3",
+      "bytes": 44764,
+      "request_id": "qbcHUpkjT9arElWHPGIs",
+      "character_cost": "10",
+      "output_format": "mp3_44100_128",
+      "cut": 2,
+      "text": "金額は、使った分だけお支払い！",
+      "tagged_text": "[excited] 金額は、使った分だけお支払い！"
+    },
+    {
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\segments\\raw_s03.mp3",
+      "bytes": 57303,
+      "request_id": "XjBopeWhaEm9S8F59aW1",
+      "character_cost": "12",
+      "output_format": "mp3_44100_128",
+      "cut": 3,
+      "text": "わかりやすい、ワンプライス、料金設定！",
+      "tagged_text": "[excited] わかりやすい、ワンプライス、料金設定！"
+    },
+    {
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\segments\\raw_s04.mp3",
+      "bytes": 65244,
+      "request_id": "DZKIJ6OiQ9NLCD5hEDk9",
+      "character_cost": "13",
+      "output_format": "mp3_44100_128",
+      "cut": 4,
+      "text": "地域の電力会社で、電気代をみなおしてみませんか？",
+      "tagged_text": "[warmly] 地域の電力会社で、電気代をみなおしてみませんか？"
+    },
+    {
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\segments\\raw_s05.mp3",
+      "bytes": 48526,
+      "request_id": "PvtbsevUrPeWXlcw7UV1",
+      "character_cost": "14",
+      "output_format": "mp3_44100_128",
+      "cut": 5,
+      "text": "まずは、お気軽にごそうだんください！",
+      "tagged_text": "[warmly] [happy] まずは、お気軽にごそうだんください！"
+    }
+  ],
+  "outputs": {
+    "master_30s_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\飯田まちづくり電力_CM30秒_ElevenLabs_Mio版_完パケ音源_NA音楽入り_48k24b.wav",
+    "master_30s_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\飯田まちづくり電力_CM30秒_ElevenLabs_Mio版_完パケ音源_NA音楽入り_試聴用.mp3",
+    "master_36s_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\飯田まちづくり電力_CM36秒_ElevenLabs_Mio版_放送用完パケ音源_48k24b.wav",
+    "narration_30s_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\飯田まちづくり電力_CM30秒_ElevenLabs_Mio版_ナレーション単体_48k24b.wav",
+    "narration_30s_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\飯田まちづくり電力_CM30秒_ElevenLabs_Mio版_ナレーション単体_試聴用.mp3",
+    "cmp_3way_cm_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\3種聴き比べ_Gemini版_vs_MIKI版_vs_Mio版_CM30秒完パケ.mp3",
+    "ab_miki_mio_cuts_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_mio\\audio\\AB聴き比べ_カット別交互再生_MIKI_then_Mio.mp3"
+  },
+  "metrics": {
+    "mio_36s": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 4.5,
+      "true_peak_dbfs": -2.8
+    },
+    "mio_30s": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 3.3,
+      "true_peak_dbfs": -2.8
+    },
+    "head_0_to_2_98s_max_abs": 0.0,
+    "tail_33_02_to_36s_max_abs": 0.0,
+    "adj_db_applied": -0.3
+  },
+  "placements": [
+    {
+      "cut": 1,
+      "window": [
+        3.0,
+        8.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mio - Charming, Cute, Gentle Japanese",
+          "text": "飯田まちづくり電力のシンプルプランは、基本料金ゼロ円！",
+          "start_s": 3.354,
+          "end_s": 7.659,
+          "dur_s": 4.305,
+          "window_remaining_s": 0.341,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 2,
+      "window": [
+        8.0,
+        14.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mio - Charming, Cute, Gentle Japanese",
+          "text": "金額は、使った分だけお支払い！",
+          "start_s": 8.53,
+          "end_s": 11.12,
+          "dur_s": 2.59,
+          "window_remaining_s": 2.88,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 3,
+      "window": [
+        14.0,
+        19.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mio - Charming, Cute, Gentle Japanese",
+          "text": "わかりやすい、ワンプライス、料金設定！",
+          "start_s": 14.53,
+          "end_s": 17.905,
+          "dur_s": 3.375,
+          "window_remaining_s": 1.095,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 4,
+      "window": [
+        19.0,
+        24.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mio - Charming, Cute, Gentle Japanese",
+          "text": "地域の電力会社で、電気代をみなおしてみませんか？",
+          "start_s": 19.496,
+          "end_s": 23.326,
+          "dur_s": 3.83,
+          "window_remaining_s": 0.674,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 5,
+      "window": [
+        24.0,
+        27.58
+      ],
+      "lines": [
+        {
+          "speaker": "Mio - Charming, Cute, Gentle Japanese",
+          "text": "まずは、お気軽にごそうだんください！",
+          "start_s": 24.385,
+          "end_s": 26.995,
+          "dur_s": 2.61,
+          "window_remaining_s": 0.585,
+          "tempo_applied": 1.0
+        }
+      ]
+    }
+  ]
+}

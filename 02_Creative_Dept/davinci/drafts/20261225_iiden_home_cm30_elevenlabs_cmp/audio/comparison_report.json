@@ -1,0 +1,258 @@
+{
+  "engine": "ElevenLabs REST API v1",
+  "model_id": "eleven_v4",
+  "voice_id": "DpPUi15aFdxHd3pJG2EF",
+  "voice_name": "MIKI - Japanese Lady",
+  "seed": 20261226,
+  "tts_meta": [
+    {
+      "cut": 1,
+      "skipped": true,
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\segments\\raw_s01.mp3"
+    },
+    {
+      "cut": 2,
+      "skipped": true,
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\segments\\raw_s02.mp3"
+    },
+    {
+      "output_path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\segments\\raw_s03.mp3",
+      "bytes": 53541,
+      "request_id": "7p2zQ6ejQuqGKd8vD8bv",
+      "character_cost": "12",
+      "output_format": "mp3_44100_128",
+      "cut": 3,
+      "text": "わかりやすい、ワンプライス、料金設定！",
+      "tagged_text": "[excited] わかりやすい、ワンプライス、料金設定！"
+    },
+    {
+      "cut": 4,
+      "skipped": true,
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\segments\\raw_s04.mp3"
+    },
+    {
+      "cut": 5,
+      "skipped": true,
+      "path": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\segments\\raw_s05.mp3"
+    }
+  ],
+  "outputs": {
+    "master_30s_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\飯田まちづくり電力_CM30秒_ElevenLabs版_完パケ音源_NA音楽入り_48k24b.wav",
+    "master_30s_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\飯田まちづくり電力_CM30秒_ElevenLabs版_完パケ音源_NA音楽入り_試聴用.mp3",
+    "master_36s_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\飯田まちづくり電力_CM36秒_ElevenLabs版_放送用完パケ音源_48k24b.wav",
+    "narration_30s_wav": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\飯田まちづくり電力_CM30秒_ElevenLabs版_ナレーション単体_48k24b.wav",
+    "narration_30s_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\飯田まちづくり電力_CM30秒_ElevenLabs版_ナレーション単体_試聴用.mp3",
+    "ab_full_cm_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\AB聴き比べ_Gemini版_vs_ElevenLabs版_CM30秒完パケ.mp3",
+    "ab_cut_by_cut_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\AB聴き比べ_カット別交互再生_Gemini_then_ElevenLabs.mp3",
+    "gemini_narration_30s_mp3": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_home_cm30_elevenlabs_cmp\\audio\\比較参照_Gemini版_CM30秒_ナレーション単体_試聴用.mp3"
+  },
+  "metrics": {
+    "elevenlabs_36s": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 6.0,
+      "true_peak_dbfs": -3.4
+    },
+    "elevenlabs_30s": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 3.6,
+      "true_peak_dbfs": -3.4
+    },
+    "gemini_36s": {
+      "integrated_lufs": -16.6,
+      "lra_lu": 5.1,
+      "true_peak_dbfs": -2.2
+    },
+    "gemini_30s": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 3.6,
+      "true_peak_dbfs": -2.2
+    },
+    "head_0_to_2_98s_max_abs": 0.0,
+    "tail_33_02_to_36s_max_abs": 0.0,
+    "adj_db_applied": -2.6
+  },
+  "placements": [
+    {
+      "cut": 1,
+      "window": [
+        3.0,
+        8.0
+      ],
+      "lines": [
+        {
+          "speaker": "MIKI - Japanese Lady",
+          "text": "飯田まちづくり電力のシンプルプランは、基本料金ゼロ円！",
+          "start_s": 3.45,
+          "end_s": 7.434,
+          "dur_s": 3.985,
+          "window_remaining_s": 0.566,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 2,
+      "window": [
+        8.0,
+        14.0
+      ],
+      "lines": [
+        {
+          "speaker": "MIKI - Japanese Lady",
+          "text": "金額は、使った分だけお支払い！",
+          "start_s": 8.53,
+          "end_s": 10.84,
+          "dur_s": 2.31,
+          "window_remaining_s": 3.16,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 3,
+      "window": [
+        14.0,
+        19.0
+      ],
+      "lines": [
+        {
+          "speaker": "MIKI - Japanese Lady",
+          "text": "わかりやすい、ワンプライス、料金設定！",
+          "start_s": 14.53,
+          "end_s": 17.725,
+          "dur_s": 3.195,
+          "window_remaining_s": 1.275,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 4,
+      "window": [
+        19.0,
+        24.0
+      ],
+      "lines": [
+        {
+          "speaker": "MIKI - Japanese Lady",
+          "text": "地域の電力会社で、電気代をみなおしてみませんか？",
+          "start_s": 19.53,
+          "end_s": 23.19,
+          "dur_s": 3.66,
+          "window_remaining_s": 0.81,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 5,
+      "window": [
+        24.0,
+        27.58
+      ],
+      "lines": [
+        {
+          "speaker": "MIKI - Japanese Lady",
+          "text": "まずは、お気軽にごそうだんください！",
+          "start_s": 24.415,
+          "end_s": 26.925,
+          "dur_s": 2.51,
+          "window_remaining_s": 0.655,
+          "tempo_applied": 1.0
+        }
+      ]
+    }
+  ],
+  "gemini_placements": [
+    {
+      "cut": 1,
+      "window": [
+        3.0,
+        8.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "飯田まちづくり電力のシンプルプランは、基本料金ゼロ円！",
+          "start_s": 3.059,
+          "end_s": 7.949,
+          "dur_s": 4.89,
+          "window_remaining_s": 0.051,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 2,
+      "window": [
+        8.0,
+        14.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "金額は、使った分だけお支払い！",
+          "start_s": 8.53,
+          "end_s": 11.385,
+          "dur_s": 2.855,
+          "window_remaining_s": 2.615,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 3,
+      "window": [
+        14.0,
+        19.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "わかりやすい、ワンプライス、料金設定！",
+          "start_s": 14.53,
+          "end_s": 17.555,
+          "dur_s": 3.025,
+          "window_remaining_s": 1.445,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 4,
+      "window": [
+        19.0,
+        24.0
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "地域の電力会社で、電気代をみなおしてみませんか？",
+          "start_s": 19.518,
+          "end_s": 23.273,
+          "dur_s": 3.755,
+          "window_remaining_s": 0.727,
+          "tempo_applied": 1.0
+        }
+      ]
+    },
+    {
+      "cut": 5,
+      "window": [
+        24.0,
+        27.58
+      ],
+      "lines": [
+        {
+          "speaker": "Mom",
+          "text": "まずは、お気軽にごそうだんください！",
+          "start_s": 24.351,
+          "end_s": 27.076,
+          "dur_s": 2.725,
+          "window_remaining_s": 0.504,
+          "tempo_applied": 1.0
+        }
+      ]
+    }
+  ]
+}
