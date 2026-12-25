@@ -414,6 +414,93 @@
       "first_user_content": "<USER_REQUEST>\nバトンタッチしないでこのチャットで新機能を実装して\n</USER_REQUEST>\n<USER_SETTINGS_CHANGE>\nThe user changed setting `Model Selection` from None to Gemini Helium (Medium). No need to comment on this change if the user doesn't ask about it.\n</USER_SETTINGS_CHANGE>",
       "filler_model": "gemini-helium-medium",
       "tail_events": []
+    },
+    {
+      "var": "tx_define_subagent_parallel_in_flight",
+      "dir": "brain_def_sub_parallel_inflight",
+      "num_filler": 0,
+      "first_user_content": "<USER_REQUEST>\n5部門を定義して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-high",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-high",
+          "tool_calls": [
+            {
+              "name": "define_subagent",
+              "args": {
+                "Name": "\"planner\"",
+                "Description": "\"Plan\"",
+                "SystemPrompt": "\"Plan\""
+              }
+            },
+            {
+              "name": "define_subagent",
+              "args": {
+                "Name": "\"backup-manager\"",
+                "Description": "\"Backup\"",
+                "SystemPrompt": "\"Backup\""
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Defined subagent \"planner\"."
+        }
+      ]
+    },
+    {
+      "var": "tx_define_subagent_already_completed_quoted",
+      "dir": "brain_def_sub_completed_quoted",
+      "num_filler": 0,
+      "first_user_content": "<USER_REQUEST>\n5部門を定義して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-high",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-high",
+          "tool_calls": [
+            {
+              "name": "read_file",
+              "args": {
+                "Path": "\"AGENTS.md\""
+              }
+            },
+            {
+              "name": "define_subagent",
+              "args": {
+                "Name": "\"backup-manager\"",
+                "Description": "\"Backup\"",
+                "SystemPrompt": "\"Backup\""
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Showing lines 1-50 of 50"
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Defined subagent \"backup-manager\"."
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n続けて実行して\n</USER_REQUEST>"
+        }
+      ]
+    },
+    {
+      "var": "tx_castvision_carbon_system_evolution",
+      "dir": "brain_cv_carbon_sysevo",
+      "num_filler": 1,
+      "first_user_content": "<USER_REQUEST>\n/system-evolution\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-high",
+      "tail_events": []
     }
   ]
 }

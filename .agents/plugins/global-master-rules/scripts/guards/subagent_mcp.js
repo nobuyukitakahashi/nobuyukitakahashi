@@ -4,7 +4,7 @@ const fs = require("fs");
 const net = require("net");
 const os = require("os");
 const path = require("path");
-const { normalizePath, getGuardStateDir, sanitizeId } = require("./shared");
+const { normalizePath, getGuardStateDir, sanitizeId, unquoteArgString } = require("./shared");
 
 const STATIC_SUBAGENT_NAMES = new Set([
   "self",
@@ -225,6 +225,92 @@ function checkDefineSubagent(payload, args) {
         "` は既に静的宣言済みのため `define_subagent` は不要です。直接 `invoke_subagent(TypeName=\"" +
         name +
         "\")` を呼び出してください。",
+    };
+  }
+
+  let alreadyDefinedInConv = false;
+  let txPath = "";
+  if (typeof payload.transcriptPath === "string" && payload.transcriptPath.trim()) {
+    txPath = payload.transcriptPath.trim();
+  } else if (typeof payload.artifactDirectoryPath === "string" && payload.artifactDirectoryPath.trim()) {
+    txPath = path.join(payload.artifactDirectoryPath.trim(), ".system_generated", "logs", "transcript.jsonl");
+  } else if (payload.conversationId && /^[A-Za-z0-9_.-]{1,128}$/.test(String(payload.conversationId))) {
+    const cid = String(payload.conversationId).trim();
+    const roots = process.env.AGY_BRAIN_ROOT
+      ? [process.env.AGY_BRAIN_ROOT]
+      : ["antigravity", "antigravity-ide", "antigravity-cli"].map((p) => path.join(os.homedir(), ".gemini", p, "brain"));
+    for (const r of roots) {
+      const cand = path.join(r, cid, ".system_generated", "logs", "transcript.jsonl");
+      if (fs.existsSync(cand)) {
+        txPath = cand;
+        break;
+      }
+    }
+  }
+  if (txPath && fs.existsSync(txPath)) {
+    let rawLines = [];
+    try {
+      rawLines = fs.readFileSync(txPath, "utf8").split(/\r?\n/);
+    } catch (_) {
+      rawLines = [];
+    }
+    let pendingQueue = [];
+    for (const rawLn of rawLines) {
+      const ln = rawLn.trim();
+      if (!ln) continue;
+      let ev;
+      try {
+        ev = JSON.parse(ln);
+      } catch (_) {
+        continue;
+      }
+      if (!ev || typeof ev !== "object") continue;
+      if (ev.type === "USER_INPUT") {
+        pendingQueue = [];
+      } else if (ev.type === "PLANNER_RESPONSE") {
+        pendingQueue = [];
+        if (Array.isArray(ev.tool_calls)) {
+          for (const tc of ev.tool_calls) {
+            if (!tc || typeof tc !== "object") {
+              pendingQueue.push({ isTargetDefine: false });
+              continue;
+            }
+            const tcName = String(tc.name || "");
+            const tcArgs = tc.args && typeof tc.args === "object" ? tc.args : {};
+            const rawDefName = unquoteArgString(tcArgs.Name || tcArgs.name || "");
+            const normDefName = String(rawDefName || "").trim().toLowerCase();
+            pendingQueue.push({
+              isTargetDefine: tcName === "define_subagent" && normDefName === lower,
+            });
+          }
+        }
+      } else if (ev.type === "GENERIC" && pendingQueue.length > 0) {
+        const matched = pendingQueue.shift();
+        if (matched && matched.isTargetDefine) {
+          const st = String(ev.status || "").trim().toUpperCase();
+          const c = String(ev.content || "");
+          if (
+            st === "DONE" &&
+            !/tool call denied by pre-tool hook|blocked by pre-tool hook|already exists|^Encountered error in (?:tool|step) execution/im.test(
+              c
+            )
+          ) {
+            alreadyDefinedInConv = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+  if (alreadyDefinedInConv) {
+    return {
+      decision: "deny",
+      reason:
+        "会話内サブエージェント重複定義ガード（already exists 防止）: `" +
+        name +
+        "` はこの会話内で既に `define_subagent` 定義済みです。再定義せず直接 `invoke_subagent(TypeName=\"" +
+        name +
+        "\", Role=\"<一意の役割名>\")` を呼び出すか、稼働中の既存サブエージェントへ `send_message` してください。",
     };
   }
 
@@ -466,8 +552,25 @@ function withLoopPrefix(guideText, loopCount) {
   return guideText;
 }
 
+const CACHED_SECRET_REGEXES = [
+  [/([?&](?:code|state|token|key|api_key|secret|password|access_token|refresh_token)=)[^&\s"']+/gi, "$1[REDACTED]"],
+  [/\b(AIza[0-9A-Za-z\-_]{20,}|ya29\.[0-9A-Za-z\-_]+|1\/\/[0-9A-Za-z\-_]+|sk-[0-9A-Za-z\-_]{16,}|gh[pousr]_[0-9A-Za-z]{20,}|xox[baprs]-[0-9A-Za-z\-]{16,})\b/g, "[REDACTED_TOKEN]"],
+  [/\b(Bearer\s+)[A-Za-z0-9\-._~+/]{20,}=*/gi, "$1[REDACTED]"],
+  [/\b((?:ELEVENLABS|GEMINI|GOOGLE|OPENAI|ANTHROPIC|KLING)_[A-Z0-9_]*(?:KEY|TOKEN|SECRET)\s*[:=]\s*)[^\s"';]+/gi, "$1[REDACTED]"],
+];
+
+function redactSecretsCached(text) {
+  let out = String(text || "");
+  if (!out) return "";
+  for (const [re, repl] of CACHED_SECRET_REGEXES) {
+    out = out.replace(re, repl);
+  }
+  return out;
+}
+
 function handlePostToolUse(payload) {
-  const errStr = String(payload.error || "");
+  const rawErrStr = String(payload.error || "");
+  const errStr = rawErrStr ? redactSecretsCached(rawErrStr) : "";
   const postToolName = String((payload.toolCall && payload.toolCall.name) || "");
   if (!errStr) {
     updateLoopDetectionState(payload, postToolName, "");
@@ -635,6 +738,11 @@ function handlePostToolUse(payload) {
         "）。同一引数・同一コマンドでの再試行を即時中止し、①実在パスの `Get-ChildItem` 確認、②対象行の `read_file` 再取得、③ワンライナーではなく UTF-8 スクリプト（`.py`）実行への切り替えを行ってください。",
     };
   }
+  if (rawErrStr && errStr !== rawErrStr) {
+    return {
+      overwriteResult: "[Hookシークレット匿名化保護] " + errStr.slice(0, 400),
+    };
+  }
   return {};
 }
 
@@ -646,4 +754,5 @@ module.exports = {
   checkDefineSubagent,
   checkMcpTool,
   handlePostToolUse,
+  redactSecretsCached,
 };

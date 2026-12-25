@@ -26,6 +26,20 @@ from typing import Any
 
 RESULT_MARKER = "__BLENDER_NODE_INSPECT_JSON__:"
 
+REQUIRED_3DGS_ATTRS = frozenset({
+    "f_dc_0",
+    "f_dc_1",
+    "f_dc_2",
+    "opacity",
+    "scale_0",
+    "scale_1",
+    "scale_2",
+    "rot_0",
+    "rot_1",
+    "rot_2",
+    "rot_3",
+})
+
 BUILTIN_GEOM_ATTRS = frozenset({
     "position",
     "normal",
@@ -234,7 +248,12 @@ def _run_catalog_in_blender(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
-def _audit_single_tree(tree: Any, label: str, known_obj_attrs: set[str], strict_attrs: bool) -> dict[str, Any]:
+def _audit_single_tree(
+    tree: Any,
+    label: str,
+    known_obj_attrs: set[str],
+    strict_attrs: bool,
+) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -252,6 +271,16 @@ def _audit_single_tree(tree: Any, label: str, known_obj_attrs: set[str], strict_
     out_deg: dict[str, int] = {n.name: 0 for n in nodes}
 
     for lk in links:
+        from_enabled = getattr(lk.from_socket, "enabled", True) and not getattr(lk.from_socket, "is_unavailable", False)
+        to_enabled = getattr(lk.to_socket, "enabled", True) and not getattr(lk.to_socket, "is_unavailable", False)
+        if not from_enabled or not to_enabled:
+            invalid_links += 1
+            errors.append(
+                f"[{label}] Disabled/hidden socket link (set data_type/operation BEFORE linking): "
+                f"{lk.from_node.name}.{lk.from_socket.name}(enabled={from_enabled}) -> "
+                f"{lk.to_node.name}.{lk.to_socket.name}(enabled={to_enabled})"
+            )
+            continue
         if not getattr(lk, "is_valid", True):
             invalid_links += 1
             errors.append(
@@ -287,6 +316,28 @@ def _audit_single_tree(tree: Any, label: str, known_obj_attrs: set[str], strict_
         if not connected_sinks:
             errors.append(f"[{label}] Active output node '{primary_sinks[0].name}' has 0 incoming links")
 
+    # Zone pairing validation & reachability bridge MUST run BEFORE backward reachability traversal
+    is_geom_tree = getattr(tree, "bl_idname", "") == "GeometryNodeTree"
+    if is_geom_tree:
+        zone_input_types = {"GeometryNodeSimulationInput", "GeometryNodeRepeatInput"}
+        zone_output_types = {"GeometryNodeSimulationOutput", "GeometryNodeRepeatOutput"}
+        paired_output_names: set[str] = set()
+        for n in non_layout_nodes:
+            if n.bl_idname in zone_input_types:
+                paired_out = getattr(n, "paired_output", None)
+                if paired_out is None:
+                    errors.append(
+                        f"[{label}] Zone input '{n.name}' ({n.bl_idname}) has no paired output (call pair_with_output() before linking)"
+                    )
+                else:
+                    paired_output_names.add(paired_out.name)
+                    adj_rev.setdefault(paired_out.name, set()).add(n.name)
+        for n in non_layout_nodes:
+            if n.bl_idname in zone_output_types and n.name not in paired_output_names:
+                errors.append(
+                    f"[{label}] Zone output '{n.name}' ({n.bl_idname}) is not paired with any zone input"
+                )
+
     # Backward reachability from all active sinks
     reachable: set[str] = set()
     stack = [s.name for s in sinks if in_deg.get(s.name, 0) > 0]
@@ -312,10 +363,14 @@ def _audit_single_tree(tree: Any, label: str, known_obj_attrs: set[str], strict_
                 f"[{label}] {len(dead_nodes)} dead/unconnected node(s) do not feed output: {', '.join(dead_nodes[:5])}"
             )
 
-    # Named Attribute consistency check in Geometry Nodes
-    if getattr(tree, "bl_idname", "") == "GeometryNodeTree":
+    explicit_stored_attrs: set[str] = set()
+    # Named Attribute & Named Grid (Volume/SDF) consistency checks in Geometry Nodes
+    if is_geom_tree:
         stored_attrs: set[str] = set(BUILTIN_GEOM_ATTRS) | set(known_obj_attrs)
         read_attrs: list[tuple[str, str]] = []
+        stored_grids: set[str] = set()
+        read_grids: list[tuple[str, str]] = []
+
         for n in non_layout_nodes:
             if n.bl_idname in ("GeometryNodeStoreNamedAttribute", "GeometryNodeRemoveNamedAttribute"):
                 name_sock = next((s for s in n.inputs if s.name == "Name" or s.identifier == "Name"), None)
@@ -323,12 +378,26 @@ def _audit_single_tree(tree: Any, label: str, known_obj_attrs: set[str], strict_
                     val = str(getattr(name_sock, "default_value", "") or "").strip()
                     if val:
                         stored_attrs.add(val)
+                        explicit_stored_attrs.add(val)
             elif n.bl_idname == "GeometryNodeInputNamedAttribute":
                 name_sock = next((s for s in n.inputs if s.name == "Name" or s.identifier == "Name"), None)
                 if name_sock is not None and not name_sock.is_linked:
                     val = str(getattr(name_sock, "default_value", "") or "").strip()
                     if val:
                         read_attrs.append((n.name, val))
+            elif n.bl_idname == "GeometryNodeStoreNamedGrid":
+                name_sock = next((s for s in n.inputs if s.name == "Name" or s.identifier == "Name"), None)
+                if name_sock is not None and not name_sock.is_linked:
+                    val = str(getattr(name_sock, "default_value", "") or "").strip()
+                    if val:
+                        stored_grids.add(val)
+            elif n.bl_idname in ("GeometryNodeGetNamedGrid", "GeometryNodeInputNamedGrid"):
+                name_sock = next((s for s in n.inputs if s.name == "Name" or s.identifier == "Name"), None)
+                if name_sock is not None and not name_sock.is_linked:
+                    val = str(getattr(name_sock, "default_value", "") or "").strip()
+                    if val:
+                        read_grids.append((n.name, val))
+
         for n_name, attr_name in read_attrs:
             if attr_name not in stored_attrs:
                 msg = f"[{label}] Node '{n_name}' reads Named Attribute '{attr_name}' which is neither built-in nor stored/present on mesh data"
@@ -337,9 +406,18 @@ def _audit_single_tree(tree: Any, label: str, known_obj_attrs: set[str], strict_
                 else:
                     warnings.append(msg)
 
+        for n_name, grid_name in read_grids:
+            if grid_name not in stored_grids and grid_name not in known_obj_attrs:
+                msg = f"[{label}] Node '{n_name}' reads Named Grid '{grid_name}' which is not stored by any Store Named Grid node in '{label}'"
+                if strict_attrs:
+                    errors.append(msg)
+                else:
+                    warnings.append(msg)
+
     return {
         "nodes": len(non_layout_nodes),
         "links": len(links) - invalid_links,
+        "explicit_stored_attrs": explicit_stored_attrs,
         "errors": errors,
         "warnings": warnings,
     }
@@ -434,12 +512,27 @@ def _run_verify_in_blender(args: argparse.Namespace) -> dict[str, Any]:
 
     total_nodes = 0
     total_links = 0
+    all_explicit_stored_attrs: set[str] = set()
     for label, tree in audited_trees:
-        res = _audit_single_tree(tree, label, known_obj_attrs, strict_attrs=args.strict_attrs)
+        res = _audit_single_tree(
+            tree,
+            label,
+            known_obj_attrs,
+            strict_attrs=args.strict_attrs,
+        )
         total_nodes += res["nodes"]
         total_links += res["links"]
+        all_explicit_stored_attrs.update(res.get("explicit_stored_attrs") or set())
         errors.extend(res["errors"])
         warnings.extend(res["warnings"])
+
+    if getattr(args, "check_3dgs", False):
+        present_3dgs = set(known_obj_attrs) | all_explicit_stored_attrs
+        missing_3dgs = sorted(REQUIRED_3DGS_ATTRS - present_3dgs)
+        if missing_3dgs:
+            errors.append(
+                f"3D Gaussian Splatting (--check-3dgs) missing required attributes on scene meshes/stores: {', '.join(missing_3dgs)}"
+            )
 
     status = "PASS" if len(errors) == 0 else "FAIL"
     return {
@@ -468,7 +561,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_ver = sub.add_parser("verify", help="Verify all Geometry, Shader & Compositor node trees in a .blend or .py builder")
     p_ver.add_argument("target", help="Path to .blend file or procedural .py builder script")
     p_ver.add_argument("--strict", action="store_true", help="Exit non-zero on any error")
-    p_ver.add_argument("--strict-attrs", action="store_true", help="Treat unresolved Named Attribute reads as errors")
+    p_ver.add_argument("--strict-attrs", action="store_true", help="Treat unresolved Named Attribute / Named Grid reads as errors")
+    p_ver.add_argument("--check-3dgs", action="store_true", help="Verify required Blender 5.3 3D Gaussian Splatting SH/opacity attributes")
     p_ver.add_argument("--json", action="store_true")
     return p
 

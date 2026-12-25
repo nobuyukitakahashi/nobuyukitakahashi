@@ -20,11 +20,13 @@ agy --remote-agent --new-project            # カレントフォルダ名で新�
 agy --remote-agent -c                       # 直近のリモート会話を再開
 agy --remote-agent -r <conversation_id>     # 指定IDのリモート会話を再開
 
-# Remote Control（メイン機遠隔操作）
+# Remote Control（メイン機遠隔操作） ＆ Web UI (--hub: CLI v1.6.4+)
 agy --remote-control                        # セッション限定トンネル（終了で自動切断）
 agy remote-control start --name "<名>-cli"  # 常駐デーモン登録（起動時自動接続は管理者権限で実行）
 agy remote-control status                   # デーモン状態・インスタンス名確認
 agy remote-control stop                     # デーモン停止・登録解除
+agy --hub                                   # ローカルブラウザ Web UI 起動（既定 localhost:4400 / WSL2・SSH -L 転送対応）
+agy --hub --hub-port 4410                   # ポート明示指定で Web UI（複数会話・差分ビュー・権限承認）を起動
 ```
 
 ## 3. Remote Agents セッション固有の制約

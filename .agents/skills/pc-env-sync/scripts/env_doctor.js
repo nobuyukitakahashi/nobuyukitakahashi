@@ -417,6 +417,7 @@ function runDoctor(opts = {}) {
     "blender-live-plugin",
     "suno-mcp-plugin",
     "dreamina-plugin",
+    "kling-ai",
     "adobe-express-plugin",
     "meshy",
     "chrome-devtools-plugin",
@@ -509,7 +510,7 @@ function runDoctor(opts = {}) {
   const mcpObj = readJsonSafe(mcpCfgPath);
   const mcpHash = sha256File(mcpCfgPath);
   if (mcpObj && mcpObj.mcpServers) {
-    const coreServers = ["notebooklm-research", "elevenlabs"];
+    const coreServers = ["notebooklm-research"];
     const srvNames = Object.keys(mcpObj.mcpServers);
     const missingSrvs = coreServers.filter((s) => !mcpObj.mcpServers[s]);
     const bloatedSrvs = srvNames.filter((s) => !coreServers.includes(s));
@@ -1260,6 +1261,7 @@ function reconcilePlugins(opts = {}) {
     "blender-live-plugin",
     "suno-mcp-plugin",
     "dreamina-plugin",
+    "kling-ai",
     "adobe-express-plugin",
     "meshy",
     "chrome-devtools-plugin",

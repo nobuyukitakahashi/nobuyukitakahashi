@@ -14,9 +14,21 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from urllib.parse import unquote
+
+VIDEO_EXTS = {".mp4", ".mov", ".webm", ".mkv"}
+TEMP_RESIDUE_NAME_RE = re.compile(
+    r"^(?:~\$.*|~.*\.ai|\.DS_Store|Thumbs\.db|desktop\.ini)$|\.(?:tmp|temp|bak|swp|part|crdownload)$",
+    re.IGNORECASE,
+)
+PDF_OBJ_RE = re.compile(rb"\b\d+\s+\d+\s+obj\b([\s\S]*?)\bendobj\b")
+PDF_VECTOR_ANNOT_SUBTYPE_RE = re.compile(rb"/Subtype\s*/(Line|Square|Circle|PolyLine|Polygon|Ink)\b")
+PDF_RECT_RE = re.compile(rb"/Rect\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]")
 
 TEXT_EXTS = {".md", ".html", ".htm", ".css", ".js", ".ts", ".tsx", ".jsx", ".json", ".py", ".ps1", ".sh", ".xml", ".svg", ".txt"}
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
@@ -308,6 +320,127 @@ def check_links_and_content(fpath: Path, html_id_cache: dict[Path, set[str]]) ->
     return errors, warnings
 
 
+def check_pdf_vector_annotations(pdf_path: Path) -> list[str]:
+    """Detect non-degenerate PDF vector annotations (/Line, /Square, etc.) lacking an /AP appearance stream."""
+    issues: list[str] = []
+    try:
+        raw = pdf_path.read_bytes()
+    except OSError:
+        return issues
+    missing_counts: dict[str, int] = {}
+    for m in PDF_OBJ_RE.finditer(raw):
+        body = m.group(1)
+        sm = PDF_VECTOR_ANNOT_SUBTYPE_RE.search(body)
+        if not sm:
+            continue
+        if re.search(rb"/AP\b", body):
+            continue
+        rm = PDF_RECT_RE.search(body)
+        if rm:
+            try:
+                x1, y1, x2, y2 = (float(rm.group(i)) for i in range(1, 5))
+                if abs(x2 - x1) < 0.5 and abs(y2 - y1) < 0.5:
+                    continue
+            except ValueError:
+                pass
+        subtype = sm.group(1).decode("ascii", errors="ignore")
+        missing_counts[subtype] = missing_counts.get(subtype, 0) + 1
+    if missing_counts:
+        summary = ", ".join(f"/{k} x{v}" for k, v in sorted(missing_counts.items()))
+        issues.append(
+            f"{pdf_path.name}: PDF vector annotation(s) missing /AP appearance stream ({summary}) — bake/flatten into content paths before Illustrator DTP import"
+        )
+    return issues
+
+
+def _parse_ppm_p6(ppm_bytes: bytes) -> bytes:
+    """Extract raw RGB bytes from a binary P6 PPM image using stdlib only."""
+    if not ppm_bytes.startswith(b"P6"):
+        raise ValueError("Invalid PPM header (expected P6)")
+    idx = 2
+    tokens: list[bytes] = []
+    n = len(ppm_bytes)
+    while len(tokens) < 3 and idx < n:
+        while idx < n and ppm_bytes[idx] in b" \t\r\n":
+            idx += 1
+        if idx < n and ppm_bytes[idx] == ord("#"):
+            while idx < n and ppm_bytes[idx] not in b"\r\n":
+                idx += 1
+            continue
+        start = idx
+        while idx < n and ppm_bytes[idx] not in b" \t\r\n#":
+            idx += 1
+        if idx > start:
+            tokens.append(ppm_bytes[start:idx])
+    if len(tokens) < 3:
+        raise ValueError("Truncated PPM header")
+    w = int(tokens[0])
+    h = int(tokens[1])
+    if idx < n and ppm_bytes[idx] in b" \t\r\n":
+        idx += 1
+    expected = w * h * 3
+    pixel_data = ppm_bytes[idx : idx + expected]
+    if len(pixel_data) < expected:
+        raise ValueError(f"PPM pixel data truncated ({len(pixel_data)} < {expected})")
+    return pixel_data
+
+
+def check_video_loop_boundary(video_path: Path, max_mae: float = 1.0) -> tuple[dict, list[str]]:
+    """Measure exact RGB pixel MAE (0..255 scale) between first frame f0 and final frame using ffmpeg + stdlib PPM."""
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        return {"skipped": "ffmpeg not found"}, []
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        f_first = d / "first.ppm"
+        proc_first = subprocess.run(
+            [ffmpeg_bin, "-y", "-v", "error", "-i", str(video_path), "-frames:v", "1", "-f", "image2", str(f_first)],
+            capture_output=True,
+            timeout=25,
+        )
+        seq_pattern = str(d / "tail_%04d.ppm")
+        proc_tail = subprocess.run(
+            [ffmpeg_bin, "-y", "-v", "error", "-sseof", "-0.5", "-i", str(video_path), "-f", "image2", seq_pattern],
+            capture_output=True,
+            timeout=25,
+        )
+        tail_frames = sorted(d.glob("tail_*.ppm"))
+        if not tail_frames:
+            proc_tail = subprocess.run(
+                [ffmpeg_bin, "-y", "-v", "error", "-i", str(video_path), "-f", "image2", seq_pattern],
+                capture_output=True,
+                timeout=30,
+            )
+            tail_frames = sorted(d.glob("tail_*.ppm"))
+        if proc_first.returncode != 0 or not f_first.is_file() or not tail_frames:
+            return {"error": f"Failed to extract boundary frames from {video_path.name}"}, [
+                f"{video_path.name}: failed to extract loop boundary frames via ffmpeg"
+            ]
+        if len(tail_frames) == 1 and tail_frames[0].read_bytes() == f_first.read_bytes():
+            # Ensure multi-frame video actually had >=2 frames
+            all_pat = str(d / "all_%04d.ppm")
+            subprocess.run(
+                [ffmpeg_bin, "-y", "-v", "error", "-i", str(video_path), "-f", "image2", all_pat],
+                capture_output=True,
+                timeout=30,
+            )
+            all_frames = sorted(d.glob("all_*.ppm"))
+            if all_frames:
+                tail_frames = all_frames
+        rgb_first = _parse_ppm_p6(f_first.read_bytes())
+        rgb_last = _parse_ppm_p6(tail_frames[-1].read_bytes())
+        if len(rgb_first) != len(rgb_last) or not rgb_first:
+            return {"error": "Frame byte size mismatch"}, [f"{video_path.name}: loop boundary frame dimension mismatch"]
+        total_diff = sum(abs(a - b) for a, b in zip(rgb_first, rgb_last))
+        mae = round(total_diff / len(rgb_first), 4)
+        errs: list[str] = []
+        if mae >= max_mae:
+            errs.append(
+                f"{video_path.name}: loop boundary mismatch (f0 vs last-frame MAE={mae:.3f} >= {max_mae:.3f}) — align f0/last frame velocity & motion blur"
+            )
+        return {"file": video_path.name, "mae": mae, "max_mae": max_mae, "passed": mae < max_mae}, errs
+
+
 def extract_clean_prose(fpath: Path) -> str:
     ext = fpath.suffix.lower()
     raw = fpath.read_text(encoding="utf-8", errors="replace")
@@ -438,6 +571,9 @@ def main() -> int:
     parser.add_argument("--decision-strict", action="store_true", help="Promote Gemini Decision 2 visual preflight flags from warnings to errors")
     parser.add_argument("--decision-threshold", type=float, default=0.70, help="Probability threshold (0..1) for flagging visual anti-patterns (default: 0.70)")
     parser.add_argument("--decision-max-images", type=int, default=6, help="Max images to screen via Gemini Decision 2 per run (default: 6)")
+    parser.add_argument("--strict-pdf-annots", action="store_true", help="Promote missing PDF vector annotation /AP warnings to errors")
+    parser.add_argument("--check-loop", action="store_true", help="Verify video loop seamlessness (f0 vs final frame RGB MAE < --loop-max-mae)")
+    parser.add_argument("--loop-max-mae", type=float, default=1.0, help="Max allowed RGB MAE (0..255) between first and last video frame when --check-loop is enabled")
     args = parser.parse_args()
 
     files, missing = collect_files(args.targets)
@@ -456,6 +592,16 @@ def main() -> int:
         sz = f.stat().st_size
         total_bytes += sz
         ext = f.suffix.lower()
+        if sz == 0 and f.name not in (".gitkeep", "__init__.py"):
+            errors.append(f"{f.name}: 0-byte empty/incomplete file detected — remove or finish writing before QA/delivery")
+        if TEMP_RESIDUE_NAME_RE.search(f.name):
+            errors.append(f"{f.name}: temporary artifact residue detected — remove before QA/delivery")
+        if ext == ".pdf":
+            pdf_issues = check_pdf_vector_annotations(f)
+            if args.strict_pdf_annots:
+                errors.extend(pdf_issues)
+            else:
+                warnings.extend(pdf_issues)
         item: dict = {
             "path": f.as_posix(),
             "name": f.name,
@@ -533,6 +679,14 @@ def main() -> int:
     errors.extend(c_errs)
     warnings.extend(c_warns)
 
+    loop_checks: list[dict] = []
+    if args.check_loop:
+        for f in files:
+            if f.suffix.lower() in VIDEO_EXTS and f.stat().st_size > 0:
+                l_info, l_errs = check_video_loop_boundary(f, max_mae=args.loop_max_mae)
+                loop_checks.append(l_info)
+                errors.extend(l_errs)
+
     decision_preflight = None
     if args.decision_preflight:
         try:
@@ -559,6 +713,7 @@ def main() -> int:
         "qa_batch_plan": qa_batch_plan,
         "source_doc_diff": source_doc_diff,
         "decision_preflight": decision_preflight,
+        "loop_checks": loop_checks if args.check_loop else None,
         "errors": errors,
         "warnings": warnings,
         "files": inventory,

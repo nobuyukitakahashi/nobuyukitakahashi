@@ -224,6 +224,40 @@ function handleReadFile(args, payload) {
   const readPathOverwrite = relRead.wasRelative ? { [readPathKey]: effectiveReadPath } : {};
   const readPath = normalizePath(effectiveReadPath);
   const modelName = String(payload.modelName || "");
+  if (/[*?]/.test(readPath)) {
+    return {
+      decision: "deny",
+      reason:
+        "ワイルドカード指定ガード: `read_file` の `Path` に未展開の glob パターン (`" +
+        rawReadPathArg +
+        "`) は指定できません。`Get-ChildItem -Depth 2` または `git ls-files` で実ファイル名を確認してから個別パスを指定してください。",
+    };
+  }
+  const rawReadArtDir = typeof payload.artifactDirectoryPath === "string" ? payload.artifactDirectoryPath.trim() : "";
+  const normReadArtDir = rawReadArtDir ? normalizePath(rawReadArtDir).replace(/\/+$/, "") : "";
+  const activeReadConvId = String(
+    payload.conversationId || (normReadArtDir ? path.posix.basename(normReadArtDir) : "")
+  ).trim();
+  const readBrainMatch = readPath.match(/\/\.gemini\/antigravity(?:-[a-z0-9]+)?\/brain\/([^/]+)\/(.+)$/i);
+  if (readBrainMatch && activeReadConvId) {
+    const targetBrainId = readBrainMatch[1];
+    const subBrainRel = readBrainMatch[2];
+    if (
+      targetBrainId.toLowerCase() !== activeReadConvId.toLowerCase() &&
+      !/^\.system_generated\//i.test(subBrainRel)
+    ) {
+      const hintReadDir = normReadArtDir || `.../.gemini/antigravity/brain/${activeReadConvId}`;
+      return {
+        decision: "deny",
+        reason:
+          "別会話Artifact読取ガード（Access denied防止）: 別会話のアーティファクト領域 (`brain/" +
+          targetBrainId +
+          "/`) 配下の画像・成果物ファイルは `read_file` サンドボックス制限により `Access denied` エラーになります。現在の会話 (`" +
+          hintReadDir +
+          "/scratch/` 等) へコピーまたは再出力してから読み取ってください。",
+      };
+    }
+  }
   if (/\.(?:gdoc|gsheet|gslides)$/i.test(readPath)) {
     return {
       decision: "deny",
@@ -277,6 +311,24 @@ function handleReadFile(args, payload) {
               " を確認して `read_file` を再実行してください。",
           };
         }
+      } else if (fs.statSync(resolvedReadPath).isDirectory()) {
+        let dirSample = [];
+        try {
+          dirSample = fs
+            .readdirSync(resolvedReadPath, { withFileTypes: true })
+            .slice(0, 6)
+            .map((e) => "`" + e.name + (e.isDirectory() ? "/" : "") + "`");
+        } catch (_) {}
+        const sampleHint = dirSample.length > 0 ? " 配下の先頭エントリ: " + dirSample.join(", ") + "。" : "";
+        return {
+          decision: "deny",
+          reason:
+            "ディレクトリ直読ガード（path is a directory 防止）: 指定されたパス `" +
+            readPath +
+            "` はファイルではなくディレクトリです。" +
+            sampleHint +
+            "実ファイルパスを指定して `read_file` を実行してください。",
+        };
       } else if (fs.statSync(resolvedReadPath).isFile()) {
         const fileBytes = fs.statSync(resolvedReadPath).size;
         if (/\.(?:png|jpe?g|webp|bmp|tiff?)$/i.test(readPath) && fileBytes > 1572864) {

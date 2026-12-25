@@ -1692,7 +1692,7 @@ def audit_ui_craft(target_path: Path) -> dict[str, Any]:
                 for dur_m in re.finditer(r"(?<![a-zA-Z0-9_.-])(\d*\.?\d+)(ms|s)\b", val, re.IGNORECASE):
                     num = float(dur_m.group(1))
                     ms = num if dur_m.group(2).lower() == "ms" else num * 1000.0
-                    if ms > 380.0:
+                    if ms > 350.0:
                         slow_rules.append(f"{sel[:40]} ({int(round(ms))}ms)")
                         break
     if slow_rules:
@@ -1704,7 +1704,7 @@ def audit_ui_craft(target_path: Path) -> dict[str, Any]:
         entry = {
             "rule": "ui_motion_duration_budget",
             "source": "Emil Kowalski (animations.dev)",
-            "message": f"UI transitions exceed 380ms budget on non-showcase selectors: {', '.join(slow_rules[:4])}. Keep interactive controls under 150-300ms.",
+            "message": f"UI transitions exceed 350ms budget on non-showcase selectors: {', '.join(slow_rules[:4])}. Keep interactive controls under 150-300ms.",
         }
         if max_severe:
             errors.append(entry)
@@ -1821,6 +1821,63 @@ def audit_ui_craft(target_path: Path) -> dict[str, Any]:
     else:
         checks_passed.append("tabular_numerals")
 
+    # 10. Emil Kowalski / Rauno: avoid sluggish `ease-in` on entry animations (`animation:` / `@keyframes`)
+    entry_ease_in_hits = len(
+        re.findall(r"animation(?:-timing-function)?\s*:[^;{}]*\bease-in\b(?!-out)", css_clean, re.IGNORECASE)
+    )
+    if entry_ease_in_hits > 0:
+        warnings.append({
+            "rule": "avoid_entry_ease_in",
+            "source": "Emil Kowalski / Rauno Freiberg",
+            "message": f"Detected `ease-in` on `animation` ({entry_ease_in_hits}x); accelerating entry motion feels sluggish. Use `ease-out` or `cubic-bezier(0.16, 1, 0.3, 1)` for entrances.",
+        })
+    else:
+        checks_passed.append("avoid_entry_ease_in")
+
+    # 11. Impeccable Anti-Slop: gradient-clipped heading text (`background-clip: text`)
+    grad_text_hits = len(re.findall(r"(?:-webkit-)?background-clip\s*:\s*text\b", css_clean, re.IGNORECASE))
+    if grad_text_hits > 0:
+        gt_entry = {
+            "rule": "anti_slop_gradient_text",
+            "source": "Impeccable (impeccable.style)",
+            "message": f"Gradient-clipped text (`background-clip: text`) detected ({grad_text_hits}x); hallmark AI-template cliché that degrades Japanese legibility. Use solid high-contrast ink.",
+        }
+        if grad_text_hits >= 2:
+            errors.append(gt_entry)
+        else:
+            warnings.append(gt_entry)
+    else:
+        checks_passed.append("anti_slop_gradient_text")
+
+    # 12. Impeccable Anti-Slop: repetitive thick `border-left: 3-8px solid` accent bars (>= 3 rules)
+    left_stripe_hits = len(re.findall(r"border-left\s*:\s*(?:[3-9]|\d{2,})px\s+solid\b", css_clean, re.IGNORECASE))
+    if left_stripe_hits >= 3:
+        warnings.append({
+            "rule": "anti_slop_left_accent_stripe",
+            "source": "Impeccable (impeccable.style)",
+            "message": f"Repetitive thick `border-left` accent stripe detected across {left_stripe_hits} CSS rules; replace mechanical callout stripes with typographic hierarchy or 1px hairlines.",
+        })
+    else:
+        checks_passed.append("anti_slop_left_accent_stripe")
+
+    # 13. Vercel Web Interface Guidelines: `<img>` intrinsic dimensions (`width`/`height` or CSS `aspect-ratio`) to prevent CLS
+    if not is_css_only:
+        img_tags = re.findall(r"<img\b[^>]*>", raw, re.IGNORECASE)
+        has_css_img_aspect = bool(re.search(r"aspect-ratio\s*:", css_clean, re.IGNORECASE))
+        unsized_imgs = [
+            tag for tag in img_tags
+            if not (re.search(r"\bwidth\s*=", tag, re.IGNORECASE) and re.search(r"\bheight\s*=", tag, re.IGNORECASE))
+            and not re.search(r"aspect-ratio\s*:", tag, re.IGNORECASE)
+        ]
+        if unsized_imgs and not has_css_img_aspect:
+            warnings.append({
+                "rule": "image_cls_dimensions",
+                "source": "Vercel Web Interface Guidelines",
+                "message": f"Found {len(unsized_imgs)} `<img>` tag(s) missing explicit `width`/`height` attributes or `aspect-ratio` (causes Cumulative Layout Shift).",
+            })
+        else:
+            checks_passed.append("image_cls_dimensions")
+
     score = max(0, 100 - (len(errors) * 25) - (len(warnings) * 8))
     verdict = "PASS" if len(errors) == 0 else "FAIL"
     return {
@@ -1853,7 +1910,7 @@ def render_craft_audit_markdown(rep: dict[str, Any]) -> str:
             lines.append(f"- **`{w['rule']}`** (*{w['source']}*): {w['message']}")
         lines.append("")
     if not rep["errors"] and not rep["warnings"]:
-        lines.append("All 9 Design Engineering & Anti-Slop craft gates passed with 0 issues.")
+        lines.append(f"All {len(rep['checks_passed'])} Design Engineering & Anti-Slop craft gates passed with 0 issues.")
     return "\n".join(lines).rstrip() + "\n"
 
 

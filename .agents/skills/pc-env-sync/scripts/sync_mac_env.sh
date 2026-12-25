@@ -470,9 +470,6 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
         args: [nlmScript],
         disabledTools: nlmDisabled
       };
-      json.mcpServers["elevenlabs"] = {
-        url: "https://api.elevenlabs.io/v1/mcp"
-      };
     } else {
       json.mcpServers["obsidian"] = { command: nodeBin, args: [vaultScript, vaultPath] };
       json.mcpServers["notebooklm-research"] = { command: nodeBin, args: [nlmScript] };
@@ -508,7 +505,7 @@ for cfg_path in "${MCP_CONFIG_PATHS[@]}"; do
 done
 
 if [ "$MCP_PROFILE" = "core" ] && [ -d "$HOME/.gemini/antigravity/mcp" ]; then
-  for stale_mcp in GitKraken mcp-server-neon chrome_devtools cloudflare_cloudflare data-agent-kit-plugin_dak-notebook data-agent-kit-plugin_dak-data-agent-kit obsidian blender davinci-resolve m365-personal gemini-notebook illustrator photoshop premiere aftereffects adobe-express ptgui moho ga4 adsense google-ads; do
+  for stale_mcp in GitKraken mcp-server-neon chrome_devtools cloudflare_cloudflare data-agent-kit-plugin_dak-notebook data-agent-kit-plugin_dak-data-agent-kit obsidian blender davinci-resolve m365-personal gemini-notebook illustrator photoshop premiere aftereffects adobe-express ptgui moho ga4 adsense google-ads elevenlabs kling-ai_kling-ai; do
     rm -rf "$HOME/.gemini/antigravity/mcp/$stale_mcp"
   done
   echo "  [OK] Purged stale/migrated MCP schema cache directories"

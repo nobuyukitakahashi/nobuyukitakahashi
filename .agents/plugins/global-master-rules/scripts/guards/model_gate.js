@@ -91,6 +91,11 @@ function hasExplicitGateBypassOrContinuation(text) {
   );
 }
 
+function isGlobalOrgSkillCommand(text) {
+  const s = String(text || "");
+  return /(?:^|\s)\/(?:system-evolution|pc-env-sync|obsidian|gwscli|automation|legal-dept)\b/i.test(s);
+}
+
 function hasDirectEditExemptionInCastvision(text) {
   const s = String(text || "");
   return /直接編集して|サブエージェント不要|5部門省略|1ファイル軽微/i.test(s);
@@ -522,10 +527,10 @@ function checkModelAndDepartmentGate(toolName, args, payload) {
     }
   }
 
-  // Pillar 2: castvision.net pre-subagent LLM proposal & owner approval gate (blocks ALL subagent types on unapproved first turn)
+  // Pillar 2: castvision.net pre-subagent LLM proposal & owner approval gate (blocks ALL subagent types on unapproved first turn, except global org-wide slash skills)
   if (tName === "invoke_subagent" && isCastvisionCtx && !callerSubagent) {
     const subType = String(a.TypeName || a.typeName || "").trim().toLowerCase();
-    if (subType && gate.available && !gate.isWorkflowAgent) {
+    if (subType && gate.available && !gate.isWorkflowAgent && !isGlobalOrgSkillCommand(gate.latestUserText)) {
       if (!gate.hasPriorCastvisionApproval) {
         return {
           decision: "deny",
@@ -578,7 +583,8 @@ function buildModelGatePreInvocationSteps(payload) {
   if (gate.isWorkflowAgent) return [];
   if (isHandoffBootstrapPrompt(gate.latestUserText || lastInput)) return [];
 
-  const isCastvisionCtx = isCastvisionWorkspaceOrPath(payload, "");
+  const isGlobalSkill = isGlobalOrgSkillCommand(gate.latestUserText || lastInput);
+  const isCastvisionCtx = isCastvisionWorkspaceOrPath(payload, "") && !isGlobalSkill;
   const isLight = isLightTierModel(gate.activeModel);
   const rawCheck = gate.latestRawUserContent || lastInput;
   const hasSettingsTag = /<USER_SETTINGS_CHANGE>/i.test(rawCheck);

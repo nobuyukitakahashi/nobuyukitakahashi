@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "suite": "07_model_and_dept_gate",
-  "case_count": 26,
+  "case_count": 36,
   "cases": [
     {
       "name": "deny_helium_medium_first_turn_direct_edit_despite_settings_tag",
@@ -421,6 +421,166 @@
       },
       "expect": "deny",
       "expect_reason_substr": "読み取り専用サブエージェント (planner)"
+    },
+    {
+      "name": "deny_read_file_other_conversation_brain_image",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-active-111",
+        "artifactDirectoryPath": "C:/Users/test/.gemini/antigravity/brain/conv-active-111",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "C:/Users/test/.gemini/antigravity/brain/conv-stale-999/ai-search-pc.png"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "別会話Artifact読取ガード"
+    },
+    {
+      "name": "allow_read_file_other_conversation_system_transcript",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-active-111",
+        "artifactDirectoryPath": "C:/Users/test/.gemini/antigravity/brain/conv-active-111",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{tx_castvision_carbon_approved}}"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_read_file_directory_target",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "cwd": "{{repo_root}}",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{PATH:repo_root/07_QA_Dept}}"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "ディレクトリ直読ガード"
+    },
+    {
+      "name": "deny_read_file_unexpanded_glob_wildcard",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "cwd": "{{repo_root}}",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "G:/repo/pages/*.html"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "ワイルドカード指定ガード"
+    },
+    {
+      "name": "allow_define_subagent_first_time_in_parallel_batch",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-parallel-def",
+        "transcriptPath": "{{tx_define_subagent_parallel_in_flight}}",
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "backup-manager",
+            "Description": "Backup",
+            "SystemPrompt": "Backup"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "deny_define_subagent_already_defined_in_same_conversation",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-dup-def",
+        "transcriptPath": "{{tx_define_subagent_already_completed_quoted}}",
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "backup-manager",
+            "Description": "dup",
+            "SystemPrompt": "dup"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "会話内サブエージェント重複定義ガード"
+    },
+    {
+      "name": "allow_castvision_global_system_evolution_qa_verifier_subagent",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-sysevo",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_system_evolution}}",
+        "toolCall": {
+          "name": "invoke_subagent",
+          "args": {
+            "TypeName": "qa-verifier",
+            "Role": "System Evolution QA",
+            "Prompt": "verify"
+          }
+        }
+      },
+      "expect": "allow"
+    },
+    {
+      "name": "pre_invocation_skips_castvision_dept_gate_on_global_system_evolution",
+      "payload": {
+        "hookEventName": "PreInvocation",
+        "conversationId": "conv-cv-sysevo-pre",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "initialNumSteps": 1,
+        "transcriptPath": "{{tx_castvision_carbon_system_evolution}}"
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "deny_castvision_prod_direct_edit_even_during_global_system_evolution",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-cv-sysevo",
+        "cwd": "G:/マイドライブ/git/antigravity/castvision.net",
+        "transcriptPath": "{{tx_castvision_carbon_system_evolution}}",
+        "toolCall": {
+          "name": "edit_file",
+          "args": {
+            "Path": "pages/20912_mobile.html",
+            "Target": "a",
+            "Replacement": "b"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "5部門分離ガード"
+    },
+    {
+      "name": "post_tool_use_redacts_secrets_in_error_output",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-secret-redact",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "python test.py"
+          }
+        },
+        "error": "HTTP 401 Unauthorized: ELEVENLABS_API_KEY=sk-1234567890abcdefghijklmnop Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+      },
+      "expect_key": "overwriteResult",
+      "expect_substr": "[REDACTED]"
     }
   ]
 }

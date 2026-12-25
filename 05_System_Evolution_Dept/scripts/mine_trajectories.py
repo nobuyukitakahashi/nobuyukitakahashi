@@ -18,6 +18,7 @@ import json
 import os
 import re
 import socket
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -28,7 +29,7 @@ SECRET_PATTERNS = [
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "REDACTED_EMAIL"),
 ]
 
-SKILL_PATH_RE = re.compile(r"[\\/](?:skills)[\\/]([a-z0-9_-]+)[\\/]SKILL\.md", re.I)
+SKILL_PATH_RE = re.compile(r"[\\/](?:skills)[\\/]([a-z0-9_-]+)[\\/](?:SKILL\.md|scripts[\\/]|references[\\/])", re.I)
 SLASH_CMD_RE = re.compile(r"(?:^|\s)/([a-z][a-z0-9_-]{1,32})\b")
 EXIT_CODE_RE = re.compile(r"Command exited with code (\d+)")
 HEADER_EXIT_CODE_RE = re.compile(r"^Command exited with code (\d+)\.?\s*$", re.M)
@@ -175,6 +176,36 @@ def list_org_skills(repo_root: Path) -> list[str]:
     if not skills_dir.exists():
         return []
     return sorted(d.name for d in skills_dir.iterdir() if d.is_dir() and (d / "SKILL.md").exists())
+
+
+def is_newly_added_skill(repo_root: Path, skill_name: str, grace_days: int = 14) -> bool:
+    """Return True if the skill was introduced within `grace_days` so newly built skills are never flagged as 30d-dormant."""
+    sk_md = repo_root / ".agents" / "skills" / skill_name / "SKILL.md"
+    if not sk_md.is_file():
+        return False
+    cutoff_ts = time.time() - max(1, grace_days) * 86400
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(repo_root), "log", "--diff-filter=A", "--follow", "--format=%ct", "--", f".agents/skills/{skill_name}/SKILL.md"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=3,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip().isdigit()]
+            if lines:
+                first_added_ts = int(lines[-1])
+                return first_added_ts >= cutoff_ts
+    except Exception:
+        pass
+    try:
+        st = sk_md.stat()
+        birth_ts = min(st.st_ctime, st.st_mtime)
+        return birth_ts >= cutoff_ts
+    except OSError:
+        return False
 
 
 def extract_qa_fail_excerpt(content: str, max_len: int = 400) -> str:
@@ -901,7 +932,10 @@ def main() -> int:
         }
 
     generated_iso = dt.datetime.now(dt.timezone.utc).isoformat()
-    local_dormant_skills = [sk for sk in org_skills if skill_hits_dormant_window[sk] == 0]
+    grace_days = min(14, max(1, int(args.dormant_days) // 2))
+    newly_added_grace_skills = [sk for sk in org_skills if is_newly_added_skill(repo_root, sk, grace_days=grace_days)]
+    grace_set = set(newly_added_grace_skills)
+    local_dormant_skills = [sk for sk in org_skills if skill_hits_dormant_window[sk] == 0 and sk not in grace_set]
     fleet_dir: Path | None = None
     if not args.no_fleet:
         fleet_dir = Path(args.fleet_dir).expanduser().resolve() if args.fleet_dir else resolve_default_fleet_dir(repo_root)
@@ -917,7 +951,7 @@ def main() -> int:
         write_local=True,
     )
     merged_dormant_hits = fleet_info["merged_dormant_window_hits"]
-    dormant_skills = [sk for sk in org_skills if int(merged_dormant_hits.get(sk, 0)) == 0]
+    dormant_skills = [sk for sk in org_skills if int(merged_dormant_hits.get(sk, 0)) == 0 and sk not in grace_set]
     hook_denial_count = int(failure_buckets.get("hook_guard_denial", 0))
     benign_probe_count = int(failure_buckets.get("benign_probe_exit_1", 0))
     user_canceled_count = int(failure_buckets.get("user_canceled_step", 0))
@@ -970,6 +1004,7 @@ def main() -> int:
             "active_in_dormant_window_count": len(org_skills) - len(dormant_skills),
             "dormant_skills": dormant_skills,
             "local_dormant_skills": local_dormant_skills,
+            "newly_added_grace_skills": newly_added_grace_skills,
             "fleet_enabled": fleet_info["enabled"],
             "fleet_machines_merged": fleet_info["machines_merged"],
         },

@@ -774,7 +774,8 @@ foreach ($cfgPath in $McpConfigPaths) {
         New-Item -ItemType Directory -Path $cfgDir -Force | Out-Null
     }
     if ($McpProfile -eq "core") {
-        # Declarative JIT core profile: notebooklm-research (6 core tools via disabledTools) + elevenlabs (hosted OAuth remote MCP).
+        # Declarative JIT core profile: notebooklm-research only (6 core tools via disabledTools).
+        # ElevenLabs runs via zero-idle-token elevenlabs_cli.py (remote OAuth MCP available via -McpProfile full).
         # Local 11 tool suites run on-demand via cli.js; heavy MCPs live in disabled-by-default plugins.
         $json = [PSCustomObject]@{
             mcpServers = [PSCustomObject]@{
@@ -782,9 +783,6 @@ foreach ($cfgPath in $McpConfigPaths) {
                     command       = $NodeExe
                     args          = @($NotebookLmMcpScript)
                     disabledTools = $NotebookLmDisabledTools
-                }
-                "elevenlabs" = [PSCustomObject]@{
-                    url = "https://api.elevenlabs.io/v1/mcp"
                 }
             }
         }
@@ -837,7 +835,9 @@ if ($McpProfile -eq "core" -and (Test-Path $AntigravityMcpCacheDir)) {
         "moho",
         "ga4",
         "adsense",
-        "google-ads"
+        "google-ads",
+        "elevenlabs",
+        "kling-ai_kling-ai"
     )
     $purgedCount = 0
     foreach ($cacheName in $StaleMcpCaches) {

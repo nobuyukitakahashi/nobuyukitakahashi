@@ -1,7 +1,7 @@
 {
   "schema_version": 4,
-  "updated_at": "2026-12-23T12:35:39.587985+00:00",
-  "local_agy_version": "1.6.3",
+  "updated_at": "2026-12-25T08:30:16.948323+00:00",
+  "local_agy_version": "1.6.4",
   "local_gwscli": {
     "installed": true,
     "version": "1.0.24.1047115588",
@@ -48,25 +48,20 @@
     "gemini-api",
     "global-master-rules",
     "google-antigravity-sdk",
-    "google-developer-knowledge",
     "gsheets",
     "gslides",
-    "human-robot-interaction",
+    "kling-ai",
     "meshy",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
-    "robotics-hardware-design",
-    "robotics-overview",
-    "robotics-planning-and-control",
-    "robotics-simulation",
-    "suno-mcp-plugin",
-    "unity"
+    "obsidian",
+    "suno-mcp-plugin"
   ],
   "changelog_latest": {
     "Antigravity App": {
-      "version": "v2.43.0",
-      "date": "December 22, 2026",
-      "headline": "Enhanced file viewer, custom themes, and Remote Agents on all personal plans"
+      "version": "v2.43.1",
+      "date": "December 24, 2026",
+      "headline": "Restores the Language setting in Appearance for returning signed-in users."
     },
     "Antigravity CLI": {
       "version": "v1.5.30",
@@ -130,7 +125,7 @@
     "gemini-pro-orchestrator",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 201,
+  "llms_txt_count": 192,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -147,7 +142,6 @@
     "https://antigravity.google/newsletter/": "Newsletter",
     "https://antigravity.google/press/": "Press",
     "https://antigravity.google/use-cases/": "Use cases directory",
-    "https://antigravity.google/interest-form/": "Organization interest form",
     "https://antigravity.google/llms.txt": "LLMs resource index",
     "https://antigravity.google/product/antigravity-2/": "Antigravity App",
     "https://antigravity.google/product/antigravity-mobile/": "Antigravity Mobile",
@@ -183,14 +177,12 @@
     "https://antigravity.google/docs/projects/": "Projects",
     "https://antigravity.google/docs/fork/": "Fork conversations",
     "https://antigravity.google/docs/search/": "Search and command palette",
-    "https://antigravity.google/docs/side-panel/": "Side panel and Overview panel",
+    "https://antigravity.google/docs/side-panel/": "App panels and split view",
     "https://antigravity.google/docs/remote-agents/": "Remote Agents",
     "https://antigravity.google/docs/apps/": "Deploy and host apps",
     "https://antigravity.google/docs/remote-control/": "Remote Control",
     "https://antigravity.google/docs/ssh/": "Connect over SSH",
     "https://antigravity.google/docs/settings/": "Settings",
-    "https://antigravity.google/docs/agent-settings/": "Agent settings",
-    "https://antigravity.google/docs/artifact-review/": "Artifact review",
     "https://antigravity.google/docs/customization-discovery/": "Customization discovery",
     "https://antigravity.google/docs/mcp/": "MCP",
     "https://antigravity.google/docs/mcp-apps/": "MCP Apps",
@@ -226,7 +218,7 @@
     "https://antigravity.google/docs/teamwork/": "Teamwork agent teams (/teamwork)",
     "https://antigravity.google/docs/themes/": "Custom themes",
     "https://antigravity.google/docs/artifacts/": "Artifacts",
-    "https://antigravity.google/docs/implementation-plan/": "Plan",
+    "https://antigravity.google/docs/implementation-plan/": "Implementation plan",
     "https://antigravity.google/docs/walkthrough/": "Walkthrough",
     "https://antigravity.google/docs/screenshots/": "Screenshots",
     "https://antigravity.google/docs/build-mcp-servers/": "Build MCP servers",
@@ -234,22 +226,18 @@
     "https://antigravity.google/docs/mobile/overview/": "Antigravity Mobile overview",
     "https://antigravity.google/docs/mobile/getting-started/": "Get started with Antigravity Mobile",
     "https://antigravity.google/docs/mobile/workflows/": "Mobile workflows and UI",
-    "https://antigravity.google/docs/cli/using/": "CLI settings and tips",
-    "https://antigravity.google/docs/cli/gcli-migration/": "Migration",
+    "https://antigravity.google/docs/cli/using/": "CLI setup and quick tips",
     "https://antigravity.google/docs/cli/prompting/": "Prompting and interaction",
     "https://antigravity.google/docs/cli/headless/": "Headless mode",
-    "https://antigravity.google/docs/cli/acp/": "ACP server (agy acp)",
-    "https://antigravity.google/docs/cli/artifacts/": "Reviewing artifacts",
+    "https://antigravity.google/docs/cli/hub/": "Web UI (--hub)",
     "https://antigravity.google/docs/cli/conversations/": "Managing conversations",
     "https://antigravity.google/docs/cli/agent-view/": "Agent View",
     "https://antigravity.google/docs/cli/modes/": "Choose an execution mode",
     "https://antigravity.google/docs/cli/vim-editor-mode/": "Vim editor mode",
     "https://antigravity.google/docs/cli/credits/": "CLI AI credits",
     "https://antigravity.google/docs/cli/statusline/": "Status line customization",
-    "https://antigravity.google/docs/cli/title/": "Terminal title customization",
     "https://antigravity.google/docs/cli/commands/agents/": "Agents command (/agents)",
     "https://antigravity.google/docs/cli/commands/changelog/": "Changelog command (/changelog)",
-    "https://antigravity.google/docs/cli/commands/codesearch/": "Code search command (/codesearch)",
     "https://antigravity.google/docs/cli/commands/context/": "Context command (/context)",
     "https://antigravity.google/docs/cli/commands/credits/": "AI credits command (/credits)",
     "https://antigravity.google/docs/cli/commands/diff/": "Diff command (/diff)",
@@ -277,6 +265,7 @@
     "https://antigravity.google/docs/learn/build-3d-browser-world/": "Build a playable 3D browser world",
     "https://antigravity.google/docs/learn/build-live-bouncing-ball-odds-game/": "Build a live bouncing-ball odds game",
     "https://antigravity.google/docs/learn/build-3d-pop-out-poster-studio/": "Build a 3D pop-out poster studio",
+    "https://antigravity.google/docs/learn/build-cozy-main-street/": "Build and host your own shareable main street",
     "https://antigravity.google/docs/learn/draft-a-launch-brief/": "Draft a launch brief from messy files",
     "https://antigravity.google/docs/learn/build-interactive-quarterly-review/": "Build an interactive quarterly review hub",
     "https://antigravity.google/docs/sdk/overview/": "Antigravity SDK overview",
@@ -306,21 +295,17 @@
     "https://antigravity.google/docs/ide/extensions/xcode/": "Xcode",
     "https://antigravity.google/docs/ide/extensions/acp/": "Agent Client Protocol (ACP)",
     "https://antigravity.google/docs/ide/tab/": "Tab",
-    "https://antigravity.google/docs/ide/agent-side-panel/": "Side panel",
+    "https://antigravity.google/docs/ide/agent-side-panel/": "Editor agent side panel",
     "https://antigravity.google/docs/ide/review-changes-editor/": "Review changes in the editor",
-    "https://antigravity.google/docs/ide/browser-recordings/": "Browser recordings",
-    "https://antigravity.google/docs/ide/browser/": "Overview",
-    "https://antigravity.google/docs/ide/allowlist-denylist/": "Allowlist and denylist",
-    "https://antigravity.google/docs/ide/separate-chrome-profile/": "Chrome profile",
     "https://antigravity.google/docs/ide/workflows/": "Workflows",
     "https://antigravity.google/docs/migration/claude-code/": "Migrate from Claude Code",
     "https://antigravity.google/docs/migration/codex/": "Migrate from Codex",
     "https://antigravity.google/docs/migration/cursor/": "Migrate from Cursor",
+    "https://antigravity.google/docs/cli/gcli-migration/": "Migrate from Gemini CLI",
     "https://antigravity.google/docs/migration/jules/": "Migrate from Jules",
     "https://antigravity.google/docs/firebase-studio-migration/": "Firebase Studio migration",
     "https://antigravity.google/docs/migration/workflows-to-skills/": "Workflows to skills migration",
     "https://antigravity.google/docs/business/": "Business overview",
-    "https://antigravity.google/docs/gemini-api/": "Gemini API",
     "https://antigravity.google/docs/workspace/": "Google Workspace accounts",
     "https://antigravity.google/docs/teams/": "Gemini Team plans",
     "https://antigravity.google/docs/enterprise/": "Gemini Enterprise plans",
@@ -331,6 +316,7 @@
     "https://antigravity.google/docs/business/networking/": "Networking and endpoints",
     "https://antigravity.google/docs/business/troubleshooting/": "Business troubleshooting",
     "https://antigravity.google/docs/plans/": "Plans",
+    "https://antigravity.google/docs/gemini-api/": "Gemini API",
     "https://antigravity.google/docs/faq/": "FAQ",
     "https://antigravity.google/docs/troubleshooting/": "App troubleshooting"
   },
@@ -925,39 +911,39 @@
     ],
     "openai_codex": [
       {
-        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.9",
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.22",
         "source": "openai_codex",
         "pillar": "harness",
-        "title": "rust-v0.181.0-alpha.9",
-        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.9",
-        "date": "2026-12-23T11:47:25Z",
-        "summary": "Release 0.181.0-alpha.9",
+        "title": "0.181.0-alpha.22",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.22",
+        "date": "2026-12-25T04:38:52Z",
+        "summary": "Release 0.181.0-alpha.22",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.8",
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.21",
         "source": "openai_codex",
         "pillar": "harness",
-        "title": "0.181.0-alpha.8",
-        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.8",
-        "date": "2026-12-23T11:16:36Z",
-        "summary": "Release 0.181.0-alpha.8",
+        "title": "0.181.0-alpha.21",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.21",
+        "date": "2026-12-25T01:50:48Z",
+        "summary": "Release 0.181.0-alpha.21",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.7",
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.20",
         "source": "openai_codex",
         "pillar": "harness",
-        "title": "0.181.0-alpha.7",
-        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.7",
-        "date": "2026-12-23T09:22:29Z",
-        "summary": "Release 0.181.0-alpha.7",
+        "title": "0.181.0-alpha.20",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.20",
+        "date": "2026-12-25T00:00:40Z",
+        "summary": "Release 0.181.0-alpha.20",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
@@ -965,6 +951,19 @@
       }
     ],
     "claude_code_changelog": [
+      {
+        "id": "claude_code_changelog:2.1.358",
+        "source": "claude_code_changelog",
+        "pillar": "harness",
+        "title": "Claude Code 2.1.358",
+        "link": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md#2.1.358",
+        "date": "",
+        "summary": "- Windows: Improved auto mode to check an `rm` in Git Bash whose target isn't written out, such as `cd out && rm -rf *`, instead of asking or refusing",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
       {
         "id": "claude_code_changelog:2.1.357",
         "source": "claude_code_changelog",
@@ -984,19 +983,6 @@
         "pillar": "harness",
         "title": "Claude Code 2.1.356",
         "link": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md#2.1.356",
-        "date": "",
-        "summary": "- Bug fixes and reliability improvements",
-        "matched_skills": [
-          "coo-orchestrator",
-          "system-evolution"
-        ]
-      },
-      {
-        "id": "claude_code_changelog:2.1.355",
-        "source": "claude_code_changelog",
-        "pillar": "harness",
-        "title": "Claude Code 2.1.355",
-        "link": "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md#2.1.355",
         "date": "",
         "summary": "- Bug fixes and reliability improvements",
         "matched_skills": [
@@ -1061,6 +1047,34 @@
     ],
     "openhands": [
       {
+        "id": "tag:github.com,2008:Repository/771302083/v1.60.0",
+        "source": "openhands",
+        "pillar": "harness",
+        "title": "v1.60.0",
+        "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.60.0",
+        "date": "2026-12-24T12:04:44Z",
+        "summary": "1.60.0 (2026-12-24) What's Changed Features feat(factories): read an installed ratio metric card by @jpshackelford in #21008 feat(factories): save sample cards and group the card picker by @jpshackelf",
+        "matched_skills": [
+          "coo-orchestrator",
+          "remote-agents",
+          "system-evolution"
+        ]
+      },
+      {
+        "id": "tag:github.com,2008:Repository/771302083/v1.59.0",
+        "source": "openhands",
+        "pillar": "harness",
+        "title": "v1.59.0",
+        "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.59.0",
+        "date": "2026-12-23T20:26:43Z",
+        "summary": "1.59.0 (2026-12-23) What's Changed Features feat(chat): queue a message in the browser until the agent finishes by @enyst in #20755 feat(factories): place the same card more than once on a page by @jp",
+        "matched_skills": [
+          "coo-orchestrator",
+          "remote-agents",
+          "system-evolution"
+        ]
+      },
+      {
         "id": "tag:github.com,2008:Repository/771302083/v1.58.0",
         "source": "openhands",
         "pillar": "harness",
@@ -1082,34 +1096,6 @@
         "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.57.0",
         "date": "2026-12-18T20:45:24Z",
         "summary": "1.57.0 (2026-12-18) What's Changed Features feat(factories): add an Overview page with run totals by @VascoSch92 in #20798 feat(factories): add merged PRs metric card by @malhotra5 in #20850 feat(fact",
-        "matched_skills": [
-          "coo-orchestrator",
-          "remote-agents",
-          "system-evolution"
-        ]
-      },
-      {
-        "id": "tag:github.com,2008:Repository/771302083/v1.56.0",
-        "source": "openhands",
-        "pillar": "harness",
-        "title": "v1.56.0",
-        "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.56.0",
-        "date": "2026-12-18T19:59:01Z",
-        "summary": "1.56.0 (2026-12-18) What's Changed Features feat(conversation-panel): enable tag editing for Cloud conversations by @rajshah4 in #20622 feat: add per-run budgets to prompt automations in Canvas by @ra",
-        "matched_skills": [
-          "coo-orchestrator",
-          "remote-agents",
-          "system-evolution"
-        ]
-      },
-      {
-        "id": "tag:github.com,2008:Repository/771302083/v1.55.0",
-        "source": "openhands",
-        "pillar": "harness",
-        "title": "v1.55.0",
-        "link": "https://github.com/OpenHands/OpenHands/releases/tag/v1.55.0",
-        "date": "2026-12-18T02:59:20Z",
-        "summary": "1.55.0 (2026-12-18) What's Changed Features feat(digitalocean): let agents with the session key drive DigitalOcean sessions by @enyst in #18707 feat(canvas): pair another device with a one-time link o",
         "matched_skills": [
           "coo-orchestrator",
           "remote-agents",
@@ -1201,39 +1187,39 @@
     ],
     "langchain_deepagents": [
       {
-        "id": "tag:github.com,2008:Grit::Commit/e3f3b853630502740cedd5bb9b440d092faee17c",
+        "id": "tag:github.com,2008:Grit::Commit/e15a81605bb053668e22cb2640e3d590b900b10c",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "refactor(code): let the thread selector list threads from a source (#…",
-        "link": "https://github.com/langchain-ai/deepagents/commit/e3f3b853630502740cedd5bb9b440d092faee17c",
-        "date": "2026-12-23T01:42:26Z",
-        "summary": "refactor(code): let the thread selector list threads from a source (#8801) dcode’s `/threads` picker can now list threads from sources other than local storage and show only the columns and actions ea",
+        "title": "fix(talon): avoid duplicate summary requests during compaction (#8866)",
+        "link": "https://github.com/langchain-ai/deepagents/commit/e15a81605bb053668e22cb2640e3d590b900b10c",
+        "date": "2026-12-25T08:16:24Z",
+        "summary": "fix(talon): avoid duplicate summary requests during compaction (#8866) Talon now skips a redundant model request when the model tries to call a tool instead of summarizing a long conversation. --- ## ",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/4bbea6df14c4a9725d930d3ca8e37f625a1a29b4",
+        "id": "tag:github.com,2008:Grit::Commit/a5a98a241c0c3a6ead146bdc4897fbda795cbfcc",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "refactor(code): build the slash-command menu in one place (#8772)",
-        "link": "https://github.com/langchain-ai/deepagents/commit/4bbea6df14c4a9725d930d3ca8e37f625a1a29b4",
-        "date": "2026-12-23T01:39:58Z",
-        "summary": "refactor(code): build the slash-command menu in one place (#8772) dcode uses one command list for autocomplete and `/help`, including commands added by discovered skills. No commands are added or remo",
+        "title": "refactor(talon): use Pydantic adapters for cron storage and tool resp…",
+        "link": "https://github.com/langchain-ai/deepagents/commit/a5a98a241c0c3a6ead146bdc4897fbda795cbfcc",
+        "date": "2026-12-25T08:08:02Z",
+        "summary": "refactor(talon): use Pydantic adapters for cron storage and tool responses (#8867) Talon used separate field lists to load scheduled jobs, save them to `jobs.json`, and display them in tools. Adding a",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/ac91d83cb2c7c79ab98380435078eabe3bd74bce",
+        "id": "tag:github.com,2008:Grit::Commit/25f5984f8b066c5ee6ed5ba6e1a8e574f0e6d9ae",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "refactor(code): share one helper for showing a command's output (#8771)",
-        "link": "https://github.com/langchain-ai/deepagents/commit/ac91d83cb2c7c79ab98380435078eabe3bd74bce",
-        "date": "2026-12-23T01:36:59Z",
-        "summary": "refactor(code): share one helper for showing a command's output (#8771) dcode now shares the code that displays slash-command results, so new commands can use the same output behavior. When commands r",
+        "title": "refactor(talon): reuse LangChain middleware for deferred MCP tools (#…",
+        "link": "https://github.com/langchain-ai/deepagents/commit/25f5984f8b066c5ee6ed5ba6e1a8e574f0e6d9ae",
+        "date": "2026-12-25T08:07:48Z",
+        "summary": "refactor(talon): reuse LangChain middleware for deferred MCP tools (#8864) Talon already depends on a version of LangChain that handles MCP search, dispatch, and history replay. Using `ToolSearchMiddl",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
@@ -1937,11 +1923,11 @@
       "last_modified": ""
     },
     "openai_codex": {
-      "etag": "W/\"1008b90f177a59fca8f42cfcecaa0cc8\"",
+      "etag": "W/\"45704bd696163da630783a6b2b7e122a\"",
       "last_modified": ""
     },
     "claude_code_changelog": {
-      "etag": "W/\"5656252aa8848d9db90332cb040e1efbdeccb033f7200b1096cad1e588d83eeb\"",
+      "etag": "W/\"fb0c5e36420ae4b1365ce1864262ced87048e5ce8bb8f6ee7bb1d73dc81d606c\"",
       "last_modified": ""
     },
     "agent_client_protocol": {
@@ -1949,7 +1935,7 @@
       "last_modified": ""
     },
     "openhands": {
-      "etag": "W/\"ad988bce1d2564bce0b6baaf4d78b078\"",
+      "etag": "W/\"e62e5073cf7907f4faa0112da6ddac0e\"",
       "last_modified": ""
     },
     "humanlayer_12factor": {
@@ -1957,16 +1943,16 @@
       "last_modified": ""
     },
     "martinfowler": {
-      "etag": "\"2fa6e-6632af1840000\"",
-      "last_modified": "Mon, 21 Dec 2026 20:45:52 GMT"
+      "etag": "\"2fa73-663654395c740\"",
+      "last_modified": "Thu, 24 Dec 2026 18:20:37 GMT"
     },
     "langchain_deepagents": {
-      "etag": "\"4f1106fad6cc9c99dd11a212aa8709ef\"",
+      "etag": "\"d82fd0a6f862242c80c0b5ba8e2d84cc\"",
       "last_modified": ""
     },
     "simonwillison": {
       "etag": "",
-      "last_modified": "Wed, 23 Dec 2026 10:29:47 GMT"
+      "last_modified": "Thu, 24 Dec 2026 22:58:15 GMT"
     },
     "addyosmani": {
       "etag": "W/\"e05e0ae9c88c516fcf12a90101d5f692-ssl\"",
@@ -2005,12 +1991,12 @@
       "last_modified": ""
     },
     "blender_code_blog": {
-      "etag": "\"458b52d23838985d0e7fbec3232bb433\"",
-      "last_modified": "Wed, 23 Dec 2026 12:35:38 GMT"
+      "etag": "\"2f3f2ebc686503f59afb2bded53079be\"",
+      "last_modified": "Fri, 25 Dec 2026 08:30:14 GMT"
     },
     "blender_news": {
-      "etag": "\"a4caf0aa35c36f5cd2b8d7a6eec160a1\"",
-      "last_modified": "Wed, 23 Dec 2026 11:43:55 GMT"
+      "etag": "\"338a721ec9cba7bf76c71c0f7de6a25e\"",
+      "last_modified": "Fri, 25 Dec 2026 07:45:19 GMT"
     },
     "nodebpy": {
       "etag": "W/\"32e72630e53da4682a8cd3b26cf1b8f0\"",

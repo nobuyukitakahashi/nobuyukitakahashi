@@ -89,6 +89,7 @@ MEASURE_JS = r"""
     inlineSvgIssues: [],
     jpLockupIssues: [],
     contrastIssues: [],
+    controlTextOverlaps: [],
     designMetrics: { whitespaceRatio: 0, paletteTop: [] }
   };
 
@@ -957,6 +958,48 @@ MEASURE_JS = r"""
         .slice(0, 4)
         .map((e) => ({ hex: e[0], pct: Math.round((e[1] / totalSamples) * 100) }));
     }
+
+    // Overlay UI control (e.g. .slick-prev/.slick-next/carousel arrows) vs text bounding-box collision check
+    const overlayControls = document.querySelectorAll(
+      '.slick-prev, .slick-next, .swiper-button-prev, .swiper-button-next, [class*="slider-arrow"], [class*="carousel-arrow"], [class*="slick-arrow"]'
+    );
+    overlayControls.forEach((ctrl) => {
+      const cStyle = window.getComputedStyle(ctrl);
+      if (cStyle.display === 'none' || cStyle.visibility === 'hidden' || parseFloat(cStyle.opacity || '1') < 0.1) return;
+      if (cStyle.position !== 'absolute' && cStyle.position !== 'fixed') return;
+      const cr = ctrl.getBoundingClientRect();
+      if (cr.width < 8 || cr.height < 8) return;
+      const scopeRoot = ctrl.closest('section, .hero, .slider, .slick-slider, .swiper, header, main') || document.body;
+      const tw = document.createTreeWalker(scopeRoot, NodeFilter.SHOW_TEXT, null);
+      const rg = document.createRange();
+      let tn;
+      while ((tn = tw.nextNode()) && result.controlTextOverlaps.length < 8) {
+        const txt = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
+        if (!txt) continue;
+        const pEl = tn.parentElement;
+        if (!pEl || ctrl.contains(pEl) || pEl.closest('script, style, noscript')) continue;
+        const pcs = window.getComputedStyle(pEl);
+        if (pcs.display === 'none' || pcs.visibility === 'hidden' || parseFloat(pcs.fontSize || '0') < 1) continue;
+        if (pEl.getAttribute('aria-hidden') === 'true') continue;
+        rg.selectNodeContents(tn);
+        const rects = rg.getClientRects();
+        for (let ri = 0; ri < rects.length; ri++) {
+          const tr = rects[ri];
+          const interW = Math.min(cr.right, tr.right) - Math.max(cr.left, tr.left);
+          const interH = Math.min(cr.bottom, tr.bottom) - Math.max(cr.top, tr.top);
+          if (interW >= 4 && interH >= 4) {
+            const cCls = typeof ctrl.className === 'string' && ctrl.className.trim() ? '.' + ctrl.className.trim().split(/\s+/)[0] : '';
+            result.controlTextOverlaps.push({
+              control: ctrl.tagName.toLowerCase() + cCls,
+              overlapW: Math.round(interW),
+              overlapH: Math.round(interH),
+              sample: txt.slice(0, 28)
+            });
+            break;
+          }
+        }
+      }
+    });
   }
 
   const pre = document.createElement('script');
@@ -1121,6 +1164,11 @@ def main() -> int:
                 continue
             if args.mode in ("web", "editorial") and rep.get("horizontalOverflowPx", 0) > 1:
                 errors.append(f"Web horizontal overflow at {w}x{h}: +{rep['horizontalOverflowPx']}px")
+            for ov in rep.get("controlTextOverlaps", []):
+                errors.append(
+                    f"Overlay UI control <{ov['control']}> overlaps text '{ov['sample']}' "
+                    f"by {ov['overlapW']}x{ov['overlapH']}px at {w}x{h}"
+                )
             if args.mode in ("web", "editorial"):
                 for ci in rep.get("ctaWrapIssues", []):
                     if ci["type"] == "cta_runt_wrap":

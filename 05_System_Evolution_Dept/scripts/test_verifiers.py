@@ -2144,5 +2144,256 @@ class TestEvo599HarnessLearningAndNodes(unittest.TestCase):
             self.assertTrue(any("typo_missing_attr" in e for e in fail_data["errors"]), fail_data["errors"])
 
 
+class TestEvo600SelfEvolutionHardening(unittest.TestCase):
+    def test_01_mine_trajectories_new_skill_grace_and_script_hit(self) -> None:
+        mod = _load_module("mine_trajectories_600", MINE_TRAJ)
+        lines = [
+            json.dumps({
+                "type": "PLANNER_RESPONSE",
+                "model": "gemini-4-carbon-high",
+                "tool_calls": [
+                    {
+                        "name": "run_command",
+                        "args": {"CommandLine": "python .agents/skills/elevenlabs/scripts/elevenlabs_cli.py doctor"},
+                    }
+                ],
+            }),
+            json.dumps({"type": "GENERIC", "status": "DONE", "content": "Command exited with code 0.\n"}),
+        ]
+        res = mod.process_transcript_lines(lines, {"elevenlabs", "blender"}, is_recent=True)
+        self.assertIn("elevenlabs", res["convo_skills"])
+
+        with tempfile.TemporaryDirectory() as td:
+            fake_repo = Path(td)
+            sk_dir = fake_repo / ".agents" / "skills" / "brand-new-skill"
+            sk_dir.mkdir(parents=True)
+            (sk_dir / "SKILL.md").write_text("---\nname: brand-new-skill\ndescription: test\n---\n", encoding="utf-8")
+            self.assertTrue(mod.is_newly_added_skill(fake_repo, "brand-new-skill", grace_days=14))
+
+    def test_02_verify_deliverables_residue_pdf_annot_and_loop(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            (d / "clean.md").write_text("# Clean Doc\n", encoding="utf-8")
+            (d / "unfinished.mp4").write_bytes(b"")
+            (d / "~$draft.docx").write_bytes(b"temp")
+            pdf_no_ap = d / "missing_ap.pdf"
+            pdf_no_ap.write_bytes(
+                b"%PDF-1.4\n1 0 obj\n<< /Type /Annot /Subtype /Line /Rect [10 20 200 22] >>\nendobj\n"
+                b"2 0 obj\n<< /Type /Annot /Subtype /Line /Rect [0 0 0 0] >>\nendobj\n%%EOF\n"
+            )
+            proc = subprocess.run(
+                [sys.executable, str(VERIFY_DELIV), str(d), "--strict-pdf-annots", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            rep = json.loads(proc.stdout)
+            self.assertEqual(rep["status"], "FAIL")
+            self.assertTrue(any("0-byte empty/incomplete" in e for e in rep["errors"]), rep["errors"])
+            self.assertTrue(any("temporary artifact residue" in e for e in rep["errors"]), rep["errors"])
+            self.assertTrue(any("missing /AP appearance stream (/Line x1)" in e for e in rep["errors"]), rep["errors"])
+
+            ffmpeg_bin = shutil.which("ffmpeg")
+            if ffmpeg_bin:
+                from PIL import Image
+
+                loop_dir = d / "loops"
+                loop_dir.mkdir()
+                seq = d / "lseq"
+                seq.mkdir()
+                Image.new("RGB", (64, 64), (20, 40, 60)).save(seq / "f_00.png")
+                Image.new("RGB", (64, 64), (100, 140, 180)).save(seq / "f_01.png")
+                Image.new("RGB", (64, 64), (20, 40, 60)).save(seq / "f_02.png")
+                good_mp4 = loop_dir / "seamless.mov"
+                subprocess.run(
+                    [ffmpeg_bin, "-y", "-v", "error", "-framerate", "10", "-i", str(seq / "f_%02d.png"), "-c:v", "png", str(good_mp4)],
+                    check=True,
+                    timeout=20,
+                )
+                proc_loop_ok = subprocess.run(
+                    [sys.executable, str(VERIFY_DELIV), str(good_mp4), "--check-loop", "--json"],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                )
+                self.assertEqual(proc_loop_ok.returncode, 0, proc_loop_ok.stdout)
+
+                Image.new("RGB", (64, 64), (220, 30, 30)).save(seq / "f_02.png")
+                bad_mp4 = loop_dir / "broken_loop.mov"
+                subprocess.run(
+                    [ffmpeg_bin, "-y", "-v", "error", "-framerate", "10", "-i", str(seq / "f_%02d.png"), "-c:v", "png", str(bad_mp4)],
+                    check=True,
+                    timeout=20,
+                )
+                proc_loop_ng = subprocess.run(
+                    [sys.executable, str(VERIFY_DELIV), str(bad_mp4), "--check-loop", "--json"],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                )
+                self.assertNotEqual(proc_loop_ng.returncode, 0)
+                rep_ng = json.loads(proc_loop_ng.stdout)
+                self.assertTrue(any("loop boundary mismatch" in e for e in rep_ng["errors"]), rep_ng["errors"])
+
+    def test_03_verify_layout_geometry_overlay_slider_arrow_collision(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            bad_slider = d / "slider_overlap.html"
+            bad_slider.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'><style>"
+                "body{margin:0;font-family:sans-serif;}"
+                ".hero{position:relative;width:100%;height:200px;background:#fff;color:#111;}"
+                ".slick-prev{position:absolute;left:10px;top:60px;width:40px;height:40px;background:#000;color:#fff;border:0;}"
+                ".copy{padding-top:62px;padding-left:24px;font-size:24px;font-weight:700;}"
+                "</style></head><body>"
+                "<section class='hero'><button class='slick-prev' aria-label='前へ'>‹</button>"
+                "<div class='copy'>料金表示Webサービスのご案内</div></section></body></html>\n",
+                encoding="utf-8",
+            )
+            proc_bad = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(bad_slider), "--mode", "web"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_bad = json.loads(proc_bad.stdout)
+            if any("Headless Edge/Chrome not found" in w for w in rep_bad.get("warnings", [])):
+                self.skipTest("Headless browser unavailable")
+            self.assertEqual(rep_bad["status"], "FAIL")
+            self.assertTrue(any("Overlay UI control <button.slick-prev> overlaps text" in e for e in rep_bad["errors"]), rep_bad["errors"])
+
+    def test_04_design_radar_audit_craft_v2_4rules(self) -> None:
+        radar_py = REPO_ROOT / ".agents" / "scripts" / "design_radar.py"
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "slop_v2.html"
+            p.write_text(
+                "<!doctype html><html><head><style>"
+                ".card { transition: opacity 370ms ease-out; border-left: 4px solid #00a273; }"
+                ".c2 { border-left: 4px solid #00a273; } .c3 { border-left: 4px solid #00a273; }"
+                ".enter { animation: fadeIn 300ms ease-in; }"
+                "h1 { -webkit-background-clip: text; background-clip: text; }"
+                "@media (prefers-reduced-motion: reduce) { .card, .enter { animation: none; transition: none; } }"
+                "</style></head><body><h1>Title</h1><img src='hero.jpg' alt='hero'></body></html>\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(radar_py), "audit-craft", str(p), "--json", "--strict"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            rep = json.loads(proc.stdout)
+            err_rules = {e["rule"] for e in rep["errors"]}
+            warn_rules = {w["rule"] for w in rep["warnings"]}
+            self.assertIn("anti_slop_gradient_text", err_rules)
+            self.assertIn("ui_motion_duration_budget", warn_rules)
+            self.assertIn("avoid_entry_ease_in", warn_rules)
+            self.assertIn("anti_slop_left_accent_stripe", warn_rules)
+            self.assertIn("image_cls_dimensions", warn_rules)
+
+    def test_05_blender_inspect_node_trees_disabled_socket_zone_and_named_grid(self) -> None:
+        node_script = REPO_ROOT / ".agents" / "skills" / "blender" / "scripts" / "inspect_node_trees.py"
+        mod = _load_module("inspect_node_trees_600", node_script)
+        if not mod.find_blender_binary():
+            self.skipTest("Blender 5.x binary not installed")
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            # 1) Disabled hidden socket + unpaired Repeat Zone + unresolved Named Grid + spoofed 3DGS read without mesh/store -> FAIL
+            bad_py = d / "bad_poly_zone_grid.py"
+            bad_py.write_text(
+                "import bpy\n"
+                "ng = bpy.data.node_groups.new('PolyZoneGridFail', 'GeometryNodeTree')\n"
+                "ng.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')\n"
+                "ng.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')\n"
+                "n_in = ng.nodes.new('NodeGroupInput')\n"
+                "n_out = ng.nodes.new('NodeGroupOutput')\n"
+                "math_n = ng.nodes.new('ShaderNodeMath')\n"
+                "math_n.operation = 'SQRT'\n"
+                "pos_n = ng.nodes.new('GeometryNodeInputPosition')\n"
+                "ng.links.new(pos_n.outputs[0], math_n.inputs[1])\n"
+                "rep_in = ng.nodes.new('GeometryNodeRepeatInput')\n"
+                "get_grid = ng.nodes.new('GeometryNodeGetNamedGrid')\n"
+                "get_grid.inputs['Name'].default_value = 'typo_missing_sdf_grid'\n"
+                "fake_3dgs = ng.nodes.new('GeometryNodeInputNamedAttribute')\n"
+                "fake_3dgs.inputs['Name'].default_value = 'f_dc_0'\n"
+                "set_p = ng.nodes.new('GeometryNodeSetPosition')\n"
+                "ng.links.new(n_in.outputs['Geometry'], get_grid.inputs['Volume'])\n"
+                "ng.links.new(get_grid.outputs['Volume'], set_p.inputs['Geometry'])\n"
+                "ng.links.new(math_n.outputs[0], set_p.inputs['Selection'])\n"
+                "ng.links.new(set_p.outputs['Geometry'], n_out.inputs['Geometry'])\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(node_script), "verify", str(bad_py), "--strict", "--strict-attrs", "--check-3dgs", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            rep = json.loads(proc.stdout)
+            self.assertEqual(rep["status"], "FAIL")
+            self.assertTrue(any("Disabled/hidden socket link" in e for e in rep["errors"]), rep["errors"])
+            self.assertTrue(any("has no paired output" in e for e in rep["errors"]), rep["errors"])
+            self.assertTrue(any("typo_missing_sdf_grid" in e for e in rep["errors"]), rep["errors"])
+            self.assertTrue(any("Named Attribute 'f_dc_0'" in e for e in rep["errors"]), rep["errors"])
+            self.assertTrue(
+                any("3D Gaussian Splatting (--check-3dgs) missing required attributes" in e and "rot_3" in e for e in rep["errors"]),
+                rep["errors"],
+            )
+
+            # 2) Valid paired Repeat Zone (upstream node feeds rep_in only -> 0 dead_nodes warning) + valid 11-attr 3DGS mesh + helper Sub-NodeGroup -> PASS
+            good_py = d / "good_zone_and_3dgs.py"
+            good_py.write_text(
+                "import bpy\n"
+                "mesh = bpy.data.meshes.new('SplatCloud')\n"
+                "mesh.from_pydata([(0.0, 0.0, 0.0)], [], [])\n"
+                "for a in ('f_dc_0','f_dc_1','f_dc_2','opacity','scale_0','scale_1','scale_2','rot_0','rot_1','rot_2','rot_3'):\n"
+                "    mesh.attributes.new(name=a, type='FLOAT', domain='POINT')\n"
+                "obj = bpy.data.objects.new('SplatObj', mesh)\n"
+                "bpy.context.collection.objects.link(obj)\n"
+                "helper = bpy.data.node_groups.new('HelperSubGroup', 'GeometryNodeTree')\n"
+                "helper.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')\n"
+                "helper.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')\n"
+                "h_in = helper.nodes.new('NodeGroupInput')\n"
+                "h_out = helper.nodes.new('NodeGroupOutput')\n"
+                "helper.links.new(h_in.outputs['Geometry'], h_out.inputs['Geometry'])\n"
+                "ng = bpy.data.node_groups.new('ValidZone3DGS', 'GeometryNodeTree')\n"
+                "ng.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')\n"
+                "ng.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')\n"
+                "n_in = ng.nodes.new('NodeGroupInput')\n"
+                "n_out = ng.nodes.new('NodeGroupOutput')\n"
+                "rep_in = ng.nodes.new('GeometryNodeRepeatInput')\n"
+                "rep_out = ng.nodes.new('GeometryNodeRepeatOutput')\n"
+                "rep_in.pair_with_output(rep_out)\n"
+                "store_g = ng.nodes.new('GeometryNodeStoreNamedGrid')\n"
+                "store_g.inputs['Name'].default_value = 'jin_sdf'\n"
+                "get_g = ng.nodes.new('GeometryNodeGetNamedGrid')\n"
+                "get_g.inputs['Name'].default_value = 'jin_sdf'\n"
+                "read_dc = ng.nodes.new('GeometryNodeInputNamedAttribute')\n"
+                "read_dc.inputs['Name'].default_value = 'f_dc_0'\n"
+                "set_p = ng.nodes.new('GeometryNodeSetPosition')\n"
+                "ng.links.new(n_in.outputs['Geometry'], rep_in.inputs['Geometry'])\n"
+                "ng.links.new(rep_in.outputs['Geometry'], store_g.inputs['Volume'])\n"
+                "ng.links.new(store_g.outputs['Volume'], get_g.inputs['Volume'])\n"
+                "ng.links.new(get_g.outputs['Volume'], set_p.inputs['Geometry'])\n"
+                "ng.links.new(read_dc.outputs[0], set_p.inputs['Selection'])\n"
+                "ng.links.new(set_p.outputs['Geometry'], rep_out.inputs['Geometry'])\n"
+                "ng.links.new(rep_out.outputs['Geometry'], n_out.inputs['Geometry'])\n",
+                encoding="utf-8",
+            )
+            proc_good = subprocess.run(
+                [sys.executable, str(node_script), "verify", str(good_py), "--strict", "--strict-attrs", "--check-3dgs", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_good.returncode, 0, proc_good.stdout + proc_good.stderr)
+            rep_good = json.loads(proc_good.stdout)
+            self.assertEqual(rep_good["status"], "PASS", rep_good)
+            self.assertEqual(rep_good["warnings"], [], rep_good)
+
+
 if __name__ == "__main__":
     unittest.main()

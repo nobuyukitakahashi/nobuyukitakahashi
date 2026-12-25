@@ -17,7 +17,7 @@ python .agents/skills/blender/scripts/inspect_node_trees.py catalog --domain com
 # Step B: 重い Cycles / EEVEE レンダリングを実行する前に、.py ビルダまたは保存済 .blend の全ノード結線を1.5秒で機械検証
 python .agents/skills/blender/scripts/inspect_node_trees.py verify <builder.py_or_scene.blend> --strict --strict-attrs
 ```
-- `verify` は **①壊れたリンク（`is_valid == False`）、②`GROUP_OUTPUT` / `Material Output` / `Composite` 未接続、③`node_group=None` の空モディファイア、④出力に到達しない孤立/死蔵ノード、⑤`Named Attribute` の保存名・参照名スペル不一致** をレンダリング0秒で即検出する。
+- `verify` は **①壊れたリンク（`is_valid == False`）および多態ノード切替後の無効/非表示ソケット結線（`enabled == False`）、②`GROUP_OUTPUT` / `Material Output` / `Composite` 未接続、③`node_group=None` の空モディファイア、④Simulation / Repeat Zone の `pair_with_output()` 未実行・孤立ペア、⑤出力に到達しない死蔵ノード、⑥`Named Attribute` / `Named Grid`（Volume/SDF）の保存名・参照名スペル不一致** をレンダリング0秒で即検出する。
 
 ---
 
@@ -40,9 +40,9 @@ python .agents/skills/blender/scripts/inspect_node_trees.py verify <builder.py_o
        return cands[index]
    ```
 3. **Blender 5.0〜5.3 新世代ノード活用指針**:
-   - **5.0（Volume Grid ＆ SDF 造形）**: 複雑なブーリアン破綻・フィレット融合はポリゴン `Mesh Boolean` ではなく SDF / Volume Grid 変換＋滑らかな結合 ➔ `Grid to Mesh` でトポロジ破綻ゼロの有機形状を作る。
-   - **5.2 LTS（XPBD 物理ソルバー ＆ 音声周波数解析）**: ヘア・布・柔軟体の揺れや音楽同期モーショングラフィックスは Simulation Zone / XPBD 系ノードと音声解析でプロシージャル制御する。
-   - **5.3（3D Gaussian Splatting・Cycles 分散・EEVEE Material Lighting Nodes）**: 実写空間スキャン統合やガラスプリズム分散・トゥーン/カスタム照明シェーディングは 5.3 標準ノードを優先し、自前ハックを避ける（`catalog` で実在確認してから使用）。
+   - **5.0（Volume Grid ＆ SDF 造形）**: 複雑なブーリアン破綻・フィレット融合はポリゴン `Mesh Boolean` ではなく SDF / Volume Grid 変換（`Mesh to SDF Grid` ➔ `SDF Grid Boolean / Fillet / Offset` ➔ `Grid to Mesh`）でトポロジ破綻ゼロの有機形状を作る。`Store Named Grid` / `Get Named Grid` のグリッド名も Python 定数で共有する。
+   - **5.2 LTS（XPBD 物理ソルバー・Zone ペアリング・音声周波数解析）**: `GeometryNodeSimulationInput` / `GeometryNodeRepeatInput` をスクリプト生成する際は、必ず生成直後に `sim_in.pair_with_output(sim_out)` を呼んでから状態ソケットを結線する（未ペアリングは `inspect_node_trees.py verify` でエラー検出される）。
+   - **5.3（3D Gaussian Splatting・Cycles 分散・EEVEE Material Lighting Nodes）**: 実写空間スキャン（`.ply` / `.spz`）点群シェーダ/ジオメトリでは標準 SH・ガウス属性（`f_dc_0..2`, `opacity`, `scale_0..2`, `rot_0..3`）を `inspect_node_trees.py verify --check-3dgs` で型・存在検証し、自前ハックを避ける（`catalog` で実在確認してから使用）。
    - **5.x Compositor**: シーン合成ノードは `scene.compositing_node_group`（および旧互換 `scene.node_tree`）の双方を意識し、GPU リアルタイムコンポジタ互換ノードで組む。
 
 ---
