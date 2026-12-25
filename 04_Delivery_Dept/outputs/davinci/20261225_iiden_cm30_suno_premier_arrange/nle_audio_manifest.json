@@ -1,0 +1,39 @@
+{
+  "schema_version": 2,
+  "project": "20261225_iiden_cm30_suno_premier_arrange",
+  "target_nle": "davinci",
+  "suno_plan": "Premier",
+  "suno_model": "v6.1",
+  "source_clip_id": "4cab268a-d588-4452-b046-6f06973321d7",
+  "new_arrange_clip_id": "7d3c54a0-9c8c-4367-9e22-f4493b16659e",
+  "ending_cadence_clip_id": "93328c65-977b-4e31-9cbe-73bb3b3606b2",
+  "key": "C Major",
+  "sample_rate": 48000,
+  "bit_depth": 24,
+  "loudness_target_lufs": -16.5,
+  "primary_music_30s_wav": "飯田まちづくり電力_CM30秒_SunoPremier新アレンジ_音楽のみ_社名歌入り_48k24b.wav",
+  "primary_cm_mix_30s_wav": "飯田まちづくり電力_CM30秒_SunoPremier新アレンジ_完パケ音源_NA音楽入り_48k24b.wav",
+  "broadcast_cm_mix_36s_wav": "飯田まちづくり電力_CM36秒_SunoPremier新アレンジ_放送用完パケ音源_前後3秒無音付_48k24b.wav",
+  "submix_tracks_30s": [
+    {
+      "track": "A1",
+      "role": "narration_mio_1x",
+      "source": "G:\\マイドライブ\\git\\nobuyukitakahashi\\04_Delivery_Dept\\outputs\\davinci\\20261225_iiden_home_cm30_elevenlabs_mio\\飯田まちづくり電力_CM30秒_ElevenLabs_Mio版_ナレーション単体_48k24b.wav"
+    },
+    {
+      "track": "A2",
+      "role": "rhythm_and_strings_foundation",
+      "file": "stems_48k24b_and_midi/cm30_optimized_submix_stems_48k24b/01_rhythm_and_strings_foundation_30s_48k24b.wav"
+    },
+    {
+      "track": "A3",
+      "role": "midrange_melodic_instruments",
+      "file": "stems_48k24b_and_midi/cm30_optimized_submix_stems_48k24b/02_midrange_melodic_instruments_30s_48k24b.wav"
+    },
+    {
+      "track": "A4",
+      "role": "brand_jingle_vocal_only",
+      "file": "stems_48k24b_and_midi/cm30_optimized_submix_stems_48k24b/03_brand_jingle_vocal_only_24s_to_29s_48k24b.wav"
+    }
+  ]
+}

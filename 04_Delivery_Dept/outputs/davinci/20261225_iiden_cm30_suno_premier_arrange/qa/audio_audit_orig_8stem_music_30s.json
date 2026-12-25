@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "verdict": "PASS",
+  "issues": [],
+  "audio_path": "C:\\Users\\nobuy\\AppData\\Local\\Temp\\suno_qa_vg872goq\\iiden_cm30_orig_8stem_rebuild_music_48k24b.wav",
+  "audit_board_png": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_cm30_suno_premier_arrange\\masters_suite\\qa\\audio_audit_board_orig_8stem_music_30s.png",
+  "audit_board_bytes": 652964,
+  "probe": {
+    "path": "C:\\Users\\nobuy\\AppData\\Local\\Temp\\suno_qa_vg872goq\\iiden_cm30_orig_8stem_rebuild_music_48k24b.wav",
+    "duration_sec": 30.0,
+    "codec_name": "pcm_s24le",
+    "sample_rate": 48000,
+    "channels": 2,
+    "bits_per_sample": 24,
+    "bit_rate": 2304027,
+    "size_bytes": 8640102
+  },
+  "loudness": {
+    "ok": true,
+    "input_i": -16.02,
+    "input_tp": -1.11,
+    "input_lra": 7.0,
+    "input_thresh": -26.12,
+    "target_offset": -1.21
+  },
+  "expected_profile": "cm_online_mix",
+  "target_file": "G:\\マイドライブ\\git\\nobuyukitakahashi\\02_Creative_Dept\\davinci\\drafts\\20261225_iiden_cm30_suno_premier_arrange\\masters_suite\\飯田まちづくり電力_CM30秒_原曲8ステム最適化再構築版_音楽のみ_社名歌入り_48k24b.wav"
+}

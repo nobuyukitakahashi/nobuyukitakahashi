@@ -1,0 +1,93 @@
+{
+  "ok": true,
+  "suno_premier_new_arrangement": {
+    "clip_id": "7d3c54a0-9c8c-4367-9e22-f4493b16659e",
+    "cadence_clip_id": "93328c65-977b-4e31-9cbe-73bb3b3606b2",
+    "separated_stems_count": 11,
+    "separated_parts": [
+      "Vocals",
+      "Backing Vocals",
+      "Drums",
+      "Bass",
+      "Guitar",
+      "Keyboard",
+      "Percussion",
+      "Strings",
+      "Synth",
+      "Brass",
+      "Woodwinds"
+    ],
+    "tempo_bpm": 127.8,
+    "key": "C Major",
+    "vocal_isolation": {
+      "pure_instrumental_0_to_sec": 24.177,
+      "pre_jingle_vocal_max_abs": 0.0,
+      "brand_jingle_window_sec": [
+        24.227,
+        28.763
+      ],
+      "brand_jingle_vocal_rms_dbfs": -17.85
+    },
+    "mio_narration_last_word_end_sec": 23.995,
+    "narration_to_jingle_clearance_sec": 0.232,
+    "tail_last_20ms_rms_dbfs": -133.29,
+    "music_30s_ebur128": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 7.3,
+      "true_peak_dbfs": -1.2
+    },
+    "cm_full_30s_ebur128": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 4.0,
+      "true_peak_dbfs": -2.3
+    },
+    "broadcast_36s_silence_check": {
+      "cm_head_0_to_2_99s_max_abs": 0.0,
+      "cm_tail_33_01_to_36s_max_abs": 0.0,
+      "music_head_0_to_2_99s_max_abs": 0.0,
+      "music_tail_33_01_to_36s_max_abs": 0.0
+    }
+  },
+  "original_8stem_rebuild": {
+    "clip_id": "4cab268a-d588-4452-b046-6f06973321d7",
+    "separated_stems_count": 8,
+    "separated_parts": [
+      "Vocals",
+      "Backing Vocals",
+      "Drums",
+      "Bass",
+      "Guitar",
+      "Keyboard",
+      "Percussion",
+      "Synth"
+    ],
+    "tempo_bpm": 128.17,
+    "key": "C Major",
+    "vocal_isolation": {
+      "pure_instrumental_0_to_sec": 24.123,
+      "pre_jingle_vocal_max_abs": 0.0,
+      "brand_jingle_window_sec": [
+        24.173,
+        28.468
+      ],
+      "brand_jingle_vocal_rms_dbfs": -20.04
+    },
+    "narration_to_jingle_clearance_sec": 0.178,
+    "music_30s_ebur128": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 7.2,
+      "true_peak_dbfs": -1.1
+    },
+    "cm_full_30s_ebur128": {
+      "integrated_lufs": -16.5,
+      "lra_lu": 3.7,
+      "true_peak_dbfs": -2.1
+    }
+  },
+  "qa_audits": {
+    "new_arrange_music_30s": "PASS",
+    "new_arrange_cm_30s": "PASS",
+    "orig_8stem_music_30s": "PASS",
+    "orig_8stem_cm_30s": "PASS"
+  }
+}
