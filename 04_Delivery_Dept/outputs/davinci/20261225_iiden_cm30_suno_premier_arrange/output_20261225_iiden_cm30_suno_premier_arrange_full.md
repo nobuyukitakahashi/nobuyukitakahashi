@@ -32,7 +32,16 @@
 | `飯田まちづくり電力_CM30秒_SunoPremier新アレンジ_完パケ音源_NA音楽入り_48k24b.wav` | **CM30秒 完パケ音源マスター**（ElevenLabs `Mio` 1.00x ナレーション ＋ 中域抜き11ステム音楽 ＋ 社名歌入り） | `30.000s` | `-16.5 LUFS` | `-2.3 dBFS` |
 | `飯田まちづくり電力_CM30秒_SunoPremier新アレンジ_完パケ音源_NA音楽入り_試聴用.mp3` | 同上・試聴共有用（320kbps MP3） | `30.000s` | `-16.5 LUFS` | `-2.3 dBFS` |
 | `飯田まちづくり電力_CM36秒_SunoPremier新アレンジ_放送用完パケ音源_前後3秒無音付_48k24b.wav` | **放送用36秒 CM完パケ音源マスター**（前後各3.0秒 完全デジタル無音 `0.0`） | `36.000s` | `-16.5 LUFS` (本編) | `-2.3 dBFS` |
-| `飯田まちづくり電力_水彩画版CM30秒_SunoPremier新アレンジ_Mio版_完パケ_1080p30.mp4` | **映像同期完パケMP4**（水彩画版6カット映像 × 新アレンジ完パケ音声・エンドカード完全同期確認用） | `30.000s` | `-16.5 LUFS` | `-2.3 dBFS` |
+
+### A-2. 【完パケ映像マスター（計4本）】Seedance（Dreamina v4）× Blender 5.3 マットクレイ3DCGインフォグラフィック完全版
+全6カット（S01: 基本料金0円 ➔ S02: 使った分だけお支払い［階段＆3電球スワップ済］➔ S03: ワンプライス料金設定 ➔ S04: おうちの電気代 地域の電力会社で賢くお得に ➔ S05: 検針票をおてもとにご相談下さい ➔ S06: 2秒ワイヤー成長3DCG公式ロゴ＋`Tel: 0265-53-0130`＋全カット右下シンプルプランバッジ）の無劣化映像ストリーム（`-c:v copy`・映像MD5完全一致）に、上記 **Suno Premier 新30秒/36秒CM完パケ音源（ElevenLabs `Mio` 1.00x ナレーション＋11ステム中域抜きMA＋`24.23s〜` 社名歌唱＋`C Major` 完全終止）** を統合した最終完パケMP4です。
+
+| ファイル名 | 内容・用途 | 仕様・尺 | 実測 LUFS (本編) | True Peak |
+| :--- | :--- | :---: | :---: | :---: |
+| `飯田まちづくり電力_CM案B_水彩2D_Seedance_Blender3DCG完全版_CM30秒_SunoPremier新アレンジ_1080p30.mp4` | **【案B：水彩2D × Blender 3DCG完全版】CM本編30秒 完パケMP4**（Web・SNS・確認用） | `1920×1080` / `30fps` / `900f` (`30.000s`) | `-16.6 LUFS` | `-2.4 dBFS` |
+| `飯田まちづくり電力_CM案B_水彩2D_Seedance_Blender3DCG完全版_放送用36秒_カラーバー付_1080p30.mp4` | **【案B：水彩2D × Blender 3DCG完全版】放送用36秒 完パケMP4**（前後各3.0秒 SMPTE HDカラーバー＋完全無音 `-180 dBFS`） | `1920×1080` / `30fps` / `1080f` (`36.000s`) | `-16.6 LUFS` | `-2.3 dBFS` |
+| `飯田まちづくり電力_CM案A_紙粘土3DCG_Seedance_Blender3DCG完全版_CM30秒_SunoPremier新アレンジ_1080p30.mp4` | **【案A：紙粘土3DCG × Blender 3DCG完全版】CM本編30秒 完パケMP4**（Web・SNS・確認用） | `1920×1080` / `30fps` / `900f` (`30.000s`) | `-16.6 LUFS` | `-2.4 dBFS` |
+| `飯田まちづくり電力_CM案A_紙粘土3DCG_Seedance_Blender3DCG完全版_放送用36秒_カラーバー付_1080p30.mp4` | **【案A：紙粘土3DCG × Blender 3DCG完全版】放送用36秒 完パケMP4**（前後各3.0秒 SMPTE HDカラーバー＋完全無音 `-180 dBFS`） | `1920×1080` / `30fps` / `1080f` (`36.000s`) | `-16.6 LUFS` | `-2.3 dBFS` |
 
 ### B. 【比較・原曲進化版】原曲『飯田まちづくり電力のうた』8パートStem分離・再構築 30秒完全版
 | ファイル名 | 内容・用途 | 尺 | 実測 LUFS | True Peak |
@@ -44,4 +53,4 @@
 - `3種聴き比べ_音楽単体30秒_旧カット版_vs_原曲8ステム再構築版_vs_SunoPremier新アレンジ版.mp3`（各30秒・1.5秒無音区切り）
 - `3種聴き比べ_CM30秒完パケ_旧BGM版_vs_原曲8ステム再構築版_vs_SunoPremier新アレンジ版.mp3`（各30秒・1.5秒無音区切り）
 - `stems_48k24b_and_midi/`：新アレンジ全11パート＆原曲全8パートの `48kHz/24bit` ユニティWAV・全パート `.mid`・DaVinci用30秒最適化サブミックス3系統WAV
-- `nle_audio_manifest.json` / `master_verification_report.json` / `qa/audio_audit_board_*.png`
+- `nle_audio_manifest.json` / `master_verification_report.json` / `qa/seedance_blender3dcg_video_verification.json` / `qa/audit_board_seedance_*.png` / `qa/audio_audit_board_*.png`

@@ -14,6 +14,12 @@
   "primary_music_30s_wav": "飯田まちづくり電力_CM30秒_SunoPremier新アレンジ_音楽のみ_社名歌入り_48k24b.wav",
   "primary_cm_mix_30s_wav": "飯田まちづくり電力_CM30秒_SunoPremier新アレンジ_完パケ音源_NA音楽入り_48k24b.wav",
   "broadcast_cm_mix_36s_wav": "飯田まちづくり電力_CM36秒_SunoPremier新アレンジ_放送用完パケ音源_前後3秒無音付_48k24b.wav",
+  "seedance_blender3dcg_video_masters": {
+    "plan_b_wc2d_30s_mp4": "飯田まちづくり電力_CM案B_水彩2D_Seedance_Blender3DCG完全版_CM30秒_SunoPremier新アレンジ_1080p30.mp4",
+    "plan_b_wc2d_36s_broadcast_mp4": "飯田まちづくり電力_CM案B_水彩2D_Seedance_Blender3DCG完全版_放送用36秒_カラーバー付_1080p30.mp4",
+    "plan_a_clay3dcg_30s_mp4": "飯田まちづくり電力_CM案A_紙粘土3DCG_Seedance_Blender3DCG完全版_CM30秒_SunoPremier新アレンジ_1080p30.mp4",
+    "plan_a_clay3dcg_36s_broadcast_mp4": "飯田まちづくり電力_CM案A_紙粘土3DCG_Seedance_Blender3DCG完全版_放送用36秒_カラーバー付_1080p30.mp4"
+  },
   "submix_tracks_30s": [
     {
       "track": "A1",
