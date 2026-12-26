@@ -912,27 +912,81 @@ $utf8NoBomProf = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText($ObsidianProfileSettings, ($profileSettingsJson | ConvertTo-Json -Depth 10), $utf8NoBomProf)
 Write-Host "  [OK] Updated Obsidian plugin trustedWorkspaces: $ObsidianProfileSettings"
 
-# Ensure Obsidian Antigravity plugin passes --csrf_token so agy v1.5.13+ does not render white screen
-$ObsidianPluginMainJs = Join-Path $ObsidianVaultPath ".obsidian\plugins\antigravity\main.js"
+# Ensure Obsidian Antigravity plugin (v1.0.17+) works across Mac/Win Google Drive sync and agy v1.6+ models
+$ObsidianPluginDir = Join-Path $ObsidianVaultPath ".obsidian\plugins\antigravity"
+$ObsidianPluginDataJson = Join-Path $ObsidianPluginDir "data.json"
+if (Test-Path $ObsidianPluginDataJson) {
+    try {
+        $dataRaw = [System.IO.File]::ReadAllText($ObsidianPluginDataJson, [System.Text.UTF8Encoding]::new($false))
+        $dataObj = $dataRaw | ConvertFrom-Json
+        $dataChanged = $false
+        if ($dataObj.PSObject.Properties.Name -contains "cliPath" -and $dataObj.cliPath) {
+            $cp = ([string]$dataObj.cliPath).Trim()
+            if ($cp.StartsWith("/") -or ($cp -match '[\\/]\.gemini[\\/]bin[\\/]agy(\.exe)?$') -or (-not (Test-Path -LiteralPath $cp))) {
+                $dataObj.cliPath = ""
+                $dataChanged = $true
+            }
+        }
+        if ($dataObj.PSObject.Properties.Name -contains "model" -and $dataObj.model) {
+            if (([string]$dataObj.model).Trim() -match '^(gemini-3\.[0-9]+|claude-(sonnet|opus)-4-6|gpt-oss-120b)') {
+                $dataObj.model = "gemini-helium-high"
+                $dataChanged = $true
+            }
+        }
+        if ($dataChanged) {
+            [System.IO.File]::WriteAllText($ObsidianPluginDataJson, (($dataObj | ConvertTo-Json -Depth 10) + "`n"), [System.Text.UTF8Encoding]::new($false))
+            Write-Host "  [OK] Normalized Obsidian Antigravity plugin data.json (cross-OS cliPath + v1.6 model)"
+        }
+    } catch {
+        Write-Warning "Could not normalize Obsidian Antigravity data.json: $_"
+    }
+}
+
+$ObsidianPluginMainJs = Join-Path $ObsidianPluginDir "main.js"
 if (Test-Path $ObsidianPluginMainJs) {
     $pluginJsRaw = [System.IO.File]::ReadAllText($ObsidianPluginMainJs, [System.Text.UTF8Encoding]::new($false))
-    $unpatchedTarget = 'let P=["--hub",`--hub-port=${y}`,`--app_data_dir=${u}`,`--project=${C}`,`--add-dir=${t}`];o&&P.push("--dangerously-skip-permissions"),r&&P.push(`--agent=${r}`);let k={AGY_ENABLE_HUB:"1",...x.formatProxyEnv(c)},D=x.getEnrichedEnv(k),m=(0,Bt.spawn)(e,P,{cwd:t,env:D,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});m.pid&&Mt(u,{pid:m.pid,port:y,profile:u,vaultPath:t,dangerouslySkipPermissions:o,startedAt:Date.now()}),this.recentOutput=[];let M=null,'
-    if ($pluginJsRaw.Contains('--csrf_token=')) {
-        Write-Host "  [OK] Obsidian Antigravity plugin already patched (--csrf_token)"
-    } elseif ($pluginJsRaw.Contains($unpatchedTarget)) {
-        $patchedRepl = 'let B=(St.randomUUID?St.randomUUID():St.randomBytes(16).toString("hex")),P=["--hub",`--hub-port=${y}`,`--app_data_dir=${u}`,`--csrf_token=${B}`,`--project=${C}`,`--add-dir=${t}`];o&&P.push("--dangerously-skip-permissions"),r&&P.push(`--agent=${r}`);let k={AGY_ENABLE_HUB:"1",...x.formatProxyEnv(c)},D=x.getEnrichedEnv(k),m=(0,Bt.spawn)(e,P,{cwd:t,env:D,stdio:["ignore","pipe","pipe"],detached:process.platform!=="win32"});m.pid&&Mt(u,{pid:m.pid,port:y,profile:u,vaultPath:t,dangerouslySkipPermissions:o,startedAt:Date.now()}),this.recentOutput=[];let M=B,'
-        $patchedJs = $pluginJsRaw.Replace($unpatchedTarget, $patchedRepl)
+    $patchedJs = $pluginJsRaw
+    $patchPairs = @(
+        @{
+            Target = 'let k=["--hub",`--hub-port=${x}`,`--app_data_dir=${u}`,`--project=${C}`,`--add-dir=${t}`];o&&k.push("--dangerously-skip-permissions"),d&&k.push(`--agent=${d}`);'
+            Repl   = 'let k=["--hub",`--hub-port=${x}`,`--app_data_dir=${u}`,`--add-dir=${t}`];'
+        },
+        @{
+            Target = 'resolve(e){if(e&&e.trim().length>0){let o=e.trim();return this.isExecutable(o)?(this.cachedPath=o,this.notFoundUntil=0,o):(this.cachedPath=null,null)}if(this.cachedPath&&this.isExecutable(this.cachedPath))return this.cachedPath;if(Date.now()<this.notFoundUntil)return null;let t=Qt.homedir(),i=process.platform==="win32",s=i?"agy.exe":"agy",r=[U.join(t,".local","bin",s),U.join(t,".local","share","mise","shims",s),U.join(t,".local","share","mise","installs","agy","latest",s),U.join(t,".asdf","shims",s),U.join("/usr","local","bin",s),U.join("/usr","bin",s),U.join("/opt","homebrew","bin",s)];if(i){let o=process.env.LOCALAPPDATA;o&&r.push(U.join(o,"Programs","antigravity",s))}'
+            Repl   = 'resolve(e){if(e&&e.trim().length>0){let o=e.trim();if(this.isExecutable(o))return this.cachedPath=o,this.notFoundUntil=0,o}if(this.cachedPath&&this.isExecutable(this.cachedPath))return this.cachedPath;if(Date.now()<this.notFoundUntil)return null;let t=Qt.homedir(),i=process.platform==="win32",s=i?"agy.exe":"agy",r=[U.join(t,".gemini","bin",s),U.join(t,".local","bin",s),U.join(t,".local","share","mise","shims",s),U.join(t,".local","share","mise","installs","agy","latest",s),U.join(t,".asdf","shims",s),U.join("/usr","local","bin",s),U.join("/usr","bin",s),U.join("/opt","homebrew","bin",s)];if(i){let o=process.env.LOCALAPPDATA;o&&(r.push(U.join(o,"agy","bin",s)),r.push(U.join(o,"Programs","antigravity",s)))}'
+        },
+        @{
+            Target = 'l=t.model||r.model||"gemini-3.8-flash-high",u=M(r.hubProfile||"antigravity-obsidian")'
+            Repl   = 'l=t.model||r.model||"gemini-helium-high",u=M(r.hubProfile||"antigravity-obsidian")'
+        },
+        @{
+            Target = 'var W={cliPath:"",proxyUrl:"",model:"gemini-3.8-flash-high",hubPort:0,autoStartHub:!1,hubProfile:"antigravity-obsidian",defaultAgent:"",enableVaultRules:!0,customRulesPath:"AGENTS.md",allowUnrestrictedTasks:!1,unrestrictedConfirmed:!1,hubUnrestrictedConfirmed:!1,language:"auto"};function Q(a){let e={...W};if(!a||typeof a!="object")return e;let t=a;if(typeof t.cliPath=="string"&&(e.cliPath=t.cliPath.trim()),typeof t.proxyUrl=="string"&&(e.proxyUrl=t.proxyUrl.trim()),typeof t.model=="string"&&t.model.trim().length>0){let i=t.model.trim();/^gemini-(3\.[167])(-flash|-pro)?(-high|-medium|-low)?$/.test(i)?e.model=W.model:e.model=i}'
+            Repl   = 'var W={cliPath:"",proxyUrl:"",model:"gemini-helium-high",hubPort:0,autoStartHub:!1,hubProfile:"antigravity-obsidian",defaultAgent:"",enableVaultRules:!0,customRulesPath:"AGENTS.md",allowUnrestrictedTasks:!1,unrestrictedConfirmed:!1,hubUnrestrictedConfirmed:!1,language:"auto"};function Q(a){let e={...W};if(!a||typeof a!="object")return e;let t=a;if(typeof t.cliPath=="string"&&(e.cliPath=t.cliPath.trim()),typeof t.proxyUrl=="string"&&(e.proxyUrl=t.proxyUrl.trim()),typeof t.model=="string"&&t.model.trim().length>0){let i=t.model.trim();/^(gemini-3\.[0-9]+|claude-(sonnet|opus)-4-6|gpt-oss-120b)/.test(i)?e.model=W.model:e.model=i}'
+        },
+        @{
+            Target = 'control:{type:"dropdown",key:"model",options:{"gemini-3.8-flash-high":n("settings.modelFlash38High"),"gemini-3.8-flash-medium":n("settings.modelFlash38Med"),"gemini-3.8-flash-low":n("settings.modelFlash38Low"),"claude-sonnet-4-6":n("settings.modelClaudeSonnet"),"claude-opus-4-6-thinking":n("settings.modelClaudeOpus"),"gpt-oss-120b-medium":n("settings.modelGptOss")}}}'
+            Repl   = 'control:{type:"dropdown",key:"model",options:{"gemini-helium-high":"Gemini Helium (High)","gemini-helium-medium":"Gemini Helium (Medium)","gemini-helium-low":"Gemini Helium (Low)","gemini-4-neon-high":"Gemini Neon (High)","gemini-4-carbon-high":"Gemini Carbon (High)","claude-sonnet-5-5-high":"Claude Sonnet 5.5 (High)","claude-opus-5-5-high":"Claude Opus 5.5 (High)"}}}'
+        }
+    )
+    foreach ($pair in $patchPairs) {
+        if ($patchedJs.Contains($pair.Target)) {
+            $patchedJs = $patchedJs.Replace($pair.Target, $pair.Repl)
+        }
+    }
+    if ($patchedJs -ne $pluginJsRaw) {
         [System.IO.File]::WriteAllText($ObsidianPluginMainJs, $patchedJs, [System.Text.UTF8Encoding]::new($false))
         $ErrorActionPreference = "Continue"
         & node --check $ObsidianPluginMainJs 2>&1 | Out-Null
         $chkExit = $LASTEXITCODE
         $ErrorActionPreference = "Stop"
         if ($chkExit -eq 0) {
-            Write-Host "  [OK] Patched Obsidian Antigravity plugin (--csrf_token) to prevent white screen"
+            Write-Host "  [OK] Patched Obsidian Antigravity plugin (cross-OS cliPath + agy v1.6 compatibility)"
         } else {
             [System.IO.File]::WriteAllText($ObsidianPluginMainJs, $pluginJsRaw, [System.Text.UTF8Encoding]::new($false))
             Write-Warning "Reverted Obsidian Antigravity plugin patch because node --check failed"
         }
+    } elseif ($pluginJsRaw.Contains('U.join(t,".gemini","bin",s)') -and $pluginJsRaw.Contains('"gemini-helium-high"')) {
+        Write-Host "  [OK] Obsidian Antigravity plugin already patched (cross-OS cliPath + agy v1.6 compatibility)"
     }
 }
 

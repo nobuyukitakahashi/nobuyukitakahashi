@@ -568,16 +568,69 @@ fi
     } catch (_) {}
   }
 
-  const pluginMainJs = path.join(vaultPath, ".obsidian", "plugins", "antigravity", "main.js");
-  if (vaultPath && fs.existsSync(pluginMainJs)) {
+  const pluginDir = vaultPath ? path.join(vaultPath, ".obsidian", "plugins", "antigravity") : "";
+  const pluginDataJson = pluginDir ? path.join(pluginDir, "data.json") : "";
+  if (pluginDataJson && fs.existsSync(pluginDataJson)) {
+    try {
+      const dataObj = JSON.parse(fs.readFileSync(pluginDataJson, "utf8"));
+      let dataChanged = false;
+      if (typeof dataObj.cliPath === "string" && dataObj.cliPath.trim().length > 0) {
+        const cp = dataObj.cliPath.trim();
+        if (/^[A-Za-z]:[\\/]/.test(cp) || /[\\/]\.gemini[\\/]bin[\\/]agy(\.exe)?$/.test(cp) || !fs.existsSync(cp)) {
+          dataObj.cliPath = "";
+          dataChanged = true;
+        }
+      }
+      if (typeof dataObj.model === "string" && /^(gemini-3\.[0-9]+|claude-(sonnet|opus)-4-6|gpt-oss-120b)/.test(dataObj.model.trim())) {
+        dataObj.model = "gemini-helium-high";
+        dataChanged = true;
+      }
+      if (dataChanged) {
+        fs.writeFileSync(pluginDataJson, JSON.stringify(dataObj, null, 2) + "\n", "utf8");
+        console.log("  [OK] Normalized Obsidian Antigravity plugin data.json (cross-OS cliPath + v1.6 model)");
+      }
+    } catch (_) {}
+  }
+
+  const pluginMainJs = pluginDir ? path.join(pluginDir, "main.js") : "";
+  if (pluginMainJs && fs.existsSync(pluginMainJs)) {
     const raw = fs.readFileSync(pluginMainJs, "utf8");
-    const target = "let P=[\"--hub\",`--hub-port=${y}`,`--app_data_dir=${u}`,`--project=${C}`,`--add-dir=${t}`];o&&P.push(\"--dangerously-skip-permissions\"),r&&P.push(`--agent=${r}`);let k={AGY_ENABLE_HUB:\"1\",...x.formatProxyEnv(c)},D=x.getEnrichedEnv(k),m=(0,Bt.spawn)(e,P,{cwd:t,env:D,stdio:[\"ignore\",\"pipe\",\"pipe\"],detached:process.platform!==\"win32\"});m.pid&&Mt(u,{pid:m.pid,port:y,profile:u,vaultPath:t,dangerouslySkipPermissions:o,startedAt:Date.now()}),this.recentOutput=[];let M=null,";
-    if (raw.includes("--csrf_token=")) {
-      console.log("  [OK] Obsidian Antigravity plugin already patched (--csrf_token)");
-    } else if (raw.includes(target)) {
-      const repl = "let B=(St.randomUUID?St.randomUUID():St.randomBytes(16).toString(\"hex\")),P=[\"--hub\",`--hub-port=${y}`,`--app_data_dir=${u}`,`--csrf_token=${B}`,`--project=${C}`,`--add-dir=${t}`];o&&P.push(\"--dangerously-skip-permissions\"),r&&P.push(`--agent=${r}`);let k={AGY_ENABLE_HUB:\"1\",...x.formatProxyEnv(c)},D=x.getEnrichedEnv(k),m=(0,Bt.spawn)(e,P,{cwd:t,env:D,stdio:[\"ignore\",\"pipe\",\"pipe\"],detached:process.platform!==\"win32\"});m.pid&&Mt(u,{pid:m.pid,port:y,profile:u,vaultPath:t,dangerouslySkipPermissions:o,startedAt:Date.now()}),this.recentOutput=[];let M=B,";
-      fs.writeFileSync(pluginMainJs, raw.replace(target, repl), "utf8");
-      console.log("  [OK] Patched Obsidian Antigravity plugin (--csrf_token) to prevent white screen");
+    let patched = raw;
+    const pairs = [
+      [
+        "let k=[\"--hub\",`--hub-port=${x}`,`--app_data_dir=${u}`,`--project=${C}`,`--add-dir=${t}`];o&&k.push(\"--dangerously-skip-permissions\"),d&&k.push(`--agent=${d}`);",
+        "let k=[\"--hub\",`--hub-port=${x}`,`--app_data_dir=${u}`,`--add-dir=${t}`];"
+      ],
+      [
+        "resolve(e){if(e&&e.trim().length>0){let o=e.trim();return this.isExecutable(o)?(this.cachedPath=o,this.notFoundUntil=0,o):(this.cachedPath=null,null)}if(this.cachedPath&&this.isExecutable(this.cachedPath))return this.cachedPath;if(Date.now()<this.notFoundUntil)return null;let t=Qt.homedir(),i=process.platform===\"win32\",s=i?\"agy.exe\":\"agy\",r=[U.join(t,\".local\",\"bin\",s),U.join(t,\".local\",\"share\",\"mise\",\"shims\",s),U.join(t,\".local\",\"share\",\"mise\",\"installs\",\"agy\",\"latest\",s),U.join(t,\".asdf\",\"shims\",s),U.join(\"/usr\",\"local\",\"bin\",s),U.join(\"/usr\",\"bin\",s),U.join(\"/opt\",\"homebrew\",\"bin\",s)];if(i){let o=process.env.LOCALAPPDATA;o&&r.push(U.join(o,\"Programs\",\"antigravity\",s))}",
+        "resolve(e){if(e&&e.trim().length>0){let o=e.trim();if(this.isExecutable(o))return this.cachedPath=o,this.notFoundUntil=0,o}if(this.cachedPath&&this.isExecutable(this.cachedPath))return this.cachedPath;if(Date.now()<this.notFoundUntil)return null;let t=Qt.homedir(),i=process.platform===\"win32\",s=i?\"agy.exe\":\"agy\",r=[U.join(t,\".gemini\",\"bin\",s),U.join(t,\".local\",\"bin\",s),U.join(t,\".local\",\"share\",\"mise\",\"shims\",s),U.join(t,\".local\",\"share\",\"mise\",\"installs\",\"agy\",\"latest\",s),U.join(t,\".asdf\",\"shims\",s),U.join(\"/usr\",\"local\",\"bin\",s),U.join(\"/usr\",\"bin\",s),U.join(\"/opt\",\"homebrew\",\"bin\",s)];if(i){let o=process.env.LOCALAPPDATA;o&&(r.push(U.join(o,\"agy\",\"bin\",s)),r.push(U.join(o,\"Programs\",\"antigravity\",s)))}"
+      ],
+      [
+        "l=t.model||r.model||\"gemini-3.8-flash-high\",u=M(r.hubProfile||\"antigravity-obsidian\")",
+        "l=t.model||r.model||\"gemini-helium-high\",u=M(r.hubProfile||\"antigravity-obsidian\")"
+      ],
+      [
+        "var W={cliPath:\"\",proxyUrl:\"\",model:\"gemini-3.8-flash-high\",hubPort:0,autoStartHub:!1,hubProfile:\"antigravity-obsidian\",defaultAgent:\"\",enableVaultRules:!0,customRulesPath:\"AGENTS.md\",allowUnrestrictedTasks:!1,unrestrictedConfirmed:!1,hubUnrestrictedConfirmed:!1,language:\"auto\"};function Q(a){let e={...W};if(!a||typeof a!=\"object\")return e;let t=a;if(typeof t.cliPath==\"string\"&&(e.cliPath=t.cliPath.trim()),typeof t.proxyUrl==\"string\"&&(e.proxyUrl=t.proxyUrl.trim()),typeof t.model==\"string\"&&t.model.trim().length>0){let i=t.model.trim();/^gemini-(3\\.[167])(-flash|-pro)?(-high|-medium|-low)?$/.test(i)?e.model=W.model:e.model=i}",
+        "var W={cliPath:\"\",proxyUrl:\"\",model:\"gemini-helium-high\",hubPort:0,autoStartHub:!1,hubProfile:\"antigravity-obsidian\",defaultAgent:\"\",enableVaultRules:!0,customRulesPath:\"AGENTS.md\",allowUnrestrictedTasks:!1,unrestrictedConfirmed:!1,hubUnrestrictedConfirmed:!1,language:\"auto\"};function Q(a){let e={...W};if(!a||typeof a!=\"object\")return e;let t=a;if(typeof t.cliPath==\"string\"&&(e.cliPath=t.cliPath.trim()),typeof t.proxyUrl==\"string\"&&(e.proxyUrl=t.proxyUrl.trim()),typeof t.model==\"string\"&&t.model.trim().length>0){let i=t.model.trim();/^(gemini-3\\.[0-9]+|claude-(sonnet|opus)-4-6|gpt-oss-120b)/.test(i)?e.model=W.model:e.model=i}"
+      ],
+      [
+        "control:{type:\"dropdown\",key:\"model\",options:{\"gemini-3.8-flash-high\":n(\"settings.modelFlash38High\"),\"gemini-3.8-flash-medium\":n(\"settings.modelFlash38Med\"),\"gemini-3.8-flash-low\":n(\"settings.modelFlash38Low\"),\"claude-sonnet-4-6\":n(\"settings.modelClaudeSonnet\"),\"claude-opus-4-6-thinking\":n(\"settings.modelClaudeOpus\"),\"gpt-oss-120b-medium\":n(\"settings.modelGptOss\")}}}",
+        "control:{type:\"dropdown\",key:\"model\",options:{\"gemini-helium-high\":\"Gemini Helium (High)\",\"gemini-helium-medium\":\"Gemini Helium (Medium)\",\"gemini-helium-low\":\"Gemini Helium (Low)\",\"gemini-4-neon-high\":\"Gemini Neon (High)\",\"gemini-4-carbon-high\":\"Gemini Carbon (High)\",\"claude-sonnet-5-5-high\":\"Claude Sonnet 5.5 (High)\",\"claude-opus-5-5-high\":\"Claude Opus 5.5 (High)\"}}}"
+      ]
+    ];
+    for (const [target, repl] of pairs) {
+      if (patched.includes(target)) patched = patched.replace(target, repl);
+    }
+    if (patched !== raw) {
+      try {
+        new (require("vm").Script)(patched);
+        fs.writeFileSync(pluginMainJs, patched, "utf8");
+        console.log("  [OK] Patched Obsidian Antigravity plugin (cross-OS cliPath + agy v1.6 compatibility)");
+      } catch (err) {
+        console.warn("  [WARN] Skipped Obsidian Antigravity plugin patch due to syntax error: " + err.message);
+      }
+    } else if (patched.includes("U.join(t,\".gemini\",\"bin\",s)") && patched.includes("\"gemini-helium-high\"")) {
+      console.log("  [OK] Obsidian Antigravity plugin already patched (cross-OS cliPath + agy v1.6 compatibility)");
     }
   }
 ' "$OBSIDIAN_VAULT_PATH"
