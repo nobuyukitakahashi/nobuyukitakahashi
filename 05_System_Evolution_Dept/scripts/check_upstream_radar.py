@@ -204,6 +204,14 @@ EXTERNAL_LEARNING_FEEDS: dict[str, dict[str, object]] = {
         "require_signal": False,
         "limit": 6,
     },
+    "blender_release_notes": {
+        "url": "https://projects.blender.org/blender/blender-developer-docs.rss",
+        "pillar": "blender_nodes",
+        "kind": "rss",
+        "skills": ["blender"],
+        "require_signal": True,
+        "limit": 6,
+    },
     "blender_news": {
         "url": "https://www.blender.org/feed/",
         "pillar": "blender_nodes",
@@ -245,7 +253,8 @@ EXTERNAL_SIGNAL_RE = re.compile(
     r"\b(?:claude\s+code|codex|cursor|grok|antigravity|mcp|acp|agents\.md|skill\.md)\b|"
     r"\b(?:llm-as-a-judge|error\s+analysis|guardrail|trajectory|benchmark|swe-bench|terminal-bench)\b|"
     r"\b(?:design\s+engineering|interface\s+guidelines|anti-slop|micro-interaction|motion|typography)\b|"
-    r"\b(?:blender\s+5|geometry\s+nodes|shader\s+nodes|compositor|sdf|volume\s+grid|gaussian\s+splat|xpbd|eevee|cycles|bpy)\b"
+    r"\b(?:blender\s+5|geometry\s+nodes|shader\s+nodes|compositor|sdf|volume\s+grid|gaussian\s+splat|xpbd|eevee|cycles|bpy|python_api|grease_pencil|lineart|light_linking)\b|"
+    r"release_notes/[5-9]\.\d"
     r")",
     re.IGNORECASE,
 )
@@ -654,12 +663,21 @@ def parse_external_learning_feed(
                     })
         else:
             channel_items = root.findall("./channel/item") or root.findall(".//item")
-            for item in channel_items[: max(limit * 2, 12)]:
+            for item in channel_items[: max(limit * 5, 30)]:
                 title = _strip_html_summary(item.findtext("title") or "", max_chars=180)
                 link = (item.findtext("link") or "").strip()
                 guid = (item.findtext("guid") or link).strip()
                 pub_date = (item.findtext("pubDate") or item.findtext("date") or "").strip()
-                summary = _strip_html_summary(item.findtext("description") or "", max_chars=200)
+                raw_desc = item.findtext("description") or ""
+                summary = _strip_html_summary(raw_desc, max_chars=200)
+                if " pushed to " in title and raw_desc:
+                    desc_lines = [
+                        _strip_html_summary(ln, max_chars=180)
+                        for ln in raw_desc.splitlines()
+                    ]
+                    desc_lines = [ln for ln in desc_lines if ln]
+                    if len(desc_lines) >= 2 and re.fullmatch(r"[0-9a-f]{7,40}", desc_lines[0]):
+                        title = f"[{desc_lines[0][:7]}] {desc_lines[1]}"
                 if title and (link or guid):
                     raw_entries.append({
                         "id": guid or link,
@@ -675,6 +693,34 @@ def parse_external_learning_feed(
         if TRIVIAL_COMMIT_RE.search(title) and len(raw_entries) > 1:
             continue
         combined = f"{title} — {ent['summary']}"
+        if source_id == "blender_release_notes":
+            # Keep only actual commit pushes (/commit/<sha>); drop PR/issue chatter comments & PR open events
+            if "/commit/" not in ent["link"] or re.search(
+                r"\b(?:commented\s+on|created\s+pull\s+request|closed\s+pull\s+request|reopened\s+pull\s+request|created\s+issue)\b",
+                combined,
+                re.IGNORECASE,
+            ):
+                continue
+            has_5x_target = bool(
+                re.search(r"(?:release_notes/[5-9]\.\d|(?:^|\]\s*)[5-9]\.\d+\b)", combined, re.IGNORECASE)
+            )
+            has_legacy_path_or_prefix = bool(
+                re.search(
+                    r"(?:release_notes/[1-4]\.\d|(?:^|\]\s*)(?:blender\s+)?[1-4]\.\d+(?:\.\d+)?(?:\s*lts)?\s*[:/\-])",
+                    combined,
+                    re.IGNORECASE,
+                )
+            )
+            has_legacy_mention = bool(
+                re.search(r"\b(?:blender\s+)?[1-4]\.\d+(?:\.\d+)?(?:\s*lts)?\b", combined, re.IGNORECASE)
+            )
+            if (has_legacy_path_or_prefix and not has_5x_target) or (has_legacy_mention and not has_5x_target):
+                continue
+            # Also drop pure legacy path commits even if summary casually mentions 5.x without a 5.x release_notes path
+            if re.search(r"release_notes/[1-4]\.\d", combined, re.IGNORECASE) and not re.search(
+                r"release_notes/[5-9]\.\d", combined, re.IGNORECASE
+            ):
+                continue
         if require_signal and not EXTERNAL_SIGNAL_RE.search(combined):
             continue
         accepted.append({

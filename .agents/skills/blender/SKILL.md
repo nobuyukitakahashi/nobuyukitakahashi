@@ -26,8 +26,9 @@ description: Blender 5.3/5.2（MCP・Headless CLI）による3Dモデリング�
 - **Blender 5.2/5.3 MP4出力順序**: 必ず先に `scene.render.image_settings.media_type = 'VIDEO'` ➔ 次に `file_format = 'FFMPEG'`（逆順は `Enum 'FFMPEG' not found` エラー）。
 - **4:3 → 16:9 縦切れ防止**: 焦点距離を `lens_16_9 = lens_4_3 * 0.75`（または `sensor_fit = 'VERTICAL'`）へ補正し、背景横幅も拡張。
 - 複数面図からの造形は正面・側面輪郭LUT＋コンフォーマル曲面投影、空間曲線パーツ（アンテナ・尻尾等）と球体は3D球心へ貫入接続。
-- **マスコット造形・3Dアニメ（v7/v8しわゼロ変形）・同期SE生成**: 着手前に必ず [`references/mascot-animation-v8.md`](references/mascot-animation-v8.md) を参照。
-- **プロシージャル・ノード開発（Geometry / Shader / Compositor・5.x SDF/Grid/XPBD）**: 着手前に [`references/procedural-nodes-5x.md`](references/procedural-nodes-5x.md) を参照し、`inspect_node_trees.py catalog` で実機ソケット確認 ➔ レンダリング前に `inspect_node_trees.py verify <target> --strict` を通過させる。
+- **マスコット造形・3Dアニメ（v7/v8しわゼロ変形）・同期SE生成**: 着手前に [`references/mascot-animation-v8.md`](references/mascot-animation-v8.md) を参照。
+- **プロシージャル・ノード開発（Geometry / Shader / Compositor・5.x SDF/Grid/XPBD）**: [`references/procedural-nodes-5x.md`](references/procedural-nodes-5x.md) を参照し、`inspect_node_trees.py catalog` で実機ソケット確認 ➔ 描画前に `inspect_node_trees.py verify <target> --strict` を通過させる。
+- **質感数値レシピ・Line Art・5.x ViewLayerマルチパス・照明基準**: [`references/material-and-scene-recipes-5x.md`](references/material-and-scene-recipes-5x.md) を参照（仕様真実源は常に①実機 `inspect_node_trees.py` ➔ ②公式API MCP/上流レーダーを優先）。
 
 ## 4. 機械プリフライト ＆ 視覚監査・納品
 1. 書き出した `.png` / 透過 `.mov` / `.mp4` に `python .agents/skills/blender/scripts/verify_render_frame.py <path>`（Solidify輪郭案件は `--check-outline` 併用）を実行し、4辺見切れ（特に `y=0` 上端切断）・白飛び・底辺輪郭埋没が `PASS` であることを確認後、`read_file` で正面・側面・斜め3/4・背面まで目視監査する。
