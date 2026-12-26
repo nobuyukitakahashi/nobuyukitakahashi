@@ -26,7 +26,7 @@ if skip_if_no_delta and not has_delta:
         json.dumps(
             {
                 "skipped_web_fanout": True,
-                "executive_summary": "外部23フィード＋AGY公式＋内部軌跡に新規差分がないため、4並列LLM検索をスキップしてトークン消費をゼロに抑制しました（[OPTIMAL: 変更なし]）。",
+                "executive_summary": "外部32フィード（5ピラー）＋AGY公式＋内部軌跡に新規差分がないため、4並列LLM検索をスキップしてトークン消費をゼロに抑制しました（[OPTIMAL: 変更なし]）。",
                 "subtraction_candidates": [],
                 "proposals": [],
             },
@@ -67,14 +67,15 @@ else:
             ),
         },
         {
-            "role": "Accuracy Evals, Design Engineering & Blender 5.x Node Researcher",
+            "role": "Accuracy Evals, Design/Creative Craft & Blender 5.x Researcher",
             "prompt": (
-                "Using `external_learning_added` (pillars: 'accuracy_eval', 'design_craft', 'blender_nodes') in this delta plus targeted web verification:\n"
+                "Using `external_learning_added` (pillars: 'accuracy_eval', 'design_craft', 'blender_nodes', 'creative_craft') in this delta plus targeted web verification:\n"
                 f"{sensor_summary}\n\n"
-                "Extract concrete, deterministic upgrades across 3 specialized domains:\n"
+                "Extract concrete, deterministic upgrades & production-ready craft techniques across 4 specialized domains:\n"
                 "1) Accuracy & Eval Engineering: Hamel Husain (`hamel.dev` Error Analysis), Eugene Yan (`eugeneyan.com`), Terminal-Bench (`tbench.ai`), τ-bench, UK AISI Inspect AI, Promptfoo — deterministic completion gates & anti-hallucination verifiers.\n"
                 "2) Design Engineering & Anti-Slop Craft: Vercel Web Interface Guidelines (`vercel-labs/agent-skills`), Rauno Freiberg (`interfaces.rauno.me`), Emil Kowalski (`emilkowalski/skills`, <350ms motion/spring physics), Linear Method, Impeccable (`impeccable.style` 0-token slop detectors). (NEVER execute untrusted `skills.sh` npx installers; extract pure audit rules into `design_radar.py` / `verify_layout_geometry.py`).\n"
                 "3) Blender 5.x Procedural Node Engineering: `code.blender.org`, `nodebpy`, `NodeToPython`, `MolecularNodes` — Geometry/Shader/Compositor node code-generation patterns (SDF, Volume Grid, XPBD, Gaussian Splatting) for `inspect_node_trees.py` & `procedural-nodes-5x.md`.\n"
+                "4) Creative Craft & Visual Expression (`creative_craft`: Codrops WebGL/WebGPU, Maxime Heckel Shaders/Lighting, Sakugablog Animation/Camera Studies, Stash Media Motion Direction, Simon Schreibt Game Art Tricks, RealTimeVFX, CG Channel, BlenderNation) — distill concrete visual/motion/shader/VFX/3DCG techniques directly reusable in `design-system`, `blender`, `moho`, `aftereffects`, `davinci` (strictly skip generic news or job posts).\n"
                 "Return concise bullet points in Japanese."
             ),
         },

@@ -46,7 +46,7 @@ GWSCLI_WIN_URL = "https://dl.google.com/workspace-cli/windows/gwscli.exe"
 GWSCLI_README_URL = "https://dl.google.com/workspace-cli/README.md"
 USER_AGENT = "JIN-System-Evolution-Radar/2.5"
 
-# 4-Pillar External Competitor, Eval, Design Engineering & Blender Node Learning Feeds (0 REST API quota)
+# 5-Pillar External Competitor, Eval, Design Engineering, Blender Node & Creative Craft Learning Feeds (0 REST API quota)
 EXTERNAL_LEARNING_FEEDS: dict[str, dict[str, object]] = {
     # Pillar 1: Rival Agent Harnesses, Protocols & Control Flow Engineering
     "xai_grok_build": {
@@ -244,7 +244,89 @@ EXTERNAL_LEARNING_FEEDS: dict[str, dict[str, object]] = {
         "require_signal": False,
         "limit": 4,
     },
+    # Pillar 5: Creative Craft — Design/WebGL Motion, Animation, Game VFX/Shaders & 3DCG Lookdev
+    "codrops": {
+        "url": "https://tympanus.net/codrops/feed/",
+        "pillar": "creative_craft",
+        "kind": "rss",
+        "skills": ["design-system", "blender"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "maximeheckel": {
+        "url": "https://blog.maximeheckel.com/rss.xml",
+        "pillar": "creative_craft",
+        "kind": "rss",
+        "skills": ["design-system", "blender"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "sakugablog": {
+        "url": "https://blog.sakugabooru.com/feed/",
+        "pillar": "creative_craft",
+        "kind": "rss",
+        "skills": ["moho", "aftereffects", "davinci"],
+        "require_signal": True,
+        "limit": 4,
+    },
+    "stashmedia": {
+        "url": "https://www.stashmedia.tv/feed/",
+        "pillar": "creative_craft",
+        "kind": "rss",
+        "skills": ["aftereffects", "davinci", "design-system"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "simonschreibt": {
+        "url": "https://simonschreibt.de/feed/",
+        "pillar": "creative_craft",
+        "kind": "rss",
+        "skills": ["blender", "design-system"],
+        "require_signal": False,
+        "limit": 4,
+    },
+    "realtimevfx": {
+        "url": "https://realtimevfx.com/latest.rss",
+        "pillar": "creative_craft",
+        "kind": "rss",
+        "skills": ["blender", "aftereffects"],
+        "require_signal": True,
+        "limit": 4,
+    },
+    "cgchannel": {
+        "url": "https://www.cgchannel.com/feed/",
+        "pillar": "creative_craft",
+        "kind": "rss",
+        "skills": ["blender", "aftereffects", "davinci"],
+        "require_signal": True,
+        "limit": 4,
+    },
+    "blendernation": {
+        "url": "https://www.blendernation.com/feed/",
+        "pillar": "creative_craft",
+        "kind": "rss",
+        "skills": ["blender"],
+        "require_signal": True,
+        "limit": 4,
+    },
 }
+
+CREATIVE_CRAFT_SIGNAL_RE = re.compile(
+    r"(?:"
+    r"\b(?:shader|shaders|shading|glsl|hlsl|wgsl|webgl|webgpu|ray\s*tracing|path\s*tracing|lighting|lookdev|npr|toon|cel[- ]shad\w*)\b|"
+    r"\b(?:vfx|fx|particle|particles|niagara|houdini|embergen|fluid|simulation|compositor|volumetric|subsurface|curvature|procedural)\b|"
+    r"\b(?:3dgs|gaussian\s+splat\w*|geometry\s+nodes|grease\s+pencil|eevee|cycles|rigging|spine|hand-drawn\s+(?:v?fx|animation))\b|"
+    r"\b(?:animation\s+study|production\s+notes|sakuga|storyboard|layout|camera\s*work|key\s*animat\w*|character\s+acting|motion\s+(?:design|graphics)|breakdown|render(?:ing|s)?)\b"
+    r")",
+    re.IGNORECASE,
+)
+
+CREATIVE_CRAFT_NOISE_RE = re.compile(
+    r"(?:"
+    r"\b(?:blender\s+jobs|job\s+board|we['’]?re\s+hiring|free\s+model\s+download|black\s+friday|cyber\s+monday|discount\s+sale|giveaway)\b"
+    r")",
+    re.IGNORECASE,
+)
 
 EXTERNAL_SIGNAL_RE = re.compile(
     r"(?:"
@@ -721,7 +803,12 @@ def parse_external_learning_feed(
                 r"release_notes/[5-9]\.\d", combined, re.IGNORECASE
             ):
                 continue
-        if require_signal and not EXTERNAL_SIGNAL_RE.search(combined):
+        if pillar == "creative_craft":
+            if CREATIVE_CRAFT_NOISE_RE.search(combined):
+                continue
+            if require_signal and not CREATIVE_CRAFT_SIGNAL_RE.search(combined):
+                continue
+        elif require_signal and not EXTERNAL_SIGNAL_RE.search(combined):
             continue
         accepted.append({
             "id": ent["id"],

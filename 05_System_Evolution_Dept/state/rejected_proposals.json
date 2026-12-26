@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12",
+  "updated_at": "2026-12-26",
   "description": "オーナーにより不採用（却下）とされた自己改善提案の記録。revisit_when 条件が満たされない限り再提案しない。",
   "rejected": [
     {
@@ -23,6 +23,13 @@
       "proposal": "8部門サブフォルダ AGENTS.md を分割してルート作業時の毎ターン 1,500 tokens を削減する",
       "reason": "ルート作業時に毎ターン常時ロードされるのは global-master-rules/rules/AGENTS.md・ルート AGENTS.md・global-policy.md（＋user_global）のみであり、部門別 AGENTS.md はルート常時ロード対象外のため前提不成立。",
       "revisit_when": "特定の部門サブフォルダ AGENTS.md 単体が 12,000 B を超え、当該部門サブエージェント起動時のコンテキストを圧迫した場合"
+    },
+    {
+      "id": "adopt_dads_color_system_into_design_system",
+      "rejected_at": "2026-12-26",
+      "proposal": "デジタル庁デザインシステム（DADS）の13段階カラー体系・2層トークンを常設 /design-system スキルへ組み込む",
+      "reason": "WCAG 2.1 AA コントラスト検証は verify_layout_geometry.py に既存、配色リサーチは design_radar.py、CUD図版は genre-diagram.md に既存で重複が大きく、白地公共UI前提の13段階パレット常設は維持・判断・トークンコストが効果を上回るため見送り。",
+      "revisit_when": "複数画面・長期保守を要する行政/公共ポータルや大規模業務Webアプリの専用案件が複数発生し、共通カラーシステム標準化のROIが上回った場合"
     }
   ]
 }

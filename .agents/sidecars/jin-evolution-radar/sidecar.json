@@ -5,11 +5,11 @@
     "agentapi",
     "new-conversation",
     "--",
-    "G:/マイドライブ/git/nobuyukitakahashi の system-evolution スキル（Unattended Radar モード：完全読み取り＆提案レポート作成専用）を実行してください。具体的には：(1) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/check_upstream_radar.py --strict --compact（AGY/Google/deepmind.google公式＋外部4領域23フィード［Claude/Grok Build/ACP/Codex/Cursor/OpenHands/12-Factor・Eval工学・Design Engineering・Blender 5.xノード開発］の省トークン差分抽出）、(2) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/ai_capability_radar.py scan、(3) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/mine_trajectories.py --days 14 --dormant-days 30、(4) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_org.py --json、(5) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_all_projects.py を実行し、05_System_Evolution_Dept/state/rejected_proposals.json を確認した上で、delta_digest に新規差分がある場合のみ該当URLを精査し（新規差分ゼロ時は無駄なWeb検索を省略して省トークン終了）、Zero-Net-Bloat 原則に基づく改善提案レポート（Tier 0/1/2 分類・削除統合候補付き）を G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md に保存してください。無人実行のため既存のルール・スキル・スクリプトの編集や git commit/push は絶対に行わないでください。"
+    "G:/マイドライブ/git/nobuyukitakahashi の system-evolution スキル（Unattended Radar モード：完全読み取り＆提案レポート作成専用）を実行してください。具体的には：(1) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/check_upstream_radar.py --strict --compact（AGY/Google/deepmind.google公式＋外部5領域32フィード［競合ハーネス・Eval工学・Design Engineering・Blender 5.xノード・デザイン/アニメ/ゲーム/3DCG表現力］の省トークン差分抽出）、(2) python G:/マイドライブ/git/nobuyukitakahashi/.agents/scripts/ai_capability_radar.py scan、(3) python G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/scripts/mine_trajectories.py --days 14 --dormant-days 30、(4) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_org.py --json、(5) python G:/マイドライブ/git/nobuyukitakahashi/07_QA_Dept/scripts/verify_all_projects.py を実行し、05_System_Evolution_Dept/state/rejected_proposals.json を確認した上で、delta_digest に新規差分がある場合のみ該当URLを精査し（新規差分ゼロ時は無駄なWeb検索を省略して省トークン終了）、Zero-Net-Bloat 原則に基づく改善提案レポート（Tier 0/1/2 分類・削除統合候補・制作転用できる表現テク抽出付き）を G:/マイドライブ/git/nobuyukitakahashi/05_System_Evolution_Dept/evolution_logs/radar_[YYYYMMDD].md に保存してください。無人実行のため既存のルール・スキル・スクリプトの編集や git commit/push は絶対に行わないでください。"
   ],
   "restart_policy": "always",
   "display_name": "JIN Self-Evolution Radar",
-  "description": "毎週月曜 09:00 (Asia/Tokyo) に AGY公式・競合ハーネス(Claude/Grok/ACP/Codex/Cursor)・Eval工学・Design Engineering・Blenderノード開発の23フィード差分と実行ログ・コンテキスト予算を省トークン自動診断し、自己改善提案レポートを生成します。",
+  "description": "毎週月曜 09:00 (Asia/Tokyo) に AGY公式・競合ハーネス・Eval工学・Design Engineering・Blenderノード・デザイン/アニメ/ゲーム/3DCG表現力の32フィード差分と実行ログ・コンテキスト予算を省トークン自動診断し、自己改善＆表現知見レポートを生成します。",
   "agent_permissions": {
     "workspace_uris": [
       "file:///G:/マイドライブ/git/nobuyukitakahashi"
@@ -35,7 +35,15 @@
       "read_url(hamel.dev)",
       "read_url(eugeneyan.com)",
       "read_url(code.blender.org)",
-      "read_url(blender.org)"
+      "read_url(blender.org)",
+      "read_url(tympanus.net)",
+      "read_url(blog.maximeheckel.com)",
+      "read_url(blog.sakugabooru.com)",
+      "read_url(www.stashmedia.tv)",
+      "read_url(simonschreibt.de)",
+      "read_url(realtimevfx.com)",
+      "read_url(www.cgchannel.com)",
+      "read_url(www.blendernation.com)"
     ]
   }
 }

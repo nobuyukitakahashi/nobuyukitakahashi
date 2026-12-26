@@ -2018,6 +2018,39 @@ class TestEvo599HarnessLearningAndNodes(unittest.TestCase):
         self.assertEqual(hamel_items[0]["pillar"], "accuracy_eval")
         self.assertEqual(hamel_items[0]["link"], "https://example.com/harness")
 
+        # Pillar 5 (creative_craft): keeps shader/VFX/3DCG/animation craft items, drops job/freebie noise,
+        # and does NOT pollute non-creative_craft signal filters (e.g., hamel_husain).
+        craft_rss = (
+            '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+            '<item><title>Blender Jobs for December 26, 2026</title><link>https://example.com/jobs</link><description>Shader artist hiring</description></item>'
+            '<item><title>Free Model Download: Airport Tractor</title><link>https://example.com/free</link><description>Free 3D asset</description></item>'
+            '<item><title>Real Curvature in Blender Eevee (Geometry Nodes)</title><link>https://example.com/curv</link><description>Procedural shader mask in Eevee</description></item>'
+            '</channel></rss>'
+        )
+        bn_items = radar.parse_external_learning_feed(
+            craft_rss,
+            "blendernation",
+            radar.EXTERNAL_LEARNING_FEEDS["blendernation"],
+        )
+        self.assertEqual(len(bn_items), 1)
+        self.assertEqual(bn_items[0]["pillar"], "creative_craft")
+        self.assertEqual(bn_items[0]["link"], "https://example.com/curv")
+
+        # Verify creative_craft regex stays isolated from accuracy_eval blogs
+        shader_on_eval_rss = (
+            '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>'
+            '<item><title>Anime Sakuga Study: Camera Work</title><link>https://example.com/sakuga</link><description>2D hand-drawn VFX breakdown</description></item>'
+            '</channel></rss>'
+        )
+        self.assertEqual(
+            len(radar.parse_external_learning_feed(shader_on_eval_rss, "hamel_husain", radar.EXTERNAL_LEARNING_FEEDS["hamel_husain"])),
+            0,
+        )
+        self.assertEqual(
+            len(radar.parse_external_learning_feed(shader_on_eval_rss, "sakugablog", radar.EXTERNAL_LEARNING_FEEDS["sakugablog"])),
+            1,
+        )
+
     def test_02_design_radar_audit_craft_deterministic_gate(self) -> None:
         radar_py = REPO_ROOT / ".agents" / "scripts" / "design_radar.py"
         with tempfile.TemporaryDirectory() as td:

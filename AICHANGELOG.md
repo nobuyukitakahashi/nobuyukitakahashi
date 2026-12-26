@@ -1,5 +1,17 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-26 (v60.2): 忖度なし採否助言ルールの永続化（常時ルール `-87 B` 純減）＆ デザイン・アニメ・ゲーム・3DCG表現力4領域自動リサーチ（`creative_craft` 第5ピラー・計32フィード）統合 — DADSカラー常設見送り却下記憶、実測選定8フィード（ETag/304キャッシュ＋専用信号/ノイズフィルタ・他ピラー非汚染）、無人定期監視権限同期（常時ルール `-87 B`・FM `±0 B`・`check_upstream_radar --strict` 32/32×2・`test_verifiers` 39/39×2・`verify_org --strict-ratchet` PASS・独立 `qa-verifier` PASS）
+
+### 変更理由
+1. 外部ツール・規格・設計手法の相談に対し、AGY利用方向性・既存環境との重複・維持コスト（Zero-Net-Bloat）の観点で一切忖度なく採否（「見送り」含む）を断言する原則を常時ルールへ定着させつつ、デジタル庁デザインシステム（DADS）カラー体系の常設見送り判断を不変記憶化するため。
+2. 毎回LLMにWeb検索させずゼロ追加常駐コストで、デザイン/WebGL・アニメーション・ゲームVFX/シェーダー・3DCGルックデブの4領域から制作転用できる一次表現知見を自動巡回・蓄積する仕組みを既存の省トークン `Unattended Radar` へ統合するため。
+
+### Before / After
+- **忖度なし採否原則の永続化 ＆ 却下不変記憶（[`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md)・[`rejected_proposals.json`](05_System_Evolution_Dept/state/rejected_proposals.json)）**: `global-master-rules/rules/AGENTS.md` §6 に忖度なし採否助言ルールを追加しつつ冗長表現を整理し **`6,508 B ➔ 6,421 B`（`-87 B` 純減）** を達成。併せて DADS 13段階カラー体系の常設見送り根拠と再検討解禁条件を `rejected_proposals.json` へ不変記録。
+- **第5ピラー `creative_craft`（8フィード・計32フィード）実測統合 ＆ 定期監視・回帰テスト同期（[`check_upstream_radar.py`](05_System_Evolution_Dept/scripts/check_upstream_radar.py)・[`deep_evolution_audit.py`](05_System_Evolution_Dept/workflows/deep_evolution_audit.py)・[`jin-evolution-radar/sidecar.json`](.agents/sidecars/jin-evolution-radar/sidecar.json)・[`system-evolution/SKILL.md`](.agents/skills/system-evolution/SKILL.md)・[`sensor-and-workflow-spec.md`](.agents/skills/system-evolution/references/sensor-and-workflow-spec.md)・[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)・[`test_verifiers.py`](05_System_Evolution_Dept/scripts/test_verifiers.py)）**: 候補RSSを実測検証し、不安定ソース（XML不正・SSL不備・403）を除外した安定8フィード（Codrops・Maxime Heckel・Sakugablog・Stash Media・Simon Schreibt・RealTimeVFX・CG Channel・BlenderNation）を `creative_craft` ピラーへ統合。他4ピラーと分離した `CREATIVE_CRAFT_SIGNAL_RE` / `CREATIVE_CRAFT_NOISE_RE` を実装し、`sidecar.json` の `read_url` 権限と全ドキュメントを5領域32フィードへ統一。`check_upstream_radar.py --strict --compact`（32/32 OK・25〜26/32 304キャッシュ・差分0）、`test_verifiers.py`（39/39）、`verify_org.py --strict-ratchet`（`0 errors / 0 warnings`）の全2サイクル連続 PASS および独立 `qa-verifier` PASS を確認。進化ログ [`evolution_20261226_v60_2_unvarnished_advice_and_creative_craft_radar.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261226_v60_2_unvarnished_advice_and_creative_craft_radar.md) 記録。
+
+---
+
 ## 2026-12-25 (v60.1): `/suno-music` ＆ `suno-mcp-plugin` の Suno Premier × Suno Studio 2.1 全面刷新 — 公式MCP（約63ツール）・ブラウザ Studio DAW（`suno.com/studio`）・ローカル48kHz/24bit整音の3層ハイブリッド制御、12パートStemユニティ変換＆MIDI回収、商用権利プロビナンス監査、12h TTL `suno`/`media` JITリース統制、および『飯田まちづくり電力のうた』Studio最大活用パッケージ構築（常時ルール `±0 B`・FM `-169 B` 純減・`test_suno_studio` 6/6×2・`verify_org --strict-ratchet` PASS）
 
 ### 変更理由

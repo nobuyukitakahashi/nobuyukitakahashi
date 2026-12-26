@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "updated_at": "2026-12-25T08:30:16.948323+00:00",
+  "updated_at": "2026-12-26T12:53:34.183372+00:00",
   "local_agy_version": "1.6.4",
   "local_gwscli": {
     "installed": true,
@@ -35,27 +35,45 @@
   "installed_plugins": [
     "adobe-express-plugin",
     "android-cli-plugin",
+    "blender",
     "blender-live-plugin",
     "canva",
+    "chemistry",
     "chrome-devtools-plugin",
     "cloudflare",
     "data-agent-kit-plugin",
     "dreamina-plugin",
     "figma",
     "firebase",
+    "flutter",
     "gdocs",
     "gdrive",
     "gemini-api",
+    "genomics",
+    "github",
     "global-master-rules",
     "google-antigravity-sdk",
+    "google-developer-knowledge",
+    "google-health-developer",
+    "google-home-developer",
+    "google_maps_platform",
     "gsheets",
     "gslides",
+    "human-robot-interaction",
     "kling-ai",
     "meshy",
+    "mobbin",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
     "obsidian",
-    "suno-mcp-plugin"
+    "robotics-hardware-design",
+    "robotics-overview",
+    "robotics-planning-and-control",
+    "robotics-simulation",
+    "science-overview",
+    "scientific-literature",
+    "suno-mcp-plugin",
+    "unity"
   ],
   "changelog_latest": {
     "Antigravity App": {
@@ -125,7 +143,7 @@
     "gemini-pro-orchestrator",
     "gemini-pro-orchestrator-neon"
   ],
-  "llms_txt_count": 192,
+  "llms_txt_count": 191,
   "llms_txt_urls": {
     "https://antigravity.google/": "Homepage",
     "https://antigravity.google/download/?os=mac": "Download for macOS",
@@ -234,7 +252,6 @@
     "https://antigravity.google/docs/cli/agent-view/": "Agent View",
     "https://antigravity.google/docs/cli/modes/": "Choose an execution mode",
     "https://antigravity.google/docs/cli/vim-editor-mode/": "Vim editor mode",
-    "https://antigravity.google/docs/cli/credits/": "CLI AI credits",
     "https://antigravity.google/docs/cli/statusline/": "Status line customization",
     "https://antigravity.google/docs/cli/commands/agents/": "Agents command (/agents)",
     "https://antigravity.google/docs/cli/commands/changelog/": "Changelog command (/changelog)",
@@ -315,8 +332,8 @@
     "https://antigravity.google/docs/business/models/": "Models and hybrid execution",
     "https://antigravity.google/docs/business/networking/": "Networking and endpoints",
     "https://antigravity.google/docs/business/troubleshooting/": "Business troubleshooting",
-    "https://antigravity.google/docs/plans/": "Plans",
-    "https://antigravity.google/docs/gemini-api/": "Gemini API",
+    "https://antigravity.google/docs/plans/": "Plans and AI credits",
+    "https://antigravity.google/docs/gemini-api/": "Pay as you go (Gemini API)",
     "https://antigravity.google/docs/faq/": "FAQ",
     "https://antigravity.google/docs/troubleshooting/": "App troubleshooting"
   },
@@ -911,6 +928,19 @@
     ],
     "openai_codex": [
       {
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.23",
+        "source": "openai_codex",
+        "pillar": "harness",
+        "title": "0.181.0-alpha.23",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.23",
+        "date": "2026-12-26T11:32:45Z",
+        "summary": "Release 0.181.0-alpha.23",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
         "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.22",
         "source": "openai_codex",
         "pillar": "harness",
@@ -931,19 +961,6 @@
         "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.21",
         "date": "2026-12-25T01:50:48Z",
         "summary": "Release 0.181.0-alpha.21",
-        "matched_skills": [
-          "coo-orchestrator",
-          "system-evolution"
-        ]
-      },
-      {
-        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.20",
-        "source": "openai_codex",
-        "pillar": "harness",
-        "title": "0.181.0-alpha.20",
-        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.20",
-        "date": "2026-12-25T00:00:40Z",
-        "summary": "Release 0.181.0-alpha.20",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
@@ -1187,39 +1204,39 @@
     ],
     "langchain_deepagents": [
       {
-        "id": "tag:github.com,2008:Grit::Commit/e15a81605bb053668e22cb2640e3d590b900b10c",
+        "id": "tag:github.com,2008:Grit::Commit/bbb59d20d0a6610df4f019714562311974cbfc9a",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "fix(talon): avoid duplicate summary requests during compaction (#8866)",
-        "link": "https://github.com/langchain-ai/deepagents/commit/e15a81605bb053668e22cb2640e3d590b900b10c",
-        "date": "2026-12-25T08:16:24Z",
-        "summary": "fix(talon): avoid duplicate summary requests during compaction (#8866) Talon now skips a redundant model request when the model tries to call a tool instead of summarizing a long conversation. --- ## ",
+        "title": "test(talon): keep forced search timeouts out of recovery checks (#8898)",
+        "link": "https://github.com/langchain-ai/deepagents/commit/bbb59d20d0a6610df4f019714562311974cbfc9a",
+        "date": "2026-12-26T08:48:03Z",
+        "summary": "test(talon): keep forced search timeouts out of recovery checks (#8898) Two Talon history-vector tests shorten the semantic search deadline to force keyword fallback, but the same 50 ms and 10 ms dead",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/a5a98a241c0c3a6ead146bdc4897fbda795cbfcc",
+        "id": "tag:github.com,2008:Grit::Commit/4d6ad481e233816765c4adccd0141c10d2dc4f12",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "refactor(talon): use Pydantic adapters for cron storage and tool resp…",
-        "link": "https://github.com/langchain-ai/deepagents/commit/a5a98a241c0c3a6ead146bdc4897fbda795cbfcc",
-        "date": "2026-12-25T08:08:02Z",
-        "summary": "refactor(talon): use Pydantic adapters for cron storage and tool responses (#8867) Talon used separate field lists to load scheduled jobs, save them to `jobs.json`, and display them in tools. Adding a",
+        "title": "chore(code): choose a hosted thread's model and effort with `/model` …",
+        "link": "https://github.com/langchain-ai/deepagents/commit/4d6ad481e233816765c4adccd0141c10d2dc4f12",
+        "date": "2026-12-26T08:45:01Z",
+        "summary": "chore(code): choose a hosted thread's model and effort with `/model` and `/effort` (#8776) For conversations run by a hosting service, `/model` and `/effort` use the service’s choices instead of local",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/25f5984f8b066c5ee6ed5ba6e1a8e574f0e6d9ae",
+        "id": "tag:github.com,2008:Grit::Commit/3da47487a1d100bd24f2cabcf45c3ba437b33002",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "refactor(talon): reuse LangChain middleware for deferred MCP tools (#…",
-        "link": "https://github.com/langchain-ai/deepagents/commit/25f5984f8b066c5ee6ed5ba6e1a8e574f0e6d9ae",
-        "date": "2026-12-25T08:07:48Z",
-        "summary": "refactor(talon): reuse LangChain middleware for deferred MCP tools (#8864) Talon already depends on a version of LangChain that handles MCP search, dispatch, and history replay. Using `ToolSearchMiddl",
+        "title": "fix(code): show working while tools are running (#8893)",
+        "link": "https://github.com/langchain-ai/deepagents/commit/3da47487a1d100bd24f2cabcf45c3ba437b33002",
+        "date": "2026-12-26T08:37:50Z",
+        "summary": "fix(code): show working while tools are running (#8893) dcode now shows **Working…** while tools are running and returns to **Thinking…** after the last result arrives. --- The turn spinner previously",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
@@ -1552,6 +1569,18 @@
         "matched_skills": [
           "system-evolution"
         ]
+      },
+      {
+        "id": "https://eugeneyan.com//speaking/hackathon-judge/",
+        "source": "eugeneyan",
+        "pillar": "accuracy_eval",
+        "title": "Weights & Biases LLM-Evaluator Hackathon - Hackathon Judge",
+        "link": "https://eugeneyan.com/speaking/hackathon-judge",
+        "date": "Sun, 22 Sep 2024 00:00:00 +0000",
+        "summary": "Being a human judge at the Weights & Biases LLM-as-a-Judge Hackathon",
+        "matched_skills": [
+          "system-evolution"
+        ]
       }
     ],
     "vercel_agent_skills": [
@@ -1752,6 +1781,80 @@
         ]
       }
     ],
+    "blender_release_notes": [
+      {
+        "id": "92095628: https://projects.blender.org/blender/blender-developer-docs/commit/862df5283b1739f12e9abb834ec8fd28bcb887e5",
+        "source": "blender_release_notes",
+        "pillar": "blender_nodes",
+        "title": "[862df52] Update docs/release_notes/5.4/grease_pencil.md",
+        "link": "https://projects.blender.org/blender/blender-developer-docs/commit/862df5283b1739f12e9abb834ec8fd28bcb887e5",
+        "date": "Fri, 25 Dec 2026 21:59:23 +0100",
+        "summary": "862df5283b1739f12e9abb834ec8fd28bcb887e5 Update docs/release_notes/5.4/grease_pencil.md",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "91885994: https://projects.blender.org/blender/blender-developer-docs/commit/131af56d5f9ea36cdb23466f8708f0ad081a5432",
+        "source": "blender_release_notes",
+        "pillar": "blender_nodes",
+        "title": "[131af56] Update docs/release_notes/5.4/sculpt.md",
+        "link": "https://projects.blender.org/blender/blender-developer-docs/commit/131af56d5f9ea36cdb23466f8708f0ad081a5432",
+        "date": "Tue, 22 Dec 2026 02:21:18 +0100",
+        "summary": "131af56d5f9ea36cdb23466f8708f0ad081a5432 Update docs/release_notes/5.4/sculpt.md",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "91689213: https://projects.blender.org/blender/blender-developer-docs/commit/855f840a1ea50cd3d4baeae9be23c020fef7a64d",
+        "source": "blender_release_notes",
+        "pillar": "blender_nodes",
+        "title": "[855f840] Update docs/release_notes/5.4/eevee.md",
+        "link": "https://projects.blender.org/blender/blender-developer-docs/commit/855f840a1ea50cd3d4baeae9be23c020fef7a64d",
+        "date": "Fri, 18 Dec 2026 19:27:54 +0100",
+        "summary": "855f840a1ea50cd3d4baeae9be23c020fef7a64d Update docs/release_notes/5.4/eevee.md",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "91489212: https://projects.blender.org/blender/blender-developer-docs/commit/8ab7e5199330596e4bc9b60c2a3144617d9657e2",
+        "source": "blender_release_notes",
+        "pillar": "blender_nodes",
+        "title": "[8ab7e51] Update docs/release_notes/5.4/grease_pencil.md",
+        "link": "https://projects.blender.org/blender/blender-developer-docs/commit/8ab7e5199330596e4bc9b60c2a3144617d9657e2",
+        "date": "Wed, 16 Dec 2026 21:48:21 +0100",
+        "summary": "8ab7e5199330596e4bc9b60c2a3144617d9657e2 Update docs/release_notes/5.4/grease_pencil.md",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "91474158: https://projects.blender.org/blender/blender-developer-docs/commit/f821cb5ffa8b67a1459d4baa551673460ab6d245",
+        "source": "blender_release_notes",
+        "pillar": "blender_nodes",
+        "title": "[f821cb5] Update docs/release_notes/5.4/pipeline_io.md",
+        "link": "https://projects.blender.org/blender/blender-developer-docs/commit/f821cb5ffa8b67a1459d4baa551673460ab6d245",
+        "date": "Wed, 16 Dec 2026 18:29:10 +0100",
+        "summary": "f821cb5ffa8b67a1459d4baa551673460ab6d245 Update docs/release_notes/5.4/pipeline_io.md",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "91433938: https://projects.blender.org/blender/blender-developer-docs/commit/6556887ba1aabb9c7bc77b3209098998f79e952f",
+        "source": "blender_release_notes",
+        "pillar": "blender_nodes",
+        "title": "[6556887] Update docs/release_notes/5.4/index.md",
+        "link": "https://projects.blender.org/blender/blender-developer-docs/commit/6556887ba1aabb9c7bc77b3209098998f79e952f",
+        "date": "Wed, 16 Dec 2026 12:30:23 +0100",
+        "summary": "6556887ba1aabb9c7bc77b3209098998f79e952f Update docs/release_notes/5.4/index.md",
+        "matched_skills": [
+          "blender"
+        ]
+      }
+    ],
     "blender_news": [
       {
         "id": "https://www.blender.org/?p=98245",
@@ -1915,6 +2018,446 @@
           "blender"
         ]
       }
+    ],
+    "codrops": [
+      {
+        "id": "https://tympanus.net/codrops/?p=133114",
+        "source": "codrops",
+        "pillar": "creative_craft",
+        "title": "New on the Creative Web: Webcam Kitesurfing, a GitHub Racetrack and a Font That Highlights Code",
+        "link": "https://tympanus.net/codrops/2026/12/23/new-on-the-creative-web-2/",
+        "date": "Wed, 23 Dec 2026 17:07:20 +0000",
+        "summary": "Our picks from the newest Discover entries, from webcam kitesurfing to a font that highlights code.",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://tympanus.net/codrops/?p=132513",
+        "source": "codrops",
+        "pillar": "creative_craft",
+        "title": "From Blender to the Browser: The Paper, Ribbons and 3D Behind Clipo’s Homepage",
+        "link": "https://tympanus.net/codrops/2026/12/23/clipo/",
+        "date": "Wed, 23 Dec 2026 14:45:45 +0000",
+        "summary": "How scenes designed with Geometry Nodes in Blender become small JSON recipes, rebuilt in Three.js on one shared canvas.",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://tympanus.net/codrops/?p=131276",
+        "source": "codrops",
+        "pillar": "creative_craft",
+        "title": "Building The Spark: A Composable Particle System, Rebuilt for WebGPU",
+        "link": "https://tympanus.net/codrops/2026/12/22/the-spark/",
+        "date": "Tue, 22 Dec 2026 16:20:18 +0000",
+        "summary": "Rebuilding The Monolith's composable particle system with WebGPU compute and TSL, and what a full interactive short needed from it.",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://tympanus.net/codrops/?p=131629",
+        "source": "codrops",
+        "pillar": "creative_craft",
+        "title": "Designing for Memory: 197 Historias Ilustradas, from Book to Web",
+        "link": "https://tympanus.net/codrops/2026/12/21/197-historias-ilustradas/",
+        "date": "Mon, 21 Dec 2026 15:49:08 +0000",
+        "summary": "Turning a book about the lives of Uruguay’s forcibly disappeared into a digital experience for new generations.",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      }
+    ],
+    "maximeheckel": [
+      {
+        "id": "https://blog.maximeheckel.com/posts/lighting-that-feels-just-right",
+        "source": "maximeheckel",
+        "pillar": "creative_craft",
+        "title": "Lighting That Feels Just Right",
+        "link": "https://blog.maximeheckel.com/posts/lighting-that-feels-just-right",
+        "date": "Tue, 17 Nov 2026 08:00:00 GMT",
+        "summary": "This article shares an explainer and my personal experience learning and leveraging screen-space and probe-based Global Illumination rendering methods to add indirect lighting to my browser-based 3D w",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://blog.maximeheckel.com/posts/shading-motion",
+        "source": "maximeheckel",
+        "pillar": "creative_craft",
+        "title": "Shading Motion",
+        "link": "https://blog.maximeheckel.com/posts/shading-motion",
+        "date": "Tue, 18 Aug 2026 08:00:00 GMT",
+        "summary": "A deep dive into detecting, extracting, and stylizing motion with WebGPU and TSL, covering motion masking, blob tracking, optical flow, and velocity-based motion blur.",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://blog.maximeheckel.com/posts/on-rendering-the-sky-sunsets-and-planets",
+        "source": "maximeheckel",
+        "pillar": "creative_craft",
+        "title": "On Rendering the Sky, Sunsets, and Planets",
+        "link": "https://blog.maximeheckel.com/posts/on-rendering-the-sky-sunsets-and-planets",
+        "date": "Tue, 12 May 2026 08:00:00 GMT",
+        "summary": "This article explores how to render realistic skies and atmospheres in real time in the browser with shaders, from simple sky domes, to entire planets using shaders, raymarching, Rayleigh and Mie scat",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://blog.maximeheckel.com/posts/shades-of-halftone",
+        "source": "maximeheckel",
+        "pillar": "creative_craft",
+        "title": "Shades of Halftone",
+        "link": "https://blog.maximeheckel.com/posts/shades-of-halftone",
+        "date": "Tue, 10 Feb 2026 08:00:00 GMT",
+        "summary": "An interactive deep dive into building halftone shaders in GLSL, covering everything from classic dot patterns and CMYK color separation to Moiré interference, gooey effects, and animated displacement",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      }
+    ],
+    "sakugablog": [
+      {
+        "id": "https://blog.sakugabooru.com/?p=239252",
+        "source": "sakugablog",
+        "pillar": "creative_craft",
+        "title": "Animation Study: Yasunori Miyazawa, When The Body Moves First",
+        "link": "https://blog.sakugabooru.com/2026/12/20/animation-study-yasunori-miyazawa-when-the-body-moves-first/",
+        "date": "Sun, 20 Dec 2026 15:50:36 +0000",
+        "summary": "Today we present another study by animator and critic yohan: a look into the seemingly erratic yet always deliberate work of Yasunori Miyazawa, whose abstractions of body and form provide excitement i",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "moho"
+        ]
+      },
+      {
+        "id": "https://blog.sakugabooru.com/?p=239243",
+        "source": "sakugablog",
+        "pillar": "creative_craft",
+        "title": "Animation Study: Mitsuo Iso, How The World Comes Into View",
+        "link": "https://blog.sakugabooru.com/2026/12/01/animation-study-mitsuo-iso-how-the-world-comes-into-view/",
+        "date": "Tue, 01 Dec 2026 14:30:08 +0000",
+        "summary": "What allows Mitsuo Iso’s animation to synthesize physical phenomena so effectively, while also being so emotionally evocative? Professional animator and critic yohan studies the small choices within h",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "moho"
+        ]
+      },
+      {
+        "id": "https://blog.sakugabooru.com/?p=239139",
+        "source": "sakugablog",
+        "pillar": "creative_craft",
+        "title": "Jaadugar: A Witch In Mongolia Production Notes #07-12 – A Star-filled Ending (For Now)",
+        "link": "https://blog.sakugabooru.com/2026/09/20/jaadugar-a-witch-in-mongolia-production-notes-07-12-a-star-filled-ending-for-now/",
+        "date": "Sun, 20 Sep 2026 13:30:21 +0000",
+        "summary": "Rather than merely limping to the goal line, allowing its gripping narrative and careful cultural research to carry it, Jaadugar fought back against production exhaustion. To do so, they gathered thei",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "moho"
+        ]
+      },
+      {
+        "id": "https://blog.sakugabooru.com/?p=239115",
+        "source": "sakugablog",
+        "pillar": "creative_craft",
+        "title": "Jaadugar: A Witch In Mongolia Production Notes #01-06 – Historically Accurate Animation Meets Compelling Artifice",
+        "link": "https://blog.sakugabooru.com/2026/08/07/jaadugar-production-notes-01-06/",
+        "date": "Fri, 07 Aug 2026 18:35:19 +0000",
+        "summary": "Jaadugar: A Witch in Mongolia is a one-of-a-kind effort in historical and cultural accuracy in TV anime, but also smart enough to introduce pointed, imaginative deceit to make for a more compelling st",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "moho"
+        ]
+      }
+    ],
+    "stashmedia": [
+      {
+        "id": "https://www.stashmedia.tv/?p=124607",
+        "source": "stashmedia",
+        "pillar": "creative_craft",
+        "title": "Best of Stash 2026: Product Films!",
+        "link": "https://www.stashmedia.tv/best-of-stash-2026-product-films/",
+        "date": "Fri, 25 Dec 2026 07:49:01 +0000",
+        "summary": "To break out of the noise and chaos of the consumer marketing complex, brands need to elevate their products with outstanding creative and confident execution that grabs attention, ramps up desire, an",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://www.stashmedia.tv/?p=124667",
+        "source": "stashmedia",
+        "pillar": "creative_craft",
+        "title": "Best of Stash 2026: Short Films!",
+        "link": "https://www.stashmedia.tv/best-of-stash-2026-short-films/",
+        "date": "Thu, 24 Dec 2026 09:15:07 +0000",
+        "summary": "Whether as a way to bolster the reel or as relief from briefs and budgets, personal short films provide a welcome outlet for self-expression and experimentation with 2026 delivering a wonderfully dive",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://www.stashmedia.tv/?p=124640",
+        "source": "stashmedia",
+        "pillar": "creative_craft",
+        "title": "Best of Stash 2026: Brand Films!",
+        "link": "https://www.stashmedia.tv/best-of-stash-2026-brand-films/",
+        "date": "Wed, 23 Dec 2026 10:56:07 +0000",
+        "summary": "Often blurring the line between art and message, studios and marketers continue to expand their use of brand films (produced primarily for online, social, and out-of-home viewing), taking full advanta",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://www.stashmedia.tv/?p=124617",
+        "source": "stashmedia",
+        "pillar": "creative_craft",
+        "title": "Best of Stash 2026: Characters!",
+        "link": "https://www.stashmedia.tv/best-of-stash-2026-characters/",
+        "date": "Tue, 22 Dec 2026 09:00:05 +0000",
+        "summary": "2026 was another stellar year for character-driven design and animation projects with an extraordinary range of styles and production techniques all focused on a singular goal: ensuring the narrative ",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "design-system"
+        ]
+      }
+    ],
+    "simonschreibt": [
+      {
+        "id": "https://simonschreibt.de/?p=12402",
+        "source": "simonschreibt",
+        "pillar": "creative_craft",
+        "title": "Sims 4: Mirrors",
+        "link": "https://simonschreibt.de/gat/sims-4-mirrors/",
+        "date": "Thu, 27 Mar 2025 22:05:42 +0000",
+        "summary": "Overview | Technical Details | Bonus Overview This article does not contain a revolutionary discovery, but some observations about mirrors that may not be entirely obvious to people who never implemen",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://simonschreibt.de/?p=11847",
+        "source": "simonschreibt",
+        "pillar": "creative_craft",
+        "title": "The High Heel Problem",
+        "link": "https://simonschreibt.de/gat/the-high-heel-problem/",
+        "date": "Mon, 17 Mar 2025 19:16:55 +0000",
+        "summary": "This article was updated. Jump to Update 1. Introduction This article looks at how different types of shoes can affect game development and examines how games deal with this in practice. Before we div",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://simonschreibt.de/?p=11272",
+        "source": "simonschreibt",
+        "pillar": "creative_craft",
+        "title": "Infinity Nikki: Mysterious Shadow Drop",
+        "link": "https://simonschreibt.de/gat/infinity-nikki-shadow/",
+        "date": "Sun, 02 Mar 2025 19:47:47 +0000",
+        "summary": "Hey sunshine! 🌞 I f*ckd up. This is how I originally planned this article: It should be short, contain 1-2 videos and express the following: “Look! In Infinity Nikki the character has a “real” shadow,",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://simonschreibt.de/?p=11453",
+        "source": "simonschreibt",
+        "pillar": "creative_craft",
+        "title": "Infinity Nikki: One-way Window",
+        "link": "https://simonschreibt.de/gat/infinity-nikki-one-way-window/",
+        "date": "Sat, 22 Feb 2025 22:52:09 +0000",
+        "summary": "This article was updated. Jump to Update 1. Update 2. I just noticed, that this window can not be seen through another window on the other side of the building: My guess: It’s an optimization to save ",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      }
+    ],
+    "realtimevfx": [
+      {
+        "id": "realtimevfx.com-topic-32485",
+        "source": "realtimevfx",
+        "pillar": "creative_craft",
+        "title": "Hand-drawn VFX in Spine for Chaos Zero Nightmare",
+        "link": "https://realtimevfx.com/t/hand-drawn-vfx-in-spine-for-chaos-zero-nightmare/32485",
+        "date": "Tue, 22 Dec 2026 12:32:28 +0000",
+        "summary": "Hey everyone, it’s been a while! I’ve been working in game VFX for about six years now. I wanted to take a moment to look back and share some of the work I’m most proud of. I started out creating comb",
+        "matched_skills": [
+          "aftereffects",
+          "blender"
+        ]
+      },
+      {
+        "id": "realtimevfx.com-topic-32454",
+        "source": "realtimevfx",
+        "pillar": "creative_craft",
+        "title": "Getting Combat Animations for FX Work",
+        "link": "https://realtimevfx.com/t/getting-combat-animations-for-fx-work/32454",
+        "date": "Thu, 17 Dec 2026 20:34:50 +0000",
+        "summary": "Hello everyone! I’m Raphael. This is my first post here, so I apologize for any improper formatting or if this is the wrong category. I recently got into real-time FX a few months ago after doing pre-",
+        "matched_skills": [
+          "aftereffects",
+          "blender"
+        ]
+      },
+      {
+        "id": "realtimevfx.com-topic-32433",
+        "source": "realtimevfx",
+        "pillar": "creative_craft",
+        "title": "Orbitals for a missile projectile",
+        "link": "https://realtimevfx.com/t/orbitals-for-a-missile-projectile/32433",
+        "date": "Wed, 16 Dec 2026 02:09:45 +0000",
+        "summary": "hi im trying to learn unreal and want to achieve an emitter spawn other particles that rotate around the parent emitter. I have tried using spawn from other emitter but unsure how I could set it to be",
+        "matched_skills": [
+          "aftereffects",
+          "blender"
+        ]
+      },
+      {
+        "id": "realtimevfx.com-topic-32413",
+        "source": "realtimevfx",
+        "pillar": "creative_craft",
+        "title": "Nori's 2D FX Sketchbook",
+        "link": "https://realtimevfx.com/t/noris-2d-fx-sketchbook/32413",
+        "date": "Mon, 14 Dec 2026 12:30:54 +0000",
+        "summary": "Hey everyone! For the past few weeks I have started to dive into 2D hand-drawn VFX and I wanted to share my progress. I also just wanted to have a place were i can share some practice or smaller proje",
+        "matched_skills": [
+          "aftereffects",
+          "blender"
+        ]
+      }
+    ],
+    "cgchannel": [
+      {
+        "id": "https://www.cgchannel.com/?p=161486",
+        "source": "cgchannel",
+        "pillar": "creative_craft",
+        "title": "Free Nuke plugin pScatter ‘breaks up your perfect CG renders’",
+        "link": "https://www.cgchannel.com/2024/09/free-nuke-plugin-pscatter-breaks-up-your-perfect-cg-renders/",
+        "date": "Sun, 29 Sep 2024 08:19:19 +0000",
+        "summary": "Handy add-on uses position data to add imperfections to renders from 3D applications like Blender, Houdini and Maya within Nuke.",
+        "matched_skills": [
+          "aftereffects",
+          "blender",
+          "davinci"
+        ]
+      },
+      {
+        "id": "https://www.cgchannel.com/?p=161471",
+        "source": "cgchannel",
+        "pillar": "creative_craft",
+        "title": "Free tool: 3DGS Render renders 3D Gaussian Splats inside Blender",
+        "link": "https://www.cgchannel.com/2024/09/free-tool-3dgs-render-renders-3d-gaussian-splats-inside-blender/",
+        "date": "Sat, 28 Sep 2024 08:35:21 +0000",
+        "summary": "Neat free add-on from the developer of Kiri Engine lets you manipulate and render 3DGS scans directly inside Blender.",
+        "matched_skills": [
+          "aftereffects",
+          "blender",
+          "davinci"
+        ]
+      },
+      {
+        "id": "https://www.cgchannel.com/?p=161355",
+        "source": "cgchannel",
+        "pillar": "creative_craft",
+        "title": "Unity previews its roadmap for Unity 6.1 and beyond",
+        "link": "https://www.cgchannel.com/2024/09/unity-previews-its-roadmap-for-unity-6-1-and-beyond/",
+        "date": "Thu, 26 Sep 2024 06:30:41 +0000",
+        "summary": "Updated: See the new tools due in the game engine in 2025, including updates to shading, rendering, animation and world building.",
+        "matched_skills": [
+          "aftereffects",
+          "blender",
+          "davinci"
+        ]
+      },
+      {
+        "id": "https://www.cgchannel.com/?p=161415",
+        "source": "cgchannel",
+        "pillar": "creative_craft",
+        "title": "NIM Labs launches NIM 7.0",
+        "link": "https://www.cgchannel.com/2024/09/nim-labs-launches-nim-7-0/",
+        "date": "Wed, 25 Sep 2024 04:00:13 +0000",
+        "summary": "Studio management platform for VFX and visualization gets new scheduling, conflict detection and resource usage tracking features.",
+        "matched_skills": [
+          "aftereffects",
+          "blender",
+          "davinci"
+        ]
+      }
+    ],
+    "blendernation": [
+      {
+        "id": "https://www.blendernation.com/?p=204445",
+        "source": "blendernation",
+        "pillar": "creative_craft",
+        "title": "Real Curvature in Blender Eevee (Geometry Nodes)",
+        "link": "https://www.blendernation.com/2026/12/26/real-curvature-in-blender-eevee-geometry-nodes/",
+        "date": "Sat, 26 Dec 2026 12:00:00 +0000",
+        "summary": "Jim Morren shows how to generate real curvature data with Geometry Nodes and use it in materials in both Eevee and Cycles. Because the setup reads directly from the mesh, the result stays consistent w",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://www.blendernation.com/?p=204448",
+        "source": "blendernation",
+        "pillar": "creative_craft",
+        "title": "Rigging Grease Pencil Characters in Blender",
+        "link": "https://www.blendernation.com/2026/12/25/rigging-grease-pencil-characters-in-blender/",
+        "date": "Fri, 25 Dec 2026 16:00:00 +0000",
+        "summary": "Kenan Proffitt’s latest tutorial is a starter guide to creating Grease Pencil character rigs in Blender. You’ll learn how to build a rig for a 2D character and prepare it for animation. Source",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://www.blendernation.com/?p=204437",
+        "source": "blendernation",
+        "pillar": "creative_craft",
+        "title": "Holiday Cookies Tutorial",
+        "link": "https://www.blendernation.com/2026/12/25/holiday-cookies-tutorial/",
+        "date": "Fri, 25 Dec 2026 12:00:05 +0000",
+        "summary": "Let’s use some nifty modeling tricks and physics simulation in Blender and create a holiday themed cookie plate. Source",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://www.blendernation.com/?p=204441",
+        "source": "blendernation",
+        "pillar": "creative_craft",
+        "title": "How Ray Tracing Works in Blender – 50 Years of Rendering Explained",
+        "link": "https://www.blendernation.com/2026/12/25/how-ray-tracing-works-in-blender-50-years-of-rendering-explained/",
+        "date": "Fri, 25 Dec 2026 08:00:00 +0000",
+        "summary": "Richard Yot gives a condensed overview of rendering technology, starting with raster engines and moving to ray tracing a and full spectral renderers. Worth a watch if you want to learn some of the the",
+        "matched_skills": [
+          "blender"
+        ]
+      }
     ]
   },
   "external_learning_http_meta": {
@@ -1923,7 +2466,7 @@
       "last_modified": ""
     },
     "openai_codex": {
-      "etag": "W/\"45704bd696163da630783a6b2b7e122a\"",
+      "etag": "W/\"5ec2f4f3b3482c311e9bfad3b0035704\"",
       "last_modified": ""
     },
     "claude_code_changelog": {
@@ -1947,12 +2490,12 @@
       "last_modified": "Thu, 24 Dec 2026 18:20:37 GMT"
     },
     "langchain_deepagents": {
-      "etag": "\"d82fd0a6f862242c80c0b5ba8e2d84cc\"",
+      "etag": "\"3d50d3cc82f956e1e7279df752c4d36b\"",
       "last_modified": ""
     },
     "simonwillison": {
       "etag": "",
-      "last_modified": "Thu, 24 Dec 2026 22:58:15 GMT"
+      "last_modified": "Sat, 26 Dec 2026 05:10:47 GMT"
     },
     "addyosmani": {
       "etag": "W/\"e05e0ae9c88c516fcf12a90101d5f692-ssl\"",
@@ -1979,7 +2522,7 @@
       "last_modified": ""
     },
     "eugeneyan": {
-      "etag": "W/\"2924bf2128aa724f0bf1635a01985ad4\"",
+      "etag": "W/\"0c9354b7a02825461c39dc81a1aa9530\"",
       "last_modified": ""
     },
     "vercel_agent_skills": {
@@ -1991,12 +2534,12 @@
       "last_modified": ""
     },
     "blender_code_blog": {
-      "etag": "\"2f3f2ebc686503f59afb2bded53079be\"",
-      "last_modified": "Fri, 25 Dec 2026 08:30:14 GMT"
+      "etag": "\"32eb3ef9d0c89da4ad51d2c62a56780f\"",
+      "last_modified": "Sat, 26 Dec 2026 12:53:16 GMT"
     },
     "blender_news": {
-      "etag": "\"338a721ec9cba7bf76c71c0f7de6a25e\"",
-      "last_modified": "Fri, 25 Dec 2026 07:45:19 GMT"
+      "etag": "\"d891c3ff1867881757b3b156a026853e\"",
+      "last_modified": "Sat, 26 Dec 2026 11:54:07 GMT"
     },
     "nodebpy": {
       "etag": "W/\"32e72630e53da4682a8cd3b26cf1b8f0\"",
@@ -2009,6 +2552,42 @@
     "molecular_nodes": {
       "etag": "W/\"50eaabcb8af6bf3e6366a86b621dc712\"",
       "last_modified": ""
+    },
+    "blender_release_notes": {
+      "etag": "",
+      "last_modified": ""
+    },
+    "codrops": {
+      "etag": "",
+      "last_modified": "Sat, 26 Dec 2026 09:59:18 GMT"
+    },
+    "maximeheckel": {
+      "etag": "W/\"c5bd4a0e0b9ab007653b5fb9e79afee3\"",
+      "last_modified": "Sat, 26 Dec 2026 01:01:33 GMT"
+    },
+    "sakugablog": {
+      "etag": "W/\"90aa12d89ead373a2b09536ef6470669\"",
+      "last_modified": "Sun, 20 Dec 2026 15:50:36 GMT"
+    },
+    "stashmedia": {
+      "etag": "W/\"52148493f6ce0e0b31b580a4f6f4b3c0\"",
+      "last_modified": "Fri, 25 Dec 2026 07:49:01 GMT"
+    },
+    "simonschreibt": {
+      "etag": "\"f40880fa1201d53d035ca63394b5e4f8-gzip\"",
+      "last_modified": ""
+    },
+    "realtimevfx": {
+      "etag": "",
+      "last_modified": ""
+    },
+    "cgchannel": {
+      "etag": "",
+      "last_modified": "Fri, 25 Dec 2026 10:42:20 GMT"
+    },
+    "blendernation": {
+      "etag": "",
+      "last_modified": "Sat, 26 Dec 2026 12:49:22 GMT"
     }
   }
 }
