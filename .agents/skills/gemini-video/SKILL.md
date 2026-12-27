@@ -33,3 +33,4 @@ python $GV audit master.mp4
 - Flow 3層アーキテクチャ：[`references/flow-hybrid-architecture.md`](references/flow-hybrid-architecture.md)
 - Obsidian コンテ連携：[`references/obsidian-flow-workflow.md`](references/obsidian-flow-workflow.md) ／ プリセット：[`references/presets.json`](references/presets.json)
 - 書き出し動画は必ず `audit` で `audit_board.png` を生成し、`read_file` 目視確認の上で `qa-verifier` 検収を通すこと。
+- **カット割り・演出プリフライト（全案件必須）**: `global-master-rules` §9 に従い、生成前に [`QUICKREF_コンテ演出・禁止則カード.md`](file:///G:/マイドライブ/git/antigravity/animation/manual/QUICKREF_コンテ演出・禁止則カード.md)（富野×宮崎）を参照し `verify_storyboard.py <storyboard.json> --strict` を `PASS` させる。

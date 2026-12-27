@@ -33,3 +33,4 @@ description: Blender 5.3/5.2（MCP・Headless CLI）による3Dモデリング�
 ## 4. 機械プリフライト ＆ 視覚監査・納品
 1. 書き出した `.png` / 透過 `.mov` / `.mp4` に `python .agents/skills/blender/scripts/verify_render_frame.py <path>`（Solidify輪郭案件は `--check-outline` 併用）を実行し、4辺見切れ（特に `y=0` 上端切断）・白飛び・底辺輪郭埋没が `PASS` であることを確認後、`read_file` で正面・側面・斜め3/4・背面まで目視監査する。
 2. `qa-verifier`（`global-master-rules` §5）で検収後、`.blend` / `.glb` / `.png` / `.mp4` / `content_[テーマ名].md` を `final_outputs/` ➔ `04_Delivery_Dept/outputs/blender/<案件サブフォルダ>/` へ納品し `INDEX.md` を更新。
+- **カメラ・演出・カット割り基準**: `global-master-rules` §9（富野×宮崎 [`QUICKREF`](file:///G:/マイドライブ/git/antigravity/animation/manual/QUICKREF_コンテ演出・禁止則カード.md)／目線やや下・「真」4アングル禁止・T.U./Dolly vs ズーム区別・`verify_storyboard.py --strict`）を準用。

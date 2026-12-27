@@ -34,3 +34,4 @@ description: Moho Pro 14（MCP/CLI/Lua Bridge）による2Dベクターアニメ
      3. **汎用確認用（白背景）**: H.264 MP4（白背景合成・`yuv420p`）➔ `*.mp4`
    - `_alpha.mov` / `_alpha.webm` から抽出したフレームをチェッカーボード背景へ合成し、`read_file` でアルファ透過（フチ汚れなし）を実証。
 5. **独立QA ＆ 納品**: `qa-verifier`（`global-master-rules` §5）合格後、`.moho`・動画3形式・PNG連番・仕様書を `04_Delivery_Dept/outputs/moho/<案件サブフォルダ>/` へ格納・`INDEX.md` 更新。
+- **作画・演出・コマ打ち基準**: `global-master-rules` §9（富野×宮崎 [`QUICKREF`](file:///G:/マイドライブ/git/antigravity/animation/manual/QUICKREF_コンテ演出・禁止則カード.md)／板付き禁止・2〜4f目パチ・アウトアクション・加速時`2k→1k`密度UP・`verify_storyboard.py --strict`）を準用。

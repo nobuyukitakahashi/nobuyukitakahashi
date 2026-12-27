@@ -18,3 +18,4 @@ description: Adobe Premiere Pro 2027（MCP/CLI）によるシーケンス編集�
 3. **JSX 編集**: `drafts/<案件サブフォルダ>/edit_[テーマ名].jsx` を `execute_premiere_jsx`（`cli.js exec --file <jsx>`）で実行。
 4. **視覚監査ループ**: `export_frame_png`（`cli.js export-png --out <png> --time <秒>`）出力後、`read_file` で映像・テロップ・崩れを確認・修正。
 5. **保存・書き出し・納品**: `save_or_export_premiere`（`cli.js save --save-as <.prproj>` / `--export-out`＋`--preset <.epr>`）で保存・書き出し、`qa-verifier` 合格後に `04_Delivery_Dept/outputs/premiere/<案件サブフォルダ>/` へ納品。
+- **編集テンポ・カット割り基準**: `global-master-rules` §9（富野×宮崎 [`QUICKREF`](file:///G:/マイドライブ/git/antigravity/animation/manual/QUICKREF_コンテ演出・禁止則カード.md)／O.L.最小8f・J/Lカット・電気的無音禁止・`verify_storyboard.py --strict`）を準用。

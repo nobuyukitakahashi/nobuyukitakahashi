@@ -29,3 +29,4 @@ resolve = dvr_script.scriptapp("Resolve")
 1. `resolve.OpenPage("deliver")` ➔ `proj.SetCurrentRenderFormatAndCodec("mp4", "H264_NVIDIA")`（または `"H264"`）➔ `SetRenderSettings(...)` ➔ `AddRenderJob()` ➔ `StartRendering(job_id)`。
 2. 完了後、必ず `pm.SaveProject()` と `pm.ExportProject(proj.GetName(), drp_path, False)` で `.drp` を保存。
 3. `ExportCurrentFrameAsStill` や書き出し MP4 抜粋から Before/After 比較ボード（`keyframes_audit_board.png`）を作成し `read_file` で目視監査、`qa-verifier`（`global-master-rules` §5）合格後に `04_Delivery_Dept/outputs/davinci/<案件サブフォルダ>/` へ納品し `INDEX.md` 更新。
+- **編集テンポ・カット割り基準**: `global-master-rules` §9（富野×宮崎 [`QUICKREF`](file:///G:/マイドライブ/git/antigravity/animation/manual/QUICKREF_コンテ演出・禁止則カード.md)／[`代表4シークエンス早見表`](file:///G:/マイドライブ/git/antigravity/animation/manual/INDEX_カリオストロの城_カット割り対照表.md)／O.L.最小8f・ノンモン常敷・極短×長回し緩急）を準用。
