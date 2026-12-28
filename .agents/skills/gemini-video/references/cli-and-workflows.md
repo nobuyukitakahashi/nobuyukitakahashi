@@ -95,3 +95,8 @@
    python3 "$GV" obsidian-compile 2026-12-06_brand_pr
    python3 "$GV" obsidian-sync 02_Creative_Dept/davinci/drafts/2026-12-06_brand_pr/storyboard.json --status delivered --delivery-path 04_Delivery_Dept/outputs/davinci/2026-12-06_brand_pr/
    ```
+
+---
+
+## 4. 大容量絵コンテ PDF（100MB超）参照・分割規約
+`read_file` は 100MB 超のPDFを読めないため、高解像度ストーリーボード確認帳や参照絵コンテPDF（100MB超）を確認する際は直接 `read_file` せず、① `pdftoppm -png -r 120 -f <start> -l <end> input.pdf out_page` または `pypdf`/`pymupdf` で必要ページのみPNG/テキスト抽出し、②生成済み確認シートPNGを `read_file` で目視確認する。

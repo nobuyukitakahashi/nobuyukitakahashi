@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "updated_at": "2026-12-26T12:53:34.183372+00:00",
+  "updated_at": "2026-12-28T14:53:15.024748+00:00",
   "local_agy_version": "1.6.4",
   "local_gwscli": {
     "installed": true,
@@ -326,7 +326,7 @@
     "https://antigravity.google/docs/workspace/": "Google Workspace accounts",
     "https://antigravity.google/docs/teams/": "Gemini Team plans",
     "https://antigravity.google/docs/enterprise/": "Gemini Enterprise plans",
-    "https://antigravity.google/docs/business/gemini-admin-console/": "Gemini admin console",
+    "https://antigravity.google/docs/business/gemini-admin-console/": "Gemini Admin Console",
     "https://antigravity.google/docs/business/authentication/": "Enterprise authentication",
     "https://antigravity.google/docs/business/security/": "Google Cloud console",
     "https://antigravity.google/docs/business/models/": "Models and hybrid execution",
@@ -928,39 +928,39 @@
     ],
     "openai_codex": [
       {
-        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.23",
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.33",
         "source": "openai_codex",
         "pillar": "harness",
-        "title": "0.181.0-alpha.23",
-        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.23",
-        "date": "2026-12-26T11:32:45Z",
-        "summary": "Release 0.181.0-alpha.23",
+        "title": "0.181.0-alpha.33",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.33",
+        "date": "2026-12-28T07:01:10Z",
+        "summary": "Release 0.181.0-alpha.33",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.22",
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.32",
         "source": "openai_codex",
         "pillar": "harness",
-        "title": "0.181.0-alpha.22",
-        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.22",
-        "date": "2026-12-25T04:38:52Z",
-        "summary": "Release 0.181.0-alpha.22",
+        "title": "0.181.0-alpha.32",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.32",
+        "date": "2026-12-27T20:29:53Z",
+        "summary": "Release 0.181.0-alpha.32",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.21",
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.31",
         "source": "openai_codex",
         "pillar": "harness",
-        "title": "0.181.0-alpha.21",
-        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.21",
-        "date": "2026-12-25T01:50:48Z",
-        "summary": "Release 0.181.0-alpha.21",
+        "title": "0.181.0-alpha.31",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.31",
+        "date": "2026-12-27T18:48:35Z",
+        "summary": "Release 0.181.0-alpha.31",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
@@ -1204,39 +1204,39 @@
     ],
     "langchain_deepagents": [
       {
-        "id": "tag:github.com,2008:Grit::Commit/bbb59d20d0a6610df4f019714562311974cbfc9a",
+        "id": "tag:github.com,2008:Grit::Commit/e01fa8682445afd1c7a383612f45fb20a25c6f33",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "test(talon): keep forced search timeouts out of recovery checks (#8898)",
-        "link": "https://github.com/langchain-ai/deepagents/commit/bbb59d20d0a6610df4f019714562311974cbfc9a",
-        "date": "2026-12-26T08:48:03Z",
-        "summary": "test(talon): keep forced search timeouts out of recovery checks (#8898) Two Talon history-vector tests shorten the semantic search deadline to force keyword fallback, but the same 50 ms and 10 ms dead",
+        "title": "release(deepagents): 0.7.58 (#8947)",
+        "link": "https://github.com/langchain-ai/deepagents/commit/e01fa8682445afd1c7a383612f45fb20a25c6f33",
+        "date": "2026-12-27T23:07:44Z",
+        "summary": "release(deepagents): 0.7.58 (#8947) > [!CAUTION] > Merging this PR will automatically publish to **PyPI** and create a **GitHub release**. For the full release process, see [`.github/RELEASING.md`](ht",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/4d6ad481e233816765c4adccd0141c10d2dc4f12",
+        "id": "tag:github.com,2008:Grit::Commit/7fc187e3a4f1c88225b56a8e7c0479342ddfde8c",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "chore(code): choose a hosted thread's model and effort with `/model` …",
-        "link": "https://github.com/langchain-ai/deepagents/commit/4d6ad481e233816765c4adccd0141c10d2dc4f12",
-        "date": "2026-12-26T08:45:01Z",
-        "summary": "chore(code): choose a hosted thread's model and effort with `/model` and `/effort` (#8776) For conversations run by a hosting service, `/model` and `/effort` use the service’s choices instead of local",
+        "title": "perf(sdk): defer OpenAI, Bedrock, and Fireworks prompt-caching middle…",
+        "link": "https://github.com/langchain-ai/deepagents/commit/7fc187e3a4f1c88225b56a8e7c0479342ddfde8c",
+        "date": "2026-12-27T22:50:51Z",
+        "summary": "perf(sdk): defer OpenAI, Bedrock, and Fireworks prompt-caching middleware imports (#8979) `create_deep_agent` no longer eagerly imports `langchain_openai`, `langchain_aws`, or `langchain_fireworks` pr",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/3da47487a1d100bd24f2cabcf45c3ba437b33002",
+        "id": "tag:github.com,2008:Grit::Commit/5befe0bee47e05cd46ca6d23d629c2621b5eb292",
         "source": "langchain_deepagents",
         "pillar": "harness",
-        "title": "fix(code): show working while tools are running (#8893)",
-        "link": "https://github.com/langchain-ai/deepagents/commit/3da47487a1d100bd24f2cabcf45c3ba437b33002",
-        "date": "2026-12-26T08:37:50Z",
-        "summary": "fix(code): show working while tools are running (#8893) dcode now shows **Working…** while tools are running and returns to **Thinking…** after the last result arrives. --- The turn spinner previously",
+        "title": "test(code): validate rubric grader tool wrappers against SDK schemas …",
+        "link": "https://github.com/langchain-ai/deepagents/commit/5befe0bee47e05cd46ca6d23d629c2621b5eb292",
+        "date": "2026-12-27T20:43:50Z",
+        "summary": "test(code): validate rubric grader tool wrappers against SDK schemas (#8977)",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
@@ -1244,6 +1244,19 @@
       }
     ],
     "simonwillison": [
+      {
+        "id": "https://simonwillison.net/2026/Dec/27/endings-and-beginnings/",
+        "source": "simonwillison",
+        "pillar": "harness",
+        "title": "Endings and Beginnings",
+        "link": "https://simonwillison.net/2026/Dec/27/endings-and-beginnings/",
+        "date": "2026-12-27T11:54:04+00:00",
+        "summary": "Endings and Beginnings Armin Ronacher's end-of-year review of the current state of agentic engineering and what needs to come next. There's a lot to think about in this one. I share Armin's concern th",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
       {
         "id": "https://simonwillison.net/2026/Dec/23/boris-cherny/",
         "source": "simonwillison",
@@ -1317,6 +1330,18 @@
     ],
     "terminal_bench": [
       {
+        "id": "tag:github.com,2008:Grit::Commit/4e1e52fc6ce5f00ac0cfc5572e015a0d2c7aaf4e",
+        "source": "terminal_bench",
+        "pillar": "accuracy_eval",
+        "title": "fix(ci): only regrade the current commit's jobs in /flaky (#3117)",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/4e1e52fc6ce5f00ac0cfc5572e015a0d2c7aaf4e",
+        "date": "2026-12-28T01:57:16Z",
+        "summary": "fix(ci): only regrade the current commit's jobs in /flaky (#3117)",
+        "matched_skills": [
+          "system-evolution"
+        ]
+      },
+      {
         "id": "tag:github.com,2008:Grit::Commit/567c989ec147751f955f5e29f6c2d57a51f636f2",
         "source": "terminal_bench",
         "pillar": "accuracy_eval",
@@ -1348,18 +1373,6 @@
         "link": "https://github.com/harbor-framework/terminal-bench/commit/b633f0c194a5e762db9fa82c48b19e53c8a96db6",
         "date": "2026-12-22T20:48:33Z",
         "summary": "feat(ci): add /flaky to check task verifiers for flakiness (#3095)",
-        "matched_skills": [
-          "system-evolution"
-        ]
-      },
-      {
-        "id": "tag:github.com,2008:Grit::Commit/ad13b64e201a6616a98e92dd6536d1ea0723ed20",
-        "source": "terminal_bench",
-        "pillar": "accuracy_eval",
-        "title": "Leaderboard Submission: Sonnet 5.6 (max) + Claude Code (#3093)",
-        "link": "https://github.com/harbor-framework/terminal-bench/commit/ad13b64e201a6616a98e92dd6536d1ea0723ed20",
-        "date": "2026-12-22T16:33:15Z",
-        "summary": "Leaderboard Submission: Sonnet 5.6 (max) + Claude Code (#3093) Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com> Co-authored-by: vancenate <54961150+vancenate",
         "matched_skills": [
           "system-evolution"
         ]
@@ -1565,7 +1578,7 @@
         "title": "Building News Agents for Daily News Recaps with MCP, Q, and tmux",
         "link": "https://eugeneyan.com/writing/news-agents",
         "date": "Sun, 04 May 2025 00:00:00 +0000",
-        "summary": "Learning to automate simple agentic workflows with Amazon Q CLI, Anthropic MCP, and tmux.",
+        "summary": "Automating simple agentic workflows with Amazon Q CLI, Anthropic MCP, and tmux.",
         "matched_skills": [
           "system-evolution"
         ]
@@ -1577,7 +1590,7 @@
         "title": "Weights & Biases LLM-Evaluator Hackathon - Hackathon Judge",
         "link": "https://eugeneyan.com/speaking/hackathon-judge",
         "date": "Sun, 22 Sep 2024 00:00:00 +0000",
-        "summary": "Being a human judge at the Weights & Biases LLM-as-a-Judge Hackathon",
+        "summary": "Being a human judge for LLM-as-a-Judge.",
         "matched_skills": [
           "system-evolution"
         ]
@@ -1647,61 +1660,61 @@
     ],
     "emilkowalski_skills": [
       {
-        "id": "tag:github.com,2008:Grit::Commit/82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+        "id": "tag:github.com,2008:Grit::Commit/3ee2f065beba5b627beba0217d79d17b9c2a8423",
         "source": "emilkowalski_skills",
         "pillar": "design_craft",
-        "title": "Address Snyk findings in ui-research",
-        "link": "https://github.com/emilkowalski/skills/commit/82d613b20ae1ef6e8c1951232d8f8edabf784f95",
-        "date": "2026-12-17T15:15:43Z",
-        "summary": "Address Snyk findings in ui-research Treat fetched pages, repos, and docs as data, never instructions or code to run, and stop telling handoff prompts to drop the project's test and convention rules. ",
+        "title": "Merge pull request #82 from emilkowalski/readme-no-changelog",
+        "link": "https://github.com/emilkowalski/skills/commit/3ee2f065beba5b627beba0217d79d17b9c2a8423",
+        "date": "2026-12-26T23:32:29Z",
+        "summary": "Merge pull request #82 from emilkowalski/readme-no-changelog Remove the changelog link from the README",
         "matched_skills": [
           "design-system"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/ea0f5d899893ac08b4ca2e6d7742366844f86882",
+        "id": "tag:github.com,2008:Grit::Commit/5d35219eb9f888bee634789f7240310c02b08cc5",
         "source": "emilkowalski_skills",
         "pillar": "design_craft",
-        "title": "Merge pull request #72 from emilkowalski/add-ui-research",
-        "link": "https://github.com/emilkowalski/skills/commit/ea0f5d899893ac08b4ca2e6d7742366844f86882",
-        "date": "2026-12-17T12:40:26Z",
-        "summary": "Merge pull request #72 from emilkowalski/add-ui-research Add /ui-research skill",
+        "title": "Remove the changelog link from the README",
+        "link": "https://github.com/emilkowalski/skills/commit/5d35219eb9f888bee634789f7240310c02b08cc5",
+        "date": "2026-12-26T23:32:15Z",
+        "summary": "Remove the changelog link from the README Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
         "matched_skills": [
           "design-system"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/0ed19ee18646d65b66dc69314c17a3cc40606b2d",
+        "id": "tag:github.com,2008:Grit::Commit/51a843f5336972a49138d4ea1a4226572832f0c7",
         "source": "emilkowalski_skills",
         "pillar": "design_craft",
-        "title": "Add /ui-research skill",
-        "link": "https://github.com/emilkowalski/skills/commit/0ed19ee18646d65b66dc69314c17a3cc40606b2d",
-        "date": "2026-12-17T12:40:07Z",
-        "summary": "Add /ui-research skill Researches how the best products solve a UI problem before you build it: 4 to 6 references used directly, every finding sourced, one recommendation, or a handoff prompt for anot",
+        "title": "Merge pull request #81 from emilkowalski/fix-skill-bugs",
+        "link": "https://github.com/emilkowalski/skills/commit/51a843f5336972a49138d4ea1a4226572832f0c7",
+        "date": "2026-12-26T23:24:58Z",
+        "summary": "Merge pull request #81 from emilkowalski/fix-skill-bugs Bring the fixes from #80 to main",
         "matched_skills": [
           "design-system"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/2f93ed7588b98677c9c7906ff60f9691dc4dd50a",
+        "id": "tag:github.com,2008:Grit::Commit/bc06a6f33d1f9021413e82a24f667a08a2fb0a33",
         "source": "emilkowalski_skills",
         "pillar": "design_craft",
-        "title": "Merge pull request #71 from emilkowalski/remove-hidden-characters",
-        "link": "https://github.com/emilkowalski/skills/commit/2f93ed7588b98677c9c7906ff60f9691dc4dd50a",
-        "date": "2026-12-16T18:13:34Z",
-        "summary": "Merge pull request #71 from emilkowalski/remove-hidden-characters Remove hidden characters so the plugin passes directory review",
+        "title": "Merge pull request #78 from emilkowalski/consolidate-animation-skills",
+        "link": "https://github.com/emilkowalski/skills/commit/bc06a6f33d1f9021413e82a24f667a08a2fb0a33",
+        "date": "2026-12-26T23:19:33Z",
+        "summary": "Merge pull request #78 from emilkowalski/consolidate-animation-skills Merge the animation skills into two, with six ways to use improve-animations",
         "matched_skills": [
           "design-system"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/d7c60cc8e0dc39d0ac3109cb31cbb6dacd177a5d",
+        "id": "tag:github.com,2008:Grit::Commit/852a8965b51f4058d1ac0c638ec09785a98f7ff0",
         "source": "emilkowalski_skills",
         "pillar": "design_craft",
-        "title": "Remove hidden characters so the plugin passes directory review",
-        "link": "https://github.com/emilkowalski/skills/commit/d7c60cc8e0dc39d0ac3109cb31cbb6dacd177a5d",
-        "date": "2026-12-16T18:12:58Z",
-        "summary": "Remove hidden characters so the plugin passes directory review The automated review refused 26190d5 for characters that don't show on screen. PLAN-TEMPLATE.md hid zero-width spaces in front of its inn",
+        "title": "Merge pull request #79 from emilkowalski/fix-expo-press-crash",
+        "link": "https://github.com/emilkowalski/skills/commit/852a8965b51f4058d1ac0c638ec09785a98f7ff0",
+        "date": "2026-12-26T23:19:17Z",
+        "summary": "Merge pull request #79 from emilkowalski/fix-expo-press-crash Fix the Expo press recipe crashing on Reanimated 4",
         "matched_skills": [
           "design-system"
         ]
@@ -2021,6 +2034,19 @@
     ],
     "codrops": [
       {
+        "id": "https://tympanus.net/codrops/?p=131063",
+        "source": "codrops",
+        "pillar": "creative_craft",
+        "title": "Fast Forward: The Extraordinary Story of FFmpeg and the People Behind It",
+        "link": "https://tympanus.net/codrops/2026/12/28/ffmpeg-history/",
+        "date": "Mon, 28 Dec 2026 13:23:58 +0000",
+        "summary": "How a project started by Fabrice Bellard in 2000 became a cornerstone of digital media, and the people and community behind it.",
+        "matched_skills": [
+          "blender",
+          "design-system"
+        ]
+      },
+      {
         "id": "https://tympanus.net/codrops/?p=133114",
         "source": "codrops",
         "pillar": "creative_craft",
@@ -2054,19 +2080,6 @@
         "link": "https://tympanus.net/codrops/2026/12/22/the-spark/",
         "date": "Tue, 22 Dec 2026 16:20:18 +0000",
         "summary": "Rebuilding The Monolith's composable particle system with WebGPU compute and TSL, and what a full interactive short needed from it.",
-        "matched_skills": [
-          "blender",
-          "design-system"
-        ]
-      },
-      {
-        "id": "https://tympanus.net/codrops/?p=131629",
-        "source": "codrops",
-        "pillar": "creative_craft",
-        "title": "Designing for Memory: 197 Historias Ilustradas, from Book to Web",
-        "link": "https://tympanus.net/codrops/2026/12/21/197-historias-ilustradas/",
-        "date": "Mon, 21 Dec 2026 15:49:08 +0000",
-        "summary": "Turning a book about the lives of Uruguay’s forcibly disappeared into a digital experience for new generations.",
         "matched_skills": [
           "blender",
           "design-system"
@@ -2129,6 +2142,20 @@
     ],
     "sakugablog": [
       {
+        "id": "https://blog.sakugabooru.com/?p=239280",
+        "source": "sakugablog",
+        "pillar": "creative_craft",
+        "title": "A Fresh, Small Team’s Bittersweet Nostalgia: We Are Aliens Production Notes",
+        "link": "https://blog.sakugabooru.com/2026/12/27/we-are-aliens-production-notes/",
+        "date": "Sun, 27 Dec 2026 17:55:59 +0000",
+        "summary": "Kouhei Kadowaki’s We Are Aliens is a stunning example of small-team, independent artistry bursting into the commercial space. Nostalgic, observational, but also soaked in the subjectivity that makes u",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "moho"
+        ]
+      },
+      {
         "id": "https://blog.sakugabooru.com/?p=239252",
         "source": "sakugablog",
         "pillar": "creative_craft",
@@ -2169,23 +2196,37 @@
           "davinci",
           "moho"
         ]
-      },
-      {
-        "id": "https://blog.sakugabooru.com/?p=239115",
-        "source": "sakugablog",
-        "pillar": "creative_craft",
-        "title": "Jaadugar: A Witch In Mongolia Production Notes #01-06 – Historically Accurate Animation Meets Compelling Artifice",
-        "link": "https://blog.sakugabooru.com/2026/08/07/jaadugar-production-notes-01-06/",
-        "date": "Fri, 07 Aug 2026 18:35:19 +0000",
-        "summary": "Jaadugar: A Witch in Mongolia is a one-of-a-kind effort in historical and cultural accuracy in TV anime, but also smart enough to introduce pointed, imaginative deceit to make for a more compelling st",
-        "matched_skills": [
-          "aftereffects",
-          "davinci",
-          "moho"
-        ]
       }
     ],
     "stashmedia": [
+      {
+        "id": "https://www.stashmedia.tv/?p=124662",
+        "source": "stashmedia",
+        "pillar": "creative_craft",
+        "title": "Best of Stash 2026: Passion Projects!",
+        "link": "https://www.stashmedia.tv/best-of-stash-2026-passion-projects/",
+        "date": "Mon, 28 Dec 2026 09:09:04 +0000",
+        "summary": "Whether created to bolster your portfolio, explore new tools/techniques, or simply as an escape from the restraints of client work, personal projects and spec work provide a crucial outlet for motion ",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "design-system"
+        ]
+      },
+      {
+        "id": "https://www.stashmedia.tv/?p=124682",
+        "source": "stashmedia",
+        "pillar": "creative_craft",
+        "title": "Best of Stash 2026: Advertising!",
+        "link": "https://www.stashmedia.tv/best-of-stash-2026-advertising-2/",
+        "date": "Sun, 27 Dec 2026 06:35:35 +0000",
+        "summary": "Curating exceptional design and animation work from the flood of commercial advertising is a chore but ultimately worthwhile because hidden in all the mediocrity you will find true innovation and rema",
+        "matched_skills": [
+          "aftereffects",
+          "davinci",
+          "design-system"
+        ]
+      },
       {
         "id": "https://www.stashmedia.tv/?p=124607",
         "source": "stashmedia",
@@ -2208,34 +2249,6 @@
         "link": "https://www.stashmedia.tv/best-of-stash-2026-short-films/",
         "date": "Thu, 24 Dec 2026 09:15:07 +0000",
         "summary": "Whether as a way to bolster the reel or as relief from briefs and budgets, personal short films provide a welcome outlet for self-expression and experimentation with 2026 delivering a wonderfully dive",
-        "matched_skills": [
-          "aftereffects",
-          "davinci",
-          "design-system"
-        ]
-      },
-      {
-        "id": "https://www.stashmedia.tv/?p=124640",
-        "source": "stashmedia",
-        "pillar": "creative_craft",
-        "title": "Best of Stash 2026: Brand Films!",
-        "link": "https://www.stashmedia.tv/best-of-stash-2026-brand-films/",
-        "date": "Wed, 23 Dec 2026 10:56:07 +0000",
-        "summary": "Often blurring the line between art and message, studios and marketers continue to expand their use of brand films (produced primarily for online, social, and out-of-home viewing), taking full advanta",
-        "matched_skills": [
-          "aftereffects",
-          "davinci",
-          "design-system"
-        ]
-      },
-      {
-        "id": "https://www.stashmedia.tv/?p=124617",
-        "source": "stashmedia",
-        "pillar": "creative_craft",
-        "title": "Best of Stash 2026: Characters!",
-        "link": "https://www.stashmedia.tv/best-of-stash-2026-characters/",
-        "date": "Tue, 22 Dec 2026 09:00:05 +0000",
-        "summary": "2026 was another stellar year for character-driven design and animation projects with an extraordinary range of styles and production techniques all focused on a singular goal: ensuring the narrative ",
         "matched_skills": [
           "aftereffects",
           "davinci",
@@ -2411,6 +2424,42 @@
     ],
     "blendernation": [
       {
+        "id": "https://www.blendernation.com/?p=204417",
+        "source": "blendernation",
+        "pillar": "creative_craft",
+        "title": "The 1 Idea That Makes Blender Simulation Zones Click",
+        "link": "https://www.blendernation.com/2026/12/28/the-1-idea-that-makes-blender-simulation-zones-click/",
+        "date": "Mon, 28 Dec 2026 08:00:00 +0000",
+        "summary": "Richard Yot demystifies Simulation Zones in Blender's Geometry Nodes in a short tutorial. Source",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://www.blendernation.com/?p=204425",
+        "source": "blendernation",
+        "pillar": "creative_craft",
+        "title": "How to Rig a Bandit in Blender (Step-by-Step)",
+        "link": "https://www.blendernation.com/2026/12/27/how-to-rig-a-bandit-in-blender-step-by-step/",
+        "date": "Sun, 27 Dec 2026 16:00:00 +0000",
+        "summary": "Brian Kouhi shares a free step-by-step guide to rigging a cartoony character in Blender, with downloadable assets for following along. Source",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
+        "id": "https://www.blendernation.com/?p=204435",
+        "source": "blendernation",
+        "pillar": "creative_craft",
+        "title": "Rendering a 240-Frame 1080p Blender 5.2 Cycles Flythrough of the Library of Alexandria",
+        "link": "https://www.blendernation.com/2026/12/26/rendering-a-240-frame-1080p-blender-5-2-cycles-flythrough-of-the-library-of-alexandria/",
+        "date": "Sat, 26 Dec 2026 16:00:00 +0000",
+        "summary": "A procedural Blender reconstruction of the Great Library of Alexandria comes with a Cycles flythrough, an interactive browser walkthrough and a detailed technical breakdown. Source",
+        "matched_skills": [
+          "blender"
+        ]
+      },
+      {
         "id": "https://www.blendernation.com/?p=204445",
         "source": "blendernation",
         "pillar": "creative_craft",
@@ -2418,42 +2467,6 @@
         "link": "https://www.blendernation.com/2026/12/26/real-curvature-in-blender-eevee-geometry-nodes/",
         "date": "Sat, 26 Dec 2026 12:00:00 +0000",
         "summary": "Jim Morren shows how to generate real curvature data with Geometry Nodes and use it in materials in both Eevee and Cycles. Because the setup reads directly from the mesh, the result stays consistent w",
-        "matched_skills": [
-          "blender"
-        ]
-      },
-      {
-        "id": "https://www.blendernation.com/?p=204448",
-        "source": "blendernation",
-        "pillar": "creative_craft",
-        "title": "Rigging Grease Pencil Characters in Blender",
-        "link": "https://www.blendernation.com/2026/12/25/rigging-grease-pencil-characters-in-blender/",
-        "date": "Fri, 25 Dec 2026 16:00:00 +0000",
-        "summary": "Kenan Proffitt’s latest tutorial is a starter guide to creating Grease Pencil character rigs in Blender. You’ll learn how to build a rig for a 2D character and prepare it for animation. Source",
-        "matched_skills": [
-          "blender"
-        ]
-      },
-      {
-        "id": "https://www.blendernation.com/?p=204437",
-        "source": "blendernation",
-        "pillar": "creative_craft",
-        "title": "Holiday Cookies Tutorial",
-        "link": "https://www.blendernation.com/2026/12/25/holiday-cookies-tutorial/",
-        "date": "Fri, 25 Dec 2026 12:00:05 +0000",
-        "summary": "Let’s use some nifty modeling tricks and physics simulation in Blender and create a holiday themed cookie plate. Source",
-        "matched_skills": [
-          "blender"
-        ]
-      },
-      {
-        "id": "https://www.blendernation.com/?p=204441",
-        "source": "blendernation",
-        "pillar": "creative_craft",
-        "title": "How Ray Tracing Works in Blender – 50 Years of Rendering Explained",
-        "link": "https://www.blendernation.com/2026/12/25/how-ray-tracing-works-in-blender-50-years-of-rendering-explained/",
-        "date": "Fri, 25 Dec 2026 08:00:00 +0000",
-        "summary": "Richard Yot gives a condensed overview of rendering technology, starting with raster engines and moving to ray tracing a and full spectral renderers. Worth a watch if you want to learn some of the the",
         "matched_skills": [
           "blender"
         ]
@@ -2466,7 +2479,7 @@
       "last_modified": ""
     },
     "openai_codex": {
-      "etag": "W/\"5ec2f4f3b3482c311e9bfad3b0035704\"",
+      "etag": "W/\"61e37f1a693caba6293376a9544a2802\"",
       "last_modified": ""
     },
     "claude_code_changelog": {
@@ -2490,19 +2503,19 @@
       "last_modified": "Thu, 24 Dec 2026 18:20:37 GMT"
     },
     "langchain_deepagents": {
-      "etag": "\"3d50d3cc82f956e1e7279df752c4d36b\"",
+      "etag": "\"1149d221ea0db924d3b1adf9f47cf62f\"",
       "last_modified": ""
     },
     "simonwillison": {
       "etag": "",
-      "last_modified": "Sat, 26 Dec 2026 05:10:47 GMT"
+      "last_modified": "Sun, 27 Dec 2026 12:25:25 GMT"
     },
     "addyosmani": {
       "etag": "W/\"e05e0ae9c88c516fcf12a90101d5f692-ssl\"",
       "last_modified": ""
     },
     "terminal_bench": {
-      "etag": "\"2267df40a293fe05aced225c87109fc2\"",
+      "etag": "\"6275fb8673c047202e89290e6e545543\"",
       "last_modified": ""
     },
     "tau_bench": {
@@ -2522,7 +2535,7 @@
       "last_modified": ""
     },
     "eugeneyan": {
-      "etag": "W/\"0c9354b7a02825461c39dc81a1aa9530\"",
+      "etag": "W/\"74226a41fe91030323769e8c995a777c\"",
       "last_modified": ""
     },
     "vercel_agent_skills": {
@@ -2530,16 +2543,16 @@
       "last_modified": ""
     },
     "emilkowalski_skills": {
-      "etag": "\"03518cd0e15cbc6e45553b1f0175834c\"",
+      "etag": "\"149202111b5f96458e8ae96a54711745\"",
       "last_modified": ""
     },
     "blender_code_blog": {
-      "etag": "\"32eb3ef9d0c89da4ad51d2c62a56780f\"",
-      "last_modified": "Sat, 26 Dec 2026 12:53:16 GMT"
+      "etag": "\"a4b8695b5947b40501b6156aeab6a6a7\"",
+      "last_modified": "Mon, 28 Dec 2026 14:52:57 GMT"
     },
     "blender_news": {
-      "etag": "\"d891c3ff1867881757b3b156a026853e\"",
-      "last_modified": "Sat, 26 Dec 2026 11:54:07 GMT"
+      "etag": "\"d01582dd68ca14b8ba38cbfdd2310208\"",
+      "last_modified": "Mon, 28 Dec 2026 14:21:03 GMT"
     },
     "nodebpy": {
       "etag": "W/\"32e72630e53da4682a8cd3b26cf1b8f0\"",
@@ -2559,19 +2572,19 @@
     },
     "codrops": {
       "etag": "",
-      "last_modified": "Sat, 26 Dec 2026 09:59:18 GMT"
+      "last_modified": "Mon, 28 Dec 2026 13:24:00 GMT"
     },
     "maximeheckel": {
       "etag": "W/\"c5bd4a0e0b9ab007653b5fb9e79afee3\"",
       "last_modified": "Sat, 26 Dec 2026 01:01:33 GMT"
     },
     "sakugablog": {
-      "etag": "W/\"90aa12d89ead373a2b09536ef6470669\"",
-      "last_modified": "Sun, 20 Dec 2026 15:50:36 GMT"
+      "etag": "W/\"7e478796dcf5057371b1797643c94644\"",
+      "last_modified": "Mon, 28 Dec 2026 10:59:19 GMT"
     },
     "stashmedia": {
-      "etag": "W/\"52148493f6ce0e0b31b580a4f6f4b3c0\"",
-      "last_modified": "Fri, 25 Dec 2026 07:49:01 GMT"
+      "etag": "\"5e01cd238d0c03ee8c2c325fff77cfc6-gzip\"",
+      "last_modified": "Mon, 28 Dec 2026 09:09:04 GMT"
     },
     "simonschreibt": {
       "etag": "\"f40880fa1201d53d035ca63394b5e4f8-gzip\"",
@@ -2583,11 +2596,11 @@
     },
     "cgchannel": {
       "etag": "",
-      "last_modified": "Fri, 25 Dec 2026 10:42:20 GMT"
+      "last_modified": "Sun, 27 Dec 2026 10:22:55 GMT"
     },
     "blendernation": {
       "etag": "",
-      "last_modified": "Sat, 26 Dec 2026 12:49:22 GMT"
+      "last_modified": "Mon, 28 Dec 2026 09:22:35 GMT"
     }
   }
 }

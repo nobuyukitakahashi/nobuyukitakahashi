@@ -37,5 +37,5 @@ Web・LP・資料・UI・グラフィックの制作・改修時は必ず [`desi
 2. **参考サイト実測並置の義務化**：参考URLや目標サイトがある場合、言葉・記憶だけで真似ず、実装前に必ず実画面スクショ＋実DOM数値（ロゴ幅・見出し幅・サイズ比・字間・余白率・色面積比）を取得して `read_file` 目視比較し、QAでも並置検収する。
 3. **和文タイポ精密ロック ＆ 独立目視前デプロイ完了禁止**：ロゴとメインコピーの基準幅整列、極太和文（`weight>=800`）での `palt`×負トラッキング潰れ禁止、和文1文字落ちゼロを実DOM計測で保証し、独立目視検収（`qa-verifier` / `visual-qa-verifier`）の `PASS` 前に本番完了扱いしない。
 
-## 9. 全プロジェクト共通・映像＆カット割りマスターゲート（巨匠2原則強制）
-動画・アニメ・CM・3DCG・編集・コンテ制作時は、必ず [`QUICKREF_コンテ演出・禁止則カード.md`](file:///G:/マイドライブ/git/antigravity/animation/manual/QUICKREF_コンテ演出・禁止則カード.md)（富野由悠季『映像の原則』×宮崎駿『カリオストロの城』）と [`INDEX_カリオストロの城_カット割り対照表.md`](file:///G:/マイドライブ/git/antigravity/animation/manual/INDEX_カリオストロの城_カット割り対照表.md) §4（実測秒数早見表）を事前参照し、実制作・生成前に `python "G:/マイドライブ/git/antigravity/animation/scripts/verify_storyboard.py" <storyboard.json> --strict`（`PASS` 強制：板付き禁止・180°軸・俯瞰抑制・`Follow`用語統一・O.L.最小8f・光学処理整合・極短×長回し緩急波形・電気的無音禁止）を通過させること。
+## 9. 映像＆カット割りマスターゲート（富野×宮崎2原則）
+動画・アニメ・CM・3DCG・コンテ制作時は事前に [`QUICKREF`](file:///G:/マイドライブ/git/antigravity/animation/manual/QUICKREF_コンテ演出・禁止則カード.md) と [`カット割り対照表§4`](file:///G:/マイドライブ/git/antigravity/animation/manual/INDEX_カリオストロの城_カット割り対照表.md) を参照し、生成前に `python "G:/マイドライブ/git/antigravity/animation/scripts/verify_storyboard.py" <storyboard.json> --strict`（PASS必須：板付き禁止・180°軸・Follow統一・O.L.>=8f・緩急波形・無音禁止）を通過させること。

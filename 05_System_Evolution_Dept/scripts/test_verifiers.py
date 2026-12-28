@@ -208,6 +208,27 @@ class TestEvo58Verifiers(unittest.TestCase):
                 rep_buried,
             )
 
+            # 5) White alpha-edge halo on transparent cutout -> FAIL with --check-halo
+            im_halo = Image.new("RGBA", (320, 320), (0, 0, 0, 0))
+            dr_halo = ImageDraw.Draw(im_halo)
+            dr_halo.rectangle([58, 58, 262, 262], fill=(250, 250, 250, 255))
+            dr_halo.rectangle([62, 62, 258, 258], fill=(40, 120, 190, 255))
+            p_halo = d / "white_halo.png"
+            im_halo.save(p_halo)
+
+            proc_halo = subprocess.run(
+                [sys.executable, str(VERIFY_RENDER), str(p_halo), "--check-halo", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_halo.returncode, 1, proc_halo.stdout + proc_halo.stderr)
+            rep_halo = json.loads(proc_halo.stdout)
+            self.assertTrue(
+                any("White alpha-edge halo detected" in e for e in rep_halo["reports"][0]["errors"]),
+                rep_halo,
+            )
+
             # 5) Transparent .mov multi-frame scan (frame 0 & 2 clean, frame 1 clipped at y=0)
             ffmpeg_bin = shutil.which("ffmpeg")
             if ffmpeg_bin:

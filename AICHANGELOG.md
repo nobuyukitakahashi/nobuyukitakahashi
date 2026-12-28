@@ -1,5 +1,18 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-28 (v60.3): Unattended Radar 提案全件適用 — 常時ルール §9 圧縮ラチェット復帰（`-315 B`）・`blender/SKILL.md` 分離（`-1,555 B` / `warnings=0`）・Cycles OptiX 高速化3原則還流・透過白フチ検疫 `--check-halo`・100MB超PDF直読事前ガード・`ps_command.js` 最短 `FIX:` 化・`upstream_state` 同期・`iidajob.com` `.sql` 可逆 `.gz` 圧縮（`test_verifiers` 39/39×2・`verify_org --strict-ratchet` PASS×2・`verify_all_projects` 41/41 0 warnings・独立 `qa-verifier` PASS）
+
+### 変更理由
+1. `radar_20261228.md` で検出された `verify_org.py` ラチェット回帰3件（`d666277` 由来の `rule_files_total_bytes` `+221 B` 超過・`rule_estimated_tokens` `+73` 超過・`blender/SKILL.md` `4,586 B > 4,500 B`）を Zero-Net-Bloat 原則で完全解消するため。
+2. 内部軌跡の QA 差し戻し要因（透過前景BOOKの白フチ抜き残り）・100MB超PDF `read_file` クラッシュ・`org_guard` Hook 摩擦を予防的に決定論コード化し、外部レーダーで得た Blender Cycles OptiX 最適化知見を `/blender` リファレンスへ還流するため。
+
+### Before / After
+- **Tier 2（[`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md)）**: §9 を必須2リンク・`verify_storyboard.py --strict`・制約全保持のまま圧縮（`7,436 B ➔ 7,121 B`, `-315 B`）。`rule_files_total_bytes` は **`22,278 B ➔ 21,963 B`**（上限 `22,057 B` 内）、`rule_estimated_tokens` は **`6,037 ➔ 5,948`**（上限 `5,964` 内）へ復帰。
+- **Tier 1（[`blender/SKILL.md`](.agents/skills/blender/SKILL.md)・[`material-and-scene-recipes-5x.md`](.agents/skills/blender/references/material-and-scene-recipes-5x.md)・[`verify_render_frame.py`](.agents/skills/blender/scripts/verify_render_frame.py)・[`cli-and-workflows.md`](.agents/skills/gemini-video/references/cli-and-workflows.md)・[`fs_io.js`](.agents/plugins/global-master-rules/scripts/guards/fs_io.js)・[`ps_command.js`](.agents/plugins/global-master-rules/scripts/guards/ps_command.js)・[`test_verifiers.py`](05_System_Evolution_Dept/scripts/test_verifiers.py)・[`org_quality_ratchet.json`](05_System_Evolution_Dept/state/org_quality_ratchet.json)）**: `blender/SKILL.md` を **`4,586 B ➔ 3,031 B`**（`warnings_count: 1 ➔ 0`）へ分離し `material-and-scene-recipes-5x.md` に §4.5 Cycles OptiX 高速化3原則（`use_persistent_data` / Mist・Volume分離 / `sample_clamp_direct`）と §4.6 CLI補足を追加。`verify_render_frame.py` に白フチハロー検出 `--check-halo`（内部白被写体誤検知回避付き）を追加、`fs_io.js` に100MB超PDF直読事前遮断ガード（`FIX:` 付き）と `cli-and-workflows.md` §4 分割規約を追加、`ps_command.js` の `&&`/`||`・`rg` 拒否文を最短 `FIX:` 例へ改善。ラチェット上限 `skills_frontmatter_bytes` を `5,074 ➔ 5,059 B` へ自動引き締め。
+- **Tier 0（[`upstream_state.json`](05_System_Evolution_Dept/state/upstream_state.json)・`iidajob.com` バックアップ）**: `check_upstream_radar.py --strict --update-state` でベースライン同期（Cycle 2: 304×26 / 差分0）、`iidajob.com/backups/20261224_c0404_tpm/*.sql` 4件を SHA-256 検証付きで `.sql.gz` 圧縮（`verify_all_projects.py`: `audited=41, critical=0, warnings=0`）。進化ログ [`evolution_20261228_v60_3_ratchet_restore_and_radar_remediation.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261228_v60_3_ratchet_restore_and_radar_remediation.md) 記録。
+
+---
+
 ## 2026-12-26 (v60.2): 忖度なし採否助言ルールの永続化（常時ルール `-87 B` 純減）＆ デザイン・アニメ・ゲーム・3DCG表現力4領域自動リサーチ（`creative_craft` 第5ピラー・計32フィード）統合 — DADSカラー常設見送り却下記憶、実測選定8フィード（ETag/304キャッシュ＋専用信号/ノイズフィルタ・他ピラー非汚染）、無人定期監視権限同期（常時ルール `-87 B`・FM `±0 B`・`check_upstream_radar --strict` 32/32×2・`test_verifiers` 39/39×2・`verify_org --strict-ratchet` PASS・独立 `qa-verifier` PASS）
 
 ### 変更理由

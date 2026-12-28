@@ -331,6 +331,19 @@ function handleReadFile(args, payload) {
         };
       } else if (fs.statSync(resolvedReadPath).isFile()) {
         const fileBytes = fs.statSync(resolvedReadPath).size;
+        if (/\.pdf$/i.test(readPath) && fileBytes > 104857600) {
+          return {
+            decision: "deny",
+            reason:
+              "PDF上限超過事前ガード（read_file 100MB制限）: `" +
+              path.posix.basename(readPath) +
+              "` は " +
+              (fileBytes / 1048576).toFixed(1) +
+              " MB（上限 100 MB 超）です。FIX: `pdftoppm -png -r 120 -f 1 -l 4 \"" +
+              readPath +
+              "\" out_page` または Python `pypdf`/`pymupdf` で必要ページを抽出するか、既存PNG確認シートを参照してください。",
+          };
+        }
         if (/\.(?:png|jpe?g|webp|bmp|tiff?)$/i.test(readPath) && fileBytes > 1572864) {
           const previewJpg = tryCreateDownscaledImagePreview(resolvedReadPath, payload);
           if (previewJpg) {

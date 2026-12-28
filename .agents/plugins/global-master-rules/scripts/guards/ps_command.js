@@ -22,7 +22,7 @@ function checkRunCommand(rawCmd) {
     return {
       decision: "deny",
       reason:
-        "PowerShell 5.1構文ガード: 裸の `&&` / `||` は Windows PowerShell 5.1 で構文エラーになります。`;` と `$LASTEXITCODE`（または `$?`）を使用してください。",
+        "PowerShell 5.1構文ガード: 裸の `&&` / `||` は Windows PowerShell 5.1 で構文エラーになります。FIX: `cmd1; if ($LASTEXITCODE -eq 0) { cmd2 }`（または `;` 区切り）を使用してください。",
     };
   }
 
@@ -73,7 +73,7 @@ function checkRunCommand(rawCmd) {
     return {
       decision: "deny",
       reason:
-        "Windows未導入コマンドガード: このWindows環境には `rg` (ripgrep) が導入されていません。`Select-String`、`git grep`、または Python スクリプトを使用してください。",
+        "Windows未導入コマンドガード: このWindows環境には `rg` (ripgrep) が導入されていません。FIX: `Select-String -Path <path> -Pattern \"<pat>\"` または `git grep \"<pat>\"` を使用してください。",
     };
   }
 

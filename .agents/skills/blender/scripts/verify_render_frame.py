@@ -66,6 +66,7 @@ def _analyze_rgba_bytes(
     strict_edges: bool,
     max_blown_ratio: float,
     check_outline: bool,
+    check_halo: bool = False,
 ) -> dict[str, Any]:
     """Analyze a single WxH RGBA8888 frame using numpy (fast path) or pure Python fallback."""
     try:
@@ -151,6 +152,41 @@ def _analyze_rgba_bytes(
         blown_px = int(np.count_nonzero(eval_mask & (r >= 252) & (g >= 252) & (b >= 252)))
         blown_ratio = round(blown_px / float(max(1, eval_count)), 4) if eval_count >= 64 else 0.0
 
+        # Alpha-edge white halo detection (fringing / uncleaned white background cutout)
+        halo_ratio = 0.0
+        halo_white_px = 0
+        halo_border_px = 0
+        halo_detected = False
+        if has_alpha_bg and fg_count >= 64:
+            padded_bg = np.pad(~fg_mask, ((1, 1), (1, 1)), mode="constant", constant_values=True)
+            adj_bg = padded_bg[:-2, 1:-1] | padded_bg[2:, 1:-1] | padded_bg[1:-1, :-2] | padded_bg[1:-1, 2:]
+            border_mask = fg_mask & adj_bg
+            interior_mask = fg_mask & (~border_mask)
+            c_min = np.minimum(np.minimum(r, g), b)
+            c_max = np.maximum(np.maximum(r, g), b)
+            near_white = (c_min >= 230) & ((c_max - c_min) <= 28)
+            halo_border_px = int(np.count_nonzero(border_mask))
+            halo_white_px = int(np.count_nonzero(border_mask & near_white))
+            if halo_border_px >= 40:
+                halo_ratio = round(halo_white_px / float(halo_border_px), 4)
+                int_count = int(np.count_nonzero(interior_mask))
+                int_white_ratio = (
+                    float(np.count_nonzero(interior_mask & near_white)) / float(int_count)
+                    if int_count >= 40
+                    else 0.0
+                )
+                if halo_white_px >= 30 and halo_ratio >= 0.30 and (halo_ratio - int_white_ratio) >= 0.20:
+                    halo_detected = True
+                else:
+                    fringe_mask = (a >= alpha_threshold) & (a <= 220)
+                    fringe_px = int(np.count_nonzero(fringe_mask))
+                    fringe_white_px = int(np.count_nonzero(fringe_mask & near_white))
+                    if fringe_px >= 40 and (fringe_white_px / float(fringe_px)) >= 0.60 and int_white_ratio < 0.45:
+                        halo_ratio = round(fringe_white_px / float(fringe_px), 4)
+                        halo_white_px = fringe_white_px
+                        halo_border_px = fringe_px
+                        halo_detected = True
+
     except ImportError:
         # Pure-Python fallback if numpy is unavailable
         total_px = width * height
@@ -207,6 +243,10 @@ def _analyze_rgba_bytes(
         outline_ratio = None
         top_dark_px = 0
         bottom_dark_px = 0
+        halo_ratio = 0.0
+        halo_white_px = 0
+        halo_border_px = 0
+        halo_detected = False
 
     enforce_edges = has_alpha_bg or strict_edges or bg_is_uniform_studio
     clipped_edges: dict[str, int] = {}
@@ -243,6 +283,10 @@ def _analyze_rgba_bytes(
         "top_dark_px": top_dark_px,
         "bottom_dark_px": bottom_dark_px,
         "outline_buried": outline_buried,
+        "halo_detected": halo_detected,
+        "halo_ratio": halo_ratio,
+        "halo_white_px": halo_white_px,
+        "halo_border_px": halo_border_px,
         "asymmetry_warn": asymmetry_warn,
     }
 
@@ -280,6 +324,7 @@ def inspect_target(
     strict_edges: bool,
     max_blown_ratio: float,
     check_outline: bool,
+    check_halo: bool,
     allow_empty_frames: bool,
     max_frames: int,
 ) -> dict[str, Any]:
@@ -325,11 +370,12 @@ def inspect_target(
                 strict_edges=strict_edges,
                 max_blown_ratio=max_blown_ratio,
                 check_outline=check_outline,
+                check_halo=check_halo,
             )
             f_rep["frame_index"] = idx
             f_rep["frame_label"] = fp.name
             frame_reports.append(f_rep)
-        return _summarize_frames(target_path, frame_reports, allow_empty_frames, check_outline, max_blown_ratio)
+        return _summarize_frames(target_path, frame_reports, allow_empty_frames, check_outline, check_halo, max_blown_ratio)
 
     ext = target_path.suffix.lower()
     if ext in IMAGE_EXTS:
@@ -344,6 +390,7 @@ def inspect_target(
             strict_edges=strict_edges,
             max_blown_ratio=max_blown_ratio,
             check_outline=check_outline,
+            check_halo=check_halo,
         )
         f_rep["frame_index"] = 0
         f_rep["frame_label"] = target_path.name
@@ -352,6 +399,7 @@ def inspect_target(
             [f_rep],
             allow_empty_frames,
             check_outline,
+            check_halo,
             max_blown_ratio,
             dimensions=f"{w}x{h}",
         )
@@ -389,6 +437,7 @@ def inspect_target(
                     strict_edges=strict_edges,
                     max_blown_ratio=max_blown_ratio,
                     check_outline=check_outline,
+                    check_halo=check_halo,
                 )
                 f_rep["frame_index"] = raw_idx
                 f_rep["frame_label"] = f"f{raw_idx:04d}"
@@ -416,6 +465,7 @@ def inspect_target(
             frame_reports,
             allow_empty_frames,
             check_outline,
+            check_halo,
             max_blown_ratio,
             dimensions=f"{w}x{h}",
             pix_fmt=meta["pix_fmt"],
@@ -436,6 +486,7 @@ def _summarize_frames(
     frame_reports: list[dict[str, Any]],
     allow_empty_frames: bool,
     check_outline: bool,
+    check_halo: bool,
     max_blown_ratio: float,
     dimensions: str = "",
     pix_fmt: str = "",
@@ -449,6 +500,7 @@ def _summarize_frames(
     blown_frames: list[tuple[str, float]] = []
     warn_blown_frames: list[tuple[str, float]] = []
     buried_frames: list[tuple[str, float, int, int]] = []
+    halo_frames: list[tuple[str, float, int, int]] = []
     asym_frames: list[tuple[str, str]] = []
 
     for fr in frame_reports:
@@ -463,6 +515,8 @@ def _summarize_frames(
             warn_blown_frames.append((lbl, fr["blown_ratio"]))
         if fr["outline_buried"]:
             buried_frames.append((lbl, fr["outline_bottom_to_top_ratio"], fr["top_dark_px"], fr["bottom_dark_px"]))
+        if fr.get("halo_detected"):
+            halo_frames.append((lbl, fr["halo_ratio"], fr["halo_white_px"], fr["halo_border_px"]))
         if fr["asymmetry_warn"]:
             asym_frames.append((lbl, fr["asymmetry_warn"]))
 
@@ -509,6 +563,18 @@ def _summarize_frames(
         else:
             warnings.append(msg)
 
+    if halo_frames:
+        worst_lbl, worst_ratio, w_px, b_px = max(halo_frames, key=lambda x: x[1])
+        h_msg = (
+            f"White alpha-edge halo detected in {len(halo_frames)}/{total} frame(s) "
+            f"(ratio={worst_ratio * 100:.1f}%, white_px={w_px}/{b_px} at {worst_lbl}). "
+            "Fix: defringe/erode alpha matte by 1-2px or premultiply edges before compositing."
+        )
+        if check_halo:
+            errors.append(h_msg)
+        else:
+            warnings.append(h_msg)
+
     if asym_frames and not any(clipped_by_edge.values()):
         lbl0, detail0 = asym_frames[0]
         warnings.append(f"Asymmetric tight framing in {len(asym_frames)}/{total} frame(s) (e.g. {lbl0}: {detail0}).")
@@ -541,6 +607,7 @@ def main() -> int:
     parser.add_argument("--strict-edges", action="store_true", help="Enforce 4-edge clipping check even on non-uniform opaque scenes")
     parser.add_argument("--max-blown-ratio", type=float, default=0.12, help="Max saturated white ratio in foreground (default: 0.12)")
     parser.add_argument("--check-outline", action="store_true", help="Treat missing bottom Solidify dark outline as FAIL instead of WARN")
+    parser.add_argument("--check-halo", action="store_true", help="Treat white alpha-edge halo/fringing on transparent cutouts as FAIL instead of WARN")
     parser.add_argument("--allow-empty-frames", action="store_true", help="Allow leading/trailing fully transparent fade frames in video")
     parser.add_argument("--max-frames", type=int, default=0, help="Cap video frames inspected (0 = inspect all frames)")
     parser.add_argument("--json", action="store_true", help="Emit full JSON report")
@@ -560,6 +627,7 @@ def main() -> int:
             strict_edges=args.strict_edges,
             max_blown_ratio=args.max_blown_ratio,
             check_outline=args.check_outline,
+            check_halo=args.check_halo,
             allow_empty_frames=args.allow_empty_frames,
             max_frames=args.max_frames,
         )

@@ -171,3 +171,13 @@ def setup_multipass_viewlayer_compositor_5x(scene: bpy.types.Scene, out_dir: str
    - **① EEVEE レイトレーシング**: `scene.eevee.use_raytracing = True`（透過・金属反射があるシーンでは必須）。
    - **② カメラ被写界深度 (DoF)**: `cam_data.dof.use_dof = True`、`focus_object`（または `focus_distance`）と `aperture_fstop`（ミニチュア/強ボケ `1.4〜2.8`、標準立体感 `4.0〜8.0`）を設定。
    - **③ Compositor 光学仕上げ**: 旧EEVEEのブルーム設定は廃止済のため、5.x `CompositorNodeTree` 内の `CompositorNodeGlare`（発光・ハイライト滲み）および極微小な `CompositorNodeLensdist`（色収差 `Dispersion <= 0.01`）で光学的空気感を加える。
+
+### 4.5 Cycles 大規模フライスルー OptiX 高速化 ＆ ノイズ抑制 3点セット（実測準拠）
+19,000+オブジェクト規模の240fアニメーションで **`35.8s/f (720p) → 12.9s/f (1080p)`**（*Library of Alexandria* 実測事例・Blender 5.2+）を達成する3原則：
+1. **OptiX BVH メモリ常駐 (`Persistent Data`)**: `scene.render.use_persistent_data = True` を有効化し、フレームごとのBVH再構築オーバーヘッドを排除する（静的ジオメトリ中心のカメラ移動に絶大）。
+2. **遠景霞（Mist Pass）と室内ボリュメトリックの分離**: 広い屋外・遠景は `view_layer.use_pass_mist = True` で後処理合成し、室内 `Volume Scatter` ドメインは室内空間だけに限定する（シャドウの斑点ノイズ speckles と計算爆発を防止）。
+3. **Direct Sample Clamping のみでファイアフライ抑制**: `scene.cycles.sample_clamp_direct = 10.0`（目安 `5〜15`）のみを設定して遠景スペキュラ・ファイアフライを抑え、間接光（`sample_clamp_indirect` の過剰な低値）やオイルランプ等の主光源ハイライト階調を潰さない。
+
+### 4.6 Headless CLI 実行パス ＆ 演出基準補足
+- **Windows Headless CLI 標準パス**: `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe --background --python <script.py>`（未導入時は `5.2` へフォールバック）。
+- **カメラ演出基準**: 目線やや下を基本とし、「真」4アングル（真上/真横/真正面/真裏）連用禁止・T.U./Dolly とズームの明確区別（`global-master-rules` §9 参照）。
