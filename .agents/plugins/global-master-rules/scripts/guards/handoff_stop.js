@@ -446,6 +446,247 @@ function checkSingleFileSyntax(filePath) {
   return null;
 }
 
+function inspectUnmonitoredSubagentsOnStop(payload) {
+  if (process.env.ORG_GUARD_DISABLE_SUBAGENT_WATCHDOG === "1") {
+    return null;
+  }
+  const txPath = resolveTranscriptFilePath(payload);
+  if (!txPath) return null;
+  let rawTxt = "";
+  try {
+    rawTxt = fs.readFileSync(txPath, "utf8");
+  } catch (_) {
+    return null;
+  }
+
+  const events = [];
+  for (const rawLine of rawTxt.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    try {
+      events.push(JSON.parse(line));
+    } catch (_) {}
+  }
+  if (events.length === 0) return null;
+
+  if (
+    events[0] &&
+    String(events[0].type || "") === "SYSTEM_MESSAGE" &&
+    String(events[0].source || "") !== "SYSTEM_SDK"
+  ) {
+    return null;
+  }
+
+  const inFlightSubagents = new Map();
+  const scheduleTaskIds = new Set();
+  const turnDelegatedSubagents = new Set();
+  let turnSchedules = [];
+  let turnAskedUser = false;
+  let turnLastAssistantText = "";
+  let lastWakeIdx = -1;
+  let lastWakeIsWatchdog = false;
+  let pendingQueue = [];
+
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i] || {};
+    const stype = String(ev.type || "");
+    const ssource = String(ev.source || "");
+    const rawContent = String(ev.content || "");
+
+    const isInjectedHookMsg =
+      stype === "SYSTEM_MESSAGE" &&
+      (ssource === "SYSTEM_SDK" || /system message was injected by a PreInvocation hook/i.test(rawContent));
+
+    if (stype === "USER_INPUT" || (stype === "SYSTEM_MESSAGE" && !isInjectedHookMsg)) {
+      if (stype === "USER_INPUT" && isWorkflowPromptText(rawContent)) {
+        return null;
+      }
+      lastWakeIdx = i;
+      pendingQueue = [];
+      turnDelegatedSubagents.clear();
+      turnSchedules = [];
+      turnAskedUser = false;
+      turnLastAssistantText = "";
+      lastWakeIsWatchdog = false;
+
+      if (stype === "SYSTEM_MESSAGE") {
+        const senderMatch = rawContent.match(/\[Message\][^\r\n]*\bsender=([^\s\r\n]+)/);
+        const rawSender = senderMatch && senderMatch[1] ? senderMatch[1].trim() : "";
+        if (rawSender) {
+          if (scheduleTaskIds.has(rawSender)) {
+            lastWakeIsWatchdog = true;
+          } else if (!rawSender.includes("/task-")) {
+            const baseSender = rawSender.includes("/") ? rawSender.split("/")[0] : rawSender;
+            inFlightSubagents.delete(baseSender);
+          }
+        }
+        if (/ウォッチドッグ発火|watchdog/i.test(rawContent)) {
+          lastWakeIsWatchdog = true;
+        }
+      }
+      continue;
+    }
+
+    if (stype === "PLANNER_RESPONSE") {
+      pendingQueue = [];
+      const tcs = Array.isArray(ev.tool_calls) ? ev.tool_calls : [];
+      if (tcs.length === 0 && rawContent.trim()) {
+        turnLastAssistantText = rawContent.trim();
+      }
+      for (const tc of tcs) {
+        if (!tc || typeof tc !== "object") {
+          pendingQueue.push({ idx: i, name: "", args: {} });
+          continue;
+        }
+        const tname = String(tc.name || "");
+        if (tname === "finish") {
+          return null;
+        }
+        const targs = tc.args && typeof tc.args === "object" ? tc.args : {};
+        if (tname === "ask_question") {
+          turnAskedUser = true;
+        }
+        pendingQueue.push({ idx: i, name: tname, args: targs });
+      }
+      continue;
+    }
+
+    if (stype === "GENERIC" && pendingQueue.length > 0) {
+      const matched = pendingQueue.shift();
+      if (!matched || !matched.name) continue;
+      const st = String(ev.status || "").trim().toUpperCase();
+      const isErr =
+        /tool call denied by pre-tool hook|blocked by pre-tool hook|^Encountered error in (?:tool|step) execution/im.test(
+          rawContent
+        );
+      if (isErr) continue;
+
+      if (matched.name === "invoke_subagent" && st === "DONE") {
+        const cidMatch =
+          rawContent.match(/"conversationId"\s*:\s*"([A-Za-z0-9_.-]+)"/) ||
+          rawContent.match(/Conversation ID:\s*([A-Za-z0-9_.-]+)/i);
+        if (cidMatch && cidMatch[1]) {
+          const subId = cidMatch[1];
+          inFlightSubagents.set(subId, { stepIdx: i });
+          if (i > lastWakeIdx) {
+            turnDelegatedSubagents.add(subId);
+          }
+        }
+      } else if (matched.name === "send_message" && st === "DONE") {
+        const msgMatch = rawContent.match(/Message sent to\s+"?([A-Za-z0-9_.-]+)"?/i);
+        const fallbackRecipient = unquoteArgString(matched.args.Recipient || matched.args.recipient || "").trim();
+        const subId = (msgMatch && msgMatch[1]) || fallbackRecipient;
+        if (subId && /^[A-Za-z0-9_.-]{4,128}$/.test(subId)) {
+          inFlightSubagents.set(subId, { stepIdx: i });
+          if (i > lastWakeIdx) {
+            turnDelegatedSubagents.add(subId);
+          }
+        }
+      } else if (matched.name === "manage_subagents" && st === "DONE") {
+        const act = unquoteArgString(matched.args.Action || matched.args.action || "").trim().toLowerCase();
+        if (act === "kill_all") {
+          inFlightSubagents.clear();
+          turnDelegatedSubagents.clear();
+        } else if (act === "kill") {
+          let ids = matched.args.ConversationIds || matched.args.conversationIds || [];
+          if (typeof ids === "string") {
+            try {
+              ids = JSON.parse(unquoteArgString(ids));
+            } catch (_) {
+              ids = [];
+            }
+          }
+          if (Array.isArray(ids)) {
+            for (const rawId of ids) {
+              const cid = unquoteArgString(rawId).trim();
+              if (cid) {
+                inFlightSubagents.delete(cid);
+                turnDelegatedSubagents.delete(cid);
+              }
+            }
+          }
+        }
+      } else if (matched.name === "schedule" && (st === "RUNNING" || st === "DONE")) {
+        const tidMatch = rawContent.match(/task id:\s*([^\s\r\n]+)/i);
+        if (tidMatch && tidMatch[1]) {
+          scheduleTaskIds.add(tidMatch[1].trim());
+        }
+        if (i > lastWakeIdx) {
+          const rawDur = unquoteArgString(matched.args.DurationSeconds ?? matched.args.durationSeconds ?? "");
+          const dur = rawDur === "" ? NaN : Number(rawDur);
+          const cond = unquoteArgString(matched.args.TimerCondition ?? matched.args.timerCondition ?? "never").trim();
+          if (Number.isFinite(dur) && dur > 0 && dur <= 300) {
+            turnSchedules.push({ dur, cond });
+          }
+        }
+      }
+    }
+  }
+
+  const mustMonitorIds = new Set(turnDelegatedSubagents);
+  if (lastWakeIsWatchdog && inFlightSubagents.size > 0 && !turnAskedUser) {
+    const askingHumanRe =
+      /[?？]\s*$|ご指示ください|選択してください|選んでください|承認をお願い|ご承認|ご返信ください|お知らせください/;
+    if (!askingHumanRe.test(turnLastAssistantText.slice(-300))) {
+      for (const activeId of inFlightSubagents.keys()) {
+        mustMonitorIds.add(activeId);
+      }
+    }
+  }
+
+  if (mustMonitorIds.size === 0) {
+    return null;
+  }
+
+  const isIdCovered = (subId) => {
+    for (const sch of turnSchedules) {
+      const cLower = sch.cond.toLowerCase();
+      if (sch.cond === subId || cLower === "never") return true;
+      if (cLower === "any" && mustMonitorIds.size === 1) return true;
+    }
+    return false;
+  };
+
+  const uncoveredIds = [...mustMonitorIds].filter((id) => !isIdCovered(id));
+  if (uncoveredIds.length === 0) {
+    return null;
+  }
+
+  const convKey = sanitizeId(payload.conversationId || "global");
+  const stateDir = getGuardStateDir();
+  const wdStateFile = path.join(stateDir, `watchdog_stop_${convKey}.json`);
+  try {
+    if (fs.existsSync(wdStateFile)) {
+      const prev = JSON.parse(fs.readFileSync(wdStateFile, "utf8"));
+      if (prev && typeof prev.lastWakeIdx === "number" && prev.lastWakeIdx === lastWakeIdx) {
+        return null;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    fs.mkdirSync(stateDir, { recursive: true });
+    fs.writeFileSync(
+      wdStateFile,
+      JSON.stringify({ lastWakeIdx, uncoveredIds, ts: Date.now() }) + "\n",
+      "utf8"
+    );
+  } catch (_) {}
+
+  const scheduleHints = uncoveredIds
+    .map(
+      (id) =>
+        `schedule(DurationSeconds=180, TimerCondition="${id}", Prompt="ウォッチドッグ発火: サブエージェント ${id} から3分間応答がありません。直ちに manage_subagents と transcript.jsonl を確認し、ハングしていれば強制復旧してください。")`
+    )
+    .join(" / ");
+
+  return {
+    decision: "continue",
+    reason:
+      `[サブエージェント無監視放置防止ゲート（ハード強制）] サブエージェント (${uncoveredIds.join(", ")}) を起動・再開しましたが、死活監視タイマー (\`schedule\`) が未設定のままターンを終了しようとしています。無音ハング放置を防止するため、今すぐ ${scheduleHints} を呼び出してから待機に入ってください（ユーザーへの重複報告は不要です）。`,
+  };
+}
+
 function handleStop(payload) {
   if (payload.continuationActive === true) {
     return {};
@@ -503,6 +744,12 @@ function handleStop(payload) {
   }
 
   const isSubagentOrWorkflow = Boolean(detectSubagentType(payload) || isWorkflowPromptText(payload.lastUserInput));
+  if (!isSubagentOrWorkflow) {
+    const watchdogRes = inspectUnmonitoredSubagentsOnStop(payload);
+    if (watchdogRes) {
+      return watchdogRes;
+    }
+  }
   const needsTxInspection =
     payload.fullyIdle !== false &&
     !isSubagentOrWorkflow &&
@@ -639,6 +886,7 @@ module.exports = {
   getAutoHandoffThreshold,
   isReadOnlyShellCommand,
   inspectTranscriptForAutoHandoff,
+  inspectUnmonitoredSubagentsOnStop,
   handlePreInvocation,
   checkSingleFileSyntax,
   handleStop,

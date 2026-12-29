@@ -125,7 +125,7 @@ process.stdin.on("end", async () => {
       if (missingRes) {
         return respond(missingRes);
       }
-      return respond(checkRunCommand(cmd));
+      return respond(checkRunCommand(cmd, args));
     }
     if (toolName === "read_file") {
       return respond(handleReadFile(args, payload));

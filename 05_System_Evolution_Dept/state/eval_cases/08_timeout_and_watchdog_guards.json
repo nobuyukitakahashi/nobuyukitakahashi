@@ -1,0 +1,340 @@
+{
+  "schema_version": 1,
+  "suite": "08_timeout_and_watchdog_guards",
+  "case_count": 23,
+  "cases": [
+    {
+      "name": "timeout_inject_60s_when_omitted_on_non_daemon",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Write-Output 'ok'"
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_overwrite": {
+        "NotificationTimeoutSeconds": 60
+      }
+    },
+    {
+      "name": "timeout_inject_60s_when_zero_or_negative",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Write-Output 'ok'",
+            "NotificationTimeoutSeconds": 0
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_overwrite": {
+        "NotificationTimeoutSeconds": 60
+      }
+    },
+    {
+      "name": "timeout_clamp_to_300s_when_exceeding_cap",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Write-Output 'ok'",
+            "NotificationTimeoutSeconds": 900
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_overwrite": {
+        "NotificationTimeoutSeconds": 300
+      }
+    },
+    {
+      "name": "timeout_preserved_when_valid_45s",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "Write-Output 'ok'",
+            "NotificationTimeoutSeconds": 45
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_no_overwrite": true
+    },
+    {
+      "name": "timeout_not_injected_when_is_daemon_true",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "npm run dev",
+            "IsDaemon": true
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_no_overwrite": true
+    },
+    {
+      "name": "auto_harden_ssh_without_dash_n_remote_cmd",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ssh -p 2222 iidajob@ssh-iidajob.heteml.net \"wp post get 29561\""
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_overwrite": {
+        "NotificationTimeoutSeconds": 60,
+        "CommandLine": "ssh -n -o BatchMode=yes -o ConnectTimeout=15 -p 2222 iidajob@ssh-iidajob.heteml.net \"wp post get 29561\""
+      }
+    },
+    {
+      "name": "auto_harden_ssh_chained_after_semicolon_without_dash_n",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": ".\\wp-remote.bat post get 29561; ssh iidajob@ssh-iidajob.heteml.net \"md5sum style.css\""
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_overwrite": {
+        "NotificationTimeoutSeconds": 60,
+        "CommandLine": ".\\wp-remote.bat post get 29561; ssh -n -o BatchMode=yes -o ConnectTimeout=15 iidajob@ssh-iidajob.heteml.net \"md5sum style.css\""
+      }
+    },
+    {
+      "name": "auto_harden_ssh_ps_var_assignment_and_if_block",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "if ($true) { $out = ssh heteml-iidajob ' > /tmp/empty' }",
+            "NotificationTimeoutSeconds": 30
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_overwrite": {
+        "CommandLine": "if ($true) { $out = ssh -n -o BatchMode=yes -o ConnectTimeout=15 heteml-iidajob ' > /tmp/empty' }"
+      }
+    },
+    {
+      "name": "deny_interactive_ssh_without_remote_command",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ssh -n heteml-iidajob"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "SSH対話シェル無期限ハング防止ガード"
+    },
+    {
+      "name": "deny_interactive_ssh_with_2_gt_amp_1_stream_merge",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ssh heteml-iidajob 2>&1"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "SSH対話シェル無期限ハング防止ガード"
+    },
+    {
+      "name": "deny_interactive_ssh_inside_ps_var_assignment",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "$out = ssh heteml-iidajob"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "SSH対話シェル無期限ハング防止ガード"
+    },
+    {
+      "name": "deny_interactive_ssh_inside_ps_if_block",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "if ($true) { ssh heteml-iidajob }"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "SSH対話シェル無期限ハング防止ガード"
+    },
+    {
+      "name": "deny_interactive_ssh_with_combined_arg_flag_Tp_port",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ssh -Tp 2222 iidajob@ssh-iidajob.heteml.net"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "SSH対話シェル無期限ハング防止ガード"
+    },
+    {
+      "name": "deny_interactive_ssh_with_quoted_exe_path",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "& \"C:\\Windows\\System32\\OpenSSH\\ssh.exe\" heteml-iidajob"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "SSH対話シェル無期限ハング防止ガード"
+    },
+    {
+      "name": "allow_ssh_with_dash_n_and_remote_cmd",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "ssh -n -o BatchMode=yes -o ConnectTimeout=15 -p 2222 iidajob@ssh-iidajob.heteml.net \"md5sum style.css\"",
+            "NotificationTimeoutSeconds": 45
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_no_overwrite": true
+    },
+    {
+      "name": "allow_piped_stdin_into_ssh_without_dash_n",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "toolCall": {
+          "name": "run_command",
+          "args": {
+            "CommandLine": "@'\nSELECT 1;\n'@ | ssh -T heteml-iidajob \"cat > /tmp/q.sql\"",
+            "NotificationTimeoutSeconds": 45
+          }
+        }
+      },
+      "expect": "allow",
+      "assert_no_overwrite": true
+    },
+    {
+      "name": "stop_watchdog_gate_forces_continue_when_subagent_launched_without_schedule",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-wd-unmonitored",
+        "transcriptPath": "{{tx_subagent_unmonitored_stop}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect": "continue",
+      "expect_reason_substr": "サブエージェント無監視放置防止ゲート"
+    },
+    {
+      "name": "stop_watchdog_gate_debounced_on_second_call_same_turn",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-wd-unmonitored",
+        "transcriptPath": "{{tx_subagent_unmonitored_stop}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_watchdog_gate_rearms_on_turn2_send_message_for_same_conversation",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-wd-unmonitored",
+        "transcriptPath": "{{tx_subagent_send_message_unmonitored_turn2}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect": "continue",
+      "expect_reason_substr": "7b3edccf-b322-4e24-8616-918e5dd022bb"
+    },
+    {
+      "name": "stop_watchdog_gate_fires_on_timer_task_wakeup_without_magic_keyword",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-nokw",
+        "transcriptPath": "{{tx_subagent_timer_wake_no_keyword_unrearmed}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect": "continue",
+      "expect_reason_substr": "7b3edccf-b322-4e24-8616-918e5dd022bb"
+    },
+    {
+      "name": "stop_watchdog_gate_skips_workflow_child_even_without_last_user_input",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-wf-child-sub",
+        "transcriptPath": "{{tx_workflow_child_delegating_subagent}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_watchdog_gate_skips_subagent_caller",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-sub-caller",
+        "subagentType": "creative-dept",
+        "transcriptPath": "{{tx_subagent_unmonitored_stop}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": true,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "stop_watchdog_gate_allows_when_schedule_set_for_subagent",
+      "payload": {
+        "hookEventName": "Stop",
+        "conversationId": "conv-wd-monitored",
+        "transcriptPath": "{{tx_subagent_monitored_stop}}",
+        "terminationReason": "NO_TOOL_CALL",
+        "fullyIdle": false,
+        "continuationActive": false
+      },
+      "expect_empty": true
+    }
+  ]
+}

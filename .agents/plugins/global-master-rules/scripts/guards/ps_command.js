@@ -3,19 +3,369 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { normalizePath, stripQuotedStrings } = require("./shared");
+const { normalizePath, stripQuotedStrings, unquoteArgString } = require("./shared");
 
-function checkRunCommand(rawCmd) {
+const DEFAULT_COMMAND_TIMEOUT_SEC = 60;
+const MAX_COMMAND_TIMEOUT_SEC = 300;
+const SSH_OPT_TAKES_ARG = new Set("bcDeFIiJLlmOopQRSWw".split(""));
+
+function tokenizeArgsWithBare(origSlice, bareSlice) {
+  const out = [];
+  const n = origSlice.length;
+  let idx = 0;
+  while (idx < n) {
+    while (idx < n && /\s/.test(origSlice[idx])) idx++;
+    if (idx >= n) break;
+    const start = idx;
+    let sawQuote = false;
+    while (idx < n && !/\s/.test(origSlice[idx])) {
+      const c = origSlice[idx];
+      if (c === "'") {
+        sawQuote = true;
+        idx++;
+        while (idx < n) {
+          if (origSlice[idx] === "'" && idx + 1 < n && origSlice[idx + 1] === "'") {
+            idx += 2;
+          } else if (origSlice[idx] === "'") {
+            idx++;
+            break;
+          } else {
+            idx++;
+          }
+        }
+      } else if (c === '"') {
+        sawQuote = true;
+        idx++;
+        while (idx < n) {
+          if (origSlice[idx] === "`" && idx + 1 < n) {
+            idx += 2;
+          } else if (
+            origSlice[idx] === "\\" &&
+            idx + 1 < n &&
+            origSlice[idx + 1] === '"' &&
+            idx + 2 < n &&
+            !/[\s;|),\r\n]/.test(origSlice[idx + 2]) &&
+            origSlice.slice(idx + 2).includes('"')
+          ) {
+            idx += 2;
+          } else if (origSlice[idx] === '"') {
+            idx++;
+            break;
+          } else {
+            idx++;
+          }
+        }
+      } else {
+        idx++;
+      }
+    }
+    const end = idx;
+    out.push({
+      raw: origSlice.slice(start, end),
+      bare: bareSlice.slice(start, end),
+      isQuoted: sawQuote,
+      start,
+      end,
+    });
+  }
+  return out;
+}
+
+function applyRunCommandTimeoutOverwrite(args) {
+  if (!args || typeof args !== "object") {
+    return { decision: "allow" };
+  }
+  const rawDaemon = args.IsDaemon !== undefined ? args.IsDaemon : args.isDaemon;
+  const isDaemon =
+    rawDaemon === true || String(unquoteArgString(rawDaemon)).trim().toLowerCase() === "true";
+  if (isDaemon) {
+    return { decision: "allow" };
+  }
+
+  const timeoutKey =
+    Object.prototype.hasOwnProperty.call(args, "notificationTimeoutSeconds") &&
+    !Object.prototype.hasOwnProperty.call(args, "NotificationTimeoutSeconds")
+      ? "notificationTimeoutSeconds"
+      : "NotificationTimeoutSeconds";
+  const rawTimeout = args[timeoutKey];
+  if (rawTimeout === undefined || rawTimeout === null || String(unquoteArgString(rawTimeout)).trim() === "") {
+    return {
+      decision: "allow",
+      overwrite: { [timeoutKey]: DEFAULT_COMMAND_TIMEOUT_SEC },
+    };
+  }
+  const parsed = Number(unquoteArgString(rawTimeout));
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return {
+      decision: "allow",
+      overwrite: { [timeoutKey]: DEFAULT_COMMAND_TIMEOUT_SEC },
+    };
+  }
+  if (parsed > MAX_COMMAND_TIMEOUT_SEC) {
+    return {
+      decision: "allow",
+      overwrite: { [timeoutKey]: MAX_COMMAND_TIMEOUT_SEC },
+    };
+  }
+  if (!Number.isInteger(parsed)) {
+    return {
+      decision: "allow",
+      overwrite: { [timeoutKey]: Math.ceil(parsed) },
+    };
+  }
+  return { decision: "allow" };
+}
+
+function inspectUnsafeSshCommand(cmd, bare) {
+  if (!/\bssh(?:\.exe)?\b/i.test(cmd)) {
+    return { deny: null, rewrittenCmd: null };
+  }
+  const insertions = [];
+  let stmtStart = 0;
+  for (let i = 0; i <= bare.length; i++) {
+    const ch = i < bare.length ? bare[i] : ";";
+    if (ch === ";" || ch === "\r" || ch === "\n") {
+      const bareStmt = bare.slice(stmtStart, i);
+      const origStmt = cmd.slice(stmtStart, i);
+      const curStmtStart = stmtStart;
+      stmtStart = i + 1;
+      if (!/\bssh(?:\.exe)?\b/i.test(origStmt)) continue;
+
+      let pipeStart = 0;
+      let pipeIdx = 0;
+      for (let j = 0; j <= bareStmt.length; j++) {
+        const pch = j < bareStmt.length ? bareStmt[j] : "|";
+        const prevCh = j > 0 ? bareStmt[j - 1] : "";
+        const nextCh = j + 1 < bareStmt.length ? bareStmt[j + 1] : "";
+        const isSinglePipe =
+          j === bareStmt.length || (pch === "|" && prevCh !== "|" && nextCh !== "|");
+        if (!isSinglePipe) continue;
+
+        const bareSeg = bareStmt.slice(pipeStart, j);
+        const origSeg = origStmt.slice(pipeStart, j);
+        const curPipeStart = pipeStart;
+        const curPipeIdx = pipeIdx;
+        pipeStart = j + 1;
+        pipeIdx++;
+
+        const candStarts = [0];
+        for (let bi = 0; bi < bareSeg.length; bi++) {
+          if (bareSeg[bi] === "{" || bareSeg[bi] === "(") {
+            candStarts.push(bi + 1);
+          }
+        }
+
+        let coveredUntil = -1;
+        for (const cs of candStarts) {
+          if (cs < coveredUntil) continue;
+          let p = cs;
+          while (p < origSeg.length && /\s/.test(origSeg[p])) p++;
+          while (p < origSeg.length) {
+            const assignMatch = origSeg.slice(p).match(/^\$[A-Za-z0-9_:]+\s*=(?!=)\s*/);
+            if (assignMatch && bareSeg.slice(p, p + assignMatch[0].length).trim()) {
+              p += assignMatch[0].length;
+              continue;
+            }
+            const callMatch = origSeg.slice(p).match(/^&\s*/);
+            if (callMatch && bareSeg[p] === "&") {
+              p += callMatch[0].length;
+              continue;
+            }
+            break;
+          }
+          if (p >= origSeg.length) continue;
+
+          const exeMatch = origSeg
+            .slice(p)
+            .match(
+              /^(?:(?:"(?:[^"\r\n]*[\\/])?ssh(?:\.exe)?"|'(?:[^'\r\n]*[\\/])?ssh(?:\.exe)?')|(?:[\w:\\/.-]+[\\/])?ssh(?:\.exe)?)(?=[\s});]|$)/i
+            );
+          if (!exeMatch) continue;
+          const exeTok = exeMatch[0];
+          const isQuotedExe = exeTok.startsWith('"') || exeTok.startsWith("'");
+          if (!isQuotedExe && !bareSeg.slice(p, p + exeTok.length).trim()) {
+            continue;
+          }
+
+          const tailOffset = p + exeTok.length;
+          let tailEnd = bareSeg.length;
+          let depthParen = 0;
+          let depthBrace = 0;
+          for (let tiIdx = tailOffset; tiIdx < bareSeg.length; tiIdx++) {
+            const bc = bareSeg[tiIdx];
+            if (bc === "(") depthParen++;
+            else if (bc === ")") {
+              if (depthParen === 0) {
+                tailEnd = tiIdx;
+                break;
+              }
+              depthParen--;
+            } else if (bc === "{") depthBrace++;
+            else if (bc === "}") {
+              if (depthBrace === 0) {
+                tailEnd = tiIdx;
+                break;
+              }
+              depthBrace--;
+            }
+          }
+          coveredUntil = tailEnd;
+
+          const origTail = origSeg.slice(tailOffset, tailEnd);
+          const bareTail = bareSeg.slice(tailOffset, tailEnd);
+          const tokens = tokenizeArgsWithBare(origTail, bareTail);
+
+          let hasInputRedir = false;
+          let hasNullStdinFlag = false;
+          let hasNoRemoteCmdFlag = false;
+          let isImmediateExitFlag = false;
+          let endOfOpts = false;
+          let destination = "";
+          const remoteCmdTokens = [];
+
+          for (let ti = 0; ti < tokens.length; ti++) {
+            const tokObj = tokens[ti];
+            const bTrim = tokObj.bare.trim();
+            if (bTrim) {
+              if (/^(?:\*|[0-9]+)?>>?&(?:\*|[0-9]+)$/.test(bTrim)) {
+                continue;
+              }
+              if (/^[0-9]*<(?!<)/.test(bTrim)) {
+                hasInputRedir = true;
+                if (/^[0-9]*<$/.test(bTrim)) {
+                  ti++;
+                }
+                continue;
+              }
+              if (/^(?:\*|[0-9]+)?>>?/.test(bTrim)) {
+                if (/^(?:\*|[0-9]+)?>>?$/.test(bTrim)) {
+                  ti++;
+                }
+                continue;
+              }
+            }
+
+            const rawTok = tokObj.raw;
+            if (!destination && !endOfOpts && !tokObj.isQuoted && rawTok === "--") {
+              endOfOpts = true;
+              continue;
+            }
+            if (!destination && !endOfOpts && !tokObj.isQuoted && rawTok.startsWith("-") && rawTok.length > 1) {
+              const flagsBody = rawTok.slice(1);
+              for (let fi = 0; fi < flagsBody.length; fi++) {
+                const fch = flagsBody[fi];
+                if (fch === "O") {
+                  isImmediateExitFlag = true;
+                }
+                if (SSH_OPT_TAKES_ARG.has(fch)) {
+                  if (fi + 1 === flagsBody.length) {
+                    ti++;
+                  }
+                  break;
+                }
+                if (fch === "n") hasNullStdinFlag = true;
+                if (fch === "N") hasNoRemoteCmdFlag = true;
+                if (fch === "V" || fch === "G") isImmediateExitFlag = true;
+              }
+              continue;
+            }
+
+            const cleanVal = rawTok.replace(/^['"]|['"]$/g, "");
+            if (!destination) {
+              destination = cleanVal;
+            } else {
+              remoteCmdTokens.push(cleanVal);
+            }
+          }
+
+          const stdinIsRedirected = curPipeIdx > 0 || hasInputRedir;
+          if (isImmediateExitFlag || !destination) {
+            continue;
+          }
+          if (remoteCmdTokens.length === 0 && !hasNoRemoteCmdFlag && !stdinIsRedirected) {
+            return {
+              deny: {
+                decision: "deny",
+                reason:
+                  "SSH対話シェル無期限ハング防止ガード: リモートコマンド未指定の対話 `ssh` 接続 (`" +
+                  destination +
+                  "`) はバックグラウンドで無期限ハングします。FIX: `ssh -n -o BatchMode=yes -o ConnectTimeout=15 " +
+                  destination +
+                  " '<command>'` のように実行コマンドを明示してください。",
+              },
+              rewrittenCmd: null,
+            };
+          }
+          if (!stdinIsRedirected && !hasNullStdinFlag) {
+            const injectFlags = [" -n"];
+            if (!/\bBatchMode\s*=/i.test(origTail)) {
+              injectFlags.push("-o BatchMode=yes");
+            }
+            if (!/\bConnectTimeout\s*=/i.test(origTail)) {
+              injectFlags.push("-o ConnectTimeout=15");
+            }
+            insertions.push({
+              offset: curStmtStart + curPipeStart + tailOffset,
+              text: injectFlags.join(" "),
+            });
+          }
+        }
+      }
+    }
+  }
+  if (insertions.length === 0) {
+    return { deny: null, rewrittenCmd: null };
+  }
+  let outCmd = cmd;
+  for (let k = insertions.length - 1; k >= 0; k--) {
+    const ins = insertions[k];
+    outCmd = outCmd.slice(0, ins.offset) + ins.text + outCmd.slice(ins.offset);
+  }
+  return { deny: null, rewrittenCmd: outCmd };
+}
+
+function finalizeRunCommandAllow(rawArgs, rewrittenCmd) {
+  const baseRes = applyRunCommandTimeoutOverwrite(rawArgs);
+  if (!rewrittenCmd) {
+    return baseRes;
+  }
+  const cmdKey =
+    rawArgs &&
+    typeof rawArgs === "object" &&
+    Object.prototype.hasOwnProperty.call(rawArgs, "command") &&
+    !Object.prototype.hasOwnProperty.call(rawArgs, "CommandLine")
+      ? "command"
+      : rawArgs &&
+        typeof rawArgs === "object" &&
+        Object.prototype.hasOwnProperty.call(rawArgs, "commandLine") &&
+        !Object.prototype.hasOwnProperty.call(rawArgs, "CommandLine")
+      ? "commandLine"
+      : "CommandLine";
+  return {
+    decision: "allow",
+    overwrite: {
+      ...(baseRes.overwrite || {}),
+      [cmdKey]: rewrittenCmd,
+    },
+  };
+}
+
+function checkRunCommand(rawCmd, rawArgs) {
   const cmd = String(rawCmd || "");
   if (!cmd.trim()) {
     return { decision: "allow" };
   }
-  const isWin = process.platform === "win32" || process.env.ORG_GUARD_FORCE_WIN === "1";
-  if (!isWin) {
-    return { decision: "allow" };
+  const bare = stripQuotedStrings(cmd);
+
+  const sshCheck = inspectUnsafeSshCommand(cmd, bare);
+  if (sshCheck.deny) {
+    return sshCheck.deny;
   }
 
-  const bare = stripQuotedStrings(cmd);
+  const isWin = process.platform === "win32" || process.env.ORG_GUARD_FORCE_WIN === "1";
+  if (!isWin) {
+    return finalizeRunCommandAllow(rawArgs, sshCheck.rewrittenCmd);
+  }
 
   // 5a. Block bare && or || chaining (unsupported in Windows PowerShell 5.1)
   if (/(^|[^&])&&([^&]|$)/.test(bare) || /(^|[^|])\|\|([^|]|$)/.test(bare)) {
@@ -365,7 +715,7 @@ function checkRunCommand(rawCmd) {
     }
   }
 
-  return { decision: "allow" };
+  return finalizeRunCommandAllow(rawArgs, sshCheck.rewrittenCmd);
 }
 
 function findScriptCandidates(baseName, cwd) {
@@ -497,6 +847,10 @@ function checkMissingScriptInCommand(rawCmd, cwd) {
 }
 
 module.exports = {
+  DEFAULT_COMMAND_TIMEOUT_SEC,
+  MAX_COMMAND_TIMEOUT_SEC,
+  applyRunCommandTimeoutOverwrite,
+  inspectUnsafeSshCommand,
   checkRunCommand,
   findScriptCandidates,
   checkMissingScriptInCommand,

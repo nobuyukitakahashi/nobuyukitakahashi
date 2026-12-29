@@ -501,6 +501,247 @@
       "first_user_content": "<USER_REQUEST>\n/system-evolution\n</USER_REQUEST>",
       "filler_model": "gemini-4-carbon-high",
       "tail_events": []
+    },
+    {
+      "var": "tx_subagent_unmonitored_stop",
+      "dir": "brain_subagent_unmonitored",
+      "num_filler": 2,
+      "first_user_content": "<USER_REQUEST>\nページを更新して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-medium",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "tool_calls": [
+            {
+              "name": "invoke_subagent",
+              "args": {
+                "TypeName": "research-dept",
+                "Role": "Researcher",
+                "Prompt": "inspect"
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Created the following subagent:\n{\n  \"conversationId\":  \"7b3edccf-b322-4e24-8616-918e5dd022bb\"\n}\nThe subagent will send you a message when it has completed its task."
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "content": "サブエージェントを起動しました。完了を待機します。"
+        }
+      ]
+    },
+    {
+      "var": "tx_subagent_monitored_stop",
+      "dir": "brain_subagent_monitored",
+      "num_filler": 2,
+      "first_user_content": "<USER_REQUEST>\nページを更新して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-medium",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "tool_calls": [
+            {
+              "name": "invoke_subagent",
+              "args": {
+                "TypeName": "research-dept",
+                "Role": "Researcher",
+                "Prompt": "inspect"
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Created the following subagent:\n{\n  \"conversationId\":  \"7b3edccf-b322-4e24-8616-918e5dd022bb\"\n}\nThe subagent will send you a message when it has completed its task."
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "tool_calls": [
+            {
+              "name": "schedule",
+              "args": {
+                "DurationSeconds": "180",
+                "TimerCondition": "7b3edccf-b322-4e24-8616-918e5dd022bb",
+                "Prompt": "ウォッチドッグ発火"
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "RUNNING",
+          "content": "Tool is running as a background task with task id: conv/task-9"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "content": "監視タイマー付きで待機します。"
+        }
+      ]
+    },
+    {
+      "var": "tx_subagent_send_message_unmonitored_turn2",
+      "dir": "brain_subagent_sendmsg_turn2",
+      "num_filler": 1,
+      "first_user_content": "<USER_REQUEST>\n更新して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-medium",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "tool_calls": [
+            {
+              "name": "invoke_subagent",
+              "args": {
+                "TypeName": "research-dept",
+                "Role": "Researcher",
+                "Prompt": "inspect"
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Created the following subagent:\n{\n  \"conversationId\":  \"7b3edccf-b322-4e24-8616-918e5dd022bb\"\n}"
+        },
+        {
+          "type": "USER_INPUT",
+          "content": "<USER_REQUEST>\n追加指示を送って\n</USER_REQUEST>"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "tool_calls": [
+            {
+              "name": "send_message",
+              "args": {
+                "Recipient": "7b3edccf-b322-4e24-8616-918e5dd022bb",
+                "Message": "also check mobile"
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Message sent to \"7b3edccf-b322-4e24-8616-918e5dd022bb\"."
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "content": "追加指示を送信しました。"
+        }
+      ]
+    },
+    {
+      "var": "tx_subagent_timer_wake_no_keyword_unrearmed",
+      "dir": "brain_subagent_timer_nokw",
+      "num_filler": 1,
+      "first_user_content": "<USER_REQUEST>\n更新して\n</USER_REQUEST>",
+      "filler_model": "gemini-4-carbon-medium",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "tool_calls": [
+            {
+              "name": "invoke_subagent",
+              "args": {
+                "TypeName": "research-dept",
+                "Role": "Researcher",
+                "Prompt": "inspect"
+              }
+            },
+            {
+              "name": "schedule",
+              "args": {
+                "DurationSeconds": "180",
+                "TimerCondition": "7b3edccf-b322-4e24-8616-918e5dd022bb",
+                "Prompt": "3分経過: 進捗確認してください"
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Created the following subagent:\n{\n  \"conversationId\":  \"7b3edccf-b322-4e24-8616-918e5dd022bb\"\n}"
+        },
+        {
+          "type": "GENERIC",
+          "status": "RUNNING",
+          "content": "Tool is running as a background task with task id: conv-nokw/task-12"
+        },
+        {
+          "source": "SYSTEM",
+          "type": "SYSTEM_MESSAGE",
+          "content": "<SYSTEM_MESSAGE>\n[Message] timestamp=2026-12-29T04:10:00Z sender=conv-nokw/task-12 priority=MESSAGE_PRIORITY_HIGH content=3分経過: 進捗確認してください\n</SYSTEM_MESSAGE>"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "tool_calls": [
+            {
+              "name": "manage_subagents",
+              "args": {
+                "Action": "list"
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "[{\"conversationId\":\"7b3edccf-b322-4e24-8616-918e5dd022bb\",\"state\":\"running\"}]"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-carbon-medium",
+          "content": "まだ稼働中のため待機します。"
+        }
+      ]
+    },
+    {
+      "var": "tx_workflow_child_delegating_subagent",
+      "dir": "brain_wf_child_delegating",
+      "num_filler": 1,
+      "first_user_content": "Run child step.\nWhen you are done, call the finish tool with your result.",
+      "filler_model": "gemini-4-hydrogen-medium",
+      "tail_events": [
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-hydrogen-medium",
+          "tool_calls": [
+            {
+              "name": "invoke_subagent",
+              "args": {
+                "TypeName": "research",
+                "Role": "Helper",
+                "Prompt": "check"
+              }
+            }
+          ]
+        },
+        {
+          "type": "GENERIC",
+          "status": "DONE",
+          "content": "Created the following subagent:\n{\n  \"conversationId\":  \"sub-wf-child-1\"\n}"
+        },
+        {
+          "type": "PLANNER_RESPONSE",
+          "model": "gemini-4-hydrogen-medium",
+          "content": "待機します。"
+        }
+      ]
     }
   ]
 }
