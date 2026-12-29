@@ -15,6 +15,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -36,13 +37,28 @@ def run_guard(guard_js: Path, stdin_str: str, state_dir: str | None = None, extr
         env["ORG_GUARD_STATE_DIR"] = state_dir
     if extra_env:
         env.update(extra_env)
-    proc = subprocess.run(
-        ["node", str(guard_js)],
-        input=stdin_str, capture_output=True, text=True, encoding="utf-8", timeout=10, env=env,
-    )
+    proc: subprocess.CompletedProcess[str] | None = None
+    last_timeout: subprocess.TimeoutExpired | None = None
+    for attempt in range(2):
+        try:
+            proc = subprocess.run(
+                ["node", str(guard_js)],
+                input=stdin_str, capture_output=True, text=True, encoding="utf-8", timeout=25, env=env,
+            )
+            break
+        except subprocess.TimeoutExpired as exc:
+            last_timeout = exc
+            if attempt == 0:
+                time.sleep(0.4)
+    if proc is None:
+        assert last_timeout is not None
+        raise last_timeout
     if proc.returncode != 0:
         raise RuntimeError(f"org_guard.js exited {proc.returncode}: {proc.stderr}")
-    return json.loads(proc.stdout.strip())
+    out_s = proc.stdout.strip()
+    if not out_s:
+        raise RuntimeError("org_guard.js produced empty stdout (refusing silent pass)")
+    return json.loads(out_s)
 
 
 def resolve_template(obj: Any, variables: dict[str, Path | str]) -> Any:
@@ -273,6 +289,8 @@ def main() -> int:
         try:
             variables, live_sock = build_fixtures(tmpdir, repo_root, fixtures_path)
             cases = load_eval_cases(cases_dir, variables)
+            if not cases:
+                raise RuntimeError("Loaded 0 eval cases — refusing silent pass")
             tmp_guard_state = Path(tmpdir) / "guard_state"
             results: list[dict[str, Any]] = []
             passed = 0

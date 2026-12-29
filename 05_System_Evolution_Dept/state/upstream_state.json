@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "updated_at": "2026-12-28T14:53:15.024748+00:00",
+  "updated_at": "2026-12-29T00:11:41.559506+00:00",
   "local_agy_version": "1.6.4",
   "local_gwscli": {
     "installed": true,
@@ -35,7 +35,6 @@
   "installed_plugins": [
     "adobe-express-plugin",
     "android-cli-plugin",
-    "blender",
     "blender-live-plugin",
     "canva",
     "chemistry",
@@ -50,30 +49,22 @@
     "gdrive",
     "gemini-api",
     "genomics",
-    "github",
     "global-master-rules",
     "google-antigravity-sdk",
-    "google-developer-knowledge",
     "google-health-developer",
     "google-home-developer",
     "google_maps_platform",
     "gsheets",
     "gslides",
-    "human-robot-interaction",
     "kling-ai",
     "meshy",
     "mobbin",
     "modern-web-guidance-plugin",
     "neon-db-plugin",
     "obsidian",
-    "robotics-hardware-design",
-    "robotics-overview",
-    "robotics-planning-and-control",
-    "robotics-simulation",
     "science-overview",
     "scientific-literature",
-    "suno-mcp-plugin",
-    "unity"
+    "suno-mcp-plugin"
   ],
   "changelog_latest": {
     "Antigravity App": {
@@ -928,6 +919,19 @@
     ],
     "openai_codex": [
       {
+        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.34",
+        "source": "openai_codex",
+        "pillar": "harness",
+        "title": "0.181.0-alpha.34",
+        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.34",
+        "date": "2026-12-28T18:03:38Z",
+        "summary": "Release 0.181.0-alpha.34",
+        "matched_skills": [
+          "coo-orchestrator",
+          "system-evolution"
+        ]
+      },
+      {
         "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.33",
         "source": "openai_codex",
         "pillar": "harness",
@@ -948,19 +952,6 @@
         "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.32",
         "date": "2026-12-27T20:29:53Z",
         "summary": "Release 0.181.0-alpha.32",
-        "matched_skills": [
-          "coo-orchestrator",
-          "system-evolution"
-        ]
-      },
-      {
-        "id": "tag:github.com,2008:Repository/965415649/rust-v0.181.0-alpha.31",
-        "source": "openai_codex",
-        "pillar": "harness",
-        "title": "0.181.0-alpha.31",
-        "link": "https://github.com/openai/codex/releases/tag/rust-v0.181.0-alpha.31",
-        "date": "2026-12-27T18:48:35Z",
-        "summary": "Release 0.181.0-alpha.31",
         "matched_skills": [
           "coo-orchestrator",
           "system-evolution"
@@ -1330,49 +1321,49 @@
     ],
     "terminal_bench": [
       {
-        "id": "tag:github.com,2008:Grit::Commit/4e1e52fc6ce5f00ac0cfc5572e015a0d2c7aaf4e",
+        "id": "tag:github.com,2008:Grit::Commit/9b10a685411bc3ec1cd0c6e1d4f3d3842b50c189",
         "source": "terminal_bench",
         "pillar": "accuracy_eval",
-        "title": "fix(ci): only regrade the current commit's jobs in /flaky (#3117)",
-        "link": "https://github.com/harbor-framework/terminal-bench/commit/4e1e52fc6ce5f00ac0cfc5572e015a0d2c7aaf4e",
-        "date": "2026-12-28T01:57:16Z",
-        "summary": "fix(ci): only regrade the current commit's jobs in /flaky (#3117)",
+        "title": "fix(rs-archive-clone): improve verifier coverage and oracle accuracy …",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/9b10a685411bc3ec1cd0c6e1d4f3d3842b50c189",
+        "date": "2026-12-28T18:00:29Z",
+        "summary": "fix(rs-archive-clone): improve verifier coverage and oracle accuracy (#3099)",
         "matched_skills": [
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/567c989ec147751f955f5e29f6c2d57a51f636f2",
+        "id": "tag:github.com,2008:Grit::Commit/6f3f5799efd02aae3a848eddb3050d71ef3ff494",
         "source": "terminal_bench",
         "pillar": "accuracy_eval",
-        "title": "feat(ci): let /flaky regrade specific jobs (#3098)",
-        "link": "https://github.com/harbor-framework/terminal-bench/commit/567c989ec147751f955f5e29f6c2d57a51f636f2",
-        "date": "2026-12-22T22:07:53Z",
-        "summary": "feat(ci): let /flaky regrade specific jobs (#3098)",
+        "title": "fix(ci): supply the GLM 5.3 context window for /cheat (#3122)",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/6f3f5799efd02aae3a848eddb3050d71ef3ff494",
+        "date": "2026-12-28T17:08:41Z",
+        "summary": "fix(ci): supply the GLM 5.3 context window for /cheat (#3122)",
         "matched_skills": [
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/490e1bf809f90ff333611ec2736120ff0cded6a2",
+        "id": "tag:github.com,2008:Grit::Commit/d3fd1bc53589a2c6d804c9fc3a3d82e9f1b60f9b",
         "source": "terminal_bench",
         "pillar": "accuracy_eval",
-        "title": "feat(ci): draw /flaky results as squares (#3096)",
-        "link": "https://github.com/harbor-framework/terminal-bench/commit/490e1bf809f90ff333611ec2736120ff0cded6a2",
-        "date": "2026-12-22T21:14:45Z",
-        "summary": "feat(ci): draw /flaky results as squares (#3096)",
+        "title": "docs: rewrite task review automation guide and remove archived toolin…",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/d3fd1bc53589a2c6d804c9fc3a3d82e9f1b60f9b",
+        "date": "2026-12-28T16:58:54Z",
+        "summary": "docs: rewrite task review automation guide and remove archived tooling (#3121)",
         "matched_skills": [
           "system-evolution"
         ]
       },
       {
-        "id": "tag:github.com,2008:Grit::Commit/b633f0c194a5e762db9fa82c48b19e53c8a96db6",
+        "id": "tag:github.com,2008:Grit::Commit/c843c9bd25ffcc96ac5dfb4b77cf06993cc010d2",
         "source": "terminal_bench",
         "pillar": "accuracy_eval",
-        "title": "feat(ci): add /flaky to check task verifiers for flakiness (#3095)",
-        "link": "https://github.com/harbor-framework/terminal-bench/commit/b633f0c194a5e762db9fa82c48b19e53c8a96db6",
-        "date": "2026-12-22T20:48:33Z",
-        "summary": "feat(ci): add /flaky to check task verifiers for flakiness (#3095)",
+        "title": "fix(ci): treat empty CTRF reports as missing in /flaky (#3118)",
+        "link": "https://github.com/harbor-framework/terminal-bench/commit/c843c9bd25ffcc96ac5dfb4b77cf06993cc010d2",
+        "date": "2026-12-28T16:20:14Z",
+        "summary": "fix(ci): treat empty CTRF reports as missing in /flaky (#3118)",
         "matched_skills": [
           "system-evolution"
         ]
@@ -2479,7 +2470,7 @@
       "last_modified": ""
     },
     "openai_codex": {
-      "etag": "W/\"61e37f1a693caba6293376a9544a2802\"",
+      "etag": "W/\"dea75602ade8815352aed76b270e6797\"",
       "last_modified": ""
     },
     "claude_code_changelog": {
@@ -2515,7 +2506,7 @@
       "last_modified": ""
     },
     "terminal_bench": {
-      "etag": "\"6275fb8673c047202e89290e6e545543\"",
+      "etag": "\"8407f4bb21c16a5efa3e4f6dbcb8df70\"",
       "last_modified": ""
     },
     "tau_bench": {
@@ -2547,12 +2538,12 @@
       "last_modified": ""
     },
     "blender_code_blog": {
-      "etag": "\"a4b8695b5947b40501b6156aeab6a6a7\"",
-      "last_modified": "Mon, 28 Dec 2026 14:52:57 GMT"
+      "etag": "\"8efed586f7644df383a83d7b4f39c2db\"",
+      "last_modified": "Tue, 29 Dec 2026 00:11:28 GMT"
     },
     "blender_news": {
-      "etag": "\"d01582dd68ca14b8ba38cbfdd2310208\"",
-      "last_modified": "Mon, 28 Dec 2026 14:21:03 GMT"
+      "etag": "\"29acc8d473196cf8166074b74bdc6ab1\"",
+      "last_modified": "Mon, 28 Dec 2026 23:21:11 GMT"
     },
     "nodebpy": {
       "etag": "W/\"32e72630e53da4682a8cd3b26cf1b8f0\"",
@@ -2572,11 +2563,11 @@
     },
     "codrops": {
       "etag": "",
-      "last_modified": "Mon, 28 Dec 2026 13:24:00 GMT"
+      "last_modified": "Mon, 28 Dec 2026 18:31:14 GMT"
     },
     "maximeheckel": {
-      "etag": "W/\"c5bd4a0e0b9ab007653b5fb9e79afee3\"",
-      "last_modified": "Sat, 26 Dec 2026 01:01:33 GMT"
+      "etag": "W/\"5da1ff98b063dd9720787019db17c7ef\"",
+      "last_modified": "Mon, 28 Dec 2026 21:17:39 GMT"
     },
     "sakugablog": {
       "etag": "W/\"7e478796dcf5057371b1797643c94644\"",
@@ -2600,7 +2591,7 @@
     },
     "blendernation": {
       "etag": "",
-      "last_modified": "Mon, 28 Dec 2026 09:22:35 GMT"
+      "last_modified": "Mon, 28 Dec 2026 16:51:55 GMT"
     }
   }
 }

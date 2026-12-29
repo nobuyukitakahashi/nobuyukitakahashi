@@ -90,11 +90,25 @@ MEASURE_JS = r"""
     jpLockupIssues: [],
     contrastIssues: [],
     controlTextOverlaps: [],
+    controlElementOverlaps: [],
+    emptyDocument: false,
     designMetrics: { whitespaceRatio: 0, paletteTop: [] }
   };
 
   const isStandaloneSvg = Boolean(document.body && document.body.getAttribute('data-agy-standalone-svg') === '1');
   const JP_CHAR_RE = /[\u3040-\u30ff\u3400-\u9fff]/;
+
+  const visibleBodyText = ((document.body && document.body.innerText) || '').replace(/\s+/g, '');
+  const visibleVisualCount = document.querySelectorAll('svg, img, canvas, video, table, iframe, input, button, [style*="background"]').length;
+  if (isStandaloneSvg) {
+    const svgRoot = document.querySelector('svg');
+    const svgContentCount = svgRoot ? svgRoot.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon, text, image, use').length : 0;
+    if (!svgRoot || svgContentCount === 0) {
+      result.emptyDocument = true;
+    }
+  } else if (visibleBodyText.length === 0 && visibleVisualCount === 0) {
+    result.emptyDocument = true;
+  }
 
   const pages = document.querySelectorAll('.page, section.page, [data-page]');
   pages.forEach((el, idx) => {
@@ -999,6 +1013,50 @@ MEASURE_JS = r"""
           }
         }
       }
+
+      // Also check collision against inset banners, linked banner images, cards & CTA buttons (e.g. 375px mobile .slick-prev overlapping inset banner by 17px)
+      const scopeRect = scopeRoot.getBoundingClientRect();
+      const refSpanW = Math.min(vw, scopeRect.width > 0 ? scopeRect.width : vw);
+      const refLeft = scopeRect.width > 0 ? Math.max(0, scopeRect.left) : 0;
+      const refRight = scopeRect.width > 0 ? Math.min(vw, scopeRect.right) : vw;
+      const bannerTargets = scopeRoot.querySelectorAll(
+        'a img, picture img, img[alt]:not([alt=""]), [class*="banner"], [class*="card"], a.btn, a.cta, button'
+      );
+      const overlaySet = new Set(Array.from(overlayControls));
+      bannerTargets.forEach((bEl) => {
+        if (result.controlElementOverlaps.length >= 8) return;
+        if (bEl === ctrl || overlaySet.has(bEl) || ctrl.contains(bEl) || bEl.contains(ctrl)) return;
+        if (bEl.getAttribute('aria-hidden') === 'true') return;
+        // Avoid double-reporting an inner <img> when its parent banner/card container is already matched
+        if (bEl.tagName === 'IMG' && bEl.parentElement && bEl.parentElement.matches('[class*="banner"], [class*="card"], a.btn, a.cta')) {
+          const pRect = bEl.parentElement.getBoundingClientRect();
+          const iRect = bEl.getBoundingClientRect();
+          if (Math.abs(pRect.left - iRect.left) <= 4 && Math.abs(pRect.width - iRect.width) <= 8) return;
+        }
+        const bcs = window.getComputedStyle(bEl);
+        if (bcs.display === 'none' || bcs.visibility === 'hidden' || parseFloat(bcs.opacity || '1') < 0.1) return;
+        const br = bEl.getBoundingClientRect();
+        if (br.width < 24 || br.height < 16) return;
+        // Exclude intentional full-bleed background hero slides spanning across the slider/viewport
+        const isFullBleedSlide = br.width >= refSpanW * 0.94 && br.left <= refLeft + 6 && br.right >= refRight - 6;
+        if (isFullBleedSlide) return;
+        // Require the element to be inset from at least the colliding edge (not an edge-to-edge backdrop)
+        const isInsetBox = br.left > refLeft + 4 || br.right < refRight - 4;
+        if (!isInsetBox) return;
+        const interW = Math.min(cr.right, br.right) - Math.max(cr.left, br.left);
+        const interH = Math.min(cr.bottom, br.bottom) - Math.max(cr.top, br.top);
+        if (interW >= 4 && interH >= 4 && interW < br.width * 0.85) {
+          const cCls = typeof ctrl.className === 'string' && ctrl.className.trim() ? '.' + ctrl.className.trim().split(/\s+/)[0] : '';
+          const bCls = typeof bEl.className === 'string' && bEl.className.trim() ? '.' + bEl.className.trim().split(/\s+/)[0] : '';
+          const bLabel = (bEl.getAttribute('alt') || bEl.getAttribute('aria-label') || bEl.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+          result.controlElementOverlaps.push({
+            control: ctrl.tagName.toLowerCase() + cCls,
+            target: bEl.tagName.toLowerCase() + bCls + (bLabel ? "('" + bLabel + "')" : ''),
+            overlapW: Math.round(interW),
+            overlapH: Math.round(interH)
+          });
+        }
+      });
     });
   }
 
@@ -1141,6 +1199,9 @@ def main() -> int:
         return 1
 
     raw_text = target.read_text(encoding="utf-8", errors="replace")
+    if not raw_text.strip():
+        print(json.dumps({"status": "FAIL", "errors": [f"Empty input file: {target}"]}, ensure_ascii=False))
+        return 1
     errors, warnings = static_slop_audit(raw_text, args.mode)
 
     browser_bin = find_edge_or_chrome()
@@ -1149,7 +1210,7 @@ def main() -> int:
         warnings.append("Headless Edge/Chrome not found; skipped runtime DOM/BBox measurement")
     else:
         if args.mode in ("web", "editorial"):
-            viewports = [(1440, 900), (768, 1024), (390, 844)]
+            viewports = [(1440, 900), (768, 1024), (390, 844), (375, 812)]
         elif args.mode == "diagram":
             viewports = [(1280, 900)]
         else:
@@ -1162,12 +1223,19 @@ def main() -> int:
             if "error" in rep:
                 errors.append(rep["error"])
                 continue
+            if idx == 0 and rep.get("emptyDocument"):
+                errors.append("Empty rendered document: 0 visible text or visual elements detected")
             if args.mode in ("web", "editorial") and rep.get("horizontalOverflowPx", 0) > 1:
                 errors.append(f"Web horizontal overflow at {w}x{h}: +{rep['horizontalOverflowPx']}px")
             for ov in rep.get("controlTextOverlaps", []):
                 errors.append(
                     f"Overlay UI control <{ov['control']}> overlaps text '{ov['sample']}' "
                     f"by {ov['overlapW']}x{ov['overlapH']}px at {w}x{h}"
+                )
+            for eov in rep.get("controlElementOverlaps", []):
+                errors.append(
+                    f"Overlay UI control <{eov['control']}> overlaps banner/card <{eov['target']}> "
+                    f"by {eov['overlapW']}x{eov['overlapH']}px at {w}x{h}"
                 )
             if args.mode in ("web", "editorial"):
                 for ci in rep.get("ctaWrapIssues", []):

@@ -2449,5 +2449,235 @@ class TestEvo600SelfEvolutionHardening(unittest.TestCase):
             self.assertEqual(rep_good["warnings"], [], rep_good)
 
 
+class TestEvo604Radar20261229Hardening(unittest.TestCase):
+    def test_01_empty_report_and_zero_item_fail_closed_guards(self) -> None:
+        verify_all_proj = REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_all_projects.py"
+        verify_media = REPO_ROOT / "07_QA_Dept" / "scripts" / "verify_media.py"
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            empty_deliv = d / "empty_deliverables"
+            empty_deliv.mkdir()
+
+            # 1) verify_deliverables on empty folder must FAIL (not silent PASS)
+            proc_deliv = subprocess.run(
+                [sys.executable, str(VERIFY_DELIV), str(empty_deliv), "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc_deliv.returncode, 0)
+            rep_deliv = json.loads(proc_deliv.stdout)
+            self.assertEqual(rep_deliv["status"], "FAIL")
+            self.assertTrue(any("Empty deliverable set" in e for e in rep_deliv["errors"]), rep_deliv)
+
+            # 2) verify_all_projects with 0 projects must FAIL
+            empty_git = d / "empty_git_base"
+            empty_git.mkdir()
+            missing_obs = d / "missing_obsidian"
+            proc_proj = subprocess.run(
+                [
+                    sys.executable, str(verify_all_proj),
+                    "--git-base", str(empty_git), "--obsidian", str(missing_obs), "--json",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc_proj.returncode, 0)
+            rep_proj = json.loads(proc_proj.stdout)
+            self.assertEqual(rep_proj["status"], "FAIL")
+            self.assertTrue(any("Empty project audit" in c for c in rep_proj["critical"]), rep_proj)
+
+            # 3) verify_media on 0-byte .mp4 must exit 1 with error
+            zero_mp4 = d / "zero.mp4"
+            zero_mp4.write_bytes(b"")
+            proc_media = subprocess.run(
+                [sys.executable, str(verify_media), str(zero_mp4)],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc_media.returncode, 0)
+            rep_media = json.loads(proc_media.stdout)
+            self.assertIn("Empty media file", rep_media[0].get("error", ""))
+
+            # 4) verify_layout_geometry on empty file & blank HTML must FAIL
+            empty_html = d / "empty.html"
+            empty_html.write_text("   \n", encoding="utf-8")
+            proc_empty_g = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(empty_html), "--mode", "web"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc_empty_g.returncode, 0)
+            self.assertEqual(json.loads(proc_empty_g.stdout)["status"], "FAIL")
+
+            blank_dom = d / "blank_dom.html"
+            blank_dom.write_text("<!doctype html><html><body><div></div></body></html>\n", encoding="utf-8")
+            proc_blank_g = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(blank_dom), "--mode", "web"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_blank_g = json.loads(proc_blank_g.stdout)
+            if not any("Headless Edge/Chrome not found" in w for w in rep_blank_g.get("warnings", [])):
+                self.assertEqual(rep_blank_g["status"], "FAIL", rep_blank_g)
+                self.assertTrue(any("Empty rendered document" in e for e in rep_blank_g["errors"]), rep_blank_g)
+
+    def test_02_verify_layout_geometry_375px_inset_banner_arrow_overlap(self) -> None:
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            Image.new("RGB", (600, 220), (30, 80, 140)).save(d / "banner.png")
+            Image.new("RGB", (1200, 480), (20, 30, 40)).save(d / "hero_bg.png")
+
+            # Bad at 375px only: at >=385px margin-left is 56px (clear of 42px arrow), at <=380px margin-left shrinks to 25px -> 17px overlap!
+            bad_375 = d / "banner_overlap_375.html"
+            bad_375.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'><style>"
+                "body{margin:0;background:#fff;color:#111;font-family:sans-serif;}"
+                ".slider{position:relative;width:100%;padding:20px 0;}"
+                ".slick-prev{position:absolute;left:6px;top:60px;width:36px;height:36px;background:#111;color:#fff;border:0;z-index:5;}"
+                ".promo-banner{display:block;margin:0 56px;height:140px;}"
+                ".promo-banner img{width:100%;height:100%;object-fit:cover;display:block;}"
+                "@media (max-width: 380px){ .promo-banner{margin:0 25px;} }"
+                "</style></head><body>"
+                "<section class='slider'>"
+                "<button class='slick-prev' aria-label='前へ'>‹</button>"
+                "<a class='promo-banner' href='#apply'><img src='banner.png' alt='冬キャンペーンバナー' width='600' height='220'></a>"
+                "</section></body></html>\n",
+                encoding="utf-8",
+            )
+            proc_bad = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(bad_375), "--mode", "web"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_bad = json.loads(proc_bad.stdout)
+            if any("Headless Edge/Chrome not found" in w for w in rep_bad.get("warnings", [])):
+                self.skipTest("Headless browser unavailable")
+            self.assertEqual(rep_bad["status"], "FAIL", rep_bad)
+            self.assertTrue(
+                any("overlaps banner/card" in e and "375x812" in e for e in rep_bad["errors"]),
+                rep_bad["errors"],
+            )
+
+            # Good: full-bleed 100%-width hero slide background image with overlay arrow must NOT false-positive
+            good_fullbleed = d / "hero_fullbleed_ok.html"
+            good_fullbleed.write_text(
+                "<!doctype html><html><head><meta charset='utf-8'><style>"
+                "body{margin:0;background:#111;color:#fff;font-family:sans-serif;}"
+                ".hero-slider{position:relative;width:100%;height:320px;overflow:hidden;}"
+                ".hero-slider img{width:100%;height:100%;object-fit:cover;display:block;}"
+                ".slick-prev{position:absolute;left:12px;top:140px;width:36px;height:36px;background:rgba(0,0,0,0.6);color:#fff;border:0;}"
+                "</style></head><body>"
+                "<section class='hero-slider'>"
+                "<img src='hero_bg.png' alt='背景写真' width='1200' height='480'>"
+                "<button class='slick-prev' aria-label='前へ'>‹</button>"
+                "</section></body></html>\n",
+                encoding="utf-8",
+            )
+            proc_ok = subprocess.run(
+                [sys.executable, str(VERIFY_GEOM), "--input", str(good_fullbleed), "--mode", "web"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            rep_ok = json.loads(proc_ok.stdout)
+            self.assertEqual(rep_ok["status"], "PASS", rep_ok["errors"])
+
+    def test_03_verify_deliverables_f0_motion_blur_static_hold_mismatch(self) -> None:
+        ffmpeg_bin = shutil.which("ffmpeg")
+        if not ffmpeg_bin:
+            self.skipTest("ffmpeg unavailable")
+        from PIL import Image, ImageDraw, ImageFilter
+
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            sharp_im = Image.new("RGB", (160, 120), (24, 28, 36))
+            dr = ImageDraw.Draw(sharp_im)
+            for x in range(16, 144, 16):
+                dr.rectangle([x, 20, x + 6, 100], fill=(235, 240, 245))
+            blurred_f0 = sharp_im.filter(ImageFilter.GaussianBlur(radius=4.0))
+
+            bad_seq = d / "bad_f0_seq"
+            bad_seq.mkdir()
+            blurred_f0.save(bad_seq / "f_00.png")
+            sharp_im.save(bad_seq / "f_01.png")
+            sharp_im.save(bad_seq / "f_02.png")
+            sharp_im.save(bad_seq / "f_03.png")
+            bad_mov = d / "f0_blur_mismatch.mov"
+            subprocess.run(
+                [ffmpeg_bin, "-y", "-v", "error", "-framerate", "12", "-i", str(bad_seq / "f_%02d.png"), "-c:v", "png", str(bad_mov)],
+                check=True,
+                timeout=20,
+            )
+            proc_bad = subprocess.run(
+                [sys.executable, str(VERIFY_DELIV), str(bad_mov), "--check-f0-blur", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertNotEqual(proc_bad.returncode, 0)
+            rep_bad = json.loads(proc_bad.stdout)
+            self.assertTrue(any("f0 motion-blur / static-hold mismatch" in e for e in rep_bad["errors"]), rep_bad["errors"])
+
+            ok_seq = d / "ok_f0_seq"
+            ok_seq.mkdir()
+            for idx in range(4):
+                sharp_im.save(ok_seq / f"f_{idx:02d}.png")
+            ok_mov = d / "f0_consistent.mov"
+            subprocess.run(
+                [ffmpeg_bin, "-y", "-v", "error", "-framerate", "12", "-i", str(ok_seq / "f_%02d.png"), "-c:v", "png", str(ok_mov)],
+                check=True,
+                timeout=20,
+            )
+            proc_ok = subprocess.run(
+                [sys.executable, str(VERIFY_DELIV), str(ok_mov), "--check-f0-blur", "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout)
+
+    def test_04_env_doctor_heal_git_orphan_untracked_conflict_copy(self) -> None:
+        env_doc_js = REPO_ROOT / ".agents" / "skills" / "pc-env-sync" / "scripts" / "env_doctor.js"
+        with tempfile.TemporaryDirectory() as td:
+            ws = Path(td) / "mock_ws"
+            sk = ws / ".agents" / "skills" / "pc-env-sync"
+            sk.mkdir(parents=True)
+            (sk / "SKILL.md").write_text("---\nname: pc-env-sync\ndescription: t\n---\n", encoding="utf-8")
+            subprocess.run(["git", "init", str(ws)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(ws), "config", "user.email", "t@example.com"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(ws), "config", "user.name", "Tester"], check=True, capture_output=True)
+            orig = sk / "recipe.md"
+            orig.write_text("# Exact Canonical Recipe\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(ws), "add", "."], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(ws), "commit", "-m", "init"], check=True, capture_output=True)
+
+            dup_same = sk / "recipe (1).md"
+            dup_same.write_text("# Exact Canonical Recipe\n", encoding="utf-8")
+            dup_diff = sk / "recipe (2).md"
+            dup_diff.write_text("# Modified Unsynced Content\n", encoding="utf-8")
+
+            proc = subprocess.run(
+                ["node", str(env_doc_js), "heal-git", "--workspace", str(ws), "--json"],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            res = json.loads(proc.stdout)
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["removedConflictFiles"], 1, res)
+            self.assertFalse(dup_same.exists())
+            self.assertTrue(dup_diff.exists())
+            self.assertTrue(any("differs from original" in w for w in res["warnings"]), res["warnings"])
+
+
 if __name__ == "__main__":
     unittest.main()

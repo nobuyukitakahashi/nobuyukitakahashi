@@ -229,6 +229,18 @@ function checkDefineSubagent(payload, args) {
   }
 
   let alreadyDefinedInConv = false;
+  const rawConvId = String((payload && payload.conversationId) || "").trim();
+  if (rawConvId && /^[A-Za-z0-9_.-]{1,128}$/.test(rawConvId)) {
+    try {
+      const regFile = path.join(getGuardStateDir(), `defined_agents_${sanitizeId(rawConvId)}.json`);
+      if (fs.existsSync(regFile)) {
+        const regList = JSON.parse(fs.readFileSync(regFile, "utf8"));
+        if (Array.isArray(regList) && regList.includes(lower)) {
+          alreadyDefinedInConv = true;
+        }
+      }
+    } catch (_) {}
+  }
   let txPath = "";
   if (typeof payload.transcriptPath === "string" && payload.transcriptPath.trim()) {
     txPath = payload.transcriptPath.trim();
@@ -568,12 +580,36 @@ function redactSecretsCached(text) {
   return out;
 }
 
+function recordDefinedSubagentInState(payload, rawAgentName) {
+  const rawConvId = String((payload && payload.conversationId) || "").trim();
+  const norm = String(rawAgentName || "").trim().toLowerCase();
+  if (!rawConvId || !norm || !/^[A-Za-z0-9_.-]{1,128}$/.test(rawConvId)) return;
+  try {
+    const stateDir = getGuardStateDir();
+    const regFile = path.join(stateDir, `defined_agents_${sanitizeId(rawConvId)}.json`);
+    let list = [];
+    if (fs.existsSync(regFile)) {
+      const parsed = JSON.parse(fs.readFileSync(regFile, "utf8"));
+      if (Array.isArray(parsed)) list = parsed;
+    }
+    if (!list.includes(norm)) {
+      list.push(norm);
+      fs.mkdirSync(stateDir, { recursive: true });
+      fs.writeFileSync(regFile, JSON.stringify(list.slice(-64)) + "\n", "utf8");
+    }
+  } catch (_) {}
+}
+
 function handlePostToolUse(payload) {
   const rawErrStr = String(payload.error || "");
   const errStr = rawErrStr ? redactSecretsCached(rawErrStr) : "";
   const postToolName = String((payload.toolCall && payload.toolCall.name) || "");
+  const postArgs = (payload.toolCall && payload.toolCall.args) || {};
   if (!errStr) {
     updateLoopDetectionState(payload, postToolName, "");
+    if (postToolName === "define_subagent") {
+      recordDefinedSubagentInState(payload, postArgs.Name || postArgs.name || "");
+    }
     const rawRes = payload.result !== undefined
       ? payload.result
       : (payload.toolResponse !== undefined ? payload.toolResponse : payload.output);
@@ -645,6 +681,90 @@ function handlePostToolUse(payload) {
         "[Hook回復ガイド] 未定義サブエージェント呼び出しエラーを検知しました（" +
         errStr.slice(0, 140) +
         "）。常設エージェント（`self`, `research`, `browser`［親00_COO専任］, `research-dept`, `creative-dept`, `qa-verifier`, `delivery-dept`）を使用するか、カスタム役職は先に `define_subagent` で定義してから `invoke_subagent` を呼び出してください（画像生成は `banana_image.py` を使用）。",
+    };
+  }
+  const dupAgentMatch = errStr.match(/(?:sub)?agent\s+["']?([A-Za-z0-9_.-]+)["']?\s+already\s+exists/i);
+  if (dupAgentMatch || (postToolName === "define_subagent" && /already\s+exists/i.test(errStr))) {
+    const dupName = (dupAgentMatch && dupAgentMatch[1]) || String(postArgs.Name || postArgs.name || "対象エージェント");
+    recordDefinedSubagentInState(payload, dupName);
+    return {
+      overwriteResult:
+        "[Hook回復ガイド] サブエージェント `" +
+        dupName +
+        "` はこの会話で既に定義済みです（" +
+        errStr.slice(0, 140) +
+        "）。FIX: `define_subagent` を繰り返さず、そのまま `invoke_subagent(TypeName=\"" +
+        dupName +
+        "\", Role=\"<一意の役割名>\", Prompt=\"...\")` を呼び出すか、稼働中の個体へ `send_message` してください。",
+    };
+  }
+  if (/did\s+not\s+return\s+a\s+thought\s+summary|GenerateContent[\s\S]{0,80}(?:empty|no\s+candidates)/i.test(errStr)) {
+    return {
+      overwriteResult: withLoopPrefix(
+        "[Hook回復ガイド] モデル推論サマリー未返却または空応答エラーを検知しました（" +
+          errStr.slice(0, 160) +
+          "）。FIX: 1回の呼び出しに渡す画像枚数（最大3枚・各1.5MiB以下）や長文範囲を縮小して再実行するか、単一タスクへ分割してください。",
+        loopCount
+      ),
+    };
+  }
+  if (
+    (postToolName === "read_file" || postToolName === "edit_file" || postToolName === "write_file") &&
+    /Access\s+denied|permission\s+denied/i.test(errStr)
+  ) {
+    return {
+      overwriteResult: withLoopPrefix(
+        "[Hook回復ガイド] ファイルアクセス拒否（`Access denied`）を検知しました（" +
+          errStr.slice(0, 160) +
+          "）。FIX: 別会話のアーティファクト領域（`brain/<別会話UUID>/`）はサンドボックス制限で直接読み書きできません。ワークスペース内の正本パスを参照するか、現在の会話の `scratch/` 配下へ出力してから読み取ってください。",
+        loopCount
+      ),
+    };
+  }
+  if (postToolName === "read_file" && /path\s+is\s+a\s+directory|is\s+a\s+directory/i.test(errStr)) {
+    const dirArg = String(postArgs.Path || postArgs.path || "");
+    return {
+      overwriteResult: withLoopPrefix(
+        "[Hook回復ガイド] ディレクトリへの `read_file` 呼び出しエラーを検知しました（" +
+          errStr.slice(0, 140) +
+          "）。FIX: `Get-ChildItem -LiteralPath \"" +
+          dirArg.slice(0, 120) +
+          "\" -Depth 1` で配下のファイル名を確認し、実ファイルパスを `read_file` に指定してください。",
+        loopCount
+      ),
+    };
+  }
+  if (
+    (postToolName === "read_file" || postToolName === "edit_file" || postToolName === "run_command") &&
+    /(?:file|path)\s+not\s+found|does\s+not\s+exist|No\s+such\s+file\s+or\s+directory|Cannot\s+find\s+path|ENOENT/i.test(
+      errStr
+    )
+  ) {
+    const rawTarget = String(postArgs.Path || postArgs.path || "");
+    let siblingHint = "";
+    if (rawTarget) {
+      try {
+        const pDir = path.dirname(rawTarget);
+        if (pDir && fs.existsSync(pDir) && fs.statSync(pDir).isDirectory()) {
+          const entries = fs
+            .readdirSync(pDir, { withFileTypes: true })
+            .slice(0, 6)
+            .map((e) => "`" + e.name + (e.isDirectory() ? "/" : "") + "`");
+          if (entries.length > 0) {
+            siblingHint = " 親フォルダ (`" + normalizePath(pDir) + "`) の実在エントリ: " + entries.join(", ") + "。";
+          }
+        }
+      } catch (_) {}
+    }
+    return {
+      overwriteResult: withLoopPrefix(
+        "[Hook回復ガイド] ファイル不在エラー（`file_not_found`）を検知しました（" +
+          errStr.slice(0, 160) +
+          "）。" +
+          siblingHint +
+          "FIX: 推測パスでの連続リトライを中止し、`Get-ChildItem -Depth 2` または `git ls-files` で実在パスを確定してから呼び出してください。",
+        loopCount
+      ),
     };
   }
   if (/Element\s+uid\s+"[^"]*"\s+not\s+found|uid\s+"[^"]*"\s+not\s+found\s+on\s+page|stale\s+element\s+reference/i.test(errStr)) {

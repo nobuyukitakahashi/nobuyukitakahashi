@@ -137,15 +137,29 @@ def _probe_via_ffmpeg_stderr(ffmpeg_bin: str, target: Path) -> dict:
     return out
 
 
+STREAM_MEDIA_EXTS = {
+    ".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v",
+    ".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus",
+}
+
+
 def probe_media(target: Path, measure_loudness: bool = False) -> dict:
+    is_file = target.exists() and target.is_file()
+    sz_bytes = target.stat().st_size if is_file else 0
     info: dict = {
         "file": str(target),
-        "exists": target.exists(),
-        "size_bytes": target.stat().st_size if target.exists() else 0,
-        "size_mb": round(target.stat().st_size / (1024 * 1024), 3) if target.exists() else 0.0,
+        "exists": is_file,
+        "size_bytes": sz_bytes,
+        "size_mb": round(sz_bytes / (1024 * 1024), 3) if is_file else 0.0,
     }
     if not target.exists():
         info["error"] = "File not found"
+        return info
+    if not is_file:
+        info["error"] = "Target is a directory, not a media file"
+        return info
+    if sz_bytes == 0:
+        info["error"] = "Empty media file (0 bytes)"
         return info
 
     ffprobe = _find_binary("ffprobe")
@@ -223,6 +237,12 @@ def probe_media(target: Path, measure_loudness: bool = False) -> dict:
             "true_peak_dbfs": float(m_tp.group(1)) if m_tp else None,
         }
 
+    if target.suffix.lower() in STREAM_MEDIA_EXTS:
+        if info.get("ffprobe_error"):
+            info["error"] = f"ffprobe failed: {info['ffprobe_error']}"
+        elif (ffprobe or ffmpeg) and not info.get("streams"):
+            info["error"] = "No valid media streams detected (empty/corrupt media container)"
+
     return info
 
 
@@ -234,7 +254,8 @@ def main() -> int:
 
     results = [probe_media(Path(f), measure_loudness=args.loudness) for f in args.files]
     print(json.dumps(results, ensure_ascii=False, indent=2))
-    return 0 if all(r.get("exists") for r in results) else 1
+    ok = bool(results) and all(r.get("exists") and not r.get("error") for r in results)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

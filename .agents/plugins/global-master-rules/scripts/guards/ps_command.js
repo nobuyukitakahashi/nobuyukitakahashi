@@ -136,7 +136,7 @@ function checkRunCommand(rawCmd) {
         return {
           decision: "deny",
           reason:
-            "仮想FSハング防止ガード: Google Drive / OneDrive / ルート直下での `-Depth` 指定なし `Get-ChildItem -Recurse`（`-r` / `dir` / `ls` 含む）はタイムアウトの原因になります。`-Depth 2` 等を明示するか特定サブフォルダ・`git ls-files` を使用してください。",
+            "仮想FSハング防止ガード: Google Drive / OneDrive / ルート直下での `-Depth` 指定なし `Get-ChildItem -Recurse`（`-r` / `dir` / `ls` 含む）はタイムアウトの原因になります。FIX: `Get-ChildItem -LiteralPath \"<対象サブフォルダ>\" -Depth 2 -File` または `git ls-files \"<path>\"` を使用してください。",
         };
       }
     }

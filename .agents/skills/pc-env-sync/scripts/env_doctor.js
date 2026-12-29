@@ -286,7 +286,10 @@ function getInstalledPluginsMap(globalCfgDir, agyInfo) {
   const map = Object.create(null);
   let cliSucceeded = false;
   if (agyInfo && agyInfo.installed && agyInfo.path) {
-    const r = runCmd(agyInfo.path, ["plugin", "list", "--json"], { env: ENV, timeout: 10000 });
+    let r = runCmd(agyInfo.path, ["plugin", "list", "--json"], { env: ENV, timeout: 20000 });
+    if (!r.ok) {
+      r = runCmd(agyInfo.path, ["plugin", "list", "--json"], { env: ENV, timeout: 20000 });
+    }
     if (r.ok && r.stdout) {
       try {
         const items = JSON.parse(r.stdout);
@@ -1158,12 +1161,13 @@ function healGitRepo(opts = {}) {
 
   const stZ = spawnSync(
     gitBin,
-    ["-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-C", workspaceRoot, "status", "--porcelain", "-z"],
-    { encoding: "utf8", timeout: 10000, windowsHide: true, env: ENV }
+    ["-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-C", workspaceRoot, "status", "--porcelain", "-uall", "-z"],
+    { encoding: "utf8", timeout: 15000, windowsHide: true, env: ENV }
   );
   if (stZ.status === 0 && !stZ.error && stZ.stdout) {
     const tokens = stZ.stdout.split("\0").filter(Boolean);
     const deletedRelPaths = [];
+    const untrackedRelPaths = [];
     for (let ti = 0; ti < tokens.length; ti++) {
       const tok = tokens[ti];
       if (tok.length < 4) continue;
@@ -1175,6 +1179,8 @@ function healGitRepo(opts = {}) {
       }
       if (xy === " D" || xy === "D ") {
         deletedRelPaths.push(relP);
+      } else if (xy === "??") {
+        untrackedRelPaths.push(relP);
       }
     }
     for (const relOrig of deletedRelPaths) {
@@ -1229,6 +1235,30 @@ function healGitRepo(opts = {}) {
           res.removedConflictFiles += matchingConflictFiles.length;
         }
       }
+    }
+
+    // Remove orphan untracked Google Drive conflict copies ("stem (N).ext") when original exists and SHA-256 matches identically
+    for (const relUntracked of untrackedRelPaths) {
+      const conflictAbs = path.join(workspaceRoot, ...relUntracked.split("/"));
+      if (!fs.existsSync(conflictAbs)) continue;
+      const baseName = path.basename(conflictAbs);
+      const mConf = baseName.match(/^(.+?)\s\((\d+)\)(\.[^/\\]+)?$/);
+      if (!mConf) continue;
+      const origName = mConf[1] + (mConf[3] || "");
+      const origAbs = path.join(path.dirname(conflictAbs), origName);
+      try {
+        if (!fs.existsSync(origAbs) || !fs.statSync(origAbs).isFile() || !fs.statSync(conflictAbs).isFile()) {
+          continue;
+        }
+        const hConflict = sha256File(conflictAbs);
+        const hOrig = sha256File(origAbs);
+        if (hConflict && hOrig && hConflict === hOrig) {
+          if (!dryRun) fs.unlinkSync(conflictAbs);
+          res.removedConflictFiles++;
+        } else {
+          res.warnings.push(`Untracked conflict copy differs from original (${relUntracked}); preserved untouched`);
+        }
+      } catch (_) {}
     }
   }
 

@@ -353,8 +353,8 @@ def check_pdf_vector_annotations(pdf_path: Path) -> list[str]:
     return issues
 
 
-def _parse_ppm_p6(ppm_bytes: bytes) -> bytes:
-    """Extract raw RGB bytes from a binary P6 PPM image using stdlib only."""
+def _parse_ppm_p6_with_dims(ppm_bytes: bytes) -> tuple[int, int, bytes]:
+    """Extract (width, height, raw_rgb_bytes) from a binary P6 PPM image using stdlib only."""
     if not ppm_bytes.startswith(b"P6"):
         raise ValueError("Invalid PPM header (expected P6)")
     idx = 2
@@ -382,7 +382,98 @@ def _parse_ppm_p6(ppm_bytes: bytes) -> bytes:
     pixel_data = ppm_bytes[idx : idx + expected]
     if len(pixel_data) < expected:
         raise ValueError(f"PPM pixel data truncated ({len(pixel_data)} < {expected})")
+    return w, h, pixel_data
+
+
+def _parse_ppm_p6(ppm_bytes: bytes) -> bytes:
+    """Extract raw RGB bytes from a binary P6 PPM image using stdlib only."""
+    _, _, pixel_data = _parse_ppm_p6_with_dims(ppm_bytes)
     return pixel_data
+
+
+def _frame_mae(rgb_a: bytes, rgb_b: bytes) -> float:
+    if not rgb_a or len(rgb_a) != len(rgb_b):
+        return 0.0
+    return sum(abs(a - b) for a, b in zip(rgb_a, rgb_b)) / len(rgb_a)
+
+
+def _frame_edge_sharpness(rgb: bytes, w: int, h: int, step: int = 2) -> float:
+    """Compute mean high-frequency adjacent gradient (0..255 scale) to detect motion-blur drop on f0."""
+    if w < 4 or h < 4 or len(rgb) < w * h * 3:
+        return 0.0
+    row_stride = w * 3
+    px_step = max(1, step) * 3
+    grad_sum = 0
+    samples = 0
+    for y in range(0, h - 1, max(1, step)):
+        base = y * row_stride
+        next_row = base + row_stride
+        for x_off in range(0, (w - 1) * 3, px_step):
+            i = base + x_off
+            r0, g0, b0 = rgb[i], rgb[i + 1], rgb[i + 2]
+            grad_sum += (
+                abs(r0 - rgb[i + 3]) + abs(g0 - rgb[i + 4]) + abs(b0 - rgb[i + 5])
+                + abs(r0 - rgb[next_row + x_off]) + abs(g0 - rgb[next_row + x_off + 1]) + abs(b0 - rgb[next_row + x_off + 2])
+            )
+            samples += 6
+    return (grad_sum / samples) if samples else 0.0
+
+
+def check_video_f0_motion_consistency(video_path: Path) -> tuple[dict, list[str]]:
+    """
+    Detect f0 motion-blur / static-hold mismatch: when frames f1..f3 form a static hold (inter-frame MAE < 1.2)
+    with non-trivial edge content, flag if frame f0 diverges sharply in pixel MAE or high-frequency edge sharpness.
+    """
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        return {"skipped": "ffmpeg not found"}, []
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        pat = str(d / "head_%02d.ppm")
+        proc = subprocess.run(
+            [
+                ffmpeg_bin, "-y", "-v", "error", "-i", str(video_path),
+                "-frames:v", "4", "-vf", "scale='min(640,iw)':-2", "-f", "image2", pat,
+            ],
+            capture_output=True,
+            timeout=25,
+        )
+        head_files = sorted(d.glob("head_*.ppm"))
+        if proc.returncode != 0 or len(head_files) < 3:
+            return {"file": video_path.name, "skipped": "fewer than 3 frames"}, []
+        parsed = [_parse_ppm_p6_with_dims(fp.read_bytes()) for fp in head_files]
+        w0, h0, _ = parsed[0]
+        if any((w, h) != (w0, h0) for w, h, _ in parsed):
+            return {"error": "Head frame dimension mismatch"}, [f"{video_path.name}: head frame dimension mismatch"]
+        rgbs = [p[2] for p in parsed]
+        mae_01 = round(_frame_mae(rgbs[0], rgbs[1]), 4)
+        hold_maes = [round(_frame_mae(rgbs[i], rgbs[i + 1]), 4) for i in range(1, len(rgbs) - 1)]
+        max_hold_mae = max(hold_maes) if hold_maes else 0.0
+        sharp_0 = round(_frame_edge_sharpness(rgbs[0], w0, h0), 4)
+        sharp_1 = round(_frame_edge_sharpness(rgbs[1], w0, h0), 4)
+        sharp_ratio = round(sharp_0 / sharp_1, 4) if sharp_1 > 0.01 else 1.0
+
+        errs: list[str] = []
+        is_static_hold = max_hold_mae < 1.2 and sharp_1 >= 1.5
+        if is_static_hold:
+            blur_mismatch = sharp_ratio <= 0.80 or sharp_ratio >= 1.25
+            jump_mismatch = mae_01 >= 2.5 and mae_01 > max(max_hold_mae, 0.15) * 4.0
+            if blur_mismatch or jump_mismatch:
+                errs.append(
+                    f"{video_path.name}: f0 motion-blur / static-hold mismatch "
+                    f"(f0->f1 MAE={mae_01:.2f} vs hold MAE={max_hold_mae:.2f}, sharpness f0/f1={sharp_ratio:.2f}) "
+                    "— disable f0 shutter extrapolation or align pre-roll hold"
+                )
+        return {
+            "file": video_path.name,
+            "mae_f0_f1": mae_01,
+            "hold_max_mae": max_hold_mae,
+            "sharpness_f0": sharp_0,
+            "sharpness_f1": sharp_1,
+            "sharpness_ratio": sharp_ratio,
+            "is_static_hold": is_static_hold,
+            "passed": len(errs) == 0,
+        }, errs
 
 
 def check_video_loop_boundary(video_path: Path, max_mae: float = 1.0) -> tuple[dict, list[str]]:
@@ -574,10 +665,13 @@ def main() -> int:
     parser.add_argument("--strict-pdf-annots", action="store_true", help="Promote missing PDF vector annotation /AP warnings to errors")
     parser.add_argument("--check-loop", action="store_true", help="Verify video loop seamlessness (f0 vs final frame RGB MAE < --loop-max-mae)")
     parser.add_argument("--loop-max-mae", type=float, default=1.0, help="Max allowed RGB MAE (0..255) between first and last video frame when --check-loop is enabled")
+    parser.add_argument("--check-f0-blur", action="store_true", help="Verify video first frame f0 motion-blur / pixel consistency against adjacent static hold frames")
     args = parser.parse_args()
 
     files, missing = collect_files(args.targets)
     errors: list[str] = [f"Target does not exist: {m}" for m in missing]
+    if not files and not errors:
+        errors.append("Empty deliverable set: 0 files found in target(s) — refusing silent pass")
     warnings: list[str] = []
     html_id_cache: dict[Path, set[str]] = {}
 
@@ -687,6 +781,14 @@ def main() -> int:
                 loop_checks.append(l_info)
                 errors.extend(l_errs)
 
+    f0_checks: list[dict] = []
+    if args.check_f0_blur or args.check_loop:
+        for f in files:
+            if f.suffix.lower() in VIDEO_EXTS and f.stat().st_size > 0:
+                f0_info, f0_errs = check_video_f0_motion_consistency(f)
+                f0_checks.append(f0_info)
+                errors.extend(f0_errs)
+
     decision_preflight = None
     if args.decision_preflight:
         try:
@@ -714,6 +816,7 @@ def main() -> int:
         "source_doc_diff": source_doc_diff,
         "decision_preflight": decision_preflight,
         "loop_checks": loop_checks if args.check_loop else None,
+        "f0_motion_checks": f0_checks if (args.check_f0_blur or args.check_loop) else None,
         "errors": errors,
         "warnings": warnings,
         "files": inventory,

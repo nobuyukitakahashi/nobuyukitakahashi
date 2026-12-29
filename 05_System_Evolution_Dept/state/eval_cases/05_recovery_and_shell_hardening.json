@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "suite": "05_recovery_and_shell_hardening",
-  "case_count": 18,
+  "case_count": 23,
   "cases": [
     {
       "name": "deny_missing_repo_script_suggests_real_candidate_path",
@@ -253,6 +253,83 @@
           }
         },
         "error": "invalid tool call error (invalid_args) tool gemini_search_docs is not enabled for server gemini-api"
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "post_tool_use_define_subagent_records_registry_state",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-reg-dedup-604",
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "backup-manager",
+            "Description": "d",
+            "SystemPrompt": "s"
+          }
+        },
+        "result": "OK"
+      },
+      "expect_empty": true
+    },
+    {
+      "name": "pre_tool_use_blocks_duplicate_define_subagent_from_registry_state",
+      "payload": {
+        "hookEventName": "PreToolUse",
+        "conversationId": "conv-reg-dedup-604",
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "backup-manager",
+            "Description": "d",
+            "SystemPrompt": "s"
+          }
+        }
+      },
+      "expect": "deny",
+      "expect_reason_substr": "会話内サブエージェント重複定義ガード"
+    },
+    {
+      "name": "post_tool_use_agent_already_exists_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "conversationId": "conv-dup-err-604",
+        "toolCall": {
+          "name": "define_subagent",
+          "args": {
+            "Name": "backup-manager"
+          }
+        },
+        "error": "agent \"backup-manager\" already exists"
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "post_tool_use_file_not_found_with_parent_listing_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "{{PATH:tmpdir/nonexistent_doc_604.md}}"
+          }
+        },
+        "error": "Error: file not found: nonexistent_doc_604.md"
+      },
+      "expect_key": "overwriteResult"
+    },
+    {
+      "name": "post_tool_use_read_file_access_denied_recovery_guide",
+      "payload": {
+        "hookEventName": "PostToolUse",
+        "toolCall": {
+          "name": "read_file",
+          "args": {
+            "Path": "C:/Users/demo/.gemini/antigravity/brain/other-uuid/out.png"
+          }
+        },
+        "error": "Access denied: path outside allowed directories"
       },
       "expect_key": "overwriteResult"
     }

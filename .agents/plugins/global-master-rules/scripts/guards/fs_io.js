@@ -155,6 +155,8 @@ function findReadFileCandidates(resolvedPath, cwd) {
       scanSubdirs(path.join(repoRoot, ".agents", "skills"), [["scripts"], ["references"], []]);
       scanSubdirs(path.join(repoRoot, ".agents", "plugins"), [["scripts"], ["rules"], []]);
       scanSubdirs(path.join(repoRoot, ".agents", "mcp"), [[]]);
+      scanSubdirs(path.join(repoRoot, "01_Research_Dept"), [["reports"], ["projects"], []]);
+      scanSubdirs(path.join(repoRoot, "04_Delivery_Dept", "outputs"), [[]]);
     }
   }
   return found;
@@ -306,7 +308,7 @@ function handleReadFile(args, payload) {
             reason:
               "ファイル不在事前ガード（file_not_found 防止）: 指定されたパス `" +
               readPath +
-              "` は存在しません。実在候補パス: " +
+              "` は存在しません。FIX（そのまま Path に指定可）: 実在候補パス " +
               readCands.map((c) => "`" + c + "`").join(", ") +
               " を確認して `read_file` を再実行してください。",
           };

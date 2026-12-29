@@ -18,6 +18,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -299,6 +300,31 @@ def find_agy_binary() -> str | None:
     return shutil.which("agy")
 
 
+def _run_subprocess_with_retry(
+    cmd: list[str],
+    *,
+    timeout_sec: int = 20,
+    retries: int = 1,
+) -> subprocess.CompletedProcess[str]:
+    last_exc: subprocess.TimeoutExpired | None = None
+    for attempt in range(retries + 1):
+        try:
+            return subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout_sec,
+            )
+        except subprocess.TimeoutExpired as exc:
+            last_exc = exc
+            if attempt < retries:
+                time.sleep(0.5 * (attempt + 1))
+    assert last_exc is not None
+    raise last_exc
+
+
 def estimate_tokens(text: str) -> int:
     ascii_chars = sum(1 for ch in text if ord(ch) < 128)
     non_ascii_chars = len(text) - ascii_chars
@@ -532,8 +558,15 @@ def audit_sidecars(root: Path) -> tuple[list[str], int]:
 
 def inspect_files_report(paths: list[str]) -> tuple[list[dict], bool]:
     rows: list[dict] = []
+    if not paths:
+        return rows, False
     all_ok = True
+    inspected_files = 0
     for raw in paths:
+        if not str(raw).strip():
+            rows.append({"path": str(raw), "exists": False})
+            all_ok = False
+            continue
         p = Path(raw).expanduser().resolve()
         if not p.exists():
             rows.append({"path": str(p), "exists": False})
@@ -542,6 +575,7 @@ def inspect_files_report(paths: list[str]) -> tuple[list[dict], bool]:
         if p.is_dir():
             rows.append({"path": str(p), "exists": True, "is_dir": True})
             continue
+        inspected_files += 1
         data = p.read_bytes()
         bom = data.startswith(b"\xef\xbb\xbf")
         lines = data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
@@ -563,7 +597,7 @@ def inspect_files_report(paths: list[str]) -> tuple[list[dict], bool]:
                 syntax_ok = False
                 syntax_err = str(exc)[:160]
         elif ext == ".js":
-            proc = subprocess.run(["node", "--check", str(p)], capture_output=True, text=True)
+            proc = _run_subprocess_with_retry(["node", "--check", str(p)], timeout_sec=20, retries=1)
             syntax_ok = proc.returncode == 0
             if not syntax_ok:
                 syntax_err = (proc.stderr or proc.stdout).strip()[:160]
@@ -590,6 +624,8 @@ def inspect_files_report(paths: list[str]) -> tuple[list[dict], bool]:
                 "syntax_error": syntax_err,
             }
         )
+    if inspected_files == 0:
+        all_ok = False
     return rows, all_ok
 
 
@@ -710,6 +746,8 @@ def run_audit(
                     errors.append(f"UTF-8 BOM detected: {sub_rel}")
                 for brk in check_relative_links(sub_md, root):
                     errors.append(f"Broken skill reference link: {brk}")
+    if skill_count == 0:
+        errors.append("Skill directory missing or empty: 0 skills found under .agents/skills")
     if fm_total_bytes > SKILL_FM_TOTAL_WARN_BYTES:
         warnings.append(f"Total skill frontmatter bytes ({fm_total_bytes}B) exceeds {SKILL_FM_TOTAL_WARN_BYTES}B.")
     metrics["skills_count"] = skill_count
@@ -758,17 +796,16 @@ def run_audit(
     active_jit_set = JIT_PROFILE_PLUGIN_MAP.get(active_plugin_profile, frozenset())
     if agy_bin:
         try:
-            pproc = subprocess.run(
+            pproc = _run_subprocess_with_retry(
                 [agy_bin, "plugin", "list", "--json"],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=10,
+                timeout_sec=20,
+                retries=1,
             )
             if pproc.returncode == 0 and pproc.stdout.strip():
                 pdata = json.loads(pproc.stdout)
                 if isinstance(pdata, list):
+                    if not pdata:
+                        warnings.append("Plugin skill budget scan returned empty plugin list ([]) from agy CLI")
                     for pitem in pdata:
                         if not isinstance(pitem, dict):
                             continue
@@ -940,7 +977,7 @@ def run_audit(
             label = "org_guard.js" if gjs == guard_js else g_rel
             if has_utf8_bom(gjs):
                 errors.append(f"UTF-8 BOM detected in {label}")
-            proc = subprocess.run(["node", "--check", str(gjs)], capture_output=True, text=True)
+            proc = _run_subprocess_with_retry(["node", "--check", str(gjs)], timeout_sec=20, retries=1)
             if proc.returncode != 0:
                 errors.append(f"{label} syntax error: {proc.stderr.strip()}")
     metrics["guard_js_checked"] = guard_js_checked
@@ -975,13 +1012,10 @@ def run_audit(
                 continue
             validated_plugins += 1
             try:
-                vproc = subprocess.run(
+                vproc = _run_subprocess_with_retry(
                     [agy_bin, "plugin", "validate", str(p_dir)],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=10,
+                    timeout_sec=20,
+                    retries=1,
                 )
                 if vproc.returncode != 0:
                     errors.append(f"agy plugin validate failed ({p_dir.name}): {(vproc.stdout or vproc.stderr).strip()[:240]}")
@@ -1052,7 +1086,7 @@ def run_audit(
                 rel = js_file.relative_to(root).as_posix()
                 if has_utf8_bom(js_file):
                     errors.append(f"UTF-8 BOM detected in MCP script: {rel}")
-                proc = subprocess.run(["node", "--check", str(js_file)], capture_output=True, text=True)
+                proc = _run_subprocess_with_retry(["node", "--check", str(js_file)], timeout_sec=20, retries=1)
                 if proc.returncode != 0:
                     errors.append(f"MCP JS syntax error ({rel}): {proc.stderr.strip()}")
 

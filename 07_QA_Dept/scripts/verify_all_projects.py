@@ -40,7 +40,7 @@ def _kill_process_tree(proc: subprocess.Popen[str]) -> None:
             pass
 
 
-def run_git(cwd: Path, args: list[str], retries: int = 1, timeout_sec: int = 15) -> tuple[int, str, str]:
+def run_git(cwd: Path, args: list[str], retries: int = 1, timeout_sec: int = 25) -> tuple[int, str, str]:
     last_rc, last_out, last_err = -1, "", ""
     cmd = ["git", "-c", "core.fsmonitor=false", "--no-optional-locks", "-C", str(cwd)] + args
     creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
@@ -130,7 +130,7 @@ def _audit_single_project(item: tuple[str, str, Path]) -> tuple[dict, list[str],
         rc, st, err = run_git(path, ["status", "--porcelain"])
         if rc != 0 and "timed out" in err.lower():
             if refresh_git_index_on_hydration_timeout(path, timeout_sec=60):
-                rc, st, err = run_git(path, ["status", "--porcelain"], retries=0, timeout_sec=20)
+                rc, st, err = run_git(path, ["status", "--porcelain"], retries=0, timeout_sec=25)
         if rc != 0:
             msg = f"{label}: git status error ({err[:80]})"
             proj_critical.append(msg)
@@ -254,6 +254,11 @@ def audit_all(git_base: Path, obsidian_dir: Path, max_workers: int = 4) -> dict:
         summary.append(rec)
         issues_critical.extend(p_crit)
         issues_warn.extend(p_warn)
+
+    if not summary:
+        issues_critical.append(
+            f"Empty project audit: 0 projects found (git_base={git_base}, obsidian={obsidian_dir})"
+        )
 
     return {
         "status": "PASS" if not issues_critical else "FAIL",

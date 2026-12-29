@@ -1,4 +1,4 @@
-# Google AI Media Capability Radar Report (2026-12-23 07:30)
+# Google AI Media Capability Radar Report (2026-12-29 08:51)
 
 - **Has Changes**: `False`
 - **PyPI `google-genai` Latest**: `3.12.0` (Repo Min: `3.12.0`)
