@@ -1306,7 +1306,7 @@ def main() -> int:
                     errors.append(
                         f"Anti-Slop hand-drawn inline SVG illustration detected (SVG#{isi['svgIndex']}, "
                         f"{isi['width']}x{isi['height']}px, {isi['primitives']} primitives [{isi['shapes']}]); "
-                        "use banana_image.py (gpt26-dense) or real photography instead"
+                        "use banana_image.py (banana-dense) or real photography instead"
                     )
                 for ci in rep.get("contrastIssues", []):
                     c_msg = (

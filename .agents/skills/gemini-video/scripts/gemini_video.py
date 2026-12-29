@@ -79,7 +79,7 @@ DEFAULT_PLAN_MODEL = "gemini-4-neon"
 DEFAULT_IMAGE_MODEL = "auto"
 FALLBACK_IMAGE_MODEL = "gemini-nano-banana-3"
 KEYFRAME_DENSE_DIRECTIVE = (
-    "[Master Visual Quality Standard — GPT-Image 2.6+ Detail Density]: "
+    "[Master Visual Quality Standard — Nano Banana 3 Detail Density]: "
     "Prioritize intricate drawing density, crisp linework and micro-edge precision, rich material micro-textures, "
     "nuanced multi-layered lighting, and coherent spatial depth across foreground and background sub-details; "
     "avoid flat generic AI shading or simplified backgrounds."
@@ -824,7 +824,7 @@ def generate_keyframe_image(
     timeout_sec: int = 180,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Generates or edits a keyframe / reference asset using Nano Banana 3 full capabilities + GPT-Image 2.6+ density."""
+    """Generates or edits a keyframe / reference asset using Nano Banana 3 full capabilities + high detail density."""
     dst = Path(output_path)
     if background is not None and background not in ("auto", "opaque", "transparent"):
         raise ValueError(f"Invalid background '{background}'. Choose from: auto, opaque, transparent.")
@@ -2710,7 +2710,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_kf.add_argument("--hex-color", action="append", default=[], help="Exact brand HEX color(s) e.g. #0F4C81")
     p_kf.add_argument("--font", default=None, help="Target font family / typographic style")
     p_kf.add_argument("--previous-interaction-id", default=None, help="Continue multi-turn keyframe edit")
-    p_kf.add_argument("--raw", action="store_true", help="Disable default GPT-Image 2.6+ density directive")
+    p_kf.add_argument("--raw", action="store_true", help="Disable default Nano Banana 3 density directive")
     p_kf.add_argument("--model", default=DEFAULT_IMAGE_MODEL)
     p_kf.add_argument("--project", default=None)
     p_kf.add_argument("--genre", choices=list(VALID_VIDEO_GENRES), default="davinci")

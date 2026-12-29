@@ -269,15 +269,6 @@ function handleReadFile(args, payload) {
         "` はクラウド参照ファイルのため `read_file` では読み取れません（Incorrect function）。`gdocs` / `gsheets` スキルまたは書き出し済みPDF/テキストを使用してください。",
     };
   }
-  if (/claude/i.test(modelName) && /\.pdf$/i.test(readPath)) {
-    return {
-      decision: "deny",
-      reason:
-        "非対応モデルPDF直読ガード: 現行モデル (" +
-        modelName +
-        ") では `.pdf` の直接 `read_file` が非対応エラーになります。Python（`pypdf` / `pymupdf` / `pdftotext`）でテキスト抽出するか、`Gemini 4 Carbon/Neon` 系を使用してください。",
-    };
-  }
   const hasOptNum = (v) => v !== undefined && v !== null && String(v).trim() !== "";
   const startLine = hasOptNum(args.StartLine) ? Number(args.StartLine) : null;
   const endLine = hasOptNum(args.EndLine) ? Number(args.EndLine) : null;

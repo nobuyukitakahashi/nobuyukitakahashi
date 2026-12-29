@@ -172,7 +172,7 @@ class TestDryRunCLI(unittest.TestCase):
         kf = self._run_cli("keyframe", "Clean product shot", "--aspect-ratio", "9:16", "--image-size", "2K", "--dry-run")
         self.assertTrue(kf["model"].startswith("gemini-nano-banana-"))
         self.assertEqual(kf["generation_config"]["thinking_level"], "high")
-        self.assertIn("GPT-Image 2.6+ Detail Density", kf["prompt"])
+        self.assertIn("Nano Banana 3 Detail Density", kf["prompt"])
         self.assertEqual(
             kf["response_format"],
             {"type": "image", "aspect_ratio": "9:16", "image_size": "2K"},
@@ -1318,7 +1318,10 @@ class TestNanoBanana3AndFlowUpdates(unittest.TestCase):
             fake_client = mock.Mock()
             fake_client.interactions.create.return_value = fake_interaction
 
-            with mock.patch.object(gv, "build_client", return_value=fake_client) as m_client, \
+            fake_errors = mock.Mock()
+            fake_errors.APIError = Exception
+            with mock.patch.object(gv, "_import_genai", return_value=(mock.Mock(), mock.Mock(), fake_errors)), \
+                 mock.patch.object(gv, "build_client", return_value=fake_client) as m_client, \
                  mock.patch.object(gv, "resolve_asset", return_value=("https://generativelanguage.googleapis.com/files/abc123", "audio/wav")) as m_res, \
                  mock.patch.object(gv, "probe_media", return_value={"duration": 60.0, "sample_rate": 48000, "channels": 2}):
                 res = gv.generate_bgm_audio(

@@ -928,7 +928,7 @@ if (Test-Path $ObsidianPluginDataJson) {
             }
         }
         if ($dataObj.PSObject.Properties.Name -contains "model" -and $dataObj.model) {
-            if (([string]$dataObj.model).Trim() -match '^(gemini-3\.[0-9]+|claude-(sonnet|opus)-4-6|gpt-oss-120b)') {
+            if (([string]$dataObj.model).Trim() -notmatch '^gemini-' -or ([string]$dataObj.model).Trim() -match '^gemini-3\.[0-9]+') {
                 $dataObj.model = "gemini-helium-high"
                 $dataChanged = $true
             }
@@ -961,11 +961,19 @@ if (Test-Path $ObsidianPluginMainJs) {
         },
         @{
             Target = 'var W={cliPath:"",proxyUrl:"",model:"gemini-3.8-flash-high",hubPort:0,autoStartHub:!1,hubProfile:"antigravity-obsidian",defaultAgent:"",enableVaultRules:!0,customRulesPath:"AGENTS.md",allowUnrestrictedTasks:!1,unrestrictedConfirmed:!1,hubUnrestrictedConfirmed:!1,language:"auto"};function Q(a){let e={...W};if(!a||typeof a!="object")return e;let t=a;if(typeof t.cliPath=="string"&&(e.cliPath=t.cliPath.trim()),typeof t.proxyUrl=="string"&&(e.proxyUrl=t.proxyUrl.trim()),typeof t.model=="string"&&t.model.trim().length>0){let i=t.model.trim();/^gemini-(3\.[167])(-flash|-pro)?(-high|-medium|-low)?$/.test(i)?e.model=W.model:e.model=i}'
-            Repl   = 'var W={cliPath:"",proxyUrl:"",model:"gemini-helium-high",hubPort:0,autoStartHub:!1,hubProfile:"antigravity-obsidian",defaultAgent:"",enableVaultRules:!0,customRulesPath:"AGENTS.md",allowUnrestrictedTasks:!1,unrestrictedConfirmed:!1,hubUnrestrictedConfirmed:!1,language:"auto"};function Q(a){let e={...W};if(!a||typeof a!="object")return e;let t=a;if(typeof t.cliPath=="string"&&(e.cliPath=t.cliPath.trim()),typeof t.proxyUrl=="string"&&(e.proxyUrl=t.proxyUrl.trim()),typeof t.model=="string"&&t.model.trim().length>0){let i=t.model.trim();/^(gemini-3\.[0-9]+|claude-(sonnet|opus)-4-6|gpt-oss-120b)/.test(i)?e.model=W.model:e.model=i}'
+            Repl   = 'var W={cliPath:"",proxyUrl:"",model:"gemini-helium-high",hubPort:0,autoStartHub:!1,hubProfile:"antigravity-obsidian",defaultAgent:"",enableVaultRules:!0,customRulesPath:"AGENTS.md",allowUnrestrictedTasks:!1,unrestrictedConfirmed:!1,hubUnrestrictedConfirmed:!1,language:"auto"};function Q(a){let e={...W};if(!a||typeof a!="object")return e;let t=a;if(typeof t.cliPath=="string"&&(e.cliPath=t.cliPath.trim()),typeof t.proxyUrl=="string"&&(e.proxyUrl=t.proxyUrl.trim()),typeof t.model=="string"&&t.model.trim().length>0){let i=t.model.trim();(!/^gemini-/.test(i)||/^gemini-3\.[0-9]+/.test(i))?e.model=W.model:e.model=i}'
+        },
+        @{
+            Target = '/^(gemini-3\.[0-9]+|claude-(sonnet|opus)-4-6|gpt-oss-120b)/.test(i)?e.model=W.model:e.model=i'
+            Repl   = '(!/^gemini-/.test(i)||/^gemini-3\.[0-9]+/.test(i))?e.model=W.model:e.model=i'
         },
         @{
             Target = 'control:{type:"dropdown",key:"model",options:{"gemini-3.8-flash-high":n("settings.modelFlash38High"),"gemini-3.8-flash-medium":n("settings.modelFlash38Med"),"gemini-3.8-flash-low":n("settings.modelFlash38Low"),"claude-sonnet-4-6":n("settings.modelClaudeSonnet"),"claude-opus-4-6-thinking":n("settings.modelClaudeOpus"),"gpt-oss-120b-medium":n("settings.modelGptOss")}}}'
-            Repl   = 'control:{type:"dropdown",key:"model",options:{"gemini-helium-high":"Gemini Helium (High)","gemini-helium-medium":"Gemini Helium (Medium)","gemini-helium-low":"Gemini Helium (Low)","gemini-4-neon-high":"Gemini Neon (High)","gemini-4-carbon-high":"Gemini Carbon (High)","claude-sonnet-5-5-high":"Claude Sonnet 5.5 (High)","claude-opus-5-5-high":"Claude Opus 5.5 (High)"}}}'
+            Repl   = 'control:{type:"dropdown",key:"model",options:{"gemini-helium-high":"Gemini Helium (High)","gemini-helium-medium":"Gemini Helium (Medium)","gemini-helium-low":"Gemini Helium (Low)","gemini-4-neon-high":"Gemini Neon (High)","gemini-4-carbon-high":"Gemini Carbon (High)"}}}'
+        },
+        @{
+            Target = ',"claude-sonnet-5-5-high":"Claude Sonnet 5.5 (High)","claude-opus-5-5-high":"Claude Opus 5.5 (High)"'
+            Repl   = ''
         }
     )
     foreach ($pair in $patchPairs) {

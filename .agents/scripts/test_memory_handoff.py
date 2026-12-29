@@ -758,7 +758,8 @@ class TestMemoryHandoff(unittest.TestCase):
             "Gemini Hydrogen (Medium)": "gemini-4-hydrogen-medium",
             "Orchestrator (Carbon)": "gemini-pro-orchestrator",
             "Orchestrator (Neon)": "gemini-pro-orchestrator-neon",
-            "Claude Opus 5.5 (High)": "claude-opus-5-5-high",
+            "Non-Gemini Model (High)": "",
+            "non-gemini-model-high": "",
         }
         for raw, expected in cases.items():
             self.assertEqual(mod.normalize_model_identifier(raw), expected, f"raw={raw}")

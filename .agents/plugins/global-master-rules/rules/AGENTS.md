@@ -6,9 +6,9 @@
 着手・フェーズ転換時に現在モデルと領域を照合し（`<USER_SETTINGS_CHANGE>`より本ゲート・案件LLM構成表を優先）、不一致時は一時停止して4択（①UI切替[推奨] / ②`swarm`実名指定 / ③サブエージェントTier指定 / ④現行続行）を提案（一致時即着手／単純質問即答／要約時もモデル名継承）。
 - **A（コード・数理・デバッグ・連続ツール・Blender/Moho）**: `Gemini Neon (High)`（難航・極限幾何時は `XHigh` / `Carbon (High)`。高速な日常実装は `Gemini Helium (High/XHigh)`）
 - **B（初見大容量・長尺音声/動画・法務契約・GUI）**: `Gemini Carbon (Medium/High)` / `Neon (High)`
-- **C（高度設計・難関制作・大規模統括）**: `Gemini Carbon (Medium/High)` / `Claude Opus・Sonnet 5.5` / `Orchestrator`（Executor は `Helium` 推奨）
+- **C（高度設計・難関制作・大規模統括）**: `Gemini Carbon (Medium/High)` / `Orchestrator`（Executor は `Helium` 推奨）
 - **D（把握後の定型・軽量・並列量産：`/pc-env-sync`・確認・整理）**: `Gemini Helium (Low/Medium/High)`（`Hydrogen` 後継・出力-40%／予備は `Hydrogen`）
-- **並列上限**（Hook強制）: `Claude 5.5` の `Model="inherit"` は同時1本（量産は `"flash"` / `Helium・Neon`）、全体最大3並列（`429` 時は即縮退）。
+- **並列上限**（Hook強制）: サブエージェントは同時最大3並列（量産は `"flash"` / `Helium・Neon`、`429` 時は即縮退）。
 
 ## 2. 最新モデル動的検知
 ①未記載モデル検知、②モデル/クォータ相談、③`/system-evolution` 監査時のみ `swarm(action="models", all=true)` を実行（通常時は呼ばない）。
@@ -29,7 +29,7 @@
 - **完了・納品時のリンク提示必須**: 完了・納品・引継報告時は毎回必ず**格納フォルダと主要成果物の `file:///` リンク**（公開時は本番URLも）を明示する。
 
 ## 7. AI画像・イラスト生成マスター基準
-常に [`banana_image.py`](../../../scripts/banana_image.py) で最新 `gemini-nano-banana-*`（`2.5` 系・内蔵 `image-generator` 禁止）を動的選択し、**GPT-Image 2.6+ 緻密性**（`gpt26-dense`＋`thinking_level: high`）と日本語文字後乗せ合成を標準適用する（[`image_generation_master.md`](../../../skills/coo-orchestrator/references/image_generation_master.md)）。
+常に [`banana_image.py`](../../../scripts/banana_image.py) で最新 `gemini-nano-banana-*`（`2.5` 系・内蔵 `image-generator` 禁止）を動的選択し、**Nano Banana 3 高緻密基準**（`banana-dense`＋`thinking_level: high`）と日本語文字後乗せ合成を標準適用する（[`image_generation_master.md`](../../../skills/coo-orchestrator/references/image_generation_master.md)）。
 
 ## 8. 全プロジェクト共通・デザイン品質マスターゲート（`/design-system` 強制起動）
 Web・LP・資料・UI・グラフィックの制作・改修時は必ず [`design-system`](../../../skills/design-system/SKILL.md) の8原則＋5軸審美QAを適用し、以下の3大元凶は一律 **`FAIL`** とする：

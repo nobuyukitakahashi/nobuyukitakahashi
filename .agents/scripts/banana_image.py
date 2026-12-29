@@ -5,7 +5,7 @@ Master Image & Illustration Generation CLI (banana_image.py)
 Zero-dependency cross-platform CLI (Windows / macOS / Linux) enforcing:
 1. Dynamic latest Nano Banana model resolution via Gemini API (`v1beta/models`)
    with 24h local cache and automatic 503 fallback (excludes deprecated 2.5 models).
-2. Default GPT-Image 2.6+ Intricate Illustration Density profile (`gpt26-dense`
+2. Default Nano Banana 3 Intricate Illustration Density profile (`banana-dense`
    + `thinking_level="high"`), prioritizing drawing detail density over raw pixel bloat.
 3. Full Gemini Nano Banana 3 (`gemini-nano-banana-3`) production workflow support:
    - Native RGBA transparency / background control (`--transparent` / `--background auto|opaque|transparent`)
@@ -16,7 +16,6 @@ Zero-dependency cross-platform CLI (Windows / macOS / Linux) enforcing:
    - Visual perception maps (`--perception-map depth|normal|segmentation`)
    - Precision HEX color (`--hex-color`) & typography (`--font`) directives + up to 14 reference images
    - Text-free base illustration mode (`--no-embedded-text`) for crisp vector/HTML post-compositing
-4. Optional OpenAI `gpt-image-2.6` engine support when `OPENAI_API_KEY` is configured.
 """
 from __future__ import annotations
 
@@ -41,7 +40,6 @@ if hasattr(sys.stdout, "reconfigure"):
 
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 GEMINI_API_REVISION = "2026-05-20"
-OPENAI_IMAGES_URL = "https://api.openai.com/v1/images/generations"
 
 CACHE_TTL_SECONDS = 86400
 FALLBACK_BANANA_CHAIN = [
@@ -57,8 +55,8 @@ DEPRECATED_IMAGE_MODELS = {
 }
 
 STYLE_PROFILES: dict[str, str] = {
-    "gpt26-dense": (
-        "[Master Visual Quality Standard — GPT-Image 2.6+ Detail Density]: "
+    "banana-dense": (
+        "[Master Visual Quality Standard — Nano Banana 3 Detail Density]: "
         "Prioritize intricate drawing density and structural craftsmanship over coarse Composition. "
         "Render crisp, deliberate linework and micro-edge precision; rich material micro-textures; "
         "nuanced multi-layered lighting and subtle tonal gradations; and coherent perspective, proportions, "
@@ -117,7 +115,7 @@ def get_default_cache_path() -> Path:
 def sanitize_text(msg: str) -> str:
     """Redacts accidental API key substrings from error strings."""
     out = re.sub(r"(key=)[^&\s\"']+", r"\1[REDACTED]", str(msg))
-    for env_name in ("GEMINI_API_KEY", "OPENAI_API_KEY"):
+    for env_name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         val = os.environ.get(env_name, "")
         if val and len(val) >= 8 and val in out:
             out = out.replace(val, "[REDACTED]")
@@ -322,7 +320,7 @@ def _normalize_hex_colors(hex_colors: list[str] | None) -> list[str]:
 
 def build_enhanced_prompt(
     prompt: str,
-    style_profile: str = "gpt26-dense",
+    style_profile: str = "banana-dense",
     no_embedded_text: bool = False,
     transparent: bool = False,
     background: str | None = None,
@@ -333,7 +331,7 @@ def build_enhanced_prompt(
     upscale: bool = False,
     has_mask: bool = False,
 ) -> str:
-    """Applies the default GPT-Image 2.6+ detail density & Nano Banana 3 precision directives."""
+    """Applies the default Nano Banana 3 detail density & precision directives."""
     base = (prompt or "").strip()
     directives: list[str] = []
 
@@ -530,7 +528,7 @@ def generate_with_banana(
     mask_image: str | None = None,
     aspect_ratio: str | None = "1:1",
     image_size: str | None = None,
-    style_profile: str = "gpt26-dense",
+    style_profile: str = "banana-dense",
     thinking_level: str = "high",
     transparent: bool = False,
     background: str | None = None,
@@ -817,82 +815,10 @@ def generate_with_banana(
     }
 
 
-def generate_with_openai(
-    prompt: str,
-    output_path: Path,
-    openai_model: str = "gpt-image-2.6",
-    style_profile: str = "gpt26-dense",
-    transparent: bool = False,
-    no_embedded_text: bool = False,
-    size: str = "1024x1024",
-    timeout_sec: int = 240,
-    dry_run: bool = False,
-) -> dict[str, Any]:
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
-    final_prompt = build_enhanced_prompt(
-        prompt=prompt,
-        style_profile=style_profile,
-        no_embedded_text=no_embedded_text,
-        transparent=transparent,
-    )
-    body: dict[str, Any] = {
-        "model": openai_model,
-        "prompt": final_prompt,
-        "size": size,
-        "quality": "high",
-    }
-    if transparent:
-        body["background"] = "transparent"
-        body["output_format"] = "png"
-
-    if dry_run:
-        return {
-            "status": "DRY_RUN",
-            "engine": "openai",
-            "resolved_model": openai_model,
-            "style_profile": style_profile,
-            "output_path": str(output_path),
-            "request": body,
-        }
-
-    if not api_key:
-        raise RuntimeError(
-            "OPENAI_API_KEY is not configured. Set OPENAI_API_KEY or use default `--engine banana` (latest Nano Banana with GPT-Image 2.6+ density profile)."
-        )
-
-    req = urllib.request.Request(
-        OPENAI_IMAGES_URL,
-        data=json.dumps(body).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-        resp_json = json.loads(resp.read().decode("utf-8"))
-
-    data_list = resp_json.get("data") or []
-    if not data_list or not data_list[0].get("b64_json"):
-        raise RuntimeError(f"Unexpected OpenAI Images response: {sanitize_text(json.dumps(resp_json)[:240])}")
-
-    raw_bytes = base64.b64decode(data_list[0]["b64_json"])
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_bytes(raw_bytes)
-    return {
-        "status": "SUCCESS",
-        "engine": "openai",
-        "model": openai_model,
-        "style_profile": style_profile,
-        "saved_files": [{"path": str(output_path), "mime_type": "image/png", "size_bytes": len(raw_bytes)}],
-        "primary_output": str(output_path),
-    }
-
-
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="banana_image.py",
-        description="Master Image Generator: dynamic latest Nano Banana + GPT-Image 2.6+ detail density standard.",
+        description="Master Image Generator: dynamic latest Gemini Nano Banana 3 detail density standard.",
     )
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -903,12 +829,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_res.add_argument("--refresh", action="store_true", help="Force live API refresh of model cache")
     p_res.add_argument("--json", action="store_true", help="Print full JSON metadata")
 
-    p_gen = sub.add_parser("generate", help="Generate or edit an image with Nano Banana 3 + GPT-Image 2.6+ detail density defaults")
+    p_gen = sub.add_parser("generate", help="Generate or edit an image with Gemini Nano Banana 3 detail density defaults")
     p_gen.add_argument("prompt", nargs="?", default="", help="Image or illustration prompt (optional for --upscale / --perception-map)")
     p_gen.add_argument("-o", "--output", required=True, help="Output file path (e.g., draft.png or poster.svg)")
     p_gen.add_argument("-m", "--model", default="auto", help="Model ID ('auto' resolves latest gemini-nano-banana-*)")
-    p_gen.add_argument("--engine", choices=["auto", "banana", "openai"], default="auto")
-    p_gen.add_argument("--openai-model", default="gpt-image-2.6", help="OpenAI image model when --engine openai")
+    p_gen.add_argument("--engine", choices=["auto", "banana"], default="auto")
     p_gen.add_argument("-i", "--input", action="append", default=[], help="Reference image path (repeatable, up to 14 total inputs)")
     p_gen.add_argument("--base-image", default=None, help="Base image path for bounded hard-mask editing (Nano Banana 3)")
     p_gen.add_argument("--mask", default=None, help="Binary PNG mask path for bounded hard-mask editing (requires --base-image)")
@@ -922,8 +847,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_gen.add_argument(
         "--style-profile",
         choices=list(STYLE_PROFILES.keys()),
-        default="gpt26-dense",
-        help="Default: gpt26-dense (intricate illustration density benchmarked to GPT-Image 2.6+)",
+        default="banana-dense",
+        help="Default: banana-dense (Nano Banana 3 high-density illustration craftsmanship)",
     )
     p_gen.add_argument("--raw", action="store_true", help="Disable default style profile enhancement (alias for --style-profile none)")
     p_gen.add_argument("--thinking-level", choices=["minimal", "low", "medium", "high"], default="high")
@@ -983,65 +908,50 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "doctor":
         has_gemini = bool(os.environ.get("GEMINI_API_KEY", "").strip())
-        has_openai = bool(os.environ.get("OPENAI_API_KEY", "").strip())
         info = resolve_latest_banana_model(refresh=args.refresh)
         report = {
             "gemini_api_key_set": has_gemini,
-            "openai_api_key_set": has_openai,
             "latest_banana_model": info["primary_model"],
             "resolution_source": info.get("source"),
             "fallback_chain": info["fallback_chain"],
-            "default_style_profile": "gpt26-dense",
+            "default_style_profile": "banana-dense",
             "default_thinking_level": "high",
             "default_image_size": "1K",
             "cache_path": str(get_default_cache_path()),
         }
         print(json.dumps(report, ensure_ascii=False, indent=2))
-        return 0 if has_gemini or has_openai else 1
+        return 0 if has_gemini else 1
 
     if args.command == "generate":
         profile = "none" if args.raw else args.style_profile
         out_p = Path(args.output)
-        engine = "openai" if args.engine == "openai" else "banana"
         try:
-            if engine == "openai":
-                res = generate_with_openai(
-                    prompt=args.prompt,
-                    output_path=out_p,
-                    openai_model=args.openai_model,
-                    style_profile=profile,
-                    transparent=args.transparent,
-                    no_embedded_text=args.no_embedded_text,
-                    timeout_sec=args.timeout,
-                    dry_run=args.dry_run,
-                )
-            else:
-                res = generate_with_banana(
-                    prompt=args.prompt,
-                    output_path=out_p,
-                    model=args.model,
-                    reference_images=args.input,
-                    base_image=args.base_image,
-                    mask_image=args.mask,
-                    aspect_ratio=args.aspect_ratio,
-                    image_size=args.image_size,
-                    style_profile=profile,
-                    thinking_level=args.thinking_level,
-                    transparent=args.transparent,
-                    background=args.background,
-                    svg_layers=args.svg_layers,
-                    upscale=args.upscale,
-                    decompose_layers=args.decompose_layers,
-                    perception_map=args.perception_map,
-                    hex_colors=args.hex_color,
-                    font=args.font,
-                    no_embedded_text=args.no_embedded_text,
-                    google_search=args.google_search,
-                    previous_interaction_id=args.previous_interaction_id,
-                    allow_fallback=not args.no_fallback,
-                    timeout_sec=args.timeout,
-                    dry_run=args.dry_run,
-                )
+            res = generate_with_banana(
+                prompt=args.prompt,
+                output_path=out_p,
+                model=args.model,
+                reference_images=args.input,
+                base_image=args.base_image,
+                mask_image=args.mask,
+                aspect_ratio=args.aspect_ratio,
+                image_size=args.image_size,
+                style_profile=profile,
+                thinking_level=args.thinking_level,
+                transparent=args.transparent,
+                background=args.background,
+                svg_layers=args.svg_layers,
+                upscale=args.upscale,
+                decompose_layers=args.decompose_layers,
+                perception_map=args.perception_map,
+                hex_colors=args.hex_color,
+                font=args.font,
+                no_embedded_text=args.no_embedded_text,
+                google_search=args.google_search,
+                previous_interaction_id=args.previous_interaction_id,
+                allow_fallback=not args.no_fallback,
+                timeout_sec=args.timeout,
+                dry_run=args.dry_run,
+            )
             print(json.dumps(res, ensure_ascii=False, indent=2))
             return 0
         except Exception as exc:

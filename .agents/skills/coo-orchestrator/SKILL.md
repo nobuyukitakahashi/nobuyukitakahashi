@@ -17,7 +17,7 @@ description: 統括COO「ジン」のモデル判定・3レーン振分・部門
 
 ## Step 2: サブエージェント委譲 ＆ 並列クォータ保護
 - **常設4部門**: `research-dept` / `creative-dept` / `qa-verifier`（完全読取専用）/ `delivery-dept` は直接 `invoke_subagent` する（`define_subagent` 不要）。
-- **並列上限 ＆ 3点契約**: `Claude 5.5` 系 `Model="inherit"` は同時1本まで（量産は `flash` / `Gemini 4`）、全体最大3並列（`429` 時は即縮退）。同時編集は `Workspace: "share"` とし、**①担当スコープ、②合格基準（セルフチェック必須）、③無関係エラー時の停止条件** を明記（詳細：[`references/qa_and_autofix.md`](references/qa_and_autofix.md)）。
+- **並列上限 ＆ 3点契約**: サブエージェントは全体最大3並列（量産は `flash` / `Gemini Helium・Neon`、`429` 時は即縮退）。同時編集は `Workspace: "share"` とし、**①担当スコープ、②合格基準（セルフチェック必須）、③無関係エラー時の停止条件** を明記（詳細：[`references/qa_and_autofix.md`](references/qa_and_autofix.md)）。
 
 ## Step 3: QA予算分割 ＆ ブラウザ標準ルーティング
 - **QA事前検査**: `python 07_QA_Dept/scripts/verify_deliverables.py <対象パス> [--source-doc <原本>]` を実行し、大容量成果物は代表3枚以下＋行範囲指定または `run_workflow` 分割で検収する。

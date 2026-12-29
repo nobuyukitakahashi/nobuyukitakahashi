@@ -110,7 +110,7 @@ function checkInvokeSubagent(payload, args) {
     return {
       decision: "deny",
       reason:
-        "画像生成マスター仕様ガード: 内蔵 `image-generator` は最新 Nano Banana 動的固定および GPT-Image 2.6+ 緻密性プロファイル（`gpt26-dense` + `thinking_level: high`）が適用されません。`python \"$HOME/.local/bin/banana_image.py\" generate \"<prompt>\" -o \"<out.png>\"`（または `.agents/scripts/banana_image.py`）を使用してください。",
+        "画像生成マスター仕様ガード: 内蔵 `image-generator` は最新 Nano Banana 動的固定および高緻密プロファイル（`banana-dense` + `thinking_level: high`）が適用されません。`python \"$HOME/.local/bin/banana_image.py\" generate \"<prompt>\" -o \"<out.png>\"`（または `.agents/scripts/banana_image.py`）を使用してください。",
     };
   }
   if (subTypeName === "browser") {
@@ -125,10 +125,6 @@ function checkInvokeSubagent(payload, args) {
       };
     }
   }
-  const modelName = String(payload.modelName || "");
-  const isClaude = /claude/i.test(modelName);
-  const argModel = String(args.Model || args.model || "").trim().toLowerCase();
-  const isInherit = !argModel || argModel === "inherit";
   const nowMs =
     typeof payload._testNowMs === "number" && Number.isFinite(payload._testNowMs)
       ? payload._testNowMs
@@ -156,19 +152,6 @@ function checkInvokeSubagent(payload, args) {
     entries = [];
   }
 
-  if (isClaude && isInherit) {
-    const recentClaudeInherit = entries.filter((e) => e.tag === "claude_inherit" && nowMs - e.ts <= 15000);
-    if (recentClaudeInherit.length >= 1) {
-      return {
-        decision: "deny",
-        reason:
-          "クォータ保護ガード: 高負荷モデル (" +
-          modelName +
-          ") での `invoke_subagent(Model='inherit'/省略)` 並列バーストは 429 RESOURCE_EXHAUSTED と大量トークン消費の原因となるため遮断しました。単発順次実行にするか、`Model: 'flash'` を指定してください（コード量産は `Gemini 4 Neon` への切替を推奨）。",
-      };
-    }
-  }
-
   const recentAll = entries.filter((e) => nowMs - e.ts <= 10000);
   if (recentAll.length >= 3) {
     return {
@@ -180,8 +163,7 @@ function checkInvokeSubagent(payload, args) {
 
   try {
     fs.mkdirSync(stateDir, { recursive: true });
-    const tag = isClaude && isInherit ? "claude_inherit" : "normal";
-    entries.push({ ts: nowMs, tag });
+    entries.push({ ts: nowMs, tag: "normal" });
     const content = entries.slice(-20).map((e) => `${e.ts}\t${e.tag}`).join("\n") + "\n";
     fs.writeFileSync(stateFile, content, "utf8");
   } catch (_) {}

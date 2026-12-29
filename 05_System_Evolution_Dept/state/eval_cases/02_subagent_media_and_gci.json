@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "suite": "02_subagent_media_and_gci",
-  "case_count": 44,
+  "case_count": 40,
   "cases": [
     {
       "name": "post_tool_use_devtools_error_recovery_guide",
@@ -63,58 +63,6 @@
         ]
       },
       "expect_empty": true
-    },
-    {
-      "name": "allow_claude_first_inherit_subagent",
-      "payload": {
-        "conversationId": "conv-claude-burst",
-        "modelName": "claude-opus-5-5-high",
-        "_testNowMs": 1000000,
-        "toolCall": {
-          "name": "invoke_subagent",
-          "args": {
-            "TypeName": "self",
-            "Role": "Designer 1",
-            "Prompt": "p1"
-          }
-        }
-      },
-      "expect": "allow"
-    },
-    {
-      "name": "deny_claude_second_inherit_subagent_burst",
-      "payload": {
-        "conversationId": "conv-claude-burst",
-        "modelName": "claude-opus-5-5-high",
-        "_testNowMs": 1001000,
-        "toolCall": {
-          "name": "invoke_subagent",
-          "args": {
-            "TypeName": "self",
-            "Role": "Designer 2",
-            "Prompt": "p2"
-          }
-        }
-      },
-      "expect": "deny"
-    },
-    {
-      "name": "allow_claude_flash_subagent_after_inherit",
-      "payload": {
-        "conversationId": "conv-claude-burst",
-        "modelName": "claude-opus-5-5-high",
-        "_testNowMs": 1001500,
-        "toolCall": {
-          "name": "invoke_subagent",
-          "args": {
-            "TypeName": "research",
-            "Role": "Helper",
-            "Prompt": "p",
-            "Model": "flash"
-          }
-        }
-      },
-      "expect": "allow"
     },
     {
       "name": "allow_gemini_subagent_burst_up_to_3",
@@ -211,19 +159,6 @@
         }
       },
       "expect": "allow"
-    },
-    {
-      "name": "deny_claude_direct_pdf_read",
-      "payload": {
-        "modelName": "claude-opus-5-5-high",
-        "toolCall": {
-          "name": "read_file",
-          "args": {
-            "Path": "G:/repo/sample.pdf"
-          }
-        }
-      },
-      "expect": "deny"
     },
     {
       "name": "allow_gemini_direct_pdf_read",

@@ -1018,8 +1018,10 @@ def normalize_model_identifier(raw_model: str) -> str:
     m = raw_model.strip()
     if not m:
         return ""
-    if re.match(r"^[a-z0-9][a-z0-9._-]*$", m):
+    if m in ("pro", "flash", "flash_lite") or re.match(r"^gemini-[a-z0-9._-]+$", m):
         return m
+    if re.match(r"^[a-z0-9][a-z0-9._-]*$", m):
+        return ""
     low = m.lower()
     orch_match = re.match(r"^orchestrator\s*\(([^)]+)\)$", low)
     if orch_match:
@@ -1033,7 +1035,7 @@ def normalize_model_identifier(raw_model: str) -> str:
     slug = re.sub(r"-extra(?:-high)?$", "-xhigh", slug)
     slug = re.sub(r"^gemini-(carbon|neon|hydrogen)-(low|medium|high|xhigh)$", r"gemini-4-\1-\2", slug)
     slug = re.sub(r"^gemini-4-helium-(low|medium|high|xhigh)$", r"gemini-helium-\1", slug)
-    if slug.startswith(("gemini-", "claude-")):
+    if slug.startswith("gemini-"):
         return slug
     return ""
 

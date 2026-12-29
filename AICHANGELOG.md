@@ -1,5 +1,16 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-29 (v60.5): ワークスペース全体の Google Gemini 専用完全統一クリーンアップ — ルール・Obsidian同期・`banana_image.py`・`memory_ctl.py`・Hooks からの他社LLM分岐/旧表記撤去 ＆ `banana-dense` 標準化（常時ルール `-35 B` 純減・`eval_harness` 237/237・`test_banana_image` 5/5・`test_memory_handoff` 13/13・`test_gemini_video` 18/18・`verify_org --strict-ratchet` PASS×2・独立 `qa-verifier` PASS）
+
+### 変更理由
+1. オーナー明示指示に基づき、ルール・スキル・Obsidian Antigravity プラグイン同期パッチ・画像生成マスターCLI・自動バトンタッチ・Hooks に残存していた他社LLM（Claude / OpenAI ChatGPT・GPT-Image）のモデル選択肢・API接続コード・旧プロファイル名（`gpt26-dense`）をすべて撤去し、Google Gemini シリーズ専用へクリーンアップするため。
+
+### Before / After
+- **ルール・スキル・QA基準の Gemini 専用化（[`global-master-rules/rules/AGENTS.md`](.agents/plugins/global-master-rules/rules/AGENTS.md)・[`coo-orchestrator/SKILL.md`](.agents/skills/coo-orchestrator/SKILL.md)・[`model_routing.md`](.agents/skills/coo-orchestrator/references/model_routing.md)・[`image_generation_master.md`](.agents/skills/coo-orchestrator/references/image_generation_master.md)・[`design-system/SKILL.md`](.agents/skills/design-system/SKILL.md)・[`pipeline-and-rubric.md`](.agents/skills/design-system/references/pipeline-and-rubric.md)・[`07_QA_Dept/AGENTS.md`](07_QA_Dept/AGENTS.md)・[`qa_and_autofix.md`](.agents/skills/coo-orchestrator/references/qa_and_autofix.md)）**: 旧 Claude モデル表記と OpenAI 併用記述を撤去し、現行 Gemini 専用 全17種カタログおよび Nano Banana 3 高緻密プロファイル `banana-dense` へ統一（`rule_files_total_bytes: 21,963 B ➔ 21,928 B`, `-35 B` 純減）。
+- **画像生成・バトンタッチ・PC同期・Hooks の純Gemini化（[`banana_image.py`](.agents/scripts/banana_image.py)・[`memory_ctl.py`](.agents/scripts/memory_ctl.py)・[`sync_pc_env.ps1`](.agents/skills/pc-env-sync/scripts/sync_pc_env.ps1)・[`sync_mac_env.sh`](.agents/skills/pc-env-sync/scripts/sync_mac_env.sh)・[`subagent_mcp.js`](.agents/plugins/global-master-rules/scripts/guards/subagent_mcp.js)・[`fs_io.js`](.agents/plugins/global-master-rules/scripts/guards/fs_io.js)・[`test_gemini_video.py`](.agents/skills/gemini-video/scripts/test_gemini_video.py)）**: `banana_image.py` から OpenAI API 接続関数・オプションを削除、`memory_ctl.py` のモデル継承を Gemini のみに制限、Obsidian プラグインのモデル選択肢を Gemini 専用にパッチ更新し、`test_gemini_video.py` の標準 Python モック実行整合を追加。進化ログ [`evolution_20261229_v60_5_gemini_only_cleanup.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261229_v60_5_gemini_only_cleanup.md) 記録。
+
+---
+
 ## 2026-12-29 (v60.4): Unattended Radar 提案全件適用 — Drive `(1)` 競合解消＆`heal-git` 孤立同一競合自動除去・`375×812` バナー矢印衝突＆動画 `f0` モーションブラー静止不整合検疫・Drive I/O タイムアウト耐性・空出力 Fail-Closed 防御・`org_guard` 重複定義レジストリ＆`file_not_found` 回復ガイド・ラチェット `5,059 B` 引締（常時ルール `±0 B`・FM `±0 B`・`eval_harness` 218/218×2・`test_verifiers` 43/43×2・`verify_org --strict-ratchet` PASS×2・`verify_all_projects` 41/41 PASS・独立 `qa-verifier` PASS）
 
 ### 変更理由

@@ -78,14 +78,14 @@ class TestBananaImage(unittest.TestCase):
         )
         data = json.loads(proc.stdout)
         self.assertEqual(data["status"], "DRY_RUN")
-        self.assertEqual(data["style_profile"], "gpt26-dense")
+        self.assertEqual(data["style_profile"], "banana-dense")
         req = data["request"]
         self.assertTrue(req["model"].startswith("gemini-nano-banana-"))
         self.assertEqual(req["generation_config"]["thinking_level"], "high")
         self.assertEqual(req["response_format"]["background"], "transparent")
         self.assertEqual(req["response_format"]["image_size"], "1K")
         prompt_text = req["input"][-1]["text"]
-        self.assertIn("GPT-Image 2.6+ Detail Density", prompt_text)
+        self.assertIn("Nano Banana 3 Detail Density", prompt_text)
         self.assertIn("Typography Separation Rule", prompt_text)
 
     def test_svg_layers_and_raw_mode_dry_run(self):
@@ -303,7 +303,7 @@ class TestBananaImage(unittest.TestCase):
         pm = json.loads(proc_pm.stdout)
         self.assertEqual(pm["style_profile"], "none")
         self.assertIn("Camera-Space 3D Surface Normal Map", pm["request"]["input"][-1]["text"])
-        self.assertNotIn("GPT-Image 2.6+ Detail Density", pm["request"]["input"][-1]["text"])
+        self.assertNotIn("Nano Banana 3 Detail Density", pm["request"]["input"][-1]["text"])
 
         # 5. Guardrails & boundaries: mask, exclusions, sizes, HEX, 14-image boundary, perception_map
         ok_14 = banana_image.generate_with_banana(
