@@ -1,0 +1,57 @@
+{
+  "variant": "body",
+  "object_name": "GNM_V4_Body_PoC",
+  "material_style": "studio_skin",
+  "skeletal_pca_seed": 2026,
+  "skeletal_pca_sigma": 0.45,
+  "limb_scales": {
+    "legs": 0.035,
+    "shoulders": 0.025,
+    "arms": 0.015
+  },
+  "target_height_m": 1.75,
+  "identity": {
+    "body_000": -0.35,
+    "body_001": 0.45,
+    "face_000": 0.30,
+    "face_002": -0.25
+  },
+  "expression": {
+    "pupils_000": -0.20
+  },
+  "openxr_expressions": {
+    "jaw_drop": 0.15,
+    "lip_corner_puller_l": 0.72,
+    "lip_corner_puller_r": 0.72,
+    "cheek_raiser_l": 0.32,
+    "cheek_raiser_r": 0.32,
+    "outer_brow_raiser_l": 0.16,
+    "outer_brow_raiser_r": 0.16
+  },
+  "bake_openxr_shapekeys": true,
+  "bake_identity_shapekeys": 4,
+  "pose_preset": "greeting",
+  "pose_euler_deg": {
+    "head": [-1.5, 2.0, -5.0],
+    "left_eye": [2.0, 2.5, 0.0],
+    "right_eye": [2.0, 2.5, 0.0],
+    "right_arm": [-34.0, 22.0, 64.0],
+    "right_elbow": [0.0, 86.0, 0.0],
+    "right_hand": [4.0, -8.0, 28.0]
+  },
+  "finger_curl_deg": {
+    "right": {
+      "thumb": 12.0,
+      "index": 5.0,
+      "middle": 7.0,
+      "ring": 10.0,
+      "pinky": 13.0
+    },
+    "left": 20.0
+  },
+  "ground_plant": true,
+  "out_blend": "02_Creative_Dept/blender/drafts/20261229_gnm_body_poc/gnm_body_poc.blend",
+  "out_glb": "02_Creative_Dept/blender/drafts/20261229_gnm_body_poc/gnm_body_poc.glb",
+  "render_preview": "02_Creative_Dept/blender/drafts/20261229_gnm_body_poc/renders",
+  "preview_resolution": [1080, 1350]
+}

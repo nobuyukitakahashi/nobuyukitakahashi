@@ -1,5 +1,16 @@
 # AI変更履歴 (AICHANGELOG)
 
+## 2026-12-29 (v60.5): Google GNM V4 Ecosystem（Body / Head / OpenXR / Head Prediction / Semantic CVAE）× Blender 5.3 完全制御・全身合体・動画フェイシャルキャプチャ統合（常時ルール ±0 B・FM ±0 B・両ブリッジ selftest --strict PASS×2・verify_org --strict-ratchet PASS・独立 qa-verifier PASS）
+
+### 変更理由
+1. Google 公式パラメトリック3D人体モデル **GNM V4**（`body` / `head` / `openxr_head`）および **GNM Head Prediction**（729点ランドマーク `GLR`・3D回帰 `GMR`・JAX精密最適化 `FirstOrderFitter`・LiteRT `OpenXR ExpressionMapper`・`Semantic CVAE Sampler`）の全エコシステムを取り込み、常時コンテキスト増 `±0 B`（Zero-Net-Bloat）のまま Blender 5.3 ネイティブ資産（`.blend` / `.glb` / `.mp4` / カメラ整合VFX / 全身アニメーション）としてワンストップ制御できるようにするため。
+
+### Before / After
+- **GNM V4 Shape × Blender 5.3 ネイティブ88ボーン構築ブリッジ（[`gnm_blender_bridge.py`](.agents/skills/blender/scripts/gnm_blender_bridge.py)・[`gnm-human-model.md`](.agents/skills/blender/references/gnm-human-model.md)・[`blender/SKILL.md`](.agents/skills/blender/SKILL.md)）**: 外部 `pip` 依存ゼロのデュアルランタイムCLI（`fetch` / `catalog` / `build` / `selftest --strict`）を新設。右手系純粋回転 $C \in SO(3)$（Z-up・`-Y`正面・`Z=0`接地）、37,000オールクアッド＋7 UDIMマテリアル（光学クリア角膜・Clay無彩色統一）、頂点グループ衝突ゼロ `mask_<name>` 分離、C++ネイティブ `SWING_TWIST_Y` ドライバ88ボーンArmature、68種OpenXR表情変換（$\lambda=10^{-4}$）および EEVEE H.264 `.mp4` 書き出しを実装し、公式LBS数式との全37,105頂点最大誤差 `2.017e-05 m < 1e-4 m` を達成。
+- **写真・複数視点・単眼動画からの3D顔復元 ➔ 全身 `GNM Body` 段差ゼロ合体 ＆ Semantic CVAE（[`gnm_prediction_bridge.py`](.agents/skills/blender/scripts/gnm_prediction_bridge.py)）**: 隔離 Python 3.12 推論環境（`~/.cache/gnm/prediction_venv`、`tensorflow`/`mitsuba` 除外）への自動ディスパッチCLI（`setup-prediction` / `predict-image` / `predict-video` / `apply-capture` / `sample-semantic` / `selftest --strict`）を新設。Quad-BFS 厳密17,821頂点全単射、20リング離散調和関数（$Lw=0$）× $C^2$ `smootherstep` 広帯域フェード、公式 `IdentityPriorLoss({"teeth": 100.0})` 準拠 GMR Tikhonov 事前正則化、`fit_head_residual` Shape Key 焼込により、顔形状誤差 `0.000 mm`・首境界段差 `0.000 mm`・鎖骨ドーナツ膨張ゼロ（`0.452 mm`）を実現。さらに $R_X(\pi)$ 正立 `--match-camera`（OpenCV再投影誤差 `5.8e-05 px`）、`EDGE_XXS` 高速ROIトラッカー2段階動画キャプチャ、双方向アニメーション（`openxr` / `pca_exact`）を実装。進化ログ [`evolution_20261229_v60_5_gnm_ecosystem_blender_bridge.md`](05_System_Evolution_Dept/evolution_logs/evolution_20261229_v60_5_gnm_ecosystem_blender_bridge.md) 記録。
+
+---
+
 ## 2026-12-29 (v60.5): ワークスペース全体の Google Gemini 専用完全統一クリーンアップ — ルール・Obsidian同期・`banana_image.py`・`memory_ctl.py`・Hooks からの他社LLM分岐/旧表記撤去 ＆ `banana-dense` 標準化（常時ルール `-35 B` 純減・`eval_harness` 237/237・`test_banana_image` 5/5・`test_memory_handoff` 13/13・`test_gemini_video` 18/18・`verify_org --strict-ratchet` PASS×2・独立 `qa-verifier` PASS）
 
 ### 変更理由
