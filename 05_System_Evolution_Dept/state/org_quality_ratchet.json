@@ -4,17 +4,17 @@
   "ceilings": {
     "warnings_count": 0,
     "direct_delivery_violations": 0,
-    "rule_files_total_bytes": 22057,
-    "rule_estimated_tokens": 5964,
+    "rule_files_total_bytes": 24103,
+    "rule_estimated_tokens": 6529,
     "skills_frontmatter_bytes": 5059,
-    "active_total_skills_frontmatter_bytes": 5059
+    "active_total_skills_frontmatter_bytes": 5838
   },
   "snapshot_metrics": {
     "warnings_count": 0,
     "direct_delivery_violations": 0,
-    "rule_files_total_bytes": 21963,
-    "rule_estimated_tokens": 5948,
+    "rule_files_total_bytes": 22603,
+    "rule_estimated_tokens": 6129,
     "skills_frontmatter_bytes": 4259,
-    "active_total_skills_frontmatter_bytes": 4259
+    "active_total_skills_frontmatter_bytes": 5038
   }
 }
