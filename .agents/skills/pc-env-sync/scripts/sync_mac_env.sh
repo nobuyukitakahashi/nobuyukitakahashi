@@ -281,7 +281,7 @@ if [ -d "$WORKSPACE_ROOT/.agents/plugins/global-master-rules" ]; then
   rm -f "$HOME/.gemini/config/AGENTS.md" "$HOME/.gemini/config/rules/AGENTS.md"
   echo "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 fi
-for opt_plugin in neon-db-plugin blender-live-plugin suno-mcp-plugin dreamina-plugin adobe-express-plugin; do
+for opt_plugin in neon-db-plugin blender-live-plugin cascadeur-mcp-plugin suno-mcp-plugin dreamina-plugin adobe-express-plugin; do
   if [ -d "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" ]; then
     rm -rf "$GLOBAL_PLUGINS_DIR/$opt_plugin"
     cp -R "$WORKSPACE_ROOT/.agents/plugins/$opt_plugin" "$GLOBAL_PLUGINS_DIR/"
@@ -1012,7 +1012,7 @@ echo ""
 echo "=== [7.9/7] Syncing Helper Scripts (colab_api.py / nb.py / banana_image.py / memory_ctl.py / web_guidance.py), Auto-Installing clasp/colab/gwscli & Setting Colab Project ==="
 mkdir -p "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
-for helper_name in colab_api.py nb.py banana_image.py memory_ctl.py web_guidance.py ai_capability_radar.py design_radar.py; do
+for helper_name in colab_api.py nb.py banana_image.py memory_ctl.py web_guidance.py ai_capability_radar.py design_radar.py cascadeur_cli.py; do
   if [ -f "$WORKSPACE_ROOT/.agents/scripts/$helper_name" ]; then
     cp "$WORKSPACE_ROOT/.agents/scripts/$helper_name" "$HOME/.local/bin/$helper_name"
     chmod 755 "$HOME/.local/bin/$helper_name"

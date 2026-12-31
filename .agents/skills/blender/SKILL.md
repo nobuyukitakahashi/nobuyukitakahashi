@@ -23,7 +23,7 @@ description: Blender 5.3/5.2（MCP・Headless CLI）による3Dモデリング�
 - **MP4出力順序**: 先に `media_type = 'VIDEO'` ➔ 次に `file_format = 'FFMPEG'`（逆順エラー）。
 - **4:3→16:9 縦切れ防止**: `lens_16_9 = lens_4_3 * 0.75`（または `sensor_fit = 'VERTICAL'`）。
 - 複数面図は輪郭LUT＋コンフォーマル投影、曲線パーツは球心へ貫入接続。
-- **リファレンス**: マスコット/3Dアニメは [`mascot-animation-v8.md`](references/mascot-animation-v8.md)、5.xノード開発は [`procedural-nodes-5x.md`](references/procedural-nodes-5x.md)（`inspect_node_trees.py catalog` / `verify --strict`）、質感・Line Art・マルチパス・照明・Cycles OptiX高速化は [`material-and-scene-recipes-5x.md`](references/material-and-scene-recipes-5x.md)、人体・88関節リグ・写真/動画3D顔復元＆全身合体・OpenXR表情制御は [`gnm-human-model.md`](references/gnm-human-model.md)（`gnm_blender_bridge.py` / `gnm_prediction_bridge.py`）。
+- **リファレンス**: マスコット/3Dアニメは [`mascot-animation-v8.md`](references/mascot-animation-v8.md)、全身物理モーション＆Cascadeur連携（GNM V4 / マスコットv8 2系統ブリッジ）は [`cascadeur-bridge.md`](references/cascadeur-bridge.md)、5.xノード開発は [`procedural-nodes-5x.md`](references/procedural-nodes-5x.md)（`inspect_node_trees.py catalog` / `verify --strict`）、質感・Line Art・マルチパス・照明・Cycles OptiX高速化は [`material-and-scene-recipes-5x.md`](references/material-and-scene-recipes-5x.md)、人体・88関節リグ・写真/動画3D顔復元＆全身合体・OpenXR表情制御は [`gnm-human-model.md`](references/gnm-human-model.md)（`gnm_blender_bridge.py` / `gnm_prediction_bridge.py`）。
 
 ## 4. プリフライト・Gate-1 3DCG先行警告・自動矛盾検収・納品
 1. **Gate-1（3DCG＋マネキン段階）先行確認警告**：3DCGを下敷きにAI水彩・イラスト・動画へ変換する案件では、いきなりAI描画へ進まず **「Blender 3DCG段階で空間・小道具・立ち位置・視線を指示・確認する方が圧倒的に高効率で手戻りが発生しない」旨を必ず警告・提示** し、3D＋マネキン一覧での合意（または3D自動検査 `PASS`）後にAI変換を実行する。

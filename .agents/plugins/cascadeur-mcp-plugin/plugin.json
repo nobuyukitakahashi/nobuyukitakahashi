@@ -1,0 +1,7 @@
+{
+  "name": "cascadeur-mcp-plugin",
+  "displayName": "Cascadeur Local MCP (2026.3+)",
+  "version": "1.0.0",
+  "description": "On-demand Cascadeur 2026.3+ official local Streamable HTTP MCP server (http://127.0.0.1:8765/mcp, 12 tools + 7 docs) for AutoPosing, AutoPhysics, and 3D full-body animation. Disabled by default to keep idle context at 0 tokens; toggle ON or use cascadeur_cli.py when Cascadeur is running.",
+  "disabled": true
+}

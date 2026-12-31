@@ -458,7 +458,7 @@ if (Test-Path $GlobalMasterPluginSrc) {
     }
     Write-Host "  [OK] Synced account-wide master rules (single source: ~/.gemini/config/plugins/global-master-rules/rules/AGENTS.md)"
 }
-foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin", "suno-mcp-plugin", "dreamina-plugin", "adobe-express-plugin")) {
+foreach ($optPlugin in @("neon-db-plugin", "blender-live-plugin", "cascadeur-mcp-plugin", "suno-mcp-plugin", "dreamina-plugin", "adobe-express-plugin")) {
     $optSrc = Join-Path $WorkspaceRoot ".agents\plugins\$optPlugin"
     if (Test-Path $optSrc) {
         $optDst = Join-Path $GlobalPluginsDir $optPlugin
@@ -1498,7 +1498,7 @@ if (-not (($currentUserPath -split ";") | Where-Object { $_.TrimEnd("\") -ieq $L
     $env:Path = "$env:Path;$LocalBinDir3Kit"
     Write-Host "  [OK] Added $LocalBinDir3Kit to User PATH"
 }
-foreach ($helperName in @("colab_api.py", "nb.py", "banana_image.py", "memory_ctl.py", "web_guidance.py", "ai_capability_radar.py", "design_radar.py")) {
+foreach ($helperName in @("colab_api.py", "nb.py", "banana_image.py", "memory_ctl.py", "web_guidance.py", "ai_capability_radar.py", "design_radar.py", "cascadeur_cli.py")) {
     $helperSrc = Join-Path $WorkspaceRoot ".agents\scripts\$helperName"
     if (Test-Path $helperSrc) {
         Copy-Item -Path $helperSrc -Destination (Join-Path $LocalBinDir3Kit $helperName) -Force
