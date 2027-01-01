@@ -1,0 +1,1535 @@
+{
+  "blender_version": [
+    5,
+    3,
+    1
+  ],
+  "render_engine": "BLENDER_EEVEE",
+  "view_transform": "Standard",
+  "look": "None",
+  "exposure": 0.0,
+  "gamma": 1.0,
+  "film_transparent": true,
+  "world": {
+    "name": "AirinBroadcastWorld",
+    "use_nodes": true,
+    "nodes": [
+      {
+        "name": "背景",
+        "type": "BACKGROUND",
+        "bl_idname": "ShaderNodeBackground",
+        "inputs": {
+          "Color": [
+            0.9331068396568298,
+            0.911407470703125,
+            0.9551045894622803,
+            1.0
+          ],
+          "Strength": 0.47999998927116394,
+          "Weight": 0.0
+        }
+      },
+      {
+        "name": "ワールド出力",
+        "type": "OUTPUT_WORLD",
+        "bl_idname": "ShaderNodeOutputWorld",
+        "inputs": {
+          "Surface": null,
+          "Volume": null
+        }
+      }
+    ]
+  },
+  "lights": [
+    {
+      "name": "Bounce_Low",
+      "light_type": "AREA",
+      "energy": 5.5,
+      "color": [
+        1.0,
+        0.97,
+        0.98
+      ],
+      "location": [
+        0.0,
+        -1.65,
+        0.08
+      ],
+      "rotation_deg": [
+        104.3,
+        -0.0,
+        0.0
+      ],
+      "size": 2.0,
+      "shadow_soft_size": 0.0,
+      "use_shadow": true
+    },
+    {
+      "name": "Fill_Soft",
+      "light_type": "AREA",
+      "energy": 14.0,
+      "color": [
+        0.96,
+        0.98,
+        1.0
+      ],
+      "location": [
+        -1.6,
+        -1.4,
+        0.9
+      ],
+      "rotation_deg": [
+        79.9,
+        -0.0,
+        -48.8
+      ],
+      "size": 1.899999976158142,
+      "shadow_soft_size": 0.0,
+      "use_shadow": true
+    },
+    {
+      "name": "Key_Warm",
+      "light_type": "AREA",
+      "energy": 28.5,
+      "color": [
+        1.0,
+        0.98,
+        0.96
+      ],
+      "location": [
+        1.35,
+        -1.95,
+        1.55
+      ],
+      "rotation_deg": [
+        67.3,
+        0.0,
+        34.7
+      ],
+      "size": 1.5,
+      "shadow_soft_size": 0.0,
+      "use_shadow": true
+    },
+    {
+      "name": "Rim_Pastel",
+      "light_type": "AREA",
+      "energy": 19.5,
+      "color": [
+        1.0,
+        0.94,
+        0.98
+      ],
+      "location": [
+        0.0,
+        1.75,
+        1.45
+      ],
+      "rotation_deg": [
+        63.6,
+        0.0,
+        180.0
+      ],
+      "size": 1.5,
+      "shadow_soft_size": 0.0,
+      "use_shadow": true
+    }
+  ],
+  "objects": [
+    {
+      "name": "Airin_Body_Quad",
+      "type": "MESH",
+      "hide_viewport": false,
+      "hide_render": false,
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": "Airin_Rig",
+      "modifiers": [
+        {
+          "name": "Armature",
+          "type": "ARMATURE"
+        }
+      ],
+      "verts": 32787,
+      "edges": 67289,
+      "polys": 34464,
+      "materials": [
+        "Material_0"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "vertex_groups_count": 46,
+      "vertex_groups": [
+        "Pelvis",
+        "Spine",
+        "Chest",
+        "Neck",
+        "Head",
+        "Hair_Twin_1.L",
+        "Hair_Twin_2.L",
+        "Hair_Twin_3.L",
+        "Hair_Twin_4.L",
+        "Hair_Twin_1.R",
+        "Hair_Twin_2.R",
+        "Hair_Twin_3.R",
+        "Hair_Twin_4.R",
+        "Wing_Ear.L",
+        "Wing_Ear.R",
+        "Shoulder.L",
+        "UpperArm.L",
+        "ForeArm.L",
+        "Hand.L",
+        "Shoulder.R",
+        "UpperArm.R",
+        "ForeArm.R",
+        "Hand.R",
+        "Back_Ribbon_Base",
+        "Back_Ribbon.L",
+        "Back_Ribbon.R",
+        "Thigh.L",
+        "Shin.L",
+        "Foot.L",
+        "Toe.L",
+        "Thigh.R",
+        "Shin.R",
+        "Foot.R",
+        "Toe.R",
+        "Skirt_Front_1",
+        "Skirt_Front_2",
+        "Skirt_Side_1.L",
+        "Skirt_Side_2.L",
+        "Skirt_Side_1.R",
+        "Skirt_Side_2.R",
+        "Skirt_BackSide_1.L",
+        "Skirt_BackSide_2.L",
+        "Skirt_BackSide_1.R",
+        "Skirt_BackSide_2.R",
+        "Skirt_Back_1",
+        "Skirt_Back_2"
+      ],
+      "shape_keys": [
+        "Basis",
+        "Blink_L",
+        "Blink_R",
+        "Smile_L",
+        "Smile_R",
+        "Mouth_A",
+        "Mouth_I",
+        "Mouth_U",
+        "Mouth_E",
+        "Mouth_O",
+        "Mouth_Smile_Open",
+        "Brow_Up"
+      ],
+      "world_bbox_min": [
+        -0.3668,
+        -0.2117,
+        0.0004
+      ],
+      "world_bbox_max": [
+        0.3163,
+        0.1945,
+        1.002
+      ],
+      "has_custom_normals": true,
+      "topology": {
+        "tris": 3278,
+        "quads": 31186,
+        "ngons": 0,
+        "non_manifold_edges": 0,
+        "boundary_edges": 0,
+        "spiky_verts": 1006
+      }
+    },
+    {
+      "name": "Airin_Broadcast_Cam",
+      "type": "CAMERA",
+      "hide_viewport": false,
+      "hide_render": false,
+      "location": [
+        0.0,
+        -3.28,
+        0.58
+      ],
+      "rotation_euler": [
+        1.5647,
+        -0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": []
+    },
+    {
+      "name": "Airin_Magic_Wand",
+      "type": "MESH",
+      "hide_viewport": false,
+      "hide_render": false,
+      "location": [
+        -0.264,
+        -0.095,
+        0.415
+      ],
+      "rotation_euler": [
+        0.1047,
+        -0.3142,
+        -0.0698
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": [],
+      "verts": 29518,
+      "edges": 59178,
+      "polys": 29692,
+      "materials": [
+        "Airin_Wand_White_Pearl",
+        "Airin_Wand_Gold",
+        "Airin_Wand_Gold_Star",
+        "Airin_Wand_Pink_PVC",
+        "Airin_Wand_Pink_Gem"
+      ],
+      "uv_layers": [
+        "UVMap"
+      ],
+      "vertex_groups_count": 0,
+      "vertex_groups": [],
+      "shape_keys": [],
+      "world_bbox_min": [
+        -0.3389,
+        -0.2298,
+        0.4642
+      ],
+      "world_bbox_max": [
+        -0.1679,
+        -0.0892,
+        0.8507
+      ],
+      "has_custom_normals": false,
+      "topology": {
+        "tris": 412,
+        "quads": 29280,
+        "ngons": 0,
+        "non_manifold_edges": 0,
+        "boundary_edges": 0,
+        "spiky_verts": 637
+      }
+    },
+    {
+      "name": "Airin_Rig",
+      "type": "ARMATURE",
+      "hide_viewport": false,
+      "hide_render": false,
+      "location": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_euler": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": []
+    },
+    {
+      "name": "Bounce_Low",
+      "type": "LIGHT",
+      "hide_viewport": false,
+      "hide_render": false,
+      "location": [
+        0.0,
+        -1.65,
+        0.08
+      ],
+      "rotation_euler": [
+        1.82,
+        -0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": []
+    },
+    {
+      "name": "Fill_Soft",
+      "type": "LIGHT",
+      "hide_viewport": false,
+      "hide_render": false,
+      "location": [
+        -1.6,
+        -1.4,
+        0.9
+      ],
+      "rotation_euler": [
+        1.3939,
+        -0.0,
+        -0.852
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": []
+    },
+    {
+      "name": "Key_Warm",
+      "type": "LIGHT",
+      "hide_viewport": false,
+      "hide_render": false,
+      "location": [
+        1.35,
+        -1.95,
+        1.55
+      ],
+      "rotation_euler": [
+        1.1754,
+        0.0,
+        0.6055
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": []
+    },
+    {
+      "name": "Rim_Pastel",
+      "type": "LIGHT",
+      "hide_viewport": false,
+      "hide_render": false,
+      "location": [
+        0.0,
+        1.75,
+        1.45
+      ],
+      "rotation_euler": [
+        1.1094,
+        0.0,
+        3.1416
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "parent": null,
+      "modifiers": []
+    }
+  ],
+  "materials": [
+    {
+      "name": "Airin_Wand_Gold",
+      "use_nodes": true,
+      "users": 1,
+      "nodes": [
+        {
+          "name": "Principled BSDF",
+          "type": "BSDF_PRINCIPLED",
+          "bl_idname": "ShaderNodeBsdfPrincipled",
+          "inputs": {
+            "Base Color": [
+              0.9551,
+              0.6739,
+              0.214,
+              1.0
+            ],
+            "Metallic": 0.72,
+            "Roughness": 0.18,
+            "IOR": 1.45,
+            "Alpha": 1.0,
+            "Thin Wall": false,
+            "Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Weight": 0.0,
+            "Diffuse Roughness": 0.0,
+            "Subsurface Weight": 0.0,
+            "Subsurface Radius": [
+              1.0,
+              0.2,
+              0.1
+            ],
+            "Subsurface Scale": 0.005,
+            "Subsurface IOR": 1.4,
+            "Subsurface Anisotropy": 0.0,
+            "Specular IOR Level": 0.5,
+            "Specular Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Anisotropic": 0.0,
+            "Anisotropic Rotation": 0.0,
+            "Tangent": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Transmission Weight": 0.0,
+            "Transmission Dispersion Scale": 0.0,
+            "Transmission Dispersion Abbe Number": 20.0,
+            "Coat Weight": 0.45,
+            "Coat Roughness": 0.06,
+            "Coat IOR": 1.5,
+            "Coat Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Coat Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Sheen Weight": 0.0,
+            "Sheen Roughness": 0.5,
+            "Sheen Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Strength": 0.0,
+            "Thin Film Thickness": 0.0,
+            "Thin Film IOR": 1.33
+          }
+        },
+        {
+          "name": "Material Output",
+          "type": "OUTPUT_MATERIAL",
+          "bl_idname": "ShaderNodeOutputMaterial"
+        }
+      ],
+      "links": [
+        "Principled BSDF.BSDF -> Material Output.Surface"
+      ]
+    },
+    {
+      "name": "Airin_Wand_Gold_Star",
+      "use_nodes": true,
+      "users": 1,
+      "nodes": [
+        {
+          "name": "Principled BSDF",
+          "type": "BSDF_PRINCIPLED",
+          "bl_idname": "ShaderNodeBsdfPrincipled",
+          "inputs": {
+            "Base Color": [
+              0.9774,
+              0.7678,
+              0.2957,
+              1.0
+            ],
+            "Metallic": 0.58,
+            "Roughness": 0.2,
+            "IOR": 1.45,
+            "Alpha": 1.0,
+            "Thin Wall": false,
+            "Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Weight": 0.0,
+            "Diffuse Roughness": 0.0,
+            "Subsurface Weight": 0.0,
+            "Subsurface Radius": [
+              1.0,
+              0.2,
+              0.1
+            ],
+            "Subsurface Scale": 0.005,
+            "Subsurface IOR": 1.4,
+            "Subsurface Anisotropy": 0.0,
+            "Specular IOR Level": 0.5,
+            "Specular Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Anisotropic": 0.0,
+            "Anisotropic Rotation": 0.0,
+            "Tangent": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Transmission Weight": 0.0,
+            "Transmission Dispersion Scale": 0.0,
+            "Transmission Dispersion Abbe Number": 20.0,
+            "Coat Weight": 0.5,
+            "Coat Roughness": 0.06,
+            "Coat IOR": 1.5,
+            "Coat Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Coat Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Sheen Weight": 0.0,
+            "Sheen Roughness": 0.5,
+            "Sheen Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Color": [
+              1.0,
+              0.88,
+              0.42,
+              1.0
+            ],
+            "Emission Strength": 0.1675,
+            "Thin Film Thickness": 0.0,
+            "Thin Film IOR": 1.33
+          }
+        },
+        {
+          "name": "Material Output",
+          "type": "OUTPUT_MATERIAL",
+          "bl_idname": "ShaderNodeOutputMaterial"
+        }
+      ],
+      "links": [
+        "Principled BSDF.BSDF -> Material Output.Surface"
+      ]
+    },
+    {
+      "name": "Airin_Wand_Pink_Gem",
+      "use_nodes": true,
+      "users": 1,
+      "nodes": [
+        {
+          "name": "Principled BSDF",
+          "type": "BSDF_PRINCIPLED",
+          "bl_idname": "ShaderNodeBsdfPrincipled",
+          "inputs": {
+            "Base Color": [
+              0.9551,
+              0.233,
+              0.4339,
+              1.0
+            ],
+            "Metallic": 0.0,
+            "Roughness": 0.08,
+            "IOR": 1.45,
+            "Alpha": 1.0,
+            "Thin Wall": false,
+            "Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Weight": 0.0,
+            "Diffuse Roughness": 0.0,
+            "Subsurface Weight": 0.0,
+            "Subsurface Radius": [
+              1.0,
+              0.2,
+              0.1
+            ],
+            "Subsurface Scale": 0.005,
+            "Subsurface IOR": 1.4,
+            "Subsurface Anisotropy": 0.0,
+            "Specular IOR Level": 0.5,
+            "Specular Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Anisotropic": 0.0,
+            "Anisotropic Rotation": 0.0,
+            "Tangent": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Transmission Weight": 0.0,
+            "Transmission Dispersion Scale": 0.0,
+            "Transmission Dispersion Abbe Number": 20.0,
+            "Coat Weight": 1.0,
+            "Coat Roughness": 0.06,
+            "Coat IOR": 1.5,
+            "Coat Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Coat Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Sheen Weight": 0.0,
+            "Sheen Roughness": 0.5,
+            "Sheen Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Color": [
+              1.0,
+              0.42,
+              0.72,
+              1.0
+            ],
+            "Emission Strength": 0.1675,
+            "Thin Film Thickness": 0.0,
+            "Thin Film IOR": 1.33
+          }
+        },
+        {
+          "name": "Material Output",
+          "type": "OUTPUT_MATERIAL",
+          "bl_idname": "ShaderNodeOutputMaterial"
+        }
+      ],
+      "links": [
+        "Principled BSDF.BSDF -> Material Output.Surface"
+      ]
+    },
+    {
+      "name": "Airin_Wand_Pink_PVC",
+      "use_nodes": true,
+      "users": 1,
+      "nodes": [
+        {
+          "name": "Principled BSDF",
+          "type": "BSDF_PRINCIPLED",
+          "bl_idname": "ShaderNodeBsdfPrincipled",
+          "inputs": {
+            "Base Color": [
+              0.9114,
+              0.477,
+              0.6383,
+              1.0
+            ],
+            "Metallic": 0.0,
+            "Roughness": 0.24,
+            "IOR": 1.45,
+            "Alpha": 1.0,
+            "Thin Wall": false,
+            "Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Weight": 0.0,
+            "Diffuse Roughness": 0.0,
+            "Subsurface Weight": 0.0,
+            "Subsurface Radius": [
+              1.0,
+              0.2,
+              0.1
+            ],
+            "Subsurface Scale": 0.005,
+            "Subsurface IOR": 1.4,
+            "Subsurface Anisotropy": 0.0,
+            "Specular IOR Level": 0.5,
+            "Specular Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Anisotropic": 0.0,
+            "Anisotropic Rotation": 0.0,
+            "Tangent": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Transmission Weight": 0.0,
+            "Transmission Dispersion Scale": 0.0,
+            "Transmission Dispersion Abbe Number": 20.0,
+            "Coat Weight": 0.45,
+            "Coat Roughness": 0.06,
+            "Coat IOR": 1.5,
+            "Coat Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Coat Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Sheen Weight": 0.0,
+            "Sheen Roughness": 0.5,
+            "Sheen Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Strength": 0.0,
+            "Thin Film Thickness": 0.0,
+            "Thin Film IOR": 1.33
+          }
+        },
+        {
+          "name": "Material Output",
+          "type": "OUTPUT_MATERIAL",
+          "bl_idname": "ShaderNodeOutputMaterial"
+        }
+      ],
+      "links": [
+        "Principled BSDF.BSDF -> Material Output.Surface"
+      ]
+    },
+    {
+      "name": "Airin_Wand_White_Pearl",
+      "use_nodes": true,
+      "users": 1,
+      "nodes": [
+        {
+          "name": "Principled BSDF",
+          "type": "BSDF_PRINCIPLED",
+          "bl_idname": "ShaderNodeBsdfPrincipled",
+          "inputs": {
+            "Base Color": [
+              0.9331,
+              0.9114,
+              0.9551,
+              1.0
+            ],
+            "Metallic": 0.0,
+            "Roughness": 0.25,
+            "IOR": 1.45,
+            "Alpha": 1.0,
+            "Thin Wall": false,
+            "Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Weight": 0.0,
+            "Diffuse Roughness": 0.0,
+            "Subsurface Weight": 0.0,
+            "Subsurface Radius": [
+              1.0,
+              0.2,
+              0.1
+            ],
+            "Subsurface Scale": 0.005,
+            "Subsurface IOR": 1.4,
+            "Subsurface Anisotropy": 0.0,
+            "Specular IOR Level": 0.5,
+            "Specular Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Anisotropic": 0.0,
+            "Anisotropic Rotation": 0.0,
+            "Tangent": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Transmission Weight": 0.0,
+            "Transmission Dispersion Scale": 0.0,
+            "Transmission Dispersion Abbe Number": 20.0,
+            "Coat Weight": 0.35,
+            "Coat Roughness": 0.06,
+            "Coat IOR": 1.5,
+            "Coat Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Coat Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Sheen Weight": 0.0,
+            "Sheen Roughness": 0.5,
+            "Sheen Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Strength": 0.0,
+            "Thin Film Thickness": 0.0,
+            "Thin Film IOR": 1.33
+          }
+        },
+        {
+          "name": "Material Output",
+          "type": "OUTPUT_MATERIAL",
+          "bl_idname": "ShaderNodeOutputMaterial"
+        }
+      ],
+      "links": [
+        "Principled BSDF.BSDF -> Material Output.Surface"
+      ]
+    },
+    {
+      "name": "Material_0",
+      "use_nodes": true,
+      "users": 1,
+      "nodes": [
+        {
+          "name": "Principled BSDF",
+          "type": "BSDF_PRINCIPLED",
+          "bl_idname": "ShaderNodeBsdfPrincipled",
+          "inputs": {
+            "IOR": 1.5,
+            "Alpha": 1.0,
+            "Thin Wall": false,
+            "Weight": 0.0,
+            "Diffuse Roughness": 0.0,
+            "Subsurface Weight": 0.0,
+            "Subsurface Radius": [
+              1.0,
+              0.2,
+              0.1
+            ],
+            "Subsurface Scale": 0.05,
+            "Subsurface IOR": 1.4,
+            "Subsurface Anisotropy": 0.0,
+            "Specular IOR Level": 0.5,
+            "Specular Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Anisotropic": 0.0,
+            "Anisotropic Rotation": 0.0,
+            "Tangent": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Transmission Weight": 0.0,
+            "Transmission Dispersion Scale": 0.0,
+            "Transmission Dispersion Abbe Number": 20.0,
+            "Coat Weight": 0.0,
+            "Coat Roughness": 0.03,
+            "Coat IOR": 1.5,
+            "Coat Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Coat Normal": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "Sheen Weight": 0.0,
+            "Sheen Roughness": 0.5,
+            "Sheen Tint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "Emission Strength": 0.0,
+            "Thin Film Thickness": 0.0,
+            "Thin Film IOR": 1.33
+          }
+        },
+        {
+          "name": "Material Output",
+          "type": "OUTPUT_MATERIAL",
+          "bl_idname": "ShaderNodeOutputMaterial"
+        },
+        {
+          "name": "Image Texture",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Airin_BaseColor_Refined",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Separate Color",
+          "type": "SEPARATE_COLOR",
+          "bl_idname": "ShaderNodeSeparateColor"
+        },
+        {
+          "name": "Image Texture.001",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Image_1",
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Normal Map",
+          "type": "NORMAL_MAP",
+          "bl_idname": "ShaderNodeNormalMap",
+          "strength": 1.0
+        },
+        {
+          "name": "Image Texture.002",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "normal",
+          "colorspace": "Non-Color"
+        },
+        {
+          "name": "Tex_Blink_L",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Blink_L",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Blink_L",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Blink_L",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Blink_L",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Blink_R",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Blink_R",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Blink_R",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.001",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Blink_R",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Blink_R",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Smile_L",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Smile_L",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Smile_L",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.002",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Smile_L",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Smile_L",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Smile_R",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Smile_R",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Smile_R",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.003",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Smile_R",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Smile_R",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Mouth_A",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Mouth_A",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Mouth_A",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.004",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Mouth_A",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Mouth_A",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Mouth_I",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Mouth_I",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Mouth_I",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.005",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Mouth_I",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Mouth_I",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Mouth_U",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Mouth_U",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Mouth_U",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.006",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Mouth_U",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Mouth_U",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Mouth_E",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Mouth_E",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Mouth_E",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.007",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Mouth_E",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Mouth_E",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Mouth_O",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Mouth_O",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Mouth_O",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.008",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Mouth_O",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Mouth_O",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "Tex_Mouth_Smile_Open",
+          "type": "TEX_IMAGE",
+          "bl_idname": "ShaderNodeTexImage",
+          "image": "Expr_Mouth_SmileOpen",
+          "colorspace": "sRGB"
+        },
+        {
+          "name": "Drv_Mouth_Smile_Open",
+          "type": "VALUE",
+          "bl_idname": "ShaderNodeValue"
+        },
+        {
+          "name": "数式.009",
+          "type": "MATH",
+          "bl_idname": "ShaderNodeMath"
+        },
+        {
+          "name": "Mix_Mouth_Smile_Open",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        },
+        {
+          "name": "NFlat_Mouth_Smile_Open",
+          "type": "MIX",
+          "bl_idname": "ShaderNodeMix"
+        }
+      ],
+      "links": [
+        "Principled BSDF.BSDF -> Material Output.Surface",
+        "Separate Color.Blue -> Principled BSDF.Metallic",
+        "Separate Color.Green -> Principled BSDF.Roughness",
+        "Image Texture.001.Color -> Separate Color.Color",
+        "Normal Map.Normal -> Principled BSDF.Normal",
+        "Tex_Blink_L.Alpha -> 数式.Value",
+        "Drv_Blink_L.Value -> 数式.Value",
+        "数式.Value -> Mix_Blink_L.Factor",
+        "Image Texture.Color -> Mix_Blink_L.A",
+        "Tex_Blink_L.Color -> Mix_Blink_L.B",
+        "数式.Value -> NFlat_Blink_L.Factor",
+        "Image Texture.002.Color -> NFlat_Blink_L.A",
+        "Tex_Blink_R.Alpha -> 数式.001.Value",
+        "Drv_Blink_R.Value -> 数式.001.Value",
+        "数式.001.Value -> Mix_Blink_R.Factor",
+        "Mix_Blink_L.Result -> Mix_Blink_R.A",
+        "Tex_Blink_R.Color -> Mix_Blink_R.B",
+        "数式.001.Value -> NFlat_Blink_R.Factor",
+        "NFlat_Blink_L.Result -> NFlat_Blink_R.A",
+        "Tex_Smile_L.Alpha -> 数式.002.Value",
+        "Drv_Smile_L.Value -> 数式.002.Value",
+        "数式.002.Value -> Mix_Smile_L.Factor",
+        "Mix_Blink_R.Result -> Mix_Smile_L.A",
+        "Tex_Smile_L.Color -> Mix_Smile_L.B",
+        "数式.002.Value -> NFlat_Smile_L.Factor",
+        "NFlat_Blink_R.Result -> NFlat_Smile_L.A",
+        "Tex_Smile_R.Alpha -> 数式.003.Value",
+        "Drv_Smile_R.Value -> 数式.003.Value",
+        "数式.003.Value -> Mix_Smile_R.Factor",
+        "Mix_Smile_L.Result -> Mix_Smile_R.A",
+        "Tex_Smile_R.Color -> Mix_Smile_R.B",
+        "数式.003.Value -> NFlat_Smile_R.Factor",
+        "NFlat_Smile_L.Result -> NFlat_Smile_R.A",
+        "Tex_Mouth_A.Alpha -> 数式.004.Value",
+        "Drv_Mouth_A.Value -> 数式.004.Value",
+        "数式.004.Value -> Mix_Mouth_A.Factor",
+        "Mix_Smile_R.Result -> Mix_Mouth_A.A",
+        "Tex_Mouth_A.Color -> Mix_Mouth_A.B",
+        "数式.004.Value -> NFlat_Mouth_A.Factor",
+        "NFlat_Smile_R.Result -> NFlat_Mouth_A.A",
+        "Tex_Mouth_I.Alpha -> 数式.005.Value",
+        "Drv_Mouth_I.Value -> 数式.005.Value",
+        "数式.005.Value -> Mix_Mouth_I.Factor",
+        "Mix_Mouth_A.Result -> Mix_Mouth_I.A",
+        "Tex_Mouth_I.Color -> Mix_Mouth_I.B",
+        "数式.005.Value -> NFlat_Mouth_I.Factor",
+        "NFlat_Mouth_A.Result -> NFlat_Mouth_I.A",
+        "Tex_Mouth_U.Alpha -> 数式.006.Value",
+        "Drv_Mouth_U.Value -> 数式.006.Value",
+        "数式.006.Value -> Mix_Mouth_U.Factor",
+        "Mix_Mouth_I.Result -> Mix_Mouth_U.A",
+        "Tex_Mouth_U.Color -> Mix_Mouth_U.B",
+        "数式.006.Value -> NFlat_Mouth_U.Factor",
+        "NFlat_Mouth_I.Result -> NFlat_Mouth_U.A",
+        "Tex_Mouth_E.Alpha -> 数式.007.Value",
+        "Drv_Mouth_E.Value -> 数式.007.Value",
+        "数式.007.Value -> Mix_Mouth_E.Factor",
+        "Mix_Mouth_U.Result -> Mix_Mouth_E.A",
+        "Tex_Mouth_E.Color -> Mix_Mouth_E.B",
+        "数式.007.Value -> NFlat_Mouth_E.Factor",
+        "NFlat_Mouth_U.Result -> NFlat_Mouth_E.A",
+        "Tex_Mouth_O.Alpha -> 数式.008.Value",
+        "Drv_Mouth_O.Value -> 数式.008.Value",
+        "数式.008.Value -> Mix_Mouth_O.Factor",
+        "Mix_Mouth_E.Result -> Mix_Mouth_O.A",
+        "Tex_Mouth_O.Color -> Mix_Mouth_O.B",
+        "数式.008.Value -> NFlat_Mouth_O.Factor",
+        "NFlat_Mouth_E.Result -> NFlat_Mouth_O.A",
+        "Tex_Mouth_Smile_Open.Alpha -> 数式.009.Value",
+        "Drv_Mouth_Smile_Open.Value -> 数式.009.Value",
+        "数式.009.Value -> Mix_Mouth_Smile_Open.Factor",
+        "Mix_Mouth_O.Result -> Mix_Mouth_Smile_Open.A",
+        "Tex_Mouth_Smile_Open.Color -> Mix_Mouth_Smile_Open.B",
+        "数式.009.Value -> NFlat_Mouth_Smile_Open.Factor",
+        "NFlat_Mouth_O.Result -> NFlat_Mouth_Smile_Open.A",
+        "Mix_Mouth_Smile_Open.Result -> Principled BSDF.Base Color",
+        "NFlat_Mouth_Smile_Open.Result -> Normal Map.Color"
+      ]
+    }
+  ],
+  "images": [
+    {
+      "name": "Airin_BaseColor_Refined",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_refined\\Image_0_refined.png"
+    },
+    {
+      "name": "Expr_Blink_L",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Blink_L.png"
+    },
+    {
+      "name": "Expr_Blink_R",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Blink_R.png"
+    },
+    {
+      "name": "Expr_Mouth_A",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Mouth_A.png"
+    },
+    {
+      "name": "Expr_Mouth_E",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Mouth_E.png"
+    },
+    {
+      "name": "Expr_Mouth_I",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Mouth_I.png"
+    },
+    {
+      "name": "Expr_Mouth_O",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Mouth_O.png"
+    },
+    {
+      "name": "Expr_Mouth_SmileOpen",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Mouth_SmileOpen.png"
+    },
+    {
+      "name": "Expr_Mouth_U",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Mouth_U.png"
+    },
+    {
+      "name": "Expr_Smile_L",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Smile_L.png"
+    },
+    {
+      "name": "Expr_Smile_R",
+      "size": [
+        1024,
+        1024
+      ],
+      "packed": true,
+      "colorspace": "sRGB",
+      "filepath": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\textures_expr\\Expr_Smile_R.png"
+    },
+    {
+      "name": "Image_1",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true,
+      "colorspace": "Non-Color",
+      "filepath": ""
+    },
+    {
+      "name": "normal",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true,
+      "colorspace": "Non-Color",
+      "filepath": ""
+    }
+  ]
+}

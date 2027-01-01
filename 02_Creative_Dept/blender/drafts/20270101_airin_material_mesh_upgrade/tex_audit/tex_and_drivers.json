@@ -1,0 +1,268 @@
+{
+  "orm_stats": {
+    "R_ao": {
+      "min": 1.0,
+      "p10": 1.0,
+      "p50": 1.0,
+      "p90": 1.0,
+      "max": 1.0,
+      "gt_0.5_pct": 100.0
+    },
+    "G_roughness": {
+      "min": 0.098,
+      "p10": 0.302,
+      "p50": 0.3412,
+      "p90": 0.3765,
+      "max": 0.6353,
+      "gt_0.5_pct": 0.01
+    },
+    "B_metallic": {
+      "min": 0.0,
+      "p10": 0.0,
+      "p50": 0.0,
+      "p90": 0.4627,
+      "max": 0.8392,
+      "gt_0.5_pct": 8.99
+    }
+  },
+  "expr_stats": {
+    "Expr_Blink_L": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 2588,
+      "bbox_bu": [
+        151,
+        348,
+        570,
+        744
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Blink_R": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 2607,
+      "bbox_bu": [
+        728,
+        17,
+        976,
+        553
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Mouth_A": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 671,
+      "bbox_bu": [
+        568,
+        484,
+        807,
+        757
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Mouth_E": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 671,
+      "bbox_bu": [
+        568,
+        484,
+        807,
+        757
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Mouth_I": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 671,
+      "bbox_bu": [
+        568,
+        484,
+        807,
+        757
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Mouth_O": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 671,
+      "bbox_bu": [
+        568,
+        484,
+        807,
+        757
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Mouth_SmileOpen": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 671,
+      "bbox_bu": [
+        568,
+        484,
+        807,
+        757
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Mouth_U": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 671,
+      "bbox_bu": [
+        568,
+        484,
+        807,
+        757
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Smile_L": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 2588,
+      "bbox_bu": [
+        151,
+        348,
+        570,
+        744
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    },
+    "Expr_Smile_R": {
+      "size": [
+        1024,
+        1024
+      ],
+      "alpha_pixels": 2607,
+      "bbox_bu": [
+        728,
+        17,
+        976,
+        553
+      ],
+      "skin_median_rgb01": [
+        0.9882,
+        0.9333,
+        0.898
+      ]
+    }
+  },
+  "material_drivers_count": 10,
+  "material_drivers_sample": [
+    {
+      "data_path": "nodes[\"Drv_Blink_L\"].outputs[0].default_value",
+      "expression": "0.0",
+      "vars": [
+        {
+          "name": "v",
+          "targets": [
+            {
+              "id_type": "KEY",
+              "id": "Key",
+              "data_path": "key_blocks[\"Blink_L\"].value"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "data_path": "nodes[\"Drv_Blink_R\"].outputs[0].default_value",
+      "expression": "0.0",
+      "vars": [
+        {
+          "name": "v",
+          "targets": [
+            {
+              "id_type": "KEY",
+              "id": "Key",
+              "data_path": "key_blocks[\"Blink_R\"].value"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "data_path": "nodes[\"Drv_Smile_L\"].outputs[0].default_value",
+      "expression": "0.0",
+      "vars": [
+        {
+          "name": "v",
+          "targets": [
+            {
+              "id_type": "KEY",
+              "id": "Key",
+              "data_path": "key_blocks[\"Smile_L\"].value"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "mesh_match": {
+    "dance_verts": 32787,
+    "dance_polys": 34464,
+    "rig_verts": 32787,
+    "rig_polys": 34464,
+    "identical_counts": true
+  }
+}

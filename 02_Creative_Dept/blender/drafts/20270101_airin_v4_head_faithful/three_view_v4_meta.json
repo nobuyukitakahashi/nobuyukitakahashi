@@ -1,0 +1,39 @@
+{
+  "rig_source": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\airin_rig_v4.blend",
+  "res_x": 1600,
+  "res_y": 2000,
+  "ortho_scale": 1.1546348416528036,
+  "cz": 0.4814991496205039,
+  "cy_side": 0.00047335028648376465,
+  "bounds": {
+    "all": {
+      "x_min": -0.39719438552856445,
+      "x_max": 0.3132103979587555,
+      "y_min": -0.21519091725349426,
+      "y_max": 0.2161376178264618,
+      "z_min": 0.00011017763608833775,
+      "z_max": 0.9628881216049194
+    },
+    "body_only": {
+      "x_min": -0.3132103979587555,
+      "x_max": 0.3132103979587555,
+      "y_min": -0.21519091725349426,
+      "y_max": 0.2161376178264618,
+      "z_min": 0.00011017763608833775,
+      "z_max": 0.9628881216049194
+    }
+  },
+  "rendered": {
+    "01_Front": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\three_view_v4\\Airin_v4_3View_01_Front.png",
+    "02_Side": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\three_view_v4\\Airin_v4_3View_02_Side.png",
+    "03_Back": "C:\\Users\\nobuy\\OneDrive\\My Documents\\クライアント別\\飯田ケーブルテレビ_ICTV_cvn\\logo_data\\あいりんの教えてあげる⤴\\3d\\airin_dance_v1\\03_rig\\three_view_v4\\Airin_v4_3View_03_Back.png"
+  },
+  "guide_heights_m": {
+    "tiara_top": 0.96289,
+    "eye_line": 0.725,
+    "neck_collar": 0.545,
+    "waist": 0.415,
+    "spats_hem": 0.28,
+    "ground": 0.00011
+  }
+}

@@ -25,6 +25,7 @@
 
 | 納品日 | 案件サブフォルダ / テーマ | メイン出力ファイル | フォーマット | 要約 |
 | :--- | :--- | :--- | :--- | :--- |
+| 2027-01-01 | `20261231_ictv_airin_dance_3d/`<br>飯田ケーブルテレビ『あいりん』3D v4（v2忠実・対称頭部＋ピンクスパッツ＋独立3Dメリージェーン靴＆3面図PNG・ダンス動画全種） | [`README_delivery.md`](blender/20261231_ictv_airin_dance_3d/README_delivery.md) | `.blend`×2(v4) / `.mov` / `.webm` / `.mp4` / PNG×469(3面図5＋連番464) / `.jpg`×3 | v2忠実0.0000mm完全対称頭部・レース付きピンクスパッツ・独立3Dメリージェーン靴・衣装金属8パーツ＋正投影3面図PNG 5種＋464f透過動画3種完パケ（v3保全・QA PASS）。 |
 | 2026-12-24 | `20261223_cvn_cm_3s_logo_reveal/`<br>cvn 4秒CM用 3Dロゴ出現CG (v4.1) | [`full.md`](blender/20261223_cvn_cm_3s_logo_reveal/output_20261223_cvn_cm_3s_logo_reveal_full.md) / [`白背景4sMP4`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_4s_white_2997fps.mp4) / [`透過4sMOV`](blender/20261223_cvn_cm_3s_logo_reveal/cvn_cm_logo_reveal_4s_alpha_overlay.mov) | `.mp4` / `.mov` / `.blend` / `.glb` | Blender 5.3（385ノード）・拡散収束4s＋SE（QA PASS）。 |
 | 2026-11 | 2026年11月完了案件（4件） | [`INDEX_archive_2026_11.md`](INDEX_archive_2026_11.md) | — | ケーブル兄弟3Dアニメ・24Kロゴ・3Dモデル・いい-Net光ロゴ。 |
 

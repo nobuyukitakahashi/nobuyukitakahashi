@@ -1,0 +1,410 @@
+{
+  "rig_v4": {
+    "label": "airin_rig_v4",
+    "parts": {
+      "Airin_Body_Quad": {
+        "verts": 33029,
+        "polys": 34578,
+        "mats": [
+          "Airin_Face_Skin",
+          "Airin_Body_Skin",
+          "Airin_Hair_Pink",
+          "Airin_Gold_Metal",
+          "Airin_Pink_Gem",
+          "Airin_Dress_Satin",
+          "Airin_Ribbon_Pink",
+          "Airin_White_Fabric",
+          "Airin_Wing_Feather",
+          "Airin_Shoes_Enamel"
+        ],
+        "sym_max_err": 0.0,
+        "unweighted_verts": 0,
+        "z_min": 0.0236,
+        "z_max": 0.96289
+      },
+      "Airin_Part_ChestRibbon": {
+        "verts": 17004,
+        "polys": 17144,
+        "mats": [
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 2e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.48267,
+        "z_max": 0.55226
+      },
+      "Airin_Part_SleeveAcc": {
+        "verts": 8812,
+        "polys": 8808,
+        "mats": [
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal"
+        ],
+        "sym_max_err": 2e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.50345,
+        "z_max": 0.53572
+      },
+      "Airin_Part_Bracelets": {
+        "verts": 11820,
+        "polys": 11816,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_White_Lace"
+        ],
+        "sym_max_err": 1e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.40457,
+        "z_max": 0.46111
+      },
+      "Airin_Part_WaistHeartBuckle": {
+        "verts": 12980,
+        "polys": 13084,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 2e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.38298,
+        "z_max": 0.45898
+      },
+      "Airin_Part_WaistSideRibbons": {
+        "verts": 24348,
+        "polys": 24320,
+        "mats": [
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 2e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.35101,
+        "z_max": 0.43717
+      },
+      "Airin_Part_BackRibbon": {
+        "verts": 19738,
+        "polys": 19900,
+        "mats": [
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 1e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.23272,
+        "z_max": 0.47149
+      },
+      "Airin_Part_SockBands": {
+        "verts": 17248,
+        "polys": 17240,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem",
+          "Airin_v3_White_Lace"
+        ],
+        "sym_max_err": 6.2e-06,
+        "unweighted_verts": 0,
+        "z_min": 0.17511,
+        "z_max": 0.21664
+      },
+      "Airin_Part_AnkleStraps": {
+        "verts": 26468,
+        "polys": 26456,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem",
+          "Airin_v3_Ribbon_Pink"
+        ],
+        "sym_max_err": 5e-06,
+        "unweighted_verts": 0,
+        "z_min": 0.06961,
+        "z_max": 0.10729
+      },
+      "Airin_Part_Spats": {
+        "verts": 3890,
+        "polys": 3872,
+        "mats": [
+          "Airin_v4_Spats_Pink",
+          "Airin_v3_White_Lace",
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal"
+        ],
+        "sym_max_err": 0.0,
+        "unweighted_verts": 0,
+        "z_min": 0.266,
+        "z_max": 0.36591
+      },
+      "Airin_Part_Shoes": {
+        "verts": 39652,
+        "polys": 39552,
+        "mats": [
+          "Airin_v4_Shoe_Enamel",
+          "Airin_v4_Shoe_Trim",
+          "Airin_v4_Shoe_Sole",
+          "Airin_v4_Shoe_Insole",
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Ribbon_Pink"
+        ],
+        "sym_max_err": 1e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.00011,
+        "z_max": 0.07513
+      },
+      "Airin_Part_ShoeBuckles": {
+        "verts": 3060,
+        "polys": 3216,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 0.0,
+        "unweighted_verts": 0,
+        "z_min": 0.04777,
+        "z_max": 0.07472
+      },
+      "Airin_Magic_Wand": {
+        "verts": 29518,
+        "polys": 29692,
+        "mats": [
+          "Airin_Wand_White_Pearl",
+          "Airin_Wand_Gold",
+          "Airin_Wand_Gold_Star",
+          "Airin_Wand_Pink_PVC",
+          "Airin_Wand_Pink_Gem"
+        ],
+        "sym_max_err": 1e-07,
+        "unweighted_verts": 0,
+        "z_min": -0.08264,
+        "z_max": 0.29648
+      }
+    },
+    "unpacked_images": [],
+    "base_watertight": {
+      "open_edges": 0,
+      "islands": 1
+    },
+    "shape_keys": [
+      "Basis",
+      "Blink_L",
+      "Blink_R",
+      "Smile_L",
+      "Smile_R",
+      "Mouth_A",
+      "Mouth_I",
+      "Mouth_U",
+      "Mouth_E",
+      "Mouth_O",
+      "Mouth_Smile_Open",
+      "Brow_Up"
+    ],
+    "face_drivers_linked": 10
+  },
+  "dance_v4": {
+    "label": "airin_dance_bunbunbun_v4",
+    "parts": {
+      "Airin_Body_Quad": {
+        "verts": 33029,
+        "polys": 34578,
+        "mats": [
+          "Airin_Face_Skin",
+          "Airin_Body_Skin",
+          "Airin_Hair_Pink",
+          "Airin_Gold_Metal",
+          "Airin_Pink_Gem",
+          "Airin_Dress_Satin",
+          "Airin_Ribbon_Pink",
+          "Airin_White_Fabric",
+          "Airin_Wing_Feather",
+          "Airin_Shoes_Enamel"
+        ],
+        "sym_max_err": 0.0,
+        "unweighted_verts": 0,
+        "z_min": 0.0236,
+        "z_max": 0.96289
+      },
+      "Airin_Part_ChestRibbon": {
+        "verts": 17004,
+        "polys": 17144,
+        "mats": [
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 2e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.48267,
+        "z_max": 0.55226
+      },
+      "Airin_Part_SleeveAcc": {
+        "verts": 8812,
+        "polys": 8808,
+        "mats": [
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal"
+        ],
+        "sym_max_err": 2e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.50345,
+        "z_max": 0.53572
+      },
+      "Airin_Part_Bracelets": {
+        "verts": 11820,
+        "polys": 11816,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_White_Lace"
+        ],
+        "sym_max_err": 1e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.40457,
+        "z_max": 0.46111
+      },
+      "Airin_Part_WaistHeartBuckle": {
+        "verts": 12980,
+        "polys": 13084,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 2e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.38298,
+        "z_max": 0.45898
+      },
+      "Airin_Part_WaistSideRibbons": {
+        "verts": 24348,
+        "polys": 24320,
+        "mats": [
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 2e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.35101,
+        "z_max": 0.43717
+      },
+      "Airin_Part_BackRibbon": {
+        "verts": 19738,
+        "polys": 19900,
+        "mats": [
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 1e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.23272,
+        "z_max": 0.47149
+      },
+      "Airin_Part_SockBands": {
+        "verts": 17248,
+        "polys": 17240,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem",
+          "Airin_v3_White_Lace"
+        ],
+        "sym_max_err": 6.2e-06,
+        "unweighted_verts": 0,
+        "z_min": 0.17511,
+        "z_max": 0.21664
+      },
+      "Airin_Part_AnkleStraps": {
+        "verts": 26468,
+        "polys": 26456,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem",
+          "Airin_v3_Ribbon_Pink"
+        ],
+        "sym_max_err": 5e-06,
+        "unweighted_verts": 0,
+        "z_min": 0.06961,
+        "z_max": 0.10729
+      },
+      "Airin_Part_Spats": {
+        "verts": 3890,
+        "polys": 3872,
+        "mats": [
+          "Airin_v4_Spats_Pink",
+          "Airin_v3_White_Lace",
+          "Airin_v3_Ribbon_Pink",
+          "Airin_v3_Gold_Metal"
+        ],
+        "sym_max_err": 0.0,
+        "unweighted_verts": 0,
+        "z_min": 0.266,
+        "z_max": 0.36591
+      },
+      "Airin_Part_Shoes": {
+        "verts": 39652,
+        "polys": 39552,
+        "mats": [
+          "Airin_v4_Shoe_Enamel",
+          "Airin_v4_Shoe_Trim",
+          "Airin_v4_Shoe_Sole",
+          "Airin_v4_Shoe_Insole",
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Ribbon_Pink"
+        ],
+        "sym_max_err": 1e-07,
+        "unweighted_verts": 0,
+        "z_min": 0.00011,
+        "z_max": 0.07513
+      },
+      "Airin_Part_ShoeBuckles": {
+        "verts": 3060,
+        "polys": 3216,
+        "mats": [
+          "Airin_v3_Gold_Metal",
+          "Airin_v3_Pink_Gem"
+        ],
+        "sym_max_err": 0.0,
+        "unweighted_verts": 0,
+        "z_min": 0.04777,
+        "z_max": 0.07472
+      },
+      "Airin_Magic_Wand": {
+        "verts": 29518,
+        "polys": 29692,
+        "mats": [
+          "Airin_Wand_White_Pearl",
+          "Airin_Wand_Gold",
+          "Airin_Wand_Gold_Star",
+          "Airin_Wand_Pink_PVC",
+          "Airin_Wand_Pink_Gem"
+        ],
+        "sym_max_err": 1e-07,
+        "unweighted_verts": 0,
+        "z_min": -0.08264,
+        "z_max": 0.29648
+      }
+    },
+    "unpacked_images": [],
+    "base_watertight": {
+      "open_edges": 0,
+      "islands": 1
+    },
+    "shape_keys": [
+      "Basis",
+      "Blink_L",
+      "Blink_R",
+      "Smile_L",
+      "Smile_R",
+      "Mouth_A",
+      "Mouth_I",
+      "Mouth_U",
+      "Mouth_E",
+      "Mouth_O",
+      "Mouth_Smile_Open",
+      "Brow_Up"
+    ],
+    "face_drivers_linked": 10
+  }
+}
